@@ -1,3 +1,4 @@
+import './rich-content.css';
 import { TechnicalContent } from './TechnicalContent';
 import { Attachment } from './Attachment';
 import { Snippet } from './Snippet';
@@ -77,8 +78,11 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
     }
     case 'paragraph':
       return <p>{children}</p>;
-    case 'heading':
-      return <h3 className="text-lg font-semibold">{children}</h3>;
+    case 'heading': {
+      const level = Number(attrs(node).level);
+      const Heading = ([1, 2, 3, 4, 5, 6].includes(level) ? `h${level}` : 'h3') as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+      return <Heading>{children}</Heading>;
+    }
     case 'blockquote':
       return <blockquote className="border-l-2 border-primary pl-3">{children}</blockquote>;
     case 'bulletList':
@@ -86,11 +90,12 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
     case 'orderedList':
       return <ol className="list-decimal pl-5">{children}</ol>;
     case 'taskList':
-      return <ul>{children}</ul>;
+      return <ul data-type="taskList">{children}</ul>;
     case 'taskItem':
       return (
-        <li>
-          <input type="checkbox" checked={attrs(node).checked === true} disabled /> {children}
+        <li data-type="taskItem">
+          <label><input type="checkbox" checked={attrs(node).checked === true} disabled aria-label="Tarefa" /></label>
+          <div>{children}</div>
         </li>
       );
     case 'listItem':
@@ -139,7 +144,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
 }
 export function RichMemory({ memory }: { memory: Memory }) {
   return (
-    <div className="space-y-3 whitespace-pre-wrap break-words">
+    <div className="jardim-rich-content min-w-0 break-words">
       {memory.richDocument ? (
         nodes(memory.richDocument.content).map((node, i) => <RichNode key={i} node={node} />)
       ) : (

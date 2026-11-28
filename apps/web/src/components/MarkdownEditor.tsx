@@ -1,3 +1,5 @@
+import { linter, lintGutter } from '@codemirror/lint';
+import { markdownDiagnostics, formatMarkdown } from '../utils/markdown-engine';
 import { Button } from '@rodkisten/girassol/react';
 import { LanguageDescription } from '@codemirror/language';
 import { markdownCommands, formatSelection } from '../utils/markdown-commands';
@@ -134,7 +136,7 @@ export function MarkdownEditor({
       if (active)
         view.current?.dispatch({ effects: languageCompartment.current.reconfigure(extension) });
     };
-    if (language === 'markdown') apply(markdown({ codeLanguages: languages }));
+    if (language === 'markdown') apply([markdown({ codeLanguages: languages }), lintGutter(), linter((view) => markdownDiagnostics(view.state.doc.toString()), { delay: 500 })]);
     else {
       const description = LanguageDescription.matchLanguageName(languages, language, true);
       if (description)
@@ -191,6 +193,13 @@ export function MarkdownEditor({
       </label>
       {language === 'markdown' && !readOnly && (
         <div className="flex flex-wrap gap-1 border-b border-border p-1">
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            const editor = view.current;
+            if (!editor) return;
+            const source = editor.state.doc.toString();
+            const formatted = formatMarkdown(source);
+            editor.dispatch({ changes: { from: 0, to: source.length, insert: formatted } });
+          }}>Formatar</Button>
           {markdownCommands.map((command) => (
             <Button
               key={command.label}

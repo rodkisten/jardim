@@ -1,0 +1,47 @@
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkFrontmatter from 'remark-frontmatter';
+import remarkStringify from 'remark-stringify';
+import remarkLint from 'remark-lint';
+import recommended from 'remark-preset-lint-recommended';
+import remarkRehype from 'remark-rehype';
+import rehypeSanitize from 'rehype-sanitize';
+import rehypeStringify from 'rehype-stringify';
+import { visit } from 'unist-util-visit';
+import type { Diagnostic } from '@codemirror/lint';
+
+const parser = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter);
+const formatter = parser().use(remarkStringify);
+const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
+const html = parser().use(remarkRehype).use(rehypeSanitize).use(rehypeStringify);
+
+export function formatMarkdown(source: string): string {
+  return String(formatter.processSync(source));
+}
+
+export function renderMarkdown(source: string): string {
+  return String(html.processSync(source));
+}
+
+export function markdownDiagnostics(source: string): Diagnostic[] {
+  try {
+    const file = analyzer.processSync(source);
+    const diagnostics: Diagnostic[] = file.messages.map((message) => {
+      const place = message.place;
+      const start = place && 'start' in place ? place.start : place;
+      const end = place && 'end' in place ? place.end : place;
+      const from = Math.min(source.length, Math.max(0, start?.offset ?? 0));
+      const to = Math.min(source.length, Math.max(from, end?.offset ?? from + 1));
+      return { from, to, severity: 'warning', message: message.reason, source: message.ruleId ?? 'remark' };
+    });
+    visit(parser.parse(source), 'html', (node) => {
+      const from = node.position?.start.offset ?? 0;
+      const to = node.position?.end.offset ?? from;
+      diagnostics.push({ from, to, severity: 'warning', message: 'HTML bruto pode não ser preservado no editor visual.' });
+    });
+    return diagnostics;
+  } catch (error) {
+    return [{ from: 0, to: Math.min(1, source.length), severity: 'error', message: error instanceof Error ? error.message : String(error) }];
+  }
+}

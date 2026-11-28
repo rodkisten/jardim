@@ -1,3 +1,4 @@
+import './rich-content.css';
 import { LinkPreviews } from './LinkPreviews';
 import { culturalLink } from '../utils/cultural-link';
 import { useModules } from '../hooks/useModules';
@@ -93,7 +94,7 @@ export function DiaryEditor({
         return false;
       },
       attributes: {
-        class: 'min-h-48 p-3 text-base outline-none break-words',
+        class: 'jardim-rich-content min-h-48 p-3 text-base outline-none break-words',
         'aria-label': 'Conteúdo da memória',
       },
     },
@@ -113,13 +114,18 @@ export function DiaryEditor({
       applying.current = true;
       editor.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false });
       const parsed = RichDocument.safeParse(editor.getJSON());
-      if (!parsed.success) throw Error('Documento inválido');
+      if (!parsed.success) {
+        throw new Error(
+          parsed.error.issues.map((issue) => issue.message).join('; ') +
+            ' (JSON: ' + JSON.stringify(editor.getJSON()).length + ' caracteres)',
+        );
+      }
       setPreviewText(editor.getText());
       setMarkdownError('');
       setUpdateBlocker('markdown:' + blocker, false);
       onChange(editor.getText(), parsed.data);
-    } catch {
-      setMarkdownError('Markdown inválido. Corrija antes de publicar.');
+    } catch (error) {
+      setMarkdownError(error instanceof Error ? error.message : String(error));
       setUpdateBlocker('markdown:' + blocker, true);
     } finally {
       applying.current = false;
@@ -255,7 +261,7 @@ export function DiaryEditor({
         ))}
       </div>
       {markdownError && (
-        <p role="alert" className="p-2 text-sm text-destructive">
+        <p role="alert" className="m-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {markdownError}
         </p>
       )}

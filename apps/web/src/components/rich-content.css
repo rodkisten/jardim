@@ -1,0 +1,31 @@
+
+
+.jardim-rich-content {
+  min-width: 0; overflow-wrap: break-word; line-height: 1.65;
+  color: inherit;
+}
+.jardim-rich-content :where(p) { margin-block: .65em; }
+.jardim-rich-content :where(h1,h2,h3,h4,h5,h6) { font-weight: 650; line-height: 1.3; margin-block: 1.4em .55em; color: var(--g-accent, currentColor); }
+.jardim-rich-content h1 { font-size: 1.65em; }
+.jardim-rich-content h2 { font-size: 1.4em; }
+.jardim-rich-content h3 { font-size: 1.2em; }
+.jardim-rich-content h4 { font-size: 1.1em; }
+.jardim-rich-content :where(ul,ol) { padding-inline-start: 1.5em; margin-block: .8em; }
+.jardim-rich-content ul { list-style: disc; }
+.jardim-rich-content ol { list-style: decimal; }
+.jardim-rich-content li > p { margin-block: .2em; }
+.jardim-rich-content ul[data-type='taskList'] { list-style: none; padding-inline-start: 0; }
+.jardim-rich-content li[data-type='taskItem'] { display: flex; align-items: flex-start; gap: .65rem; margin-block: .55rem; }
+.jardim-rich-content li[data-type='taskItem'] > label { flex: none; padding-top: .2em; }
+.jardim-rich-content li[data-type='taskItem'] > div { flex: 1; min-width: 0; }
+.jardim-rich-content input[type='checkbox'] { accent-color: var(--g-accent, currentColor); width: 1.1rem; height: 1.1rem; }
+.jardim-rich-content :where(.tableWrapper) { overflow-x: auto; max-width: 100%; }
+.jardim-rich-content table { width: 100%; border-collapse: collapse; margin-block: 1em; font-size: .9em; }
+.jardim-rich-content :where(th,td) { border: 1px solid var(--g-border, #7775); padding: .65rem .75rem; text-align: left; vertical-align: top; min-width: 5rem; }
+.jardim-rich-content :where(th) { background: var(--g-tint, #8882); font-weight: 650; }
+.jardim-rich-content tr:nth-child(even) td { background: var(--g-tint, #8881); }
+.jardim-rich-content :where(td,th) > p { margin: 0; }
+.jardim-rich-content blockquote { border-inline-start: 3px solid var(--g-accent, currentColor); background: var(--g-tint, #8881); padding: .6rem 1rem; margin-block: 1rem; border-radius: .35rem; }
+.jardim-rich-content :not(pre) > code { background: var(--g-tint, #8882); padding: .1em .3em; border-radius: .25rem; font-size: .9em; }
+.jardim-rich-content pre { overflow-x: auto; padding: .8rem; border-radius: .5rem; background: var(--g-tint, #8882); }
+.jardim-rich-content hr { margin-block: 1.5rem; border-color: var(--g-border, #7775); }
