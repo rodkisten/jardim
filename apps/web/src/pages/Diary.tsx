@@ -4,11 +4,11 @@ import { MediaContext } from '../components/MediaNode';
 import { prepareImages, optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
 import { CompressionPanel } from '../components/CompressionPanel';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { PublicationNotes } from '../components/PublicationNotes';
-import { combineNotes, newNote } from '../utils/notes';
+import { combineNotes, newNote, type Note } from '../utils/notes';
 import { db } from '../utils/db';
 import { DRAFT_KEY } from '../utils/draft';
 import {
@@ -87,7 +87,7 @@ export function Diary() {
       });
     return write;
   }
-  function change(value: ComposerSnapshot) {
+  const change = useCallback((value: ComposerSnapshot) => {
     current.current = value;
     setSnapshot(value);
     dirty.current = true;
@@ -97,7 +97,11 @@ export function Diary() {
     saveTimer.current = setTimeout(() => {
       void flushDraft().catch(() => undefined);
     }, 900);
-  }
+  }, []);
+  const changeNotes = useCallback((notes: Note[]) => {
+    const latest = current.current;
+    if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+  }, [change]);
   useEffect(() => {
     const flush = () => {
       void flushDraft().catch(() => undefined);
@@ -308,11 +312,7 @@ export function Diary() {
               <MediaContext.Provider value={attachments}>
                 <PublicationNotes
                   notes={snapshot.notes ?? []}
-                  onChange={(notes) => {
-                    const latest = current.current;
-                    if (latest)
-                      change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
-                  }}
+                  onChange={changeNotes}
                 />
               </MediaContext.Provider>
             ),
