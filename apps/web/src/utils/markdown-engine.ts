@@ -45,3 +45,12 @@ export function markdownDiagnostics(source: string): Diagnostic[] {
     return [{ from: 0, to: Math.min(1, source.length), severity: 'error', message: error instanceof Error ? error.message : String(error) }];
   }
 }
+
+/** Compare normalized syntax trees rather than whitespace or delimiter choices. */
+export function markdownRoundTripMatches(source: string, converted: string): boolean {
+  const normalize = (value: string) =>
+    JSON.stringify(parser.parse(value), (key, item) =>
+      key === 'position' ? undefined : item,
+    );
+  return normalize(source) === normalize(converted);
+}

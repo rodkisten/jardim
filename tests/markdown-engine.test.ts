@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMarkdown, markdownDiagnostics, renderMarkdown } from '../apps/web/src/utils/markdown-engine';
+import { formatMarkdown, markdownDiagnostics, markdownRoundTripMatches, renderMarkdown } from '../apps/web/src/utils/markdown-engine';
 
 describe('Markdown workbench', () => {
   const diary = '# 🌻 Diário\n\n| Projeto | Status |\n| --- | --- |\n| Orb | Ativo |\n\n- [ ] Revisar CI\n- [x] Publicar\n\n> Memória\n';
@@ -17,5 +17,19 @@ describe('Markdown workbench', () => {
   });
   it('returns bounded diagnostics without blocking ordinary Markdown', () => {
     expect(markdownDiagnostics(diary).every((d) => d.from >= 0 && d.to <= diary.length && d.severity === 'warning')).toBe(true);
+  });
+});
+
+describe('Markdown round-trip guard', () => {
+  it('accepts equivalent heading and emphasis delimiters', () => {
+    expect(markdownRoundTripMatches('# Diário\n\n**texto**', '# Diário\n\n__texto__\n')).toBe(true);
+  });
+  it('detects lost task state and missing table rows', () => {
+    expect(markdownRoundTripMatches('- [x] Feito', '- [ ] Feito')).toBe(false);
+    expect(markdownRoundTripMatches('| A |\n| --- |\n| B |', '| A |\n| --- |')).toBe(false);
+  });
+  it('detects missing frontmatter and links', () => {
+    expect(markdownRoundTripMatches('---\ntitle: Diário\n---\n\nTexto', 'Texto')).toBe(false);
+    expect(markdownRoundTripMatches('[site](https://example.com)', 'site')).toBe(false);
   });
 });
