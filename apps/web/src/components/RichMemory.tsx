@@ -102,7 +102,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       return <li>{children}</li>;
     case 'table':
       return (
-        <div className="overflow-x-auto">
+        <div className="jardim-table-scroll overflow-x-auto">
           <table className="w-full border-collapse">
             <tbody>{children}</tbody>
           </table>
@@ -144,7 +144,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
 }
 export function RichMemory({ memory }: { memory: Memory }) {
   return (
-    <div className="jardim-rich-content min-w-0 break-words">
+    <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
       {memory.richDocument ? (
         nodes(memory.richDocument.content).map((node, i) => <RichNode key={i} node={node} />)
       ) : (

@@ -1,4 +1,5 @@
 import './rich-content.css';
+import { renderMarkdown } from '../utils/markdown-engine';
 import { LinkPreviews } from './LinkPreviews';
 import { culturalLink } from '../utils/cultural-link';
 import { useModules } from '../hooks/useModules';
@@ -94,7 +95,7 @@ export function DiaryEditor({
         return false;
       },
       attributes: {
-        class: 'jardim-rich-content min-h-48 p-3 text-base outline-none break-words',
+        class: 'jardim-rich-content prose max-w-none min-h-48 p-3 text-base outline-none break-words',
         'aria-label': 'Conteúdo da memória',
       },
     },
@@ -279,7 +280,11 @@ export function DiaryEditor({
         )}
         {(markdown === null || split) && (
           <div className="min-w-0">
-            <EditorContent editor={editor} />
+            {split && markdown !== null ? (
+              <div className="jardim-rich-content prose max-w-none p-3" dangerouslySetInnerHTML={{ __html: renderMarkdown(markdown) }} />
+            ) : (
+              <EditorContent editor={editor} />
+            )}
           </div>
         )}
       </div>
