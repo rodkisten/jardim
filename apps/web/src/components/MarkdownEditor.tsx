@@ -1,4 +1,4 @@
-import { linter, lintGutter } from '@codemirror/lint';
+import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
 import { markdownDiagnostics, formatMarkdown } from '../utils/markdown-engine';
 import { Button } from '@rodkisten/girassol/react';
 import { LanguageDescription } from '@codemirror/language';
@@ -91,6 +91,8 @@ export function MarkdownEditor({
     languageCompartment = useRef(new Compartment()),
     readonlyCompartment = useRef(new Compartment());
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   callback.current = onChange;
   useEffect(() => {
     if (!host.current) return;
@@ -136,7 +138,20 @@ export function MarkdownEditor({
       if (active)
         view.current?.dispatch({ effects: languageCompartment.current.reconfigure(extension) });
     };
-    if (language === 'markdown') apply([markdown({ codeLanguages: languages }), lintGutter(), linter((view) => markdownDiagnostics(view.state.doc.toString()), { delay: 500 })]);
+    if (language === 'markdown') {
+      apply([
+        markdown({ codeLanguages: languages }),
+        lintGutter(),
+        linter(
+          (editor) => {
+            const next = markdownDiagnostics(editor.state.doc.toString());
+            if (active) setDiagnostics(next);
+            return next;
+          },
+          { delay: 500 },
+        ),
+      ]);
+    }
     else {
       const description = LanguageDescription.matchLanguageName(languages, language, true);
       if (description)
@@ -225,6 +240,56 @@ export function MarkdownEditor({
         </div>
       )}
       <div ref={host} className="overflow-hidden rounded-b-xl" />
+      {language === 'markdown' && (
+        <section className="border-t border-border p-2 text-xs">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between rounded-md p-2 text-left hover:bg-muted"
+            aria-expanded={diagnosticsOpen}
+            onClick={() => setDiagnosticsOpen((open) => !open)}
+          >
+            <span className="font-medium">Diagnósticos Markdown</span>
+            <span className="text-muted-foreground">
+              {diagnostics.filter((item) => item.severity === 'error').length} erros ·{' '}
+              {diagnostics.filter((item) => item.severity === 'warning').length} avisos
+            </span>
+          </button>
+          {diagnosticsOpen && (
+            <div className="max-h-56 space-y-1 overflow-y-auto">
+              {diagnostics.length === 0 && (
+                <p className="p-2 text-muted-foreground">Nenhum diagnóstico encontrado.</p>
+              )}
+              {diagnostics.map((item, index) => {
+                const offset = Math.min(value.length, item.from);
+                const prefix = value.slice(0, offset);
+                const line = prefix.split('\n').length;
+                const column = offset - prefix.lastIndexOf('\n');
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className="block w-full rounded-md border border-border p-2 text-left hover:bg-muted"
+                    onClick={() => {
+                      const editor = view.current;
+                      if (!editor) return;
+                      const from = Math.min(item.from, editor.state.doc.length);
+                      const to = Math.min(item.to, editor.state.doc.length);
+                      editor.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
+                      editor.focus();
+                    }}
+                  >
+                    <span className="block font-medium text-primary">
+                      {item.severity === 'error' ? 'Erro' : 'Aviso'} · {line}:{column}
+                    </span>
+                    <span className="block break-words">{item.message}</span>
+                    {item.source && <span className="text-muted-foreground">{item.source}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
