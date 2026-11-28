@@ -1,3 +1,4 @@
+import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
 import { LinkPreviews } from './LinkPreviews';
@@ -133,6 +134,7 @@ export function DiaryEditor({
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
     setPreviewSource(markdown);
+    const started = performance.now();
     const previous = editor.getJSON();
     try {
       applying.current = true;
@@ -163,6 +165,7 @@ export function DiaryEditor({
     } finally {
       applying.current = false;
       setConversionPending(false);
+      recordPerformance('tiptap.conversion', started);
     }
     }, 450);
     return () => clearTimeout(timer);

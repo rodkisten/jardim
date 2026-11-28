@@ -1,3 +1,4 @@
+import { measureAsync } from './editor-performance';
 import type { Diagnostic } from '@codemirror/lint';
 
 type Operation = 'diagnostics' | 'format' | 'render';
@@ -65,13 +66,13 @@ async function request(operation: Operation, source: string): Promise<Result> {
 }
 
 export async function diagnoseInWorker(source: string): Promise<Diagnostic[]> {
-  return (await request('diagnostics', source)) as Diagnostic[];
+  return (await measureAsync('markdown.diagnostics', () => request('diagnostics', source))) as Diagnostic[];
 }
 
 export async function renderInWorker(source: string): Promise<string> {
-  return (await request('render', source)) as string;
+  return (await measureAsync('markdown.render', () => request('render', source))) as string;
 }
 
 export async function formatInWorker(source: string): Promise<string> {
-  return (await request('format', source)) as string;
+  return (await measureAsync('markdown.format', () => request('format', source))) as string;
 }

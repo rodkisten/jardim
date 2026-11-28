@@ -1,3 +1,5 @@
+import { measureAsync } from '../utils/editor-performance';
+import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
 import { SurfacePanels } from '../components/SurfacePanels';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MediaContext } from '../components/MediaNode';
@@ -68,7 +70,7 @@ export function Diary() {
     const value = current.current;
     if (!value || !dirty.current) return queue.current;
     dirty.current = false;
-    const write = queue.current.catch(() => undefined).then(() => saveComposer(value));
+    const write = queue.current.catch(() => undefined).then(() => measureAsync('dexie.save', () => saveComposer(value)));
     queue.current = write;
     void write
       .then(() => {
@@ -283,6 +285,7 @@ export function Diary() {
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
+      <EditorPerformancePanel />
       <fieldset disabled={busy} className="space-y-4">
         <SurfacePanels
           surface="diary"
