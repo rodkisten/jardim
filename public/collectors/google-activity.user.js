@@ -1,9 +1,12 @@
 // ==UserScript==
 // @name         Jardim · Google Activity Collector
 // @namespace    https://jardim.migos.club
-// @version      0.1.0
+// @version      0.2.0
 // @match        https://myactivity.google.com/*
-// @run-at       document-idle
+// @run-at       document-start
+// @grant        unsafeWindow
+// @updateURL    https://raw.githubusercontent.com/rodkisten/jardim/feat/google-activity-collector/public/collectors/google-activity.user.js
+// @downloadURL  https://raw.githubusercontent.com/rodkisten/jardim/feat/google-activity-collector/public/collectors/google-activity.user.js
 // @grant        GM_getValue
 // @grant        GM_setValue
 // ==/UserScript==
@@ -59,11 +62,70 @@
     a.href = href; a.download = 'jardim-google-activity.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
+  // Network adapter: page realm, passive observation, no request mutation.
+  const page = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  const network = [];
+  let seen = 0;
+  let status;
+  const refresh = () => { if (status) status.textContent = 'Rede: ' + seen + ' respostas · ' + network.length + ' amostras locais'; };
+  function eligible(value) {
+    try {
+      const u = new URL(value, location.href);
+      return u.origin === location.origin && /batchexecute|activity|history/i.test(u.pathname);
+    } catch { return false; }
+  }
+  function observe(value, body, transport) {
+    if (!eligible(value) || typeof body !== 'string') return;
+    seen++;
+    // Keep bounded diagnostic samples in memory only; omit URL query and headers.
+    network.push({ transport, path: new URL(value, location.href).pathname,
+      capturedAt: new Date().toISOString(), truncated: body.length > 262144,
+      body: body.slice(0, 262144) });
+    if (network.length > 20) network.shift();
+    refresh();
+  }
+  const nativeFetch = page.fetch;
+  if (typeof nativeFetch === 'function') {
+    page.fetch = function (...args) {
+      const promise = Reflect.apply(nativeFetch, this, args);
+      promise.then(response => {
+        const address = response.url || (typeof args[0] === 'string' ? args[0] : args[0]?.url);
+        if (!eligible(address)) return;
+        const length = Number(response.headers.get('content-length'));
+        if (length > 2097152) return;
+        response.clone().text().then(body => observe(address, body, 'fetch')).catch(() => {});
+      }).catch(() => {});
+      return promise;
+    };
+  }
+  const xhr = page.XMLHttpRequest?.prototype;
+  if (xhr) {
+    const send = xhr.send;
+    xhr.send = function (...args) {
+      this.addEventListener('load', () => {
+        try {
+          if (this.responseType === '' || this.responseType === 'text')
+            observe(this.responseURL, this.responseText, 'xhr');
+          else if (this.responseType === 'json')
+            observe(this.responseURL, JSON.stringify(this.response), 'xhr');
+        } catch {}
+      }, { once: true });
+      return Reflect.apply(send, this, args);
+    };
+  }
+  function exportNetwork() {
+    const blob = new Blob([JSON.stringify(network, null, 2)], {type:'application/json'});
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href; a.download = 'jardim-google-network-private.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+  function mount() {
   const host = document.createElement('div');
   document.body.append(host);
   const shadow = host.attachShadow({ mode: 'open' });
-  shadow.innerHTML = '<style>:host{all:initial}section{position:fixed;bottom:16px;right:16px;z-index:2147483647;background:#202124;color:#fff;padding:12px;border-radius:12px;font:14px system-ui;max-width:280px;box-shadow:0 4px 20px #0005}button{font:inherit;margin:4px;padding:8px;border:0;border-radius:6px;cursor:pointer}p{margin:8px 0;overflow-wrap:anywhere}</style><section><strong>🌻 Jardim Collector</strong><p role="status">Captura local, sem envio automático.</p><button id="capture">Capturar página</button><button id="export">Exportar JSON</button></section>';
-  const status = shadow.querySelector('p');
+  shadow.innerHTML = '<style>:host{all:initial}section{position:fixed;bottom:16px;right:16px;z-index:2147483647;background:#202124;color:#fff;padding:12px;border-radius:12px;font:14px system-ui;max-width:280px;box-shadow:0 4px 20px #0005}button{font:inherit;margin:4px;padding:8px;border:0;border-radius:6px;cursor:pointer}p{margin:8px 0;overflow-wrap:anywhere}</style><section><strong>🌻 Jardim Collector</strong><p role="status">Captura local, sem envio automático.</p><button id="capture">Capturar página</button><button id="export">Exportar JSON</button><button id="network">Exportar rede (privado)</button></section>';
+  status = shadow.querySelector('p');
   let busy = false;
   async function run(action) {
     if (busy) return;
@@ -76,4 +138,8 @@
     status.textContent = count + ' registros locais. Se zero, o parser precisa de adaptação.';
   });
   shadow.querySelector('#export').onclick = () => run(exportJSON);
+  shadow.querySelector('#network').onclick = () => run(exportNetwork);
+  refresh();
+  }
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once:true});
 })();
