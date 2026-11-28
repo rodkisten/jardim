@@ -15,22 +15,85 @@ export type ComposerSnapshot = {
   attachments: ComposerAttachment[];
   notes?: Note[];
 };
+type StoredDraft = Omit<ComposerSnapshot, 'attachments'> & {
+  attachmentIds?: string[];
+  attachments?: ComposerAttachment[];
+};
+type StoredAttachment = ComposerAttachment & { id: string };
+
 export class ComposerDB extends Dexie {
-  drafts!: Table<ComposerSnapshot, string>;
+  drafts!: Table<StoredDraft, string>;
+  attachments!: Table<StoredAttachment, string>;
   constructor(name = 'jardim-composer') {
     super(name);
     this.version(1).stores({ drafts: 'id' });
+    this.version(2)
+      .stores({ drafts: 'id', attachments: 'id' })
+      .upgrade(async (tx) => {
+        const drafts = tx.table<StoredDraft, string>('drafts');
+        const row = await drafts.get('current');
+        if (!row) return;
+        const attachments = (row.attachments ?? []).map((attachment) => ({
+          ...attachment,
+          id: attachment.id ?? crypto.randomUUID(),
+        }));
+        await tx.table('attachments').bulkPut(attachments);
+        const { attachments: _legacy, ...metadata } = row;
+        await drafts.put({ ...metadata, attachmentIds: attachments.map((a) => a.id) });
+      });
   }
 }
 export const composer = new ComposerDB();
 export async function loadComposer(db = composer): Promise<ComposerSnapshot> {
-  return (await db.drafts.get('current')) ?? { id: 'current', draft: readDraft(), attachments: [] };
+  return db.transaction('r', db.drafts, db.attachments, async () => {
+    const row = await db.drafts.get('current');
+    if (!row) return { id: 'current', draft: readDraft(), attachments: [] };
+    const attachments = await db.attachments.bulkGet(row.attachmentIds ?? []);
+    return {
+      id: 'current',
+      draft: row.draft,
+      notes: row.notes,
+      attachments: attachments.filter((a): a is StoredAttachment => a !== undefined),
+    };
+  });
 }
+// Cache only successfully committed attachment references, never uncommitted writes.
+const savedAttachments = new WeakMap<ComposerDB, ComposerAttachment[]>();
+
 export function saveComposer(snapshot: ComposerSnapshot, db = composer) {
-  return db.drafts.put(snapshot);
+  return db.transaction('rw', db.drafts, db.attachments, async () => {
+    const previous = savedAttachments.get(db);
+    const attachments = snapshot.attachments.map((a) => ({
+      ...a,
+      id: a.id ?? crypto.randomUUID(),
+    }));
+    const ids = attachments.map((a) => a.id);
+    const changed = attachments.filter((a, index) => {
+      const old = previous?.find((item) => item.id === a.id);
+      return !old || old !== snapshot.attachments[index];
+    });
+    if (changed.length) await db.attachments.bulkPut(changed);
+    const existing = await db.attachments.toCollection().primaryKeys();
+    const removed = existing.filter((id) => !ids.includes(id));
+    if (removed.length) await db.attachments.bulkDelete(removed);
+    await db.drafts.put({
+      id: snapshot.id,
+      draft: snapshot.draft,
+      notes: snapshot.notes,
+      attachmentIds: ids,
+    });
+  }).then(() => {
+    savedAttachments.set(db, snapshot.attachments);
+    return snapshot.id;
+  });
 }
 export function clearComposer(db = composer) {
-  return db.drafts.delete('current');
+  return db.transaction('rw', db.drafts, db.attachments, async () => {
+    await db.drafts.delete('current');
+    await db.attachments.clear();
+  }).then(() => {
+    savedAttachments.delete(db);
+  });
 }
 export function appendAttachments(
   current: ComposerAttachment[],
