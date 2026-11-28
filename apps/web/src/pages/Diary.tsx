@@ -36,6 +36,8 @@ export function Diary() {
   const compressionLock = useRef(false);
   const current = useRef<ComposerSnapshot | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false);
   const navigate = useNavigate();
   useEffect(() => {
     let active = true;
@@ -60,11 +62,12 @@ export function Diary() {
       active = false;
     };
   }, []);
-  function change(value: ComposerSnapshot) {
-    current.current = value;
-    setSnapshot(value);
-    setPending(true);
-    setUpdateBlocker('composer', true);
+  function flushDraft() {
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const value = current.current;
+    if (!value || !dirty.current) return queue.current;
+    dirty.current = false;
     const write = queue.current.catch(() => undefined).then(() => saveComposer(value));
     queue.current = write;
     void write
@@ -78,10 +81,38 @@ export function Diary() {
       .catch(() => {
         if (current.current === value) {
           setPending(false);
+          dirty.current = true;
           setStorageError(true);
         }
       });
+    return write;
   }
+  function change(value: ComposerSnapshot) {
+    current.current = value;
+    setSnapshot(value);
+    dirty.current = true;
+    setPending(true);
+    setUpdateBlocker('composer', true);
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void flushDraft().catch(() => undefined);
+    }, 900);
+  }
+  useEffect(() => {
+    const flush = () => {
+      void flushDraft().catch(() => undefined);
+    };
+    const visibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
   async function importFiles(files: File[]) {
     if (compressionLock.current || busy) return;
     compressionLock.current = true;
@@ -176,7 +207,7 @@ export function Diary() {
     setError('');
     const value = current.current;
     try {
-      await queue.current;
+      await flushDraft();
       const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
       const ids = inlineMediaIds(draft.document);
       if ([...ids].some((id) => !value.attachments.some((a) => a.id === id)))
@@ -200,6 +231,8 @@ export function Diary() {
         value.attachments.map(({ blob, name, id }) => ({ blob, name, id })),
       );
       await clearComposer();
+      dirty.current = false;
+      current.current = null;
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {
@@ -243,7 +276,7 @@ export function Diary() {
         {storageError
           ? 'Rascunho não persistido'
           : pending
-            ? 'Salvando rascunho…'
+            ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
       <fieldset disabled={busy} className="space-y-4">
