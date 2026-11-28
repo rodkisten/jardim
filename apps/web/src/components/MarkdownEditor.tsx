@@ -1,5 +1,5 @@
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
-import { markdownDiagnostics, formatMarkdown } from '../utils/markdown-engine';
+import { diagnoseInWorker, formatInWorker } from '../utils/markdown-worker-client';
 import { Button } from '@rodkisten/girassol/react';
 import { LanguageDescription } from '@codemirror/language';
 import { markdownCommands, formatSelection } from '../utils/markdown-commands';
@@ -143,9 +143,10 @@ export function MarkdownEditor({
         markdown({ codeLanguages: languages }),
         lintGutter(),
         linter(
-          (editor) => {
-            const next = markdownDiagnostics(editor.state.doc.toString());
-            if (active) setDiagnostics(next);
+          async (editor) => {
+            const source = editor.state.doc.toString();
+            const next = await diagnoseInWorker(source);
+            if (active && editor.state.doc.toString() === source) setDiagnostics(next);
             return next;
           },
           { delay: 500 },
@@ -208,11 +209,12 @@ export function MarkdownEditor({
       </label>
       {language === 'markdown' && !readOnly && (
         <div className="flex flex-wrap gap-1 border-b border-border p-1">
-          <Button type="button" variant="outline" size="sm" onClick={() => {
+          <Button type="button" variant="outline" size="sm" onClick={async () => {
             const editor = view.current;
             if (!editor) return;
             const source = editor.state.doc.toString();
-            const formatted = formatMarkdown(source);
+            const formatted = await formatInWorker(source);
+            if (view.current !== editor || editor.state.doc.toString() !== source) return;
             editor.dispatch({ changes: { from: 0, to: source.length, insert: formatted } });
           }}>Formatar</Button>
           {markdownCommands.map((command) => (

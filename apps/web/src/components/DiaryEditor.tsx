@@ -1,9 +1,10 @@
 import './rich-content.css';
-import { markdownRoundTripMatches, renderMarkdown } from '../utils/markdown-engine';
+import { markdownRoundTripMatches } from '../utils/markdown-engine';
 import { LinkPreviews } from './LinkPreviews';
 import { culturalLink } from '../utils/cultural-link';
 import { useModules } from '../hooks/useModules';
-import { useEffect, useId, useRef, useMemo } from 'react';
+import { renderInWorker } from '../utils/markdown-worker-client';
+import { useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
@@ -63,10 +64,21 @@ export function DiaryEditor({
     applying = useRef(false);
   const [conversionPending, setConversionPending] = useState(false);
   const [previewSource, setPreviewSource] = useState('');
-  const previewHtml = useMemo(
-    () => (split ? renderMarkdown(previewSource) : ''),
-    [split, previewSource],
-  );
+  const [previewHtml, setPreviewHtml] = useState('');
+  useEffect(() => {
+    if (!split) return;
+    let active = true;
+    void renderInWorker(previewSource)
+      .then((html) => {
+        if (active) setPreviewHtml(html);
+      })
+      .catch(() => {
+        if (active) setPreviewHtml('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [split, previewSource]);
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
