@@ -3,7 +3,7 @@ import { markdownRoundTripMatches, renderMarkdown } from '../utils/markdown-engi
 import { LinkPreviews } from './LinkPreviews';
 import { culturalLink } from '../utils/cultural-link';
 import { useModules } from '../hooks/useModules';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useMemo } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
@@ -61,6 +61,12 @@ export function DiaryEditor({
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
+  const [conversionPending, setConversionPending] = useState(false);
+  const [previewSource, setPreviewSource] = useState('');
+  const previewHtml = useMemo(
+    () => (split ? renderMarkdown(previewSource) : ''),
+    [split, previewSource],
+  );
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
@@ -111,6 +117,10 @@ export function DiaryEditor({
   }, [blocker]);
   useEffect(() => {
     if (!editor || markdown === null) return;
+    setConversionPending(true);
+    setUpdateBlocker('markdown:' + blocker, true);
+    const timer = setTimeout(() => {
+    setPreviewSource(markdown);
     const previous = editor.getJSON();
     try {
       applying.current = true;
@@ -140,7 +150,10 @@ export function DiaryEditor({
       setUpdateBlocker('markdown:' + blocker, true);
     } finally {
       applying.current = false;
+      setConversionPending(false);
     }
+    }, 450);
+    return () => clearTimeout(timer);
   }, [markdown, editor, blocker]);
   const activeSnippet = useEditorState({
     editor,
@@ -251,7 +264,7 @@ export function DiaryEditor({
                 ? 'default'
                 : 'outline'
             }
-            disabled={mode === 'Visual' && !!markdownError}
+            disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
             onClick={() => {
               if (mode === 'Visual') {
                 editor.setEditable(true);
@@ -271,6 +284,11 @@ export function DiaryEditor({
           </Button>
         ))}
       </div>
+      {conversionPending && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          Atualizando prévia…
+        </p>
+      )}
       {markdownError && (
         <p role="alert" className="m-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {markdownError}
@@ -285,13 +303,17 @@ export function DiaryEditor({
       >
         {markdown !== null && (
           <div className="min-w-0">
-            <MarkdownEditor value={markdown} onChange={setMarkdown} insert={insert} />
+            <MarkdownEditor value={markdown} onChange={(source) => {
+              setConversionPending(true);
+              setUpdateBlocker('markdown:' + blocker, true);
+              setMarkdown(source);
+            }} insert={insert} />
           </div>
         )}
         {(markdown === null || split) && (
           <div className="min-w-0">
             {split && markdown !== null ? (
-              <div className="jardim-rich-content prose max-w-none p-3" dangerouslySetInnerHTML={{ __html: renderMarkdown(markdown) }} />
+              <div className="jardim-rich-content prose max-w-none p-3" dangerouslySetInnerHTML={{ __html: previewHtml }} />
             ) : (
               <EditorContent editor={editor} />
             )}
