@@ -114,6 +114,10 @@ async function extractMetadataWithRewriter(response: Response) {
   // Consome o stream para disparar os handlers do HTMLRewriter
   await rewriter.transform(response).text();
 
+  return resolveMetadata(meta, titleText);
+}
+
+export function resolveMetadata(meta: Record<string, string>, titleText = '') {
   const title = (meta['og:title'] ?? meta['twitter:title'] ?? titleText)
     .replace(/\s+/g, ' ')
     .trim()
