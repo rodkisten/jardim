@@ -1,3 +1,4 @@
+import { TagInput } from '../components/TagInput';
 import { measureAsync } from '../utils/editor-performance';
 import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
 import { SurfacePanels } from '../components/SurfacePanels';
@@ -330,17 +331,10 @@ export function Diary() {
                 />
               </MediaContext.Provider>
             ),
-            tags: (
-              <label className="block space-y-1 text-sm">
-                Tags
-                <Input
-                  value={draft.tags}
-                  onChange={(e) =>
-                    change({ ...snapshot, draft: { ...draft, tags: e.target.value } })
-                  }
-                />
-              </label>
-            ),
+            tags: <TagInput value={draft.tags} onChange={(tags) => {
+              const latest = current.current;
+              if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+            }} />,
             previews: <LinkPreviews text={draft.body} />,
             compression: (
               <div>

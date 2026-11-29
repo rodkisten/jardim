@@ -1,3 +1,5 @@
+import { DropdownMenu } from 'radix-ui';
+import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { mediaMarker, mediaMarkerId, mediaMarkerPlacement } from '../utils/markdown-media';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -25,31 +27,35 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
   const width = node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
   return (
     <NodeViewWrapper className="my-3 min-w-0 max-w-full" contentEditable={false}>
-      <div className={alignment + ' ' + width + ' overflow-hidden rounded-xl border border-border bg-card p-2'}>
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span>{attachment?.name ?? 'Anexo indisponível'}</span>
-        <button type="button" onClick={deleteNode}>
-          Remover bloco
-        </button>
+      <div className={alignment + ' ' + width + ' overflow-hidden rounded-lg'}>
+      <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
+        <span className="min-w-0 truncate">{attachment?.name ?? 'Anexo indisponível'}</span>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild><button type="button" className="shrink-0 rounded p-2 hover:bg-muted" aria-label="Opções da mídia"><MoreHorizontal className="size-4" /></button></DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content collisionPadding={12} className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 font-sans text-sm text-foreground shadow-xl">
+            <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Alinhamento</DropdownMenu.Label>
+            <DropdownMenu.RadioGroup value={node.attrs.align} onValueChange={(align) => updateAttributes({ align })}>
+              {(['left', 'center', 'right'] as const).map((align) => <DropdownMenu.RadioItem key={align} value={align} className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary">{align === 'left' ? 'Esquerda' : align === 'right' ? 'Direita' : 'Centro'}</DropdownMenu.RadioItem>)}
+            </DropdownMenu.RadioGroup>
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Tamanho</DropdownMenu.Label>
+            <DropdownMenu.RadioGroup value={node.attrs.size} onValueChange={(size) => updateAttributes({ size })}>
+              {(['small', 'medium', 'full'] as const).map((size) => <DropdownMenu.RadioItem key={size} value={size} className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary">{size === 'small' ? 'Pequeno' : size === 'medium' ? 'Médio' : 'Grande'}</DropdownMenu.RadioItem>)}
+            </DropdownMenu.RadioGroup>
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item onSelect={deleteNode} className="flex items-center gap-2 rounded px-3 py-2 text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Remover bloco</DropdownMenu.Item>
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </div>
       {url &&
         attachment &&
         (attachment.blob.type.startsWith('image/') ? (
-          broken ? <p role="status" className="p-3 text-xs text-muted-foreground">Prévia indisponível. O arquivo foi preservado.</p> : <img src={url} alt={attachment.name} onError={() => { if (!original && attachment.original) setOriginal(true); else setBroken(true); }} className="max-h-72 w-full object-contain" />
+          broken ? <p role="status" className="p-3 text-xs text-muted-foreground">Prévia indisponível. O arquivo foi preservado.</p> : <img src={url} alt={attachment.name} onError={() => { if (!original && attachment.original) setOriginal(true); else setBroken(true); }} className="w-full rounded-lg object-contain" />
         ) : attachment.blob.type.startsWith('video/') ? (
           <video src={url} controls playsInline className="w-full" />
         ) : (
           <audio src={url} controls className="w-full" />
         ))}
-      <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2 text-xs">
-        <span className="text-muted-foreground">Posição</span>
-        {(['left', 'center', 'right'] as const).map((align) => (
-          <button key={align} type="button" aria-pressed={node.attrs.align === align} className="rounded px-2 py-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => updateAttributes({ align })}>{align === 'left' ? 'Esquerda' : align === 'right' ? 'Direita' : 'Centro'}</button>
-        ))}
-        <select aria-label="Tamanho da imagem" className="ml-auto rounded border border-border bg-card p-1 text-base" value={node.attrs.size} onChange={(event) => updateAttributes({ size: event.target.value })}>
-          <option value="small">P</option><option value="medium">M</option><option value="full">Grande</option>
-        </select>
-      </div>
       </div>
     </NodeViewWrapper>
   );

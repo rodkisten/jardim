@@ -5,8 +5,8 @@ import { TextSelection } from '@tiptap/pm/state';
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ContextMenu } from 'radix-ui';
-import { GripVertical, ListTree } from 'lucide-react';
+import { ContextMenu, Dialog } from 'radix-ui';
+import { GripVertical, ListTree, X } from 'lucide-react';
 import { moveBlockTo } from '../utils/block-operations';
 import { Button } from '@rodkisten/girassol/react';
 
@@ -43,14 +43,14 @@ function SortableBlock({
           >
             <GripVertical className="size-4" />
           </button>
-          <button type="button" onClick={() => focus(block)} className="min-w-0 flex-1 py-1 text-left">
+          <button type="button" onClick={() => focus(block)} className="min-w-0 flex-1 py-1 text-left font-sans text-foreground">
             <span className="block truncate text-sm">{block.label}</span>
             <span className="block text-[11px] text-muted-foreground">{block.type}</span>
           </button>
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+        <ContextMenu.Content className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
           <ContextMenu.Item disabled={block.index === 0} onSelect={() => move(block.index, block.index - 1)}
             className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted">Mover para cima</ContextMenu.Item>
           <ContextMenu.Item disabled={block.index === count - 1} onSelect={() => move(block.index, block.index + 1)}
@@ -97,13 +97,15 @@ export function BlockOutline({ editor }: { editor: Editor }) {
     editor.view.focus();
   };
   return (
-    <div className="relative min-w-0">
-      <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild><Button type="button" size="sm" variant="ghost">
         <ListTree className="size-4" /> Organizar · {blocks.length}
-      </Button>
-      {open && (
-        <div className="absolute right-0 top-full z-40 mt-1 max-h-[50dvh] w-[min(88vw,26rem)] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-xl" aria-label="Organizador de blocos">
-          <p className="mb-2 px-1 text-xs text-muted-foreground">Arraste pelo ícone ou use o menu contextual.</p>
+      </Button></Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/50" />
+        <Dialog.Content className="fixed inset-x-3 bottom-3 z-[91] mx-auto max-h-[75dvh] max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-3 shadow-xl">
+          <div className="mb-3 flex items-center justify-between"><Dialog.Title className="text-sm font-semibold">Organizar blocos</Dialog.Title><Dialog.Close asChild><Button type="button" variant="ghost" size="icon" aria-label="Fechar"><X className="size-4" /></Button></Dialog.Close></div>
+          <Dialog.Description className="mb-2 px-1 text-xs text-muted-foreground">Arraste pelo ícone ou use o menu contextual.</Dialog.Description>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
             if (!over || active.id === over.id) return;
             move(Number(active.id), Number(over.id));
@@ -116,8 +118,8 @@ export function BlockOutline({ editor }: { editor: Editor }) {
               </div>
             </SortableContext>
           </DndContext>
-        </div>
-      )}
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
