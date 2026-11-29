@@ -153,7 +153,7 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
       oembedUrl.searchParams.set('format', 'json');
 
       const res = await fetcher(oembedUrl.href, {
-        redirect: 'follow',
+        redirect: 'manual',
         signal: AbortSignal.timeout(6000),
         headers: { Accept: 'application/json' },
       });
@@ -183,7 +183,7 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
 
     // 2. Busca o HTML seguindo redirecionamentos na borda
     const response = await fetcher(target.href, {
-      redirect: 'follow',
+      redirect: 'manual',
       signal: AbortSignal.timeout(7000),
       headers: {
         Accept: 'text/html,application/xhtml+xml',
@@ -232,7 +232,7 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
     if (!imgUrl) return undefined;
 
     const response = await fetcher(imgUrl.href, {
-      redirect: 'follow',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
       headers: { Accept: 'image/*' },
     });
