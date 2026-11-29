@@ -1,3 +1,4 @@
+import 'photoswipe/style.css';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { ImagePlus, Video, Mic, Square, Trash2, Paperclip } from 'lucide-react';
@@ -23,7 +24,16 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
         src={url}
         alt={attachment.name}
         onError={() => { if (!fallback && attachment.original) setFallback(true); else setFailed(true); }}
-        className="max-h-48 w-full rounded-lg object-contain bg-muted"
+        className="h-28 w-full cursor-zoom-in rounded-lg bg-muted object-cover"
+        onClick={(event) => {
+          const img = event.currentTarget;
+          const width = img.naturalWidth || 1200;
+          const height = img.naturalHeight || 900;
+          void import('photoswipe').then(({ default: PhotoSwipe }) => {
+            const viewer = new PhotoSwipe({ dataSource: [{ src: url, width, height, alt: attachment.name }], index: 0, bgOpacity: 0.94 });
+            viewer.init();
+          });
+        }}
       />
     );
   if (type.startsWith('video/'))
@@ -33,7 +43,7 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
         controls
         playsInline
         preload="metadata"
-        className="max-h-80 w-full rounded-lg bg-black"
+        className="h-28 w-full rounded-lg bg-black object-contain"
       />
     );
   if (type.startsWith('audio/'))
@@ -173,29 +183,24 @@ export function ComposerMedia({
       <input hidden ref={photo} type="file" accept="image/*" multiple onChange={pick} />
       <input hidden ref={video} type="file" accept="video/*" multiple onChange={pick} />
       <input hidden ref={audio} type="file" accept="audio/*" multiple onChange={pick} />
-      {attachments.map((attachment, i) => (
-        <article
-          key={attachment.name + attachment.lastModified}
-          className="space-y-2 rounded-xl border border-border bg-card p-2"
-        >
-          <MediaPreview attachment={attachment} />
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-xs">{attachment.name}</span>
-            <span className="text-xs text-muted-foreground">
-              {Math.ceil(attachment.blob.size / 1024)} KB
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={'Remover ' + attachment.name}
-              onClick={() => onRemove(i)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </div>
-        </article>
-      ))}
+      {attachments.length > 0 && (
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+          {attachments.map((attachment, i) => (
+            <article key={attachment.id ?? attachment.name + attachment.lastModified} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2">
+              <MediaPreview attachment={attachment} />
+              <div className="mt-2 flex min-w-0 items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs" title={attachment.name}>{attachment.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{Math.ceil(attachment.blob.size / 1024)} KB</p>
+                </div>
+                <Button type="button" variant="ghost" size="icon" aria-label={'Remover ' + attachment.name} onClick={() => onRemove(i)}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
