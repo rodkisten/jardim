@@ -15,10 +15,11 @@ class LinkCache extends Dexie {
   }
 }
 export const linkCache = new LinkCache();
-const inFlight = new Map<string, Promise<LinkMetadata | undefined>>();
+import { RequestPool, isFresh } from './request-pool';
+const inFlight = new RequestPool<LinkMetadata | undefined>();
 const retryAfter = new Map<string, number>();
 
-export async function loadLink(url: string, signal: AbortSignal) {
+export async function loadLink(url: string, signal: AbortSignal, force = false) {
   if (signal.aborted) return undefined;
   let key: string;
   try {
@@ -28,19 +29,14 @@ export async function loadLink(url: string, signal: AbortSignal) {
   } catch {
     return undefined;
   }
-  let request = inFlight.get(key);
-  if (!request) {
-    request = refreshLink(key).finally(() => inFlight.delete(key));
-    inFlight.set(key, request);
-  }
-  const result = await request;
+  const result = await inFlight.run(key, () => refreshLink(key, force));
   return signal.aborted ? undefined : result;
 }
 
-async function refreshLink(url: string): Promise<LinkMetadata | undefined> {
+async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && (Date.now() - cached.updatedAt < 86400000 || !navigator.onLine)) return cached;
-  if (!navigator.onLine || (retryAfter.get(url) ?? 0) > Date.now()) return cached;
+  if (cached && ((!force && isFresh(cached.updatedAt, 86400000)) || !navigator.onLine)) return cached;
+  if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60000);

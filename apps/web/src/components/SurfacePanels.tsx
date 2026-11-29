@@ -23,7 +23,7 @@ export function SurfacePanels({
         {panels.title}
         {panels.notes}
         <details className="rounded-xl border border-border/70 bg-card/30 p-3">
-          <summary className="cursor-pointer select-none text-sm font-medium">Publicação · tags e links</summary>
+          <summary className="cursor-pointer select-none text-sm font-medium">Publicação · tags</summary>
           <div className="mt-3 space-y-4">{panels.tags}{panels.previews}</div>
         </details>
         <details className="rounded-xl border border-border/70 bg-card/30 p-3">

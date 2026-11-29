@@ -1,25 +1,26 @@
 import { useModules } from '../hooks/useModules';
 import { CulturalCard } from './CulturalCard';
 import { culturalLink } from '../utils/cultural-link';
-import { ExternalLink, Link2, GitBranch, FileCode } from 'lucide-react';
+import { ExternalLink, Link2, GitBranch, FileCode, RefreshCw } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { extractLinks, describeLink } from '../utils/link-preview';
 import { loadLink, type LinkMetadata } from '../utils/link-cache';
 export function LinkCard({ value }: { value: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setMetadata(undefined);
     setLoading(true);
-    void loadLink(value, controller.signal).then((result) => {
+    void loadLink(value, controller.signal, refresh > 0).then((result) => {
       if (!controller.signal.aborted) {
         setMetadata(result);
         setLoading(false);
       }
     });
     return () => controller.abort();
-  }, [value]);
+  }, [value, refresh]);
   const [image, setImage] = useState('');
   useEffect(() => {
     setImage('');
@@ -35,12 +36,13 @@ export function LinkCard({ value }: { value: string }) {
   const isFile = github[2] === 'blob';
   const Icon = isFile ? FileCode : repository ? GitBranch : Link2;
   return (
+    <div className="flex min-w-0 items-center gap-1 rounded-xl border border-border bg-card">
     <a
       aria-busy={loading}
       href={link.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2 font-sans no-underline"
+      className="flex min-w-0 flex-1 items-center gap-2 p-2 font-sans no-underline"
     >
       {image ? (
         <img src={image} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
@@ -59,6 +61,8 @@ export function LinkCard({ value }: { value: string }) {
       </div>
       <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
     </a>
+    <button type="button" title="Atualizar preview" aria-label="Atualizar preview" disabled={loading} onClick={() => setRefresh((n) => n + 1)} className="mr-2 rounded-md p-2 text-muted-foreground hover:bg-muted disabled:opacity-40"><RefreshCw className="size-4" /></button>
+    </div>
   );
 }
 export function LinkPreviews({ text, fallback = null }: { text: string; fallback?: ReactNode }) {

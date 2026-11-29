@@ -26,7 +26,6 @@ import {
 import { setUpdateBlocker, hasMarkdownBlockers } from '../utils/update-guard';
 import { Memory, mediaTypes } from '@rodkisten/jardim-contracts';
 import { ComposerMedia } from '../components/ComposerMedia';
-import { LinkPreviews } from '../components/LinkPreviews';
 export function Diary() {
   const [options, setOptions] = useState(defaultImageOptions),
     [results, setResults] = useState<CompressionResult[]>([]),
@@ -338,7 +337,7 @@ export function Diary() {
               const latest = current.current;
               if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
             }} />,
-            previews: <LinkPreviews text={draft.body} />,
+            previews: null,
             compression: (
               <div>
                 <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
