@@ -10,6 +10,7 @@ import { TableTools } from './TableTools';
 import { TechnicalContent } from './TechnicalContent';
 import { BlockOutline } from './BlockOutline';
 import { BlockMenu } from './BlockMenu';
+import { SelectionToolbar } from './SelectionToolbar';
 import { MarkdownEditor } from './MarkdownEditor';
 import { mediaMarker } from '../utils/markdown-media';
 import { CulturalEmbedNode } from './CulturalEmbedNode';
@@ -286,28 +287,20 @@ export function DiaryEditor({
     { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
   ];
   return (
-    <div className="min-w-0 max-w-full rounded-xl border border-border bg-card">
+    <div className="min-w-0 max-w-full rounded-xl bg-card/30">
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
-      <div className="border-b border-border p-1.5">
+      <div className="border-b border-border/50 p-1">
         <div className="flex flex-wrap items-center gap-1">
-        {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
-          <Button
-            key={mode}
-            type="button"
-            size="sm"
-            variant={
-              (
-                mode === 'Visual'
-                  ? markdown === null
-                  : mode === 'Split'
-                    ? markdown !== null && split
-                    : markdown !== null && !split
-              )
-                ? 'default'
-                : 'outline'
-            }
-            disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
-            onClick={() => {
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
+                {markdown === null ? 'Visual' : split ? 'Split' : 'Markdown'} <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content collisionPadding={12} className="z-50 min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl">
+                {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
+                  <DropdownMenu.Item key={mode} disabled={mode === 'Visual' && (!!markdownError || conversionPending)} className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40" onSelect={() => {
               if (mode === 'Visual') {
                 editor.setEditable(true);
                 setMarkdown(null);
@@ -320,12 +313,12 @@ export function DiaryEditor({
               }
               editor.setEditable(false);
               setSplit(mode === 'Split');
-            }}
-          >
-            {mode}
-          </Button>
-        ))}
 
+                  }}>{mode}</DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
           {markdown === null && (
             <>
               <BlockMenu editor={editor} attachments={attachments} onPhoto={onFiles ? choosePhoto : undefined} />
@@ -385,7 +378,7 @@ export function DiaryEditor({
             {split && markdown !== null ? (
               <div className="jardim-rich-content prose max-w-none p-3" dangerouslySetInnerHTML={{ __html: previewHtml }} />
             ) : (
-              <EditorContent editor={editor} />
+              <><EditorContent editor={editor} /><SelectionToolbar editor={editor} /></>
             )}
           </div>
         )}

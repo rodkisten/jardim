@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
 import { ArrowUp, ArrowDown, Copy, Trash2, Plus, MoreHorizontal, ImagePlus } from 'lucide-react';
-import { DropdownMenu } from 'radix-ui';
+import { DropdownMenu, Popover } from 'radix-ui';
 import { culturalLink } from '../utils/cultural-link';
 import { editBlock } from '../utils/block-operations';
 import type { ComposerAttachment } from '../utils/composer-store';
@@ -137,8 +137,9 @@ export function BlockMenu({
   });
   return (
     <div className="relative min-w-0">
+      <Popover.Root open={open} onOpenChange={(next) => { setManual(next); if (!next && slash) editor.chain().deleteRange({ from: slash.from, to: slash.to }).run(); }}>
       <div className="flex flex-wrap items-center gap-1">
-        <Button
+        <Popover.Anchor asChild><Button
           type="button"
           size="sm"
           variant="outline"
@@ -148,7 +149,7 @@ export function BlockMenu({
           }}
         >
           <Plus className="size-4" /> Inserir
-        </Button>
+        </Button></Popover.Anchor>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button type="button" variant="ghost" size="sm" aria-label="Opções do bloco">
@@ -175,9 +176,9 @@ export function BlockMenu({
                 {onPhoto && <Button type="button" size="sm" variant="ghost" onClick={onPhoto}><ImagePlus className="size-4" /> Foto aqui</Button>}
         
       </div>
-      {open && (
-        <div
-          className="absolute left-0 top-full z-40 mt-1 max-h-72 w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+      <Popover.Portal>
+        <Popover.Content collisionPadding={12} sideOffset={6} align="start" onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => event.preventDefault()}
+          className="z-50 max-h-[min(50dvh,var(--radix-popover-content-available-height))] w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
           role="group"
           aria-label="Inserir bloco"
         >
@@ -204,8 +205,9 @@ export function BlockMenu({
             </button>
           ))}
           {!entries.length && <p className="p-2 text-sm">Nenhum bloco encontrado.</p>}
-        </div>
-      )}
+        </Popover.Content>
+      </Popover.Portal>
+      </Popover.Root>
     </div>
   );
 }
