@@ -1,3 +1,4 @@
+import { moveBlockTo } from '../utils/block-operations';
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal, Trash2, GripVertical } from 'lucide-react';
 import { mediaMarker, mediaMarkerId, mediaMarkerPlacement } from '../utils/markdown-media';
@@ -6,7 +7,7 @@ import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import type { ComposerAttachment } from '../utils/composer-store';
 export const MediaContext = createContext<ComposerAttachment[]>([]);
-function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
+function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeViewProps) {
   const attachments = useContext(MediaContext),
     attachment = attachments.find((a) => a.id === node.attrs.id);
   const [url, setUrl] = useState('');
@@ -23,6 +24,13 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [previewBlob]);
+  const move = (direction: number) => {
+    const pos = getPos();
+    if (typeof pos !== 'number') return;
+    editor.state.doc.forEach((_node, offset, index) => {
+      if (offset === pos) moveBlockTo(editor, index, index + direction);
+    });
+  };
   const alignment = node.attrs.align === 'left' ? 'mr-auto' : node.attrs.align === 'right' ? 'ml-auto' : 'mx-auto';
   const width = node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
   return (
@@ -44,6 +52,8 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
               {(['small', 'medium', 'full'] as const).map((size) => <DropdownMenu.RadioItem key={size} value={size} className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary">{size === 'small' ? 'Pequeno' : size === 'medium' ? 'Médio' : 'Grande'}</DropdownMenu.RadioItem>)}
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item onSelect={() => move(-1)} className="rounded px-3 py-2 outline-none focus:bg-muted">Mover para cima</DropdownMenu.Item>
+            <DropdownMenu.Item onSelect={() => move(1)} className="rounded px-3 py-2 outline-none focus:bg-muted">Mover para baixo</DropdownMenu.Item>
             <DropdownMenu.Item onSelect={deleteNode} className="flex items-center gap-2 rounded px-3 py-2 text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Remover bloco</DropdownMenu.Item>
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>

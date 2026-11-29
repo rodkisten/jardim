@@ -5,9 +5,9 @@ import { TextSelection } from '@tiptap/pm/state';
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ContextMenu, Dialog } from 'radix-ui';
-import { GripVertical, ListTree, X } from 'lucide-react';
-import { moveBlockTo } from '../utils/block-operations';
+import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
+import { GripVertical, ListTree, X, MoreHorizontal } from 'lucide-react';
+import { moveBlockTo, editBlock } from '../utils/block-operations';
 import { Button } from '@rodkisten/girassol/react';
 
 type Block = { index: number; pos: number; type: string; label: string };
@@ -17,11 +17,13 @@ function SortableBlock({
   count,
   focus,
   move,
+  action,
 }: {
   block: Block;
   count: number;
   focus: (block: Block) => void;
   move: (from: number, to: number) => void;
+  action: (index: number, action: 'duplicate' | 'delete') => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: String(block.index) });
@@ -47,6 +49,15 @@ function SortableBlock({
             <span className="block truncate text-sm">{block.label}</span>
             <span className="block text-[11px] text-muted-foreground">{block.type}</span>
           </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild><button type="button" aria-label="Opções do bloco" className="rounded-md p-2 hover:bg-muted"><MoreHorizontal className="size-4" /></button></DropdownMenu.Trigger>
+            <DropdownMenu.Portal><DropdownMenu.Content className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+              <DropdownMenu.Item disabled={block.index === 0} onSelect={() => move(block.index, block.index - 1)} className="rounded px-3 py-2 text-sm focus:bg-muted data-[disabled]:opacity-40">Mover para cima</DropdownMenu.Item>
+              <DropdownMenu.Item disabled={block.index === count - 1} onSelect={() => move(block.index, block.index + 1)} className="rounded px-3 py-2 text-sm focus:bg-muted data-[disabled]:opacity-40">Mover para baixo</DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => action(block.index, 'duplicate')} className="rounded px-3 py-2 text-sm focus:bg-muted">Duplicar</DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => action(block.index, 'delete')} className="rounded px-3 py-2 text-sm text-destructive focus:bg-muted">Excluir bloco</DropdownMenu.Item>
+            </DropdownMenu.Content></DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
@@ -94,6 +105,7 @@ export function BlockOutline({ editor }: { editor: Editor }) {
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(
       Math.min(block.pos + 1, editor.state.doc.content.size),
     ))).scrollIntoView());
+    setOpen(false);
     editor.view.focus();
   };
   return (
@@ -113,7 +125,7 @@ export function BlockOutline({ editor }: { editor: Editor }) {
             <SortableContext items={blocks.map((block) => String(block.index))} strategy={verticalListSortingStrategy}>
               <div className="space-y-1">
                 {blocks.map((block) => (
-                  <SortableBlock key={block.index} block={block} count={blocks.length} move={move} focus={focus} />
+                  <SortableBlock key={block.index} block={block} count={blocks.length} move={move} focus={focus} action={(index, action) => { editBlock(editor, action, index); }} />
                 ))}
               </div>
             </SortableContext>
