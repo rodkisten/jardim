@@ -136,7 +136,7 @@ export function BlockMenu({
     return () => editor.view.dom.removeEventListener('keydown', key, true);
   });
   return (
-    <div className="relative border-b border-border p-2">
+    <div className="relative min-w-0">
       <div className="flex flex-wrap items-center gap-1">
         <Button
           type="button"
@@ -147,12 +147,12 @@ export function BlockMenu({
             setFilter('');
           }}
         >
-          <Plus className="size-4" /> Bloco
+          <Plus className="size-4" /> Inserir
         </Button>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button type="button" variant="ghost" size="sm" aria-label="Opções do bloco">
-              <MoreHorizontal className="size-4" /> Bloco
+              <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
@@ -173,11 +173,11 @@ export function BlockMenu({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
                 {onPhoto && <Button type="button" size="sm" variant="ghost" onClick={onPhoto}><ImagePlus className="size-4" /> Foto aqui</Button>}
-        <span className="ml-auto text-xs text-muted-foreground">/ para inserir</span>
+        
       </div>
       {open && (
         <div
-          className="mt-2 max-h-64 overflow-auto rounded-lg border border-border bg-card p-1"
+          className="absolute left-0 top-full z-40 mt-1 max-h-72 w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
           role="group"
           aria-label="Inserir bloco"
         >

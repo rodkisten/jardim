@@ -271,35 +271,8 @@ export function DiaryEditor({
   return (
     <div className="min-w-0 max-w-full rounded-xl border border-border bg-card">
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
-      {markdown === null && (
-        <>
-          <BlockMenu editor={editor} attachments={attachments} onPhoto={onFiles ? choosePhoto : undefined} />
-          <BlockOutline editor={editor} />
-          <TableTools editor={editor} />
-        </>
-      )}
-      {markdown === null && (
-        <div className="flex items-center gap-2 border-b border-border px-2 py-1">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="ghost" size="sm">
-                <Type className="size-4" /> Formatar <ChevronDown className="size-3" />
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content align="start" sideOffset={5} className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
-                {tools.map(({ label, Icon, run }) => (
-                  <DropdownMenu.Item key={label} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted" onSelect={run}>
-                    <Icon className="size-4" /> {label}
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-          <span className="ml-auto truncate text-xs text-muted-foreground">Escreva sem distrações</span>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2 border-b border-border p-2">
+      <div className="border-b border-border p-1.5">
+        <div className="flex flex-wrap items-center gap-1">
         {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
           <Button
             key={mode}
@@ -335,6 +308,34 @@ export function DiaryEditor({
             {mode}
           </Button>
         ))}
+
+          {markdown === null && (
+            <>
+              <BlockMenu editor={editor} attachments={attachments} onPhoto={onFiles ? choosePhoto : undefined} />
+              <BlockOutline editor={editor} />
+              <TableTools editor={editor} />
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm">
+                <Type className="size-4" /> Formatar <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={5} className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
+                {tools.map(({ label, Icon, run }) => (
+                  <DropdownMenu.Item key={label} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted" onSelect={run}>
+                    <Icon className="size-4" /> {label}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+            </>
+          )}
+          {markdown !== null && onFiles && (
+            <Button type="button" variant="ghost" size="sm" onClick={choosePhoto}>+ Foto aqui</Button>
+          )}
+        </div>
       </div>
       {conversionPending && (
         <p role="status" className="px-3 py-1 text-xs text-muted-foreground">

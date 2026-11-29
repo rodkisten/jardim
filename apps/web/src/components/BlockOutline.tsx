@@ -97,12 +97,12 @@ export function BlockOutline({ editor }: { editor: Editor }) {
     editor.view.focus();
   };
   return (
-    <div className="border-b border-border/60 px-2 py-1">
+    <div className="relative min-w-0">
       <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <ListTree className="size-4" /> Organizar blocos · {blocks.length}
+        <ListTree className="size-4" /> Organizar · {blocks.length}
       </Button>
       {open && (
-        <div className="mt-2 max-h-[50dvh] overflow-y-auto rounded-lg bg-background p-2" aria-label="Organizador de blocos">
+        <div className="absolute right-0 top-full z-40 mt-1 max-h-[50dvh] w-[min(88vw,26rem)] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-xl" aria-label="Organizador de blocos">
           <p className="mb-2 px-1 text-xs text-muted-foreground">Arraste pelo ícone ou use o menu contextual.</p>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
             if (!over || active.id === over.id) return;

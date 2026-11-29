@@ -1,3 +1,5 @@
+import { DropdownMenu } from 'radix-ui';
+import { ChevronDown } from 'lucide-react';
 import { culturalLink } from '../utils/cultural-link';
 import { culturalMarker } from './CulturalEmbedNode';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
@@ -219,7 +221,8 @@ export function MarkdownEditor({
   }, [insert]);
   return (
     <div className="min-w-0 max-w-full overflow-hidden">
-      <label className="flex items-center gap-2 p-2 text-xs">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 py-1">
+      <label className="flex min-w-0 items-center gap-2 text-xs">
         Tema{' '}
         <select
           className="rounded border border-border bg-card p-2 text-base"
@@ -231,7 +234,7 @@ export function MarkdownEditor({
           ))}
         </select>
       </label>
-      <label className="flex flex-wrap items-center gap-2 px-2 pb-2 text-xs">
+      <label className="flex min-w-0 items-center gap-2 text-xs">
         Fonte
         <select className="min-w-0 rounded border border-border bg-card p-2 text-base" value={font} onChange={(event) => setFont(event.target.value)}>
           <option value="monospace">Monospace</option>
@@ -240,6 +243,8 @@ export function MarkdownEditor({
           <option value="georgia">Georgia</option>
         </select>
       </label>
+
+      </div>
       {language === 'markdown' && !readOnly && (
         <div className="flex flex-wrap gap-1 border-b border-border p-1">
           <Button type="button" variant="outline" size="sm" onClick={async () => {
@@ -250,28 +255,31 @@ export function MarkdownEditor({
             if (view.current !== editor || editor.state.doc.toString() !== source) return;
             editor.dispatch({ changes: { from: 0, to: source.length, insert: formatted } });
           }}>Formatar</Button>
-          {markdownCommands.map((command) => (
-            <Button
-              key={command.label}
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const editor = view.current;
-                if (!editor) return;
-                const { from, to } = editor.state.selection.main;
-                const selected = editor.state.sliceDoc(from, to);
-                const result = formatSelection(selected, command);
-                editor.dispatch({
-                  changes: { from, to, insert: result.text },
-                  selection: { anchor: from + result.start, head: from + result.end },
-                });
-                editor.focus();
-              }}
-            >
-              {command.label}
-            </Button>
-          ))}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm">
+                Inserir e estilizar <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={5} className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
+                {markdownCommands.map((command) => (
+                  <DropdownMenu.Item key={command.label} className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted" onSelect={() => {
+                    const editor = view.current;
+                    if (!editor) return;
+                    const { from, to } = editor.state.selection.main;
+                    const selected = editor.state.sliceDoc(from, to);
+                    const result = formatSelection(selected, command);
+                    editor.dispatch({
+                      changes: { from, to, insert: result.text },
+                      selection: { anchor: from + result.start, head: from + result.end },
+                    });
+                    editor.focus();
+                  }}>{command.label}</DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       )}
       <div ref={host} className="min-w-0 max-w-full overflow-hidden rounded-b-xl" />
