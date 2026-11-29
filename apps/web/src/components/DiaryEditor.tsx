@@ -42,7 +42,10 @@ import {
   Strikethrough,
   AlignCenter,
   Minus,
+  Type,
+  ChevronDown,
 } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
@@ -163,7 +166,6 @@ export function DiaryEditor({
             ' (JSON: ' + JSON.stringify(editor.getJSON()).length + ' caracteres)',
         );
       }
-      setPreviewText(editor.getText());
       setMarkdownError('');
       setUpdateBlocker('markdown:' + blocker, false);
       onChange(editor.getText(), parsed.data);
@@ -276,22 +278,27 @@ export function DiaryEditor({
           <TableTools editor={editor} />
         </>
       )}
-      <div
-        className={markdown === null ? 'hidden' : 'hidden'}
-      >
-        {tools.map(({ label, Icon, run }) => (
-          <Button
-            key={label}
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={label}
-            onClick={run}
-          >
-            <Icon className="size-4" />
-          </Button>
-        ))}
-      </div>
+      {markdown === null && (
+        <div className="flex items-center gap-2 border-b border-border px-2 py-1">
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm">
+                <Type className="size-4" /> Formatar <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={5} className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
+                {tools.map(({ label, Icon, run }) => (
+                  <DropdownMenu.Item key={label} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted" onSelect={run}>
+                    <Icon className="size-4" /> {label}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <span className="ml-auto truncate text-xs text-muted-foreground">Escreva sem distrações</span>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 border-b border-border p-2">
         {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
           <Button
@@ -366,51 +373,28 @@ export function DiaryEditor({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1 p-2">
-        {attachments
-          .filter((a) => a.id)
-          .map((a) => (
-            <Button
-              key={a.id}
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                if (markdown !== null) setInsert({ text: mediaMarker(a.id!), nonce: Date.now() });
-                else
-                  editor
-                    .chain()
-                    .focus()
-                    .insertContent({ type: 'jardimMedia', attrs: { id: a.id } })
-                    .run();
-              }}
-            >
-              Inserir {a.name}
+      <details className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <summary className="cursor-pointer select-none">Mais opções · snippets e anexos existentes</summary>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {attachments.filter((attachment) => attachment.id).map((attachment) => (
+            <Button key={attachment.id} type="button" size="sm" variant="outline" onClick={() => {
+              if (markdown !== null) setInsert({ text: mediaMarker(attachment.id!), nonce: Date.now() });
+              else editor.chain().focus().insertContent({ type: 'jardimMedia', attrs: { id: attachment.id } }).run();
+            }}>
+              Inserir {attachment.name}
             </Button>
           ))}
-      </div>
-      <div className="flex items-center gap-2 border-t border-border p-2 text-xs">
-        <label>
-          Linguagem do snippet{' '}
-          <select
-            className="rounded border border-border bg-card p-1 text-base"
-            value={language}
-            onChange={(e) => {
-              setLanguage(e.target.value);
-              if (editor.isActive('codeBlock'))
-                editor
-                  .chain()
-                  .focus()
-                  .updateAttributes('codeBlock', { language: e.target.value })
-                  .run();
-            }}
-          >
-            {[...new Set([...languages, 'mermaid', 'math'])].map((l) => (
-              <option key={l}>{l}</option>
-            ))}
+        </div>
+        <label className="mt-3 flex items-center gap-2">
+          Linguagem do snippet
+          <select className="min-w-0 rounded border border-border bg-card p-2 text-base" value={language} onChange={(event) => {
+            setLanguage(event.target.value);
+            if (editor.isActive('codeBlock')) editor.chain().focus().updateAttributes('codeBlock', { language: event.target.value }).run();
+          }}>
+            {[...new Set([...languages, 'mermaid', 'math'])].map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
-      </div>
+      </details>
       {markdown === null &&
         activeSnippet &&
         ['mermaid', 'math', 'latex'].includes(activeSnippet.language) && (

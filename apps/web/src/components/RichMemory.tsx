@@ -1,3 +1,5 @@
+import { CulturalCard } from './CulturalCard';
+import { culturalLink } from '../utils/cultural-link';
 import './rich-content.css';
 import { TechnicalContent } from './TechnicalContent';
 import { Attachment } from './Attachment';
@@ -74,7 +76,17 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
     }
     case 'jardimMedia': {
       const id = attrs(node).id;
-      return typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id) ? <Attachment id={id} /> : null;
+      const align = attrs(node).align;
+      const size = attrs(node).size;
+      const alignment = align === 'left' ? 'mr-auto' : align === 'right' ? 'ml-auto' : 'mx-auto';
+      const width = size === 'small' ? 'max-w-48' : size === 'medium' ? 'max-w-sm' : 'max-w-full';
+      return typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id)
+        ? <div className={alignment + ' ' + width}><Attachment id={id} /></div>
+        : null;
+    }
+    case 'jardimCulturalEmbed': {
+      const href = attrs(node).href;
+      return typeof href === 'string' && culturalLink(href) ? <CulturalCard value={href} /> : null;
     }
     case 'paragraph':
       return <p>{children}</p>;
@@ -150,7 +162,7 @@ export function RichMemory({ memory }: { memory: Memory }) {
       ) : (
         <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}</p>
       )}
-      <LinkPreviews text={memory.body} />
+      {!memory.richDocument && <LinkPreviews text={memory.body} />}
     </div>
   );
 }

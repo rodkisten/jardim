@@ -119,7 +119,7 @@ export function Diary() {
       flush();
     };
   }, []);
-  async function importFiles(files: File[]) {
+  async function importFiles(files: File[], targetNoteId?: string) {
     if (compressionLock.current || busy) return;
     compressionLock.current = true;
     setProcessing(true);
@@ -149,6 +149,12 @@ export function Diary() {
             : a;
         });
         change({ ...latest, attachments });
+        if (targetNoteId) {
+          const insertedIds = attachments.filter((item) => item.id && !latest.attachments.some((old) => old.id === item.id)).map((item) => item.id!);
+          if (insertedIds.length) {
+            window.dispatchEvent(new CustomEvent('jardim:insert-attachments', { detail: { noteId: targetNoteId, ids: insertedIds } }));
+          }
+        }
       }
       setError(
         failures.length ? failures.map((r) => r.original.name + ': ' + r.reason).join('; ') : '',
@@ -320,6 +326,7 @@ export function Diary() {
                 <PublicationNotes
                   notes={snapshot.notes ?? []}
                   onChange={changeNotes}
+                  onFiles={importFiles}
                 />
               </MediaContext.Provider>
             ),

@@ -1,3 +1,5 @@
+import { culturalLink } from '../utils/cultural-link';
+import { culturalMarker } from './CulturalEmbedNode';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
 import { diagnoseInWorker, formatInWorker } from '../utils/markdown-worker-client';
 import { Button } from '@rodkisten/girassol/react';
@@ -113,6 +115,17 @@ export function MarkdownEditor({
           languageCompartment.current.of([]),
           readonlyCompartment.current.of([]),
           EditorView.lineWrapping,
+          EditorView.domEventHandlers({
+            paste: (event, currentView) => {
+              if (language !== 'markdown') return false;
+              const value = event.clipboardData?.getData('text/plain').trim() ?? '';
+              const link = culturalLink(value);
+              if (!link) return false;
+              event.preventDefault();
+              currentView.dispatch(currentView.state.replaceSelection(culturalMarker(link.href)));
+              return true;
+            },
+          }),
           fontCompartment.current.of([]),
           EditorView.contentAttributes.of({
             'aria-label': 'Editor de código',

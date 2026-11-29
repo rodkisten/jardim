@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { ArrowUp, ArrowDown, Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Trash2, MoreHorizontal } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { DiaryEditor } from './DiaryEditor';
 import { moveNote, newNote, type Note } from '../utils/notes';
 import type { RichDocument } from '@rodkisten/jardim-contracts';
@@ -14,6 +15,7 @@ const NoteEditor = memo(function NoteEditor({
   update,
   move,
   remove,
+  onFiles,
 }: {
   note: Note;
   index: number;
@@ -21,6 +23,7 @@ const NoteEditor = memo(function NoteEditor({
   update: NoteAction;
   move: (id: string, delta: number) => void;
   remove: (id: string) => void;
+  onFiles?: (files: File[], noteId: string) => void;
 }) {
   const draft = useMemo(
     () => ({ title: note.title, body: note.body, document: note.document, tags: '' }),
@@ -36,22 +39,25 @@ const NoteEditor = memo(function NoteEditor({
         <span className="flex-1 text-xs text-muted-foreground">
           Nota {index + 1} de {count}
         </span>
-        <Button type="button" size="icon" variant="ghost" disabled={index === 0}
-          aria-label="Mover nota para cima" onClick={() => move(note.id, -1)}>
-          <ArrowUp className="size-4" />
-        </Button>
-        <Button type="button" size="icon" variant="ghost" disabled={index === count - 1}
-          aria-label="Mover nota para baixo" onClick={() => move(note.id, 1)}>
-          <ArrowDown className="size-4" />
-        </Button>
-        <Button type="button" size="icon" variant="ghost" disabled={count === 1}
-          aria-label="Excluir nota" onClick={() => remove(note.id)}>
-          <Trash2 className="size-4" />
-        </Button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button type="button" size="icon" variant="ghost" aria-label="Opções da nota">
+              <MoreHorizontal className="size-4" />
+            </Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+              <DropdownMenu.Item disabled={index === 0} onSelect={() => move(note.id, -1)} className="flex cursor-pointer gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"><ArrowUp className="size-4" /> Mover acima</DropdownMenu.Item>
+              <DropdownMenu.Item disabled={index === count - 1} onSelect={() => move(note.id, 1)} className="flex cursor-pointer gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"><ArrowDown className="size-4" /> Mover abaixo</DropdownMenu.Item>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Item disabled={count === 1} onSelect={() => remove(note.id)} className="flex cursor-pointer gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Excluir nota</DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </div>
       <Input placeholder="Título da nota (opcional)" maxLength={160} value={note.title}
         onChange={(event) => update(note.id, { title: event.target.value })} />
-      <DiaryEditor draft={draft} onChange={onDocumentChange} />
+      <DiaryEditor draft={draft} onChange={onDocumentChange} noteId={note.id} onFiles={onFiles ? (files) => onFiles(files, note.id) : undefined} />
     </article>
   );
 });
@@ -59,9 +65,11 @@ const NoteEditor = memo(function NoteEditor({
 export const PublicationNotes = memo(function PublicationNotes({
   notes,
   onChange,
+  onFiles,
 }: {
   notes: Note[];
   onChange: (notes: Note[]) => void;
+  onFiles?: (files: File[], noteId: string) => void;
 }) {
   const latest = useRef(notes);
   latest.current = notes;
@@ -83,7 +91,7 @@ export const PublicationNotes = memo(function PublicationNotes({
     <section className="min-w-0 max-w-full space-y-4">
       {notes.map((note, index) => (
         <NoteEditor key={note.id} note={note} index={index} count={notes.length}
-          update={update} move={move} remove={remove} />
+          update={update} move={move} remove={remove} onFiles={onFiles} />
       ))}
       <Button type="button" variant="outline" className="w-full" disabled={notes.length >= 12}
         onClick={() => {
