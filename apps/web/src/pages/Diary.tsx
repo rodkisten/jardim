@@ -1,14 +1,17 @@
+import { TagInput } from '../components/TagInput';
+import { measureAsync } from '../utils/editor-performance';
+import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
 import { SurfacePanels } from '../components/SurfacePanels';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MediaContext } from '../components/MediaNode';
 import { prepareImages, optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
 import { CompressionPanel } from '../components/CompressionPanel';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { PublicationNotes } from '../components/PublicationNotes';
-import { combineNotes, newNote } from '../utils/notes';
+import { combineNotes, newNote, type Note } from '../utils/notes';
 import { db } from '../utils/db';
 import { DRAFT_KEY } from '../utils/draft';
 import {
@@ -31,11 +34,13 @@ export function Diary() {
   const [snapshot, setSnapshot] = useState<ComposerSnapshot | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [storageError, setStorageError] = useState(false),
+    [storageError, setStorageError] = useState(''),
     [pending, setPending] = useState(false);
   const compressionLock = useRef(false);
   const current = useRef<ComposerSnapshot | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false);
   const navigate = useNavigate();
   useEffect(() => {
     let active = true;
@@ -60,29 +65,62 @@ export function Diary() {
       active = false;
     };
   }, []);
-  function change(value: ComposerSnapshot) {
-    current.current = value;
-    setSnapshot(value);
-    setPending(true);
-    setUpdateBlocker('composer', true);
-    const write = queue.current.catch(() => undefined).then(() => saveComposer(value));
+  function flushDraft() {
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const value = current.current;
+    if (!value || !dirty.current) return queue.current;
+    dirty.current = false;
+    const write = queue.current.catch(() => undefined).then(() => measureAsync('dexie.save', () => saveComposer(value)));
     queue.current = write;
     void write
       .then(() => {
         if (current.current === value) {
           setPending(false);
-          setStorageError(false);
+          setStorageError('');
           setUpdateBlocker('composer', false);
         }
       })
-      .catch(() => {
+      .catch((cause) => {
         if (current.current === value) {
           setPending(false);
-          setStorageError(true);
+          dirty.current = true;
+          setStorageError(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause));
         }
       });
+    return write;
   }
-  async function importFiles(files: File[]) {
+  const change = useCallback((value: ComposerSnapshot) => {
+    current.current = value;
+    setSnapshot(value);
+    dirty.current = true;
+    setPending(true);
+    setUpdateBlocker('composer', true);
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void flushDraft().catch(() => undefined);
+    }, 900);
+  }, []);
+  const changeNotes = useCallback((notes: Note[]) => {
+    const latest = current.current;
+    if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+  }, [change]);
+  useEffect(() => {
+    const flush = () => {
+      void flushDraft().catch(() => undefined);
+    };
+    const visibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+  async function importFiles(files: File[], targetNoteId?: string) {
     if (compressionLock.current || busy) return;
     compressionLock.current = true;
     setProcessing(true);
@@ -112,6 +150,12 @@ export function Diary() {
             : a;
         });
         change({ ...latest, attachments });
+        if (targetNoteId) {
+          const insertedIds = attachments.filter((item) => item.id && !latest.attachments.some((old) => old.id === item.id)).map((item) => item.id!);
+          if (insertedIds.length) {
+            window.dispatchEvent(new CustomEvent('jardim:insert-attachments', { detail: { noteId: targetNoteId, ids: insertedIds } }));
+          }
+        }
       }
       setError(
         failures.length ? failures.map((r) => r.original.name + ': ' + r.reason).join('; ') : '',
@@ -176,7 +220,11 @@ export function Diary() {
     setError('');
     const value = current.current;
     try {
-      await queue.current;
+      try {
+        await flushDraft();
+      } catch {
+        // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
+      }
       const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
       const ids = inlineMediaIds(draft.document);
       if ([...ids].some((id) => !value.attachments.some((a) => a.id === id)))
@@ -200,6 +248,8 @@ export function Diary() {
         value.attachments.map(({ blob, name, id }) => ({ blob, name, id })),
       );
       await clearComposer();
+      dirty.current = false;
+      current.current = null;
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {
@@ -218,7 +268,7 @@ export function Diary() {
   const { draft, attachments } = snapshot;
   return (
     <form
-      className="space-y-4"
+      className="min-w-0 max-w-full space-y-4"
       onSubmit={submit}
       onPaste={(e) => {
         const files = Array.from(e.clipboardData.files);
@@ -243,10 +293,11 @@ export function Diary() {
         {storageError
           ? 'Rascunho não persistido'
           : pending
-            ? 'Salvando rascunho…'
+            ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
-      <fieldset disabled={busy} className="space-y-4">
+      <EditorPerformancePanel />
+      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
         <SurfacePanels
           surface="diary"
           labels={{
@@ -275,25 +326,15 @@ export function Diary() {
               <MediaContext.Provider value={attachments}>
                 <PublicationNotes
                   notes={snapshot.notes ?? []}
-                  onChange={(notes) => {
-                    const latest = current.current;
-                    if (latest)
-                      change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
-                  }}
+                  onChange={changeNotes}
+                  onFiles={importFiles}
                 />
               </MediaContext.Provider>
             ),
-            tags: (
-              <label className="block space-y-1 text-sm">
-                Tags
-                <Input
-                  value={draft.tags}
-                  onChange={(e) =>
-                    change({ ...snapshot, draft: { ...draft, tags: e.target.value } })
-                  }
-                />
-              </label>
-            ),
+            tags: <TagInput value={draft.tags} onChange={(tags) => {
+              const latest = current.current;
+              if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+            }} />,
             previews: <LinkPreviews text={draft.body} />,
             compression: (
               <div>
@@ -337,6 +378,9 @@ export function Diary() {
         />
       </fieldset>
       {storageError && (
+        <p role="alert" className="break-words text-sm text-destructive">Falha no rascunho: {storageError}</p>
+      )}
+      {storageError && (
         <Button type="button" variant="outline" onClick={() => change(snapshot)}>
           Tentar salvar rascunho novamente
         </Button>
@@ -346,7 +390,7 @@ export function Diary() {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy || storageError || processing} className="w-full">
+      <Button type="submit" disabled={busy || processing} className="w-full">
         {busy ? 'Salvando…' : 'Plantar memória'}
       </Button>
     </form>

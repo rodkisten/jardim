@@ -17,6 +17,26 @@ export function SurfacePanels({
     (id) => panels[id] != null && panels[id] !== false,
   );
   const [error, setError] = useState('');
+  if (surface === 'diary') {
+    return (
+      <div className="min-w-0 max-w-full space-y-5">
+        {panels.title}
+        {panels.notes}
+        <details className="rounded-xl border border-border/70 bg-card/30 p-3">
+          <summary className="cursor-pointer select-none text-sm font-medium">Publicação · tags e links</summary>
+          <div className="mt-3 space-y-4">{panels.tags}{panels.previews}</div>
+        </details>
+        <details className="rounded-xl border border-border/70 bg-card/30 p-3">
+          <summary className="cursor-pointer select-none text-sm font-medium">Mídia e ajustes de imagem</summary>
+          <div className="mt-3 space-y-4">{panels.attachments}{panels.compression}</div>
+        </details>
+        <details className="px-2">
+          <summary className="cursor-pointer select-none text-xs text-muted-foreground">Personalizar disposição</summary>
+          <div className="mt-2"><LayoutEditToggle /></div>
+        </details>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <LayoutEditToggle />

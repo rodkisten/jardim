@@ -1,5 +1,31 @@
-export const mediaMarker = (id: string) => '![Anexo](jardim-media:' + id + ')';
+export type MediaPlacement = {
+  caption?: string;
+  align?: 'left' | 'center' | 'right';
+  size?: 'small' | 'medium' | 'full';
+};
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const markerRegex = new RegExp('^!\\[Anexo\\]\\(jardim-media:(' + uuid + ')(?:\\?([^)]*))?\\)$', 'i');
+
+export function mediaMarker(id: string, placement: MediaPlacement = {}) {
+  const query = new URLSearchParams();
+  if (placement.align && placement.align !== 'center') query.set('align', placement.align);
+  if (placement.size && placement.size !== 'full') query.set('size', placement.size);
+  if (placement.caption) query.set('caption', placement.caption.slice(0, 500));
+  const suffix = query.toString();
+  return '![Anexo](jardim-media:' + id + (suffix ? '?' + suffix : '') + ')';
+}
 export function mediaMarkerId(line: string) {
-  return new RegExp('^!\\[Anexo\\]\\(jardim-media:(' + uuid + ')\\)$', 'i').exec(line.trim())?.[1];
+  return markerRegex.exec(line.trim())?.[1];
+}
+export function mediaMarkerPlacement(line: string): MediaPlacement {
+  const query = markerRegex.exec(line.trim())?.[2];
+  if (!query) return {};
+  const search = new URLSearchParams(query);
+  const align = search.get('align');
+  const size = search.get('size');
+  return {
+    ...(search.has('caption') ? { caption: (search.get('caption') ?? '').slice(0, 500) } : {}),
+    align: align === 'left' || align === 'right' ? align : 'center',
+    size: size === 'small' || size === 'medium' ? size : 'full',
+  };
 }
