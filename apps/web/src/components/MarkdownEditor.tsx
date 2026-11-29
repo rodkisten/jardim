@@ -80,16 +80,19 @@ export function MarkdownEditor({
   insert,
   language = 'markdown',
   readOnly = false,
+  onFiles,
 }: {
   value: string;
   onChange: (value: string) => void;
   insert?: { text: string; nonce: number };
   language?: string;
   readOnly?: boolean;
+  onFiles?: (files: File[]) => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     view = useRef<EditorView | null>(null),
     callback = useRef(onChange),
+    filesCallback = useRef(onFiles),
     initial = useRef(value),
     compartment = useRef(new Compartment()),
     languageCompartment = useRef(new Compartment()),
@@ -102,6 +105,7 @@ export function MarkdownEditor({
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   callback.current = onChange;
+  filesCallback.current = onFiles;
   useEffect(() => {
     if (!host.current) return;
     const instance = new EditorView({
@@ -119,12 +123,29 @@ export function MarkdownEditor({
           EditorView.lineWrapping,
           EditorView.domEventHandlers({
             paste: (event, currentView) => {
+              const files = Array.from(event.clipboardData?.files ?? []);
+              if (files.length && filesCallback.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                filesCallback.current(files);
+                return true;
+              }
               if (language !== 'markdown') return false;
               const value = event.clipboardData?.getData('text/plain').trim() ?? '';
               const link = culturalLink(value);
               if (!link) return false;
               event.preventDefault();
               currentView.dispatch(currentView.state.replaceSelection(culturalMarker(link.href)));
+              return true;
+            },
+            drop: (event, currentView) => {
+              const files = Array.from(event.dataTransfer?.files ?? []);
+              if (!files.length || !filesCallback.current) return false;
+              event.preventDefault();
+              event.stopPropagation();
+              const position = currentView.posAtCoords({ x: event.clientX, y: event.clientY });
+              if (position !== null) currentView.dispatch({ selection: { anchor: position } });
+              filesCallback.current(files);
               return true;
             },
           }),

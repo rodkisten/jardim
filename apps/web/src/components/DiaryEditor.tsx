@@ -115,6 +115,14 @@ export function DiaryEditor({
         },
     editorProps: {
       handlePaste: (_view, event) => {
+        const files = Array.from(event.clipboardData?.files ?? []);
+        if (files.length && onFiles) {
+          event.preventDefault();
+          event.stopPropagation();
+          insertionPosition.current = _view.state.selection.from;
+          onFiles(files);
+          return true;
+        }
         const value = event.clipboardData?.getData('text/plain').trim() ?? '';
         const link = culturalLink(value);
         if (link) {
@@ -125,6 +133,15 @@ export function DiaryEditor({
           return true;
         }
         return false;
+      },
+      handleDrop: (view, event) => {
+        const files = Array.from(event.dataTransfer?.files ?? []);
+        if (!files.length || !onFiles) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        insertionPosition.current = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
+        onFiles(files);
+        return true;
       },
       attributes: {
         class: 'jardim-rich-content prose max-w-none min-h-48 p-3 text-base outline-none break-words',
@@ -360,7 +377,7 @@ export function DiaryEditor({
               setConversionPending(true);
               setUpdateBlocker('markdown:' + blocker, true);
               setMarkdown(source);
-            }} insert={insert} />
+            }} insert={insert} onFiles={onFiles} />
           </div>
         )}
         {(markdown === null || split) && (
