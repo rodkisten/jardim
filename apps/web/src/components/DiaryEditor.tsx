@@ -429,7 +429,7 @@ export function DiaryEditor({
             {split && markdown !== null ? (
               <div className="jardim-rich-content prose max-w-none p-3" dangerouslySetInnerHTML={{ __html: previewHtml }} />
             ) : (
-              <><EditorContent editor={editor} /><SelectionToolbar editor={editor} /></>
+              <><EditorContent className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none" editor={editor} /><SelectionToolbar editor={editor} /></>
             )}
           </div>
         )}

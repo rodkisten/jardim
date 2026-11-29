@@ -65,11 +65,12 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
           </Button>
         </div>
       ) : (
-        <div className="space-y-3 rounded-xl border border-border p-3">
+        <div className={mode === 'edit' ? 'min-w-0 space-y-3 pb-24 sm:rounded-xl sm:border sm:border-border sm:p-3' : 'space-y-3 rounded-xl border border-border p-3'}>
           {mode === 'edit' && draft ? (
             <>
               <Input
                 aria-label="Título"
+                className="text-base"
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
@@ -81,6 +82,7 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
               />
               <Input
                 aria-label="Tags"
+                className="text-base"
                 value={draft.tags}
                 onChange={(e) => setDraft({ ...draft, tags: e.target.value })}
               />
@@ -88,8 +90,8 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
           ) : (
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
-          <div className="flex gap-2">
-            <Button disabled={busy} onClick={() => void apply()}>
+          <div className={mode === 'edit' ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3' : 'flex gap-2'}>
+            <Button className="flex-1 sm:flex-none" disabled={busy} onClick={() => void apply()}>
               {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>
