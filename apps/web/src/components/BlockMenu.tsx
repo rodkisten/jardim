@@ -4,7 +4,8 @@ import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
 import { ArrowUp, ArrowDown, Copy, Trash2, Plus, MoreHorizontal, ImagePlus } from 'lucide-react';
 import { DropdownMenu, Popover } from 'radix-ui';
-import { culturalLink } from '../utils/cultural-link';
+import { embedUrl } from '../utils/cultural-link';
+import { safeWebUrl } from '../utils/link-preview';
 import { editBlock } from '../utils/block-operations';
 import type { ComposerAttachment } from '../utils/composer-store';
 export function BlockMenu({
@@ -73,15 +74,15 @@ export function BlockMenu({
           .run(),
     },
     {
-      label: 'Link cultural YouTube Spotify TMDB',
+      label: 'Link, card ou embed',
       run: () => {
-        const value = prompt('Cole o link cultural');
-        const link = value && culturalLink(value);
+        const value = prompt('Cole o endereço do link');
+        const link = value && safeWebUrl(value);
         if (!link) return false;
         return editor
           .chain()
           .focus()
-          .insertContent({ type: 'jardimCulturalEmbed', attrs: { href: link.href } })
+          .insertContent({ type: 'jardimCulturalEmbed', attrs: { href: link.href, mode: embedUrl(link.href) ? 'embed' : 'card' } })
           .run();
       },
     },
