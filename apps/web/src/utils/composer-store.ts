@@ -60,8 +60,13 @@ export async function loadComposer(db = composer): Promise<ComposerSnapshot> {
 // Cache only successfully committed attachment references, never uncommitted writes.
 const savedAttachments = new WeakMap<ComposerDB, ComposerAttachment[]>();
 
-export function saveComposer(snapshot: ComposerSnapshot, db = composer) {
-  return db.transaction('rw', db.drafts, db.attachments, async () => {
+// Materialize browser-backed File handles before opening an IndexedDB transaction.
+async function detachedBlob(blob: Blob): Promise<Blob> {
+  const bytes = await blob.arrayBuffer();
+  if (bytes.byteLength !== blob.size) throw new Error('Arquivo incompleto: selecione o original novamente.');
+  return new Blob([bytes], { type: blob.type });
+}
+export async function saveComposer(snapshot: ComposerSnapshot, db = composer) {
     const previous = savedAttachments.get(db);
     const attachments = snapshot.attachments.map((a) => ({
       ...a,
@@ -72,7 +77,13 @@ export function saveComposer(snapshot: ComposerSnapshot, db = composer) {
       const old = previous?.find((item) => item.id === a.id);
       return !old || old !== snapshot.attachments[index];
     });
-    if (changed.length) await db.attachments.bulkPut(changed);
+    const detached = await Promise.all(changed.map(async (attachment) => ({
+      ...attachment,
+      blob: await detachedBlob(attachment.blob),
+      original: attachment.original ? await detachedBlob(attachment.original) : undefined,
+    })));
+    return db.transaction('rw', db.drafts, db.attachments, async () => {
+    if (detached.length) await db.attachments.bulkPut(detached);
     const existing = await db.attachments.toCollection().primaryKeys();
     const removed = existing.filter((id) => !ids.includes(id));
     if (removed.length) await db.attachments.bulkDelete(removed);
