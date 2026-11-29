@@ -45,6 +45,8 @@ import {
   Minus,
   Type,
   ChevronDown,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
@@ -62,6 +64,21 @@ export function DiaryEditor({
   onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
+  const [immersive, setImmersive] = useState(false);
+  const immersiveButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!immersive) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setImmersive(false);
+    };
+    window.addEventListener('keydown', escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', escape);
+    };
+  }, [immersive]);
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
@@ -287,9 +304,9 @@ export function DiaryEditor({
     { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
   ];
   return (
-    <div className="min-w-0 max-w-full rounded-xl bg-card/30">
+    <div className={immersive ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "min-w-0 max-w-full rounded-xl bg-card/30"}>
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
-      <div className="border-b border-border/50 p-1">
+      <div className={immersive ? "sticky top-0 z-10 border-b border-border/50 bg-background p-2" : "border-b border-border/50 p-1"}>
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -345,6 +362,7 @@ export function DiaryEditor({
           {markdown !== null && onFiles && (
             <Button type="button" variant="ghost" size="sm" onClick={choosePhoto}>+ Foto aqui</Button>
           )}
+          <button ref={immersiveButton} type="button" className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label={immersive ? "Sair do modo de escrita" : "Expandir editor"} aria-pressed={immersive} onClick={() => setImmersive((value) => !value)}>{immersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
         </div>
       </div>
       {conversionPending && (
@@ -361,7 +379,7 @@ export function DiaryEditor({
         className={
           split && markdown !== null
             ? 'grid min-w-0 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0'
-            : ''
+            : immersive ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6' : ''
         }
       >
         {markdown !== null && (
