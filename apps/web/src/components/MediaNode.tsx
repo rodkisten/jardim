@@ -8,15 +8,19 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
   const attachments = useContext(MediaContext),
     attachment = attachments.find((a) => a.id === node.attrs.id);
   const [url, setUrl] = useState('');
+  const [original, setOriginal] = useState(false);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setOriginal(false); setBroken(false); }, [attachment?.blob]);
+  const previewBlob = original && attachment?.original ? attachment.original : attachment?.blob;
   useEffect(() => {
-    if (!attachment) {
+    if (!previewBlob) {
       setUrl('');
       return;
     }
-    const next = URL.createObjectURL(attachment.blob);
+    const next = URL.createObjectURL(previewBlob);
     setUrl(next);
     return () => URL.revokeObjectURL(next);
-  }, [attachment]);
+  }, [previewBlob]);
   const alignment = node.attrs.align === 'left' ? 'mr-auto' : node.attrs.align === 'right' ? 'ml-auto' : 'mx-auto';
   const width = node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
   return (
@@ -31,7 +35,7 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
       {url &&
         attachment &&
         (attachment.blob.type.startsWith('image/') ? (
-          <img src={url} alt={attachment.name} className="max-h-72 w-full object-contain" />
+          broken ? <p role="status" className="p-3 text-xs text-muted-foreground">Prévia indisponível. O arquivo foi preservado.</p> : <img src={url} alt={attachment.name} onError={() => { if (!original && attachment.original) setOriginal(true); else setBroken(true); }} className="max-h-72 w-full object-contain" />
         ) : attachment.blob.type.startsWith('video/') ? (
           <video src={url} controls playsInline className="w-full" />
         ) : (
