@@ -1,3 +1,4 @@
+import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { TagInput } from '../components/TagInput';
 import { measureAsync } from '../utils/editor-performance';
 import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
@@ -42,6 +43,7 @@ export function Diary() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
   const navigate = useNavigate();
+  const keyboardInset = useKeyboardInset();
   useEffect(() => {
     let active = true;
     loadComposer()
@@ -268,7 +270,7 @@ export function Diary() {
   const { draft, attachments } = snapshot;
   return (
     <form
-      className="min-w-0 max-w-full space-y-4"
+      className="min-w-0 max-w-full space-y-4 pb-24"
       onSubmit={submit}
       onPaste={(e) => {
         const files = Array.from(e.clipboardData.files);
@@ -314,6 +316,7 @@ export function Diary() {
                 Título
                 <Input
                   required
+                  className="text-base"
                   maxLength={160}
                   value={draft.title}
                   onChange={(e) =>
@@ -390,9 +393,11 @@ export function Diary() {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy || processing} className="w-full">
-        {busy ? 'Salvando…' : 'Plantar memória'}
-      </Button>
+      <div style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3">
+        <Button type="submit" disabled={busy || processing} className="w-full">
+          {busy ? 'Salvando…' : 'Plantar memória'}
+        </Button>
+      </div>
     </form>
   );
 }

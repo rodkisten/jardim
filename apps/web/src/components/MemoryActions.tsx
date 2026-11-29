@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { TagInput } from './TagInput';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -13,24 +14,7 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const navigate = useNavigate();
-  const [keyboardInset, setKeyboardInset] = useState(0);
-  useEffect(() => {
-    if (mode !== 'edit') return;
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => {
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      setKeyboardInset(Math.abs(viewport.scale - 1) < 0.05 && inset > 100 ? inset : 0);
-    };
-    update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      setKeyboardInset(0);
-    };
-  }, [mode]);
+  const keyboardInset = useKeyboardInset(mode === 'edit');
   function edit() {
     setDraft({
       title: memory.title,
