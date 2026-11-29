@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import {
   ComposerDB,
   saveComposer,
+  loadComposer,
   clearComposer,
   appendAttachments,
 } from '../apps/web/src/utils/composer-store';
@@ -21,9 +22,12 @@ test('composer persists text and attachment bytes across database reopen', async
   );
   db.close();
   const reopened = new ComposerDB(name);
-  const saved = await reopened.drafts.get('current');
-  expect(saved?.draft.body).toBe('Memória');
-  expect(saved?.attachments[0].blob.size).toBe(5);
+  const saved = await loadComposer(reopened);
+  expect(saved.draft.body).toBe('Memória');
+  expect(saved.attachments[0]?.blob.size).toBe(5);
+  const metadata = await reopened.drafts.get('current');
+  expect(metadata?.attachments).toBeUndefined();
+  expect(await reopened.attachments.count()).toBe(1);
   await clearComposer(reopened);
   expect(await reopened.drafts.count()).toBe(0);
   await reopened.delete();
