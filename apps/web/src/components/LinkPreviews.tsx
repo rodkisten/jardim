@@ -7,11 +7,16 @@ import { extractLinks, describeLink } from '../utils/link-preview';
 import { loadLink, type LinkMetadata } from '../utils/link-cache';
 export function LinkCard({ value }: { value: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata>();
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     setMetadata(undefined);
+    setLoading(true);
     void loadLink(value, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setMetadata(result);
+      if (!controller.signal.aborted) {
+        setMetadata(result);
+        setLoading(false);
+      }
     });
     return () => controller.abort();
   }, [value]);
@@ -31,6 +36,7 @@ export function LinkCard({ value }: { value: string }) {
   const Icon = isFile ? FileCode : repository ? GitBranch : Link2;
   return (
     <a
+      aria-busy={loading}
       href={link.href}
       target="_blank"
       rel="noopener noreferrer"
@@ -45,6 +51,7 @@ export function LinkCard({ value }: { value: string }) {
       )}
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-medium">{isFile ? github.at(-1) : metadata?.title || repository || link.title}</p>
+        {loading && <div aria-hidden="true" className="my-1 h-2 w-2/3 animate-pulse rounded bg-muted motion-reduce:animate-none" />}
         {metadata?.description && (
           <p className="line-clamp-2 text-xs text-muted-foreground">{metadata.description}</p>
         )}
