@@ -5,6 +5,7 @@ import { TechnicalContent } from './TechnicalContent';
 import { Attachment } from './Attachment';
 import { Snippet } from './Snippet';
 import { LinkPreviews } from './LinkPreviews';
+import { extractLinks } from '../utils/link-preview';
 import type { ReactNode } from 'react';
 import type { Memory } from '@rodkisten/jardim-contracts';
 type Node = { type?: unknown; text?: unknown; attrs?: unknown; marks?: unknown; content?: unknown };
@@ -88,8 +89,21 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       const href = attrs(node).href;
       return typeof href === 'string' && culturalLink(href) ? <CulturalCard value={href} /> : null;
     }
-    case 'paragraph':
-      return <p>{children}</p>;
+    case 'paragraph': {
+      const links = nodes(node.content).flatMap((part) => {
+        if (part.type !== 'text' || nodes(part.marks).some((mark) => mark.type === 'code'))
+          return [];
+        const mark = nodes(part.marks).find((item) => item.type === 'link');
+        const href = mark ? safeLink(attrs(mark).href) : undefined;
+        return href ? [href] : typeof part.text === 'string' ? extractLinks(part.text) : [];
+      });
+      return (
+        <>
+          <p>{children}</p>
+          <LinkPreviews text={links.join('\n')} />
+        </>
+      );
+    }
     case 'heading': {
       const level = Number(attrs(node).level);
       const Heading = ([1, 2, 3, 4, 5, 6].includes(level) ? `h${level}` : 'h3') as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
