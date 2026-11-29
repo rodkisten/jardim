@@ -149,7 +149,7 @@ export function BlockMenu({
             setFilter('');
           }}
         >
-          <Plus className="size-4" /> Inserir
+          <Plus className="size-4" /> <span className="hidden sm:inline">Inserir</span>
         </Button></Popover.Anchor>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
@@ -158,7 +158,7 @@ export function BlockMenu({
             </Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
-            <DropdownMenu.Content sideOffset={6} align="start" className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+            <DropdownMenu.Content sideOffset={6} align="start" className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
               {([
                 { action: 'up', Icon: ArrowUp, label: 'Mover acima' },
                 { action: 'down', Icon: ArrowDown, label: 'Mover abaixo' },
@@ -179,7 +179,7 @@ export function BlockMenu({
       </div>
       <Popover.Portal>
         <Popover.Content collisionPadding={12} sideOffset={6} align="start" onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => event.preventDefault()}
-          className="z-50 max-h-[min(50dvh,var(--radix-popover-content-available-height))] w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+          className="z-[100] max-h-[min(50dvh,var(--radix-popover-content-available-height))] w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
           role="group"
           aria-label="Inserir bloco"
         >

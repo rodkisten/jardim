@@ -320,7 +320,7 @@ export function DiaryEditor({
     <div data-writing-font={writingFont} style={{ "--jardim-writing-size": Math.max(16, Math.min(24, writingSize)) + "px" } as import("react").CSSProperties} className={immersive ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "min-w-0 max-w-full rounded-xl bg-card/30"}>
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
       <div className={immersive ? "sticky top-0 z-10 border-b border-border/50 bg-background p-2" : "border-b border-border/50 p-1"}>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
@@ -328,7 +328,7 @@ export function DiaryEditor({
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content collisionPadding={12} className="z-50 min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl">
+              <DropdownMenu.Content collisionPadding={12} className="z-[100] min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl">
                 {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
                   <DropdownMenu.Item key={mode} disabled={mode === 'Visual' && (!!markdownError || conversionPending)} className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40" onSelect={() => {
               if (mode === 'Visual') {
@@ -356,12 +356,12 @@ export function DiaryEditor({
               <TableTools editor={editor} />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="ghost" size="sm">
-                <Type className="size-4" /> Formatar <ChevronDown className="size-3" />
+              <Button type="button" variant="ghost" size="sm" aria-label="Formatar texto">
+                <Type className="size-4" /> <span className="hidden sm:inline">Formatar</span> <ChevronDown className="size-3" />
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="start" sideOffset={5} className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
+              <DropdownMenu.Content align="start" sideOffset={5} className="z-[100] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
                 {tools.map(({ label, Icon, run }) => (
                   <DropdownMenu.Item key={label} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted" onSelect={run}>
                     <Icon className="size-4" /> {label}
@@ -380,7 +380,7 @@ export function DiaryEditor({
               <Button type="button" variant="ghost" size="sm" aria-label="Tipografia"><Type className="size-4" /> Aa</Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content collisionPadding={12} className="z-[80] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
+              <DropdownMenu.Content collisionPadding={12} className="z-[100] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
                 <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Fonte de escrita</DropdownMenu.Label>
                 <DropdownMenu.RadioGroup value={writingFont} onValueChange={setWritingFont}>
                   {Object.entries({ editorial: 'Editorial · serif', sans: 'Sans-serif', mono: 'Monoespaçada' }).map(([value, label]) => (

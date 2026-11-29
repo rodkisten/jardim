@@ -22,10 +22,10 @@ export function TableTools({ editor }: { editor: Editor }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button type="button" variant="ghost" size="sm"><Table2 className="size-4" /> Tabela <ChevronDown className="size-3" /></Button>
+        <Button type="button" variant="ghost" size="sm" aria-label="Tabela"><Table2 className="size-4" /> <span className="hidden sm:inline">Tabela</span> <ChevronDown className="size-3" /></Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={5} className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-xl">
+        <DropdownMenu.Content align="start" sideOffset={5} className="z-[100] min-w-40 rounded-xl border border-border bg-card p-1 shadow-xl">
           {actions.map(([label, run]) => (
             <DropdownMenu.Item key={label} onSelect={run} className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted">{label}</DropdownMenu.Item>
           ))}

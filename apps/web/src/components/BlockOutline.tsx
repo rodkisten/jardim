@@ -98,8 +98,8 @@ export function BlockOutline({ editor }: { editor: Editor }) {
   };
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild><Button type="button" size="sm" variant="ghost">
-        <ListTree className="size-4" /> Organizar · {blocks.length}
+      <Dialog.Trigger asChild><Button type="button" size="sm" variant="ghost" aria-label="Organizar blocos">
+        <ListTree className="size-4" /> <span className="hidden sm:inline">Organizar · {blocks.length}</span>
       </Button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/50" />
