@@ -7,3 +7,6 @@ onlyBuiltDependencies:
   - prisma
   - esbuild
   - workerd
+
+ignoredBuiltDependencies:
+  - core-js
