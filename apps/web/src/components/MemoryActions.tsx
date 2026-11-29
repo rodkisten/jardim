@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { TagInput } from './TagInput';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
@@ -12,6 +13,24 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const navigate = useNavigate();
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  useEffect(() => {
+    if (mode !== 'edit') return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      setKeyboardInset(Math.abs(viewport.scale - 1) < 0.05 && inset > 100 ? inset : 0);
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      setKeyboardInset(0);
+    };
+  }, [mode]);
   function edit() {
     setDraft({
       title: memory.title,
@@ -80,17 +99,12 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
                   setDraft((previous) => (previous ? { ...previous, body, document } : previous))
                 }
               />
-              <Input
-                aria-label="Tags"
-                className="text-base"
-                value={draft.tags}
-                onChange={(e) => setDraft({ ...draft, tags: e.target.value })}
-              />
+              <TagInput value={draft.tags} onChange={(tags) => setDraft((previous) => previous ? { ...previous, tags } : previous)} />
             </>
           ) : (
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
-          <div className={mode === 'edit' ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3' : 'flex gap-2'}>
+          <div style={mode === 'edit' && keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className={mode === 'edit' ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3' : 'flex gap-2'}>
             <Button className="flex-1 sm:flex-none" disabled={busy} onClick={() => void apply()}>
               {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
             </Button>
