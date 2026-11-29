@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui';
-import { MoreHorizontal, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Trash2, GripVertical } from 'lucide-react';
 import { mediaMarker, mediaMarkerId, mediaMarkerPlacement } from '../utils/markdown-media';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -29,7 +29,8 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
     <NodeViewWrapper className="my-3 min-w-0 max-w-full" contentEditable={false}>
       <div className={alignment + ' ' + width + ' overflow-hidden rounded-lg'}>
       <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">{attachment?.name ?? 'Anexo indisponível'}</span>
+        <button type="button" draggable data-drag-handle aria-label="Arrastar mídia" className="shrink-0 cursor-grab rounded p-2 active:cursor-grabbing"><GripVertical className="size-4" /></button>
+        <span className="min-w-0 flex-1 truncate">{attachment?.name ?? 'Anexo indisponível'}</span>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="shrink-0 rounded p-2 hover:bg-muted" aria-label="Opções da mídia"><MoreHorizontal className="size-4" /></button></DropdownMenu.Trigger>
           <DropdownMenu.Portal><DropdownMenu.Content collisionPadding={12} className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 font-sans text-sm text-foreground shadow-xl">
@@ -56,6 +57,11 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
         ) : (
           <audio src={url} controls className="w-full" />
         ))}
+      <div className="flex items-center justify-center gap-1 font-sans text-xs text-muted-foreground" role="group" aria-label="Largura da mídia">
+        {(['small', 'medium', 'full'] as const).map((size, index) => (
+          <button key={size} type="button" aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]} aria-pressed={node.attrs.size === size} onClick={() => updateAttributes({ size })} className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary">{['P', 'M', 'G'][index]}</button>
+        ))}
+      </div>
       <input aria-label="Legenda da mídia" placeholder="Adicionar legenda…" value={node.attrs.caption ?? ''} maxLength={500} onChange={(event) => updateAttributes({ caption: event.target.value })} className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30" />
       </div>
     </NodeViewWrapper>

@@ -65,6 +65,18 @@ export function DiaryEditor({
 }) {
   const attachments = useContext(MediaContext);
   const [immersive, setImmersive] = useState(false);
+  const [writingFont, setWritingFont] = useState(() => {
+    try { return localStorage.getItem('jardim-writing-font') || 'editorial'; } catch { return 'editorial'; }
+  });
+  const [writingSize, setWritingSize] = useState(() => {
+    try { return Number(localStorage.getItem('jardim-writing-size')) || 18; } catch { return 18; }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('jardim-writing-font', writingFont);
+      localStorage.setItem('jardim-writing-size', String(writingSize));
+    } catch { /* Preferences remain available for this session. */ }
+  }, [writingFont, writingSize]);
   const immersiveButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!immersive) return;
@@ -304,7 +316,7 @@ export function DiaryEditor({
     { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
   ];
   return (
-    <div className={immersive ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "min-w-0 max-w-full rounded-xl bg-card/30"}>
+    <div data-writing-font={writingFont} style={{ "--jardim-writing-size": Math.max(16, Math.min(24, writingSize)) + "px" } as import("react").CSSProperties} className={immersive ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "min-w-0 max-w-full rounded-xl bg-card/30"}>
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
       <div className={immersive ? "sticky top-0 z-10 border-b border-border/50 bg-background p-2" : "border-b border-border/50 p-1"}>
         <div className="flex flex-wrap items-center gap-1">
@@ -362,6 +374,26 @@ export function DiaryEditor({
           {markdown !== null && onFiles && (
             <Button type="button" variant="ghost" size="sm" onClick={choosePhoto}>+ Foto aqui</Button>
           )}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm" aria-label="Tipografia"><Type className="size-4" /> Aa</Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content collisionPadding={12} className="z-[80] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
+                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Fonte de escrita</DropdownMenu.Label>
+                <DropdownMenu.RadioGroup value={writingFont} onValueChange={setWritingFont}>
+                  {Object.entries({ editorial: 'Editorial · serif', sans: 'Sans-serif', mono: 'Monoespaçada' }).map(([value, label]) => (
+                    <DropdownMenu.RadioItem key={value} value={value} className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary">{label}</DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+                <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Tamanho</DropdownMenu.Label>
+                <DropdownMenu.RadioGroup value={String(writingSize)} onValueChange={(value) => setWritingSize(Number(value))}>
+                  {[16, 18, 20, 22, 24].map((size) => <DropdownMenu.RadioItem key={size} value={String(size)} className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary">{size} px</DropdownMenu.RadioItem>)}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
           <button ref={immersiveButton} type="button" className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label={immersive ? "Sair do modo de escrita" : "Expandir editor"} aria-pressed={immersive} onClick={() => setImmersive((value) => !value)}>{immersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
         </div>
       </div>

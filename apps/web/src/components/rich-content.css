@@ -47,3 +47,12 @@
 .jardim-rich-content :where(.tableWrapper, .jardim-table-scroll) { overflow-x: auto; max-width: 100%; }
 .jardim-rich-content table { min-width: 100%; width: max-content; max-width: none; }
 .jardim-rich-content :where(th, td) { max-width: 18rem; white-space: normal; }
+
+/* Writing preferences affect the document, not its surrounding controls. */
+[data-writing-font] .jardim-rich-content { font-size: var(--jardim-writing-size, 18px); }
+[data-writing-font="editorial"] .jardim-rich-content { font-family: var(--font-serif, Georgia, serif); }
+[data-writing-font="sans"] .jardim-rich-content { font-family: var(--font-sans, system-ui, sans-serif); }
+[data-writing-font="mono"] .jardim-rich-content { font-family: var(--font-mono, monospace); }
+[data-writing-font] .cm-content { font-size: var(--jardim-writing-size, 18px); }
+.jardim-rich-content :where(input, textarea, select) { font-size: max(16px, 1rem); }
+.jardim-rich-content [data-drag-handle] { touch-action: none; }
