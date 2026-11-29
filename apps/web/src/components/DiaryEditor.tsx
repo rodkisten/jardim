@@ -1,9 +1,7 @@
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
-import { LinkPreviews } from './LinkPreviews';
 import { culturalLink } from '../utils/cultural-link';
-import { useModules } from '../hooks/useModules';
 import { renderInWorker } from '../utils/markdown-worker-client';
 import { useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
@@ -14,6 +12,7 @@ import { BlockOutline } from './BlockOutline';
 import { BlockMenu } from './BlockMenu';
 import { MarkdownEditor } from './MarkdownEditor';
 import { mediaMarker } from '../utils/markdown-media';
+import { CulturalEmbedNode } from './CulturalEmbedNode';
 import { MediaContext, MediaNode } from './MediaNode';
 import { useContext } from 'react';
 import { languages, Snippet } from './Snippet';
@@ -50,14 +49,17 @@ import type { Draft } from '../utils/draft';
 export function DiaryEditor({
   draft,
   onChange,
+  noteId,
+  onFiles,
 }: {
   draft: Draft;
   onChange: (body: string, document: RichDocument) => void;
+  noteId?: string;
+  onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
-  const preferences = useModules();
-  const [previewText, setPreviewText] = useState(draft.body);
-  const [pendingLink, setPendingLink] = useState('');
+  const photoInput = useRef<HTMLInputElement>(null);
+  const insertionPosition = useRef<number | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
   const [split, setSplit] = useState(false),
     [markdownError, setMarkdownError] = useState('');
@@ -86,6 +88,7 @@ export function DiaryEditor({
     extensions: [
       TableKit.configure({ table: { resizable: false } }),
       MediaNode,
+      CulturalEmbedNode,
       Markdown,
       Highlight,
       TaskList,
@@ -110,7 +113,14 @@ export function DiaryEditor({
     editorProps: {
       handlePaste: (_view, event) => {
         const value = event.clipboardData?.getData('text/plain').trim() ?? '';
-        if (culturalLink(value)) setPendingLink(value);
+        const link = culturalLink(value);
+        if (link) {
+          editor?.chain().focus().insertContent({
+            type: 'jardimCulturalEmbed',
+            attrs: { href: link.href },
+          }).run();
+          return true;
+        }
         return false;
       },
       attributes: {
@@ -120,7 +130,6 @@ export function DiaryEditor({
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
-      setPreviewText(editor.getText());
       const parsed = RichDocument.safeParse(editor.getJSON());
       if (parsed.success) onChange(editor.getText(), parsed.data);
     },
@@ -170,6 +179,26 @@ export function DiaryEditor({
     }, 450);
     return () => clearTimeout(timer);
   }, [markdown, editor, blocker]);
+  useEffect(() => {
+    if (!noteId || !editor) return;
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ noteId: string; ids: string[] }>).detail;
+      if (!detail || detail.noteId !== noteId || !detail.ids.length) return;
+      if (markdown !== null) {
+        setInsert({ text: detail.ids.map((id) => mediaMarker(id)).join('\n\n'), nonce: Date.now() });
+      } else {
+        const at = Math.min(insertionPosition.current ?? editor.state.selection.from, editor.state.doc.content.size);
+        editor.chain().focus().insertContentAt(at, detail.ids.map((id) => ({ type: 'jardimMedia', attrs: { id } }))).run();
+      }
+      insertionPosition.current = null;
+    };
+    window.addEventListener('jardim:insert-attachments', listener);
+    return () => window.removeEventListener('jardim:insert-attachments', listener);
+  }, [editor, markdown, noteId]);
+  const choosePhoto = () => {
+    insertionPosition.current = editor?.state.selection.from ?? null;
+    photoInput.current?.click();
+  };
   const activeSnippet = useEditorState({
     editor,
     selector: ({ editor: instance }) => {
@@ -239,15 +268,16 @@ export function DiaryEditor({
   ];
   return (
     <div className="min-w-0 max-w-full rounded-xl border border-border bg-card">
+      <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; if (files.length) onFiles?.(files); }} />
       {markdown === null && (
         <>
-          <BlockMenu editor={editor} attachments={attachments} />
+          <BlockMenu editor={editor} attachments={attachments} onPhoto={onFiles ? choosePhoto : undefined} />
           <BlockOutline editor={editor} />
           <TableTools editor={editor} />
         </>
       )}
       <div
-        className={markdown === null ? 'flex flex-wrap gap-1 border-b border-border p-1' : 'hidden'}
+        className={markdown === null ? 'hidden' : 'hidden'}
       >
         {tools.map(({ label, Icon, run }) => (
           <Button
@@ -335,21 +365,7 @@ export function DiaryEditor({
           </div>
         )}
       </div>
-      {preferences.richCards && pendingLink && (
-        <div className="flex items-center gap-2 border-t border-border p-2 text-xs">
-          <span className="min-w-0 flex-1 truncate">
-            Link reconhecido: {culturalLink(pendingLink)?.provider}
-          </span>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setPendingLink('')}>
-            Fechar
-          </Button>
-        </div>
-      )}
-      {preferences.richCards && (
-        <div className="space-y-2 p-2">
-          <LinkPreviews text={previewText} />
-        </div>
-      )}
+
       <div className="flex flex-wrap gap-1 p-2">
         {attachments
           .filter((a) => a.id)
