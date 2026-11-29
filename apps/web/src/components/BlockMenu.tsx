@@ -100,7 +100,10 @@ export function BlockMenu({
             .run(),
       })),
   ].filter((x) => x.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-  const open = manual || !!slash;
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const slashKey = slash ? slash.from + ':' + slash.to + ':' + slash.query : null;
+  useEffect(() => { if (!slashKey) setDismissed(null); }, [slashKey]);
+  const open = manual || (!!slash && slashKey !== dismissed);
   function choose(i: number) {
     const entry = entries[i];
     if (!entry) return;
@@ -130,7 +133,9 @@ export function BlockMenu({
         choose(index);
       } else if (e.key === 'Escape') {
         setManual(false);
-        if (slash) editor.chain().focus().deleteRange({ from: slash.from, to: slash.to }).run();
+        e.preventDefault();
+        e.stopPropagation();
+        setDismissed(slashKey);
       }
     };
     editor.view.dom.addEventListener('keydown', key, true);
@@ -138,7 +143,7 @@ export function BlockMenu({
   });
   return (
     <div className="relative min-w-0">
-      <Popover.Root open={open} onOpenChange={(next) => { setManual(next); if (!next && slash) editor.chain().deleteRange({ from: slash.from, to: slash.to }).run(); }}>
+      <Popover.Root open={open} onOpenChange={(next) => { setManual(next); if (!next) setDismissed(slashKey); }}>
       <div className="flex flex-wrap items-center gap-1">
         <Popover.Anchor asChild><Button
           type="button"
