@@ -26,6 +26,23 @@ jobs:
       - uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
         with:
           command: pnpm install --frozen-lockfile
-      - uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+      - name: Lint
+        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
         with:
-          command: pnpm check
+          command: pnpm lint
+      - name: Build
+        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+        with:
+          command: pnpm exec turbo run build
+      - name: Worker types
+        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+        with:
+          command: pnpm exec wrangler types
+      - name: Typecheck
+        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+        with:
+          command: pnpm typecheck
+      - name: Unit tests
+        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+        with:
+          command: pnpm test
