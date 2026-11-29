@@ -8,19 +8,8 @@ import { safeWebUrl } from '../utils/link-preview';
 import { LinkCard } from './LinkPreviews';
 import { embedUrl, culturalLink } from '../utils/cultural-link';
 
-const prefix = '![Embed](jardim-embed:';
-export const culturalMarker = (url: string) => prefix + encodeURIComponent(url) + ')';
-
-function markerUrl(line: string): string | undefined {
-  const match = /^!\[Embed\]\(jardim-embed:([^)]+)\)$/.exec(line.trim());
-  if (!match) return undefined;
-  try {
-    const url = decodeURIComponent(match[1]);
-    return safeWebUrl(url)?.href;
-  } catch {
-    return undefined;
-  }
-}
+import { socialMarkerPrefix, parseSocialMarker, serializeSocialMarker } from '../utils/social-marker';
+export { culturalMarker } from '../utils/social-marker';
 
 export function SocialPreview({ href, mode }: { href: string; mode?: unknown }) {
   const url = safeWebUrl(href);
@@ -81,20 +70,19 @@ export const CulturalEmbedNode = Node.create({
     name: 'jardimCulturalEmbed',
     level: 'block',
     start(source) {
-      return source.indexOf(prefix);
+      return source.indexOf(socialMarkerPrefix);
     },
     tokenize(source) {
       const raw = source.split('\n')[0];
-      const href = markerUrl(raw.replace(/\|(link|card|embed)\)$/, ')'));
-      const mode = /\|(link|card|embed)\)$/.exec(raw)?.[1] ?? 'embed';
-      return href ? { type: 'jardimCulturalEmbed', raw, href, mode } : undefined;
+      const parsed = parseSocialMarker(raw);
+      return parsed ? { type: 'jardimCulturalEmbed', raw, ...parsed } : undefined;
     },
   },
   parseMarkdown(token, helpers) {
     return helpers.createNode('jardimCulturalEmbed', { href: token.href, mode: token.mode });
   },
   renderMarkdown(node) {
-    return culturalMarker(String(node.attrs?.href ?? '')).replace(/\)$/, '|' + String(node.attrs?.mode ?? 'embed') + ')') + '\n\n';
+    return serializeSocialMarker(String(node.attrs?.href ?? ''), node.attrs?.mode) + '\n\n';
   },
   renderText({ node }) {
     return String(node.attrs.href ?? '');
