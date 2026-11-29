@@ -1,13 +1,13 @@
 // Bloqueia apenas literais de IP privado/local óbvios como primeira barreira
 function isBlockedHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
+  const lower = hostname.toLowerCase().replace(/\.$/, '');
   if (
     lower === 'localhost' ||
     lower.endsWith('.localhost') ||
     lower.endsWith('.local') ||
     lower.endsWith('.internal') ||
-    lower === '[::1]' ||
-    lower === '[::]'
+    lower.startsWith('[') ||
+    !lower.includes('.')
   ) {
     return true;
   }
@@ -20,6 +20,8 @@ function isBlockedHost(hostname: string): boolean {
       a === 0 ||
       a === 10 ||
       a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 198 && (b === 18 || b === 19)) ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) ||
@@ -58,6 +60,24 @@ export function normalizeUrl(rawValue: string, base?: string): URL | null {
   } catch {
     return null;
   }
+}
+
+export async function fetchPreviewResource(target: URL, fetcher: typeof fetch, init: RequestInit) {
+  let current = normalizeUrl(target.href);
+  const visited = new Set<string>();
+  for (let hop = 0; current && hop <= 3; hop++) {
+    if (visited.has(current.href)) break;
+    visited.add(current.href);
+    const response = await fetcher(current.href, { ...init, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return { response, finalUrl: current };
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location) break;
+    const next = normalizeUrl(location, current.href);
+    if (!next || (current.protocol === 'https:' && next.protocol !== 'https:')) break;
+    current = next;
+  }
+  throw new Error('Redirect inválido ou limite excedido');
 }
 
 // Parse nativo via HTMLRewriter (muito mais rápido e preciso que Regex no Workers)
@@ -182,8 +202,7 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
     }
 
     // 2. Busca o HTML seguindo redirecionamentos na borda
-    const response = await fetcher(target.href, {
-      redirect: 'manual',
+    const { response, finalUrl } = await fetchPreviewResource(target, fetcher, {
       signal: AbortSignal.timeout(7000),
       headers: {
         Accept: 'text/html,application/xhtml+xml',
@@ -193,7 +212,6 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
     });
 
     // response.url contém a URL final após redirecionamentos (importante para resolver caminhos relativos)
-    const finalUrl = normalizeUrl(response.url) ?? target;
     const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
 
     // Se o usuário colou direto o link de uma imagem
@@ -231,8 +249,7 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
     const imgUrl = normalizeUrl(value, base);
     if (!imgUrl) return undefined;
 
-    const response = await fetcher(imgUrl.href, {
-      redirect: 'manual',
+    const { response } = await fetchPreviewResource(imgUrl, fetcher, {
       signal: AbortSignal.timeout(5000),
       headers: { Accept: 'image/*' },
     });
@@ -248,10 +265,29 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
     const contentLength = Number(response.headers.get('content-length') ?? 0);
     if (contentLength > 1024 * 1024) return undefined;
 
-    const buffer = await response.arrayBuffer();
-    if (buffer.byteLength > 1024 * 1024) return undefined;
-
-    const bytes = new Uint8Array(buffer);
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 1024 * 1024) {
+          await reader.cancel();
+          return undefined;
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
     let binary = '';
     for (let i = 0; i < bytes.length; i += 8192) {
       binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
