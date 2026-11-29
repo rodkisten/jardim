@@ -4,6 +4,8 @@ import './rich-content.css';
 import { TechnicalContent } from './TechnicalContent';
 import { Attachment } from './Attachment';
 import { Snippet } from './Snippet';
+import { culturalLink } from '../utils/cultural-link';
+import { useModules } from '../hooks/useModules';
 import { LinkPreviews } from './LinkPreviews';
 import { extractLinks } from '../utils/link-preview';
 import type { ReactNode } from 'react';
@@ -28,11 +30,11 @@ function safeLink(value: unknown) {
     /* Optional operation failed; retain the existing local state. */
   }
 }
-function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNode {
+function RichNode({ node, depth = 0, hideSpotify = false }: { node: Node; depth?: number; hideSpotify?: boolean }): ReactNode {
   const children =
     depth >= 12
       ? null
-      : nodes(node.content).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} />);
+      : nodes(node.content).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} hideSpotify={hideSpotify} />);
   switch (node.type) {
     case 'text': {
       let value: ReactNode = typeof node.text === 'string' ? node.text.slice(0, 20000) : '';
@@ -109,6 +111,13 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       const Heading = ([1, 2, 3, 4, 5, 6].includes(level) ? `h${level}` : 'h3') as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       return <Heading>{children}</Heading>;
     }
+    case 'paragraph': {
+      const text = nodes(node.content).map((child) => typeof child.text === 'string' ? child.text : '').join('');
+      if (hideSpotify && culturalLink(text.trim())?.provider === 'Spotify') return null;
+      return <p>{children}</p>;
+    }
+    case 'heading':
+      return <h3 className="text-lg font-semibold">{children}</h3>;
     case 'blockquote':
       return <blockquote className="border-l-2 border-primary pl-3">{children}</blockquote>;
     case 'bulletList':
@@ -169,12 +178,14 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
   }
 }
 export function RichMemory({ memory }: { memory: Memory }) {
+  const preferences = useModules();
+  const hideSpotify = preferences.richCards && preferences.providers.Spotify;
   return (
     <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
       {memory.richDocument ? (
-        nodes(memory.richDocument.content).map((node, i) => <RichNode key={i} node={node} />)
+        nodes(memory.richDocument.content).map((node, i) => <RichNode key={i} node={node} hideSpotify={hideSpotify} />)
       ) : (
-        <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}</p>
+        <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').split('\n').filter((line) => !hideSpotify || culturalLink(line.trim())?.provider !== 'Spotify').join('\n').trim()}</p>
       )}
       {!memory.richDocument && <LinkPreviews text={memory.body} />}
     </div>
