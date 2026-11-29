@@ -31,7 +31,7 @@ const NoteEditor = memo(function NoteEditor({
     [note.id, update],
   );
   return (
-    <article className="space-y-2 rounded-xl border border-border p-3">
+    <article className="min-w-0 max-w-full space-y-2 rounded-xl border border-border p-3">
       <div className="flex items-center gap-1">
         <span className="flex-1 text-xs text-muted-foreground">
           Nota {index + 1} de {count}
@@ -80,7 +80,7 @@ export const PublicationNotes = memo(function PublicationNotes({
       publish(latest.current.filter((note) => note.id !== id));
   }, [publish]);
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 max-w-full space-y-4">
       {notes.map((note, index) => (
         <NoteEditor key={note.id} note={note} index={index} count={notes.length}
           update={update} move={move} remove={remove} />

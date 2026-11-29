@@ -5,11 +5,16 @@ import { type ComposerAttachment } from '../utils/composer-store';
 import { setUpdateBlocker } from '../utils/update-guard';
 function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
   const [url, setUrl] = useState('');
+  const [fallback, setFallback] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFallback(false); setFailed(false); }, [attachment.blob]);
+  const blob = fallback && attachment.original ? attachment.original : attachment.blob;
   useEffect(() => {
-    const next = URL.createObjectURL(attachment.blob);
+    const next = URL.createObjectURL(blob);
     setUrl(next);
     return () => URL.revokeObjectURL(next);
-  }, [attachment.blob]);
+  }, [blob]);
+  if (failed) return <p role="alert" className="rounded bg-muted p-3 text-xs">Prévia indisponível. O arquivo foi mantido.</p>;
   if (!url) return null;
   const type = attachment.blob.type;
   if (type.startsWith('image/'))
@@ -17,7 +22,8 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
       <img
         src={url}
         alt={attachment.name}
-        className="max-h-72 w-full rounded-lg object-contain bg-muted"
+        onError={() => { if (!fallback && attachment.original) setFallback(true); else setFailed(true); }}
+        className="max-h-48 w-full rounded-lg object-contain bg-muted"
       />
     );
   if (type.startsWith('video/'))
@@ -141,7 +147,7 @@ export function ComposerMedia({
     event.target.value = '';
   };
   return (
-    <section className="space-y-3">
+    <section className="min-w-0 space-y-3">
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => photo.current?.click()}>
           <ImagePlus className="size-4" /> Foto

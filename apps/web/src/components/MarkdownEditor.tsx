@@ -90,6 +90,10 @@ export function MarkdownEditor({
     compartment = useRef(new Compartment()),
     languageCompartment = useRef(new Compartment()),
     readonlyCompartment = useRef(new Compartment());
+  const [font, setFont] = useState(() => {
+    try { return localStorage.getItem('jardim:editor-font') ?? 'monospace'; } catch { return 'monospace'; }
+  });
+  const fontCompartment = useRef(new Compartment());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -109,6 +113,7 @@ export function MarkdownEditor({
           languageCompartment.current.of([]),
           readonlyCompartment.current.of([]),
           EditorView.lineWrapping,
+          fontCompartment.current.of([]),
           EditorView.contentAttributes.of({
             'aria-label': 'Editor de código',
             autocapitalize: 'off',
@@ -116,8 +121,9 @@ export function MarkdownEditor({
             spellcheck: 'false',
           }),
           EditorView.theme({
-            '.cm-content': { fontSize: '16px', minHeight: '260px' },
-            '.cm-scroller': { overflow: 'auto' },
+            '&': { maxWidth: '100%', minWidth: '0', fontSize: '16px' },
+            '.cm-content': { fontSize: '16px', minHeight: '260px', overflowWrap: 'anywhere' },
+            '.cm-scroller': { overflow: 'auto', minWidth: '0', maxHeight: '65dvh' },
           }),
           compartment.current.of(themeExtension(initialTheme())),
           EditorView.updateListener.of((update) => {
@@ -183,6 +189,11 @@ export function MarkdownEditor({
     }
   }, [theme]);
   useEffect(() => {
+    const families: Record<string, string> = { monospace: 'ui-monospace, monospace', serif: 'Fraunces Variable, Georgia, serif', sans: 'Inter Variable, system-ui, sans-serif', georgia: 'Georgia, serif' };
+    view.current?.dispatch({ effects: fontCompartment.current.reconfigure(EditorView.theme({ '.cm-scroller': { fontFamily: families[font] ?? families.monospace } })) });
+    try { localStorage.setItem('jardim:editor-font', font); } catch { /* optional */ }
+  }, [font]);
+  useEffect(() => {
     const editor = view.current;
     if (editor && editor.state.doc.toString() !== value)
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
@@ -194,7 +205,7 @@ export function MarkdownEditor({
     editor.focus();
   }, [insert]);
   return (
-    <div>
+    <div className="min-w-0 max-w-full overflow-hidden">
       <label className="flex items-center gap-2 p-2 text-xs">
         Tema{' '}
         <select
@@ -205,6 +216,15 @@ export function MarkdownEditor({
           {themes.map((t) => (
             <option key={t}>{t}</option>
           ))}
+        </select>
+      </label>
+      <label className="flex flex-wrap items-center gap-2 px-2 pb-2 text-xs">
+        Fonte
+        <select className="min-w-0 rounded border border-border bg-card p-2 text-base" value={font} onChange={(event) => setFont(event.target.value)}>
+          <option value="monospace">Monospace</option>
+          <option value="serif">Fraunces</option>
+          <option value="sans">Inter</option>
+          <option value="georgia">Georgia</option>
         </select>
       </label>
       {language === 'markdown' && !readOnly && (
@@ -241,7 +261,7 @@ export function MarkdownEditor({
           ))}
         </div>
       )}
-      <div ref={host} className="overflow-hidden rounded-b-xl" />
+      <div ref={host} className="min-w-0 max-w-full overflow-hidden rounded-b-xl" />
       {language === 'markdown' && (
         <section className="border-t border-border p-2 text-xs">
           <button

@@ -238,7 +238,7 @@ export function DiaryEditor({
     { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
   ];
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="min-w-0 max-w-full rounded-xl border border-border bg-card">
       {markdown === null && (
         <>
           <BlockMenu editor={editor} attachments={attachments} />
@@ -377,7 +377,7 @@ export function DiaryEditor({
         <label>
           Linguagem do snippet{' '}
           <select
-            className="rounded border border-border bg-card p-1"
+            className="rounded border border-border bg-card p-1 text-base"
             value={language}
             onChange={(e) => {
               setLanguage(e.target.value);

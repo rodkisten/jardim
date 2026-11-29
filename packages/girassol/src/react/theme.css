@@ -46,3 +46,13 @@
   --muted-foreground: oklch(0.45 0.012 260);
   --border: oklch(0.88 0.012 88);
 }
+
+@layer base {
+  h1, h2, h3 { font-family: 'Fraunces Variable', Georgia, serif; }
+  input:not([type='range']):not([type='checkbox']), textarea, select, [contenteditable='true'] {
+    font-size: max(16px, 1em);
+  }
+  fieldset { min-inline-size: 0; }
+}
+.jardim-rich-content { font-family: 'Fraunces Variable', Georgia, serif; overflow-wrap: anywhere; }
+.jardim-rich-content pre, .jardim-rich-content code { font-family: ui-monospace, monospace; }

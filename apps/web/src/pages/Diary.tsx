@@ -33,7 +33,7 @@ export function Diary() {
   const [snapshot, setSnapshot] = useState<ComposerSnapshot | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [storageError, setStorageError] = useState(false),
+    [storageError, setStorageError] = useState(''),
     [pending, setPending] = useState(false);
   const compressionLock = useRef(false);
   const current = useRef<ComposerSnapshot | null>(null),
@@ -76,15 +76,15 @@ export function Diary() {
       .then(() => {
         if (current.current === value) {
           setPending(false);
-          setStorageError(false);
+          setStorageError('');
           setUpdateBlocker('composer', false);
         }
       })
-      .catch(() => {
+      .catch((cause) => {
         if (current.current === value) {
           setPending(false);
           dirty.current = true;
-          setStorageError(true);
+          setStorageError(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause));
         }
       });
     return write;
@@ -213,7 +213,11 @@ export function Diary() {
     setError('');
     const value = current.current;
     try {
-      await flushDraft();
+      try {
+        await flushDraft();
+      } catch {
+        // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
+      }
       const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
       const ids = inlineMediaIds(draft.document);
       if ([...ids].some((id) => !value.attachments.some((a) => a.id === id)))
@@ -257,7 +261,7 @@ export function Diary() {
   const { draft, attachments } = snapshot;
   return (
     <form
-      className="space-y-4"
+      className="min-w-0 max-w-full space-y-4"
       onSubmit={submit}
       onPaste={(e) => {
         const files = Array.from(e.clipboardData.files);
@@ -286,7 +290,7 @@ export function Diary() {
             : 'Rascunho disponível offline'}
       </p>
       <EditorPerformancePanel />
-      <fieldset disabled={busy} className="space-y-4">
+      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
         <SurfacePanels
           surface="diary"
           labels={{
@@ -373,6 +377,9 @@ export function Diary() {
         />
       </fieldset>
       {storageError && (
+        <p role="alert" className="break-words text-sm text-destructive">Falha no rascunho: {storageError}</p>
+      )}
+      {storageError && (
         <Button type="button" variant="outline" onClick={() => change(snapshot)}>
           Tentar salvar rascunho novamente
         </Button>
@@ -382,7 +389,7 @@ export function Diary() {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy || storageError || processing} className="w-full">
+      <Button type="submit" disabled={busy || processing} className="w-full">
         {busy ? 'Salvando…' : 'Plantar memória'}
       </Button>
     </form>
