@@ -112,7 +112,23 @@ async function extractMetadataWithRewriter(response: Response) {
     });
 
   // Consome o stream para disparar os handlers do HTMLRewriter
-  await rewriter.transform(response).text();
+  const reader = rewriter.transform(response).body?.getReader();
+  if (reader) {
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 2 * 1024 * 1024) {
+          await reader.cancel();
+          break;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
 
   return resolveMetadata(meta, titleText);
 }
@@ -158,6 +174,27 @@ const OEMBED_ENDPOINTS: Record<string, string> = {
 };
 
 export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
+  const target = normalizeUrl(url.searchParams.get('url') ?? '');
+  // Cache only public, query-free GitHub repository URLs; never cache arbitrary private links.
+  const eligible = !preview && fetcher === fetch && target?.protocol === 'https:' &&
+    target.hostname === 'github.com' && !target.search &&
+    /^\/[\w.-]+\/[\w.-]+\/?$/.test(target.pathname);
+  const cache = eligible && typeof caches !== 'undefined' ? caches.default : undefined;
+  const key = new Request(new URL('/__preview-cache/v1?url=' + encodeURIComponent(target?.href ?? ''), url.origin));
+  if (cache) {
+    const hit = await cache.match(key).catch(() => undefined);
+    if (hit) return hit;
+  }
+  const response = await uncachedLinkPreview(url, fetcher, preview);
+  if (cache && response.ok) {
+    const stored = new Response(response.clone().body, response);
+    stored.headers.set('Cache-Control', 'public, max-age=3600');
+    await cache.put(key, stored).catch(() => undefined);
+  }
+  return response;
+}
+
+async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boolean) {
   const target = normalizeUrl(url.searchParams.get('url') ?? '');
 
   if (!target) {

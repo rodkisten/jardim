@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { RequestPool, isFresh } from './request-pool';
 export type LinkMetadata = {
   url: string;
   title: string;
@@ -15,7 +16,6 @@ class LinkCache extends Dexie {
   }
 }
 export const linkCache = new LinkCache();
-import { RequestPool, isFresh } from './request-pool';
 const inFlight = new RequestPool<LinkMetadata | undefined>();
 const retryAfter = new Map<string, number>();
 
