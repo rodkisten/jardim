@@ -1,161 +1,222 @@
-const allowed = new Set([
-  'github.com',
-  'www.github.com',
-  'en.wikipedia.org',
-  'pt.wikipedia.org',
-  'developer.mozilla.org',
-  'react.dev',
-  'vite.dev',
-  'www.youtube.com',
-  'youtu.be',
-  'www.imdb.com',
-  'www.themoviedb.org',
-  'open.spotify.com',
-  'twitter.com',
-  'vimeo.com',
-]);
-export function previewTarget(value: string) {
-  try {
-    const url = new URL(value);
+// Bloqueia apenas literais de IP privado/local óbvios como primeira barreira
+function isBlockedHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === 'localhost' ||
+    lower.endsWith('.localhost') ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal') ||
+    lower === '[::1]' ||
+    lower === '[::]'
+  ) {
+    return true;
+  }
+
+  // Checagem básica para IPv4 literal (127.x, 10.x, 192.168.x, 169.254.x, 172.16-31.x)
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+  if (ipv4) {
+    const [, a, b] = ipv4.map(Number);
     if (
-      url.protocol !== 'https:' ||
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function normalizeUrl(rawValue: string, base?: string): URL | null {
+  try {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return null;
+
+    const withProtocol =
+      !base && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? `https://${trimmed}` : trimmed;
+
+    const url = base ? new URL(withProtocol, base) : new URL(withProtocol);
+
+    if (
+      (url.protocol !== 'https:' && url.protocol !== 'http:') ||
       url.username ||
       url.password ||
-      url.port ||
-      !allowed.has(url.hostname) ||
-      url.href.length > 2048
-    )
+      (url.port && url.port !== '80' && url.port !== '443') ||
+      url.href.length > 2048 ||
+      isBlockedHost(url.hostname)
+    ) {
       return null;
+    }
+
     url.hash = '';
     return url;
   } catch {
     return null;
   }
 }
-function decode(value: string) {
-  return value
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim();
-}
-export function parseMetadata(html: string) {
-  const values: Record<string, string> = {};
-  for (const match of html.matchAll(/<meta\s[^>]*>/gi)) {
-    const attrs: Record<string, string> = {};
-    for (const attr of match[0].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))
-      attrs[attr[1].toLowerCase()] = attr[2] ?? attr[3];
-    const key = attrs.property ?? attrs.name;
-    if (key && attrs.content && !values[key]) values[key] = decode(attrs.content);
-  }
-  return {
-    title: (
-      values['og:title'] ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '')
-    ).slice(0, 240),
-    description: (values['og:description'] ?? values.description ?? '').slice(0, 500),
-    image: (values['og:image'] ?? '').slice(0, 2048),
-  };
-}
-export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
-  const target = previewTarget(url.searchParams.get('url') ?? '');
-  if (
-    preview &&
-    target &&
-    (!['github.com', 'react.dev', 'vite.dev'].includes(target.hostname) ||
-      target.search ||
-      target.pathname !== '/')
+
+// Parse nativo via HTMLRewriter (muito mais rápido e preciso que Regex no Workers)
+async function extractMetadataWithRewriter(response: Response) {
+  const meta: Record<string, string> = {};
+  let titleText = '';
+  let inTitle = false;
+
+  const rewriter = new HTMLRewriter()
+    .on('meta', {
+      element(el) {
+        const key = (
+          el.getAttribute('property') ??
+          el.getAttribute('name') ??
+          el.getAttribute('itemprop')
+        )?.toLowerCase();
+        const content = el.getAttribute('content')?.trim();
+
+        if (key && content && !meta[key]) {
+          meta[key] = content;
+        }
+      },
+    })
+    .on('title', {
+      element() {
+        inTitle = true;
+      },
+      text(chunk) {
+        if (inTitle) titleText += chunk.text;
+        if (chunk.lastInTextNode) inTitle = false;
+      },
+    });
+
+  // Consome o stream para disparar os handlers do HTMLRewriter
+  await rewriter.transform(response).text();
+
+  const title = (meta['og:title'] ?? meta['twitter:title'] ?? titleText)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+
+  const description = (
+    meta['og:description'] ??
+    meta['twitter:description'] ??
+    meta.description ??
+    ''
   )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 500);
+
+  const image = (
+    meta['og:image:secure_url'] ??
+    meta['og:image'] ??
+    meta['twitter:image:src'] ??
+    meta['twitter:image'] ??
+    meta.image ??
+    ''
+  )
+    .trim()
+    .slice(0, 2048);
+
+  return { title, description, image };
+}
+
+const OEMBED_ENDPOINTS: Record<string, string> = {
+  'www.youtube.com': 'https://www.youtube.com/oembed',
+  'youtube.com': 'https://www.youtube.com/oembed',
+  'youtu.be': 'https://www.youtube.com/oembed',
+  'open.spotify.com': 'https://open.spotify.com/oembed',
+  'twitter.com': 'https://publish.twitter.com/oembed',
+  'x.com': 'https://publish.twitter.com/oembed',
+  'vimeo.com': 'https://vimeo.com/api/oembed.json',
+};
+
+export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
+  const target = normalizeUrl(url.searchParams.get('url') ?? '');
+
+  if (!target) {
+    return Response.json({ error: 'URL inválida ou não permitida' }, { status: 400 });
+  }
+
+  if (preview && (target.search || target.pathname !== '/')) {
     return Response.json({ error: 'Preview limitado a páginas iniciais' }, { status: 400 });
-  if (!target) return Response.json({ error: 'Domínio não habilitado' }, { status: 400 });
+  }
+
   try {
-    const endpoint = (
-      {
-        'www.youtube.com': 'https://www.youtube.com/oembed',
-        'open.spotify.com': 'https://open.spotify.com/oembed',
-        'twitter.com': 'https://publish.twitter.com/oembed',
-        'vimeo.com': 'https://vimeo.com/api/oembed.json',
-      } as Record<string, string>
-    )[target.hostname];
+    // 1. Tenta oEmbed primeiro para mídias ricas
+    const endpoint = OEMBED_ENDPOINTS[target.hostname];
     if (endpoint && !preview) {
-      const request = new URL(endpoint);
-      request.searchParams.set('url', target.href);
-      request.searchParams.set('format', 'json');
-      const result = await fetcher(request.href, {
-        redirect: 'manual',
-        signal: AbortSignal.timeout(7000),
+      const oembedUrl = new URL(endpoint);
+      oembedUrl.searchParams.set('url', target.href);
+      oembedUrl.searchParams.set('format', 'json');
+
+      const res = await fetcher(oembedUrl.href, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(6000),
         headers: { Accept: 'application/json' },
       });
-      if (result.ok && result.body) {
-        const reader = result.body.getReader();
-        let raw = '',
-          size = 0;
-        const decoder = new TextDecoder();
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            size += value.length;
-            if (size > 65536) throw Error('Resposta grande demais');
-            raw += decoder.decode(value, { stream: true });
-          }
-          raw += decoder.decode();
-        } finally {
-          await reader.cancel().catch(() => undefined);
-        }
-        const data = JSON.parse(raw) as Record<string, unknown>;
+
+      if (res.ok) {
+        const data = (await res.json()) as Record<string, unknown>;
         const title =
           typeof data.title === 'string'
             ? data.title
             : typeof data.author_name === 'string'
-              ? 'Publicação de ' + data.author_name
+              ? `Publicação de ${data.author_name}`
               : '';
-        if (title)
+
+        if (title) {
           return Response.json({
             title: title.slice(0, 240),
             description: typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '',
             host: target.hostname,
             image:
               typeof data.thumbnail_url === 'string'
-                ? await loadImage(data.thumbnail_url, target, fetcher)
+                ? await loadImage(data.thumbnail_url, target.href, fetcher)
                 : undefined,
           });
+        }
       }
     }
+
+    // 2. Busca o HTML seguindo redirecionamentos na borda
     const response = await fetcher(target.href, {
-      redirect: 'manual',
+      redirect: 'follow',
       signal: AbortSignal.timeout(7000),
-      headers: { Accept: 'text/html' },
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        // User-Agent de bot social ajuda sites (como X, Instagram, blogs) a liberarem as meta tags OG
+        'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+      },
     });
-    if (
-      !response.ok ||
-      !response.headers.get('content-type')?.includes('text/html') ||
-      !response.body
-    )
-      return Response.json({ error: 'Preview indisponível' }, { status: 422 });
-    const reader = response.body.getReader();
-    let size = 0,
-      html = '';
-    const decoder = new TextDecoder();
-    try {
-      while (size < 262144) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = value.subarray(0, 262144 - size);
-        size += chunk.length;
-        html += decoder.decode(chunk, { stream: true });
-        if (/<\/head>/i.test(html)) break;
-      }
-    } finally {
-      await reader.cancel().catch(() => undefined);
+
+    // response.url contém a URL final após redirecionamentos (importante para resolver caminhos relativos)
+    const finalUrl = normalizeUrl(response.url) ?? target;
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+
+    // Se o usuário colou direto o link de uma imagem
+    if (contentType.startsWith('image/') && !preview) {
+      return Response.json({
+        title: finalUrl.pathname.split('/').pop() || finalUrl.hostname,
+        description: '',
+        host: finalUrl.hostname,
+        image: await loadImage(finalUrl.href, finalUrl.href, fetcher),
+      });
     }
-    const metadata = parseMetadata(html);
-    const image = preview ? undefined : await loadImage(metadata.image, target, fetcher);
+
+    if (!response.ok || !contentType.includes('text/html') || !response.body) {
+      return Response.json({ error: 'Preview indisponível' }, { status: 422 });
+    }
+
+    const metadata = await extractMetadataWithRewriter(response);
+    const image = preview ? undefined : await loadImage(metadata.image, finalUrl.href, fetcher);
+
     return Response.json({
-      title: metadata.title,
+      title: metadata.title || finalUrl.hostname,
       description: metadata.description,
-      host: target.hostname,
+      host: finalUrl.hostname,
       image,
     });
   } catch {
@@ -163,62 +224,41 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
   }
 }
 
-const imageHosts = new Set([
-  'opengraph.githubassets.com',
-  'avatars.githubusercontent.com',
-  'i.ytimg.com',
-  'i.scdn.co',
-  'image.tmdb.org',
-  'm.media-amazon.com',
-  'pbs.twimg.com',
-  'i.vimeocdn.com',
-  'upload.wikimedia.org',
-  'react.dev',
-  'vite.dev',
-  'developer.mozilla.org',
-]);
-async function loadImage(value: string, base: URL, fetcher: typeof fetch) {
-  if (!value) return;
+async function loadImage(value: string, base: string, fetcher: typeof fetch): Promise<string | undefined> {
+  if (!value) return undefined;
+
   try {
-    const url = new URL(value, base);
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.port ||
-      !imageHosts.has(url.hostname)
-    )
-      return;
-    const response = await fetcher(url.href, {
-      redirect: 'manual',
+    const imgUrl = normalizeUrl(value, base);
+    if (!imgUrl) return undefined;
+
+    const response = await fetcher(imgUrl.href, {
+      redirect: 'follow',
       signal: AbortSignal.timeout(5000),
+      headers: { Accept: 'image/*' },
     });
-    const type = response.headers.get('content-type')?.split(';')[0] ?? '';
-    if (
-      !response.ok ||
-      !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(type) ||
-      !response.body
-    )
-      return;
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.length;
-        if (total > 262144) return;
-        chunks.push(value);
-      }
-    } finally {
-      await reader.cancel().catch(() => undefined);
+
+    const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+
+    if (!response.ok || !allowedTypes.includes(type) || !response.body) {
+      return undefined;
     }
+
+    // Limite de 1 MB para evitar estourar memória do Worker (128MB total)
+    const contentLength = Number(response.headers.get('content-length') ?? 0);
+    if (contentLength > 1024 * 1024) return undefined;
+
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > 1024 * 1024) return undefined;
+
+    const bytes = new Uint8Array(buffer);
     let binary = '';
-    for (const chunk of chunks)
-      for (let i = 0; i < chunk.length; i += 8192)
-        binary += String.fromCharCode(...chunk.subarray(i, i + 8192));
-    return 'data:' + type + ';base64,' + btoa(binary);
+    for (let i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    }
+
+    const normalizedType = type === 'image/jpg' ? 'image/jpeg' : type;
+    return `data:${normalizedType};base64,${btoa(binary)}`;
   } catch {
     return undefined;
   }
