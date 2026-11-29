@@ -34,7 +34,7 @@ const NoteEditor = memo(function NoteEditor({
     [note.id, update],
   );
   return (
-    <article className="min-w-0 max-w-full space-y-2 rounded-xl border border-border p-3">
+    <article className="min-w-0 max-w-full space-y-2 border-b border-border/40 pb-4">
       <div className="flex items-center gap-1">
         <span className="flex-1 text-xs text-muted-foreground">
           Nota {index + 1} de {count}
@@ -55,7 +55,7 @@ const NoteEditor = memo(function NoteEditor({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
-      <Input placeholder="Título da nota (opcional)" maxLength={160} value={note.title}
+      <Input className="border-0 bg-transparent px-1 font-serif text-lg shadow-none" placeholder="Título da nota (opcional)" maxLength={160} value={note.title}
         onChange={(event) => update(note.id, { title: event.target.value })} />
       <DiaryEditor draft={draft} onChange={onDocumentChange} noteId={note.id} onFiles={onFiles ? (files) => onFiles(files, note.id) : undefined} />
     </article>
@@ -93,7 +93,7 @@ export const PublicationNotes = memo(function PublicationNotes({
         <NoteEditor key={note.id} note={note} index={index} count={notes.length}
           update={update} move={move} remove={remove} onFiles={onFiles} />
       ))}
-      <Button type="button" variant="outline" className="w-full" disabled={notes.length >= 12}
+      <Button type="button" variant="ghost" className="w-full text-muted-foreground" disabled={notes.length >= 12}
         onClick={() => {
           if (latest.current.length < 12) publish([...latest.current, newNote()]);
         }}>

@@ -1,4 +1,5 @@
 export type MediaPlacement = {
+  caption?: string;
   align?: 'left' | 'center' | 'right';
   size?: 'small' | 'medium' | 'full';
 };
@@ -9,6 +10,7 @@ export function mediaMarker(id: string, placement: MediaPlacement = {}) {
   const query = new URLSearchParams();
   if (placement.align && placement.align !== 'center') query.set('align', placement.align);
   if (placement.size && placement.size !== 'full') query.set('size', placement.size);
+  if (placement.caption) query.set('caption', placement.caption.slice(0, 500));
   const suffix = query.toString();
   return '![Anexo](jardim-media:' + id + (suffix ? '?' + suffix : '') + ')';
 }
@@ -22,6 +24,7 @@ export function mediaMarkerPlacement(line: string): MediaPlacement {
   const align = search.get('align');
   const size = search.get('size');
   return {
+    ...(search.has('caption') ? { caption: (search.get('caption') ?? '').slice(0, 500) } : {}),
     align: align === 'left' || align === 'right' ? align : 'center',
     size: size === 'small' || size === 'medium' ? size : 'full',
   };

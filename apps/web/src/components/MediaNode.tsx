@@ -56,6 +56,7 @@ function MediaView({ node, deleteNode, updateAttributes }: NodeViewProps) {
         ) : (
           <audio src={url} controls className="w-full" />
         ))}
+      <input aria-label="Legenda da mídia" placeholder="Adicionar legenda…" value={node.attrs.caption ?? ''} maxLength={500} onChange={(event) => updateAttributes({ caption: event.target.value })} className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30" />
       </div>
     </NodeViewWrapper>
   );
@@ -66,7 +67,7 @@ export const MediaNode = Node.create({
   atom: true,
   draggable: true,
   addAttributes() {
-    return { id: { default: null }, align: { default: 'center' }, size: { default: 'full' } };
+    return { id: { default: null }, align: { default: 'center' }, size: { default: 'full' }, caption: { default: '' } };
   },
   parseHTML() {
     return [{ tag: 'div[data-jardim-media]' }];
@@ -87,10 +88,10 @@ export const MediaNode = Node.create({
     },
   },
   parseMarkdown(token, helpers) {
-    return helpers.createNode('jardimMedia', { id: token.id, align: token.align ?? 'center', size: token.size ?? 'full' });
+    return helpers.createNode('jardimMedia', { id: token.id, align: token.align ?? 'center', size: token.size ?? 'full', caption: token.caption ?? '' });
   },
   renderMarkdown(node) {
-    return mediaMarker(String(node.attrs?.id), { align: node.attrs?.align, size: node.attrs?.size }) + '\n\n';
+    return mediaMarker(String(node.attrs?.id), { align: node.attrs?.align, size: node.attrs?.size, caption: node.attrs?.caption }) + '\n\n';
   },
   addNodeView() {
     return ReactNodeViewRenderer(MediaView);

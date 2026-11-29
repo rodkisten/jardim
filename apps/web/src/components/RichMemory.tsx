@@ -81,7 +81,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       const alignment = align === 'left' ? 'mr-auto' : align === 'right' ? 'ml-auto' : 'mx-auto';
       const width = size === 'small' ? 'max-w-48' : size === 'medium' ? 'max-w-sm' : 'max-w-full';
       return typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id)
-        ? <div className={alignment + ' ' + width}><Attachment id={id} /></div>
+        ? <figure className={alignment + ' ' + width}><Attachment id={id} />{typeof attrs(node).caption === 'string' && attrs(node).caption ? <figcaption className="mt-2 text-center font-sans text-sm text-muted-foreground">{String(attrs(node).caption)}</figcaption> : null}</figure>
         : null;
     }
     case 'jardimCulturalEmbed': {
