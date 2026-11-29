@@ -10,6 +10,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // ==/UserScript==
+/* global GM_getValue: readonly, GM_setValue: readonly, unsafeWindow: readonly */
 (() => {
   'use strict';
   const KEY = 'jardim.google.activity.v1';
@@ -108,7 +109,9 @@
             observe(this.responseURL, this.responseText, 'xhr');
           else if (this.responseType === 'json')
             observe(this.responseURL, JSON.stringify(this.response), 'xhr');
-        } catch {}
+        } catch {
+          // Ignore inaccessible response bodies without affecting the page.
+        }
       }, { once: true });
       return Reflect.apply(send, this, args);
     };
