@@ -1,7 +1,7 @@
 import { useModules } from '../hooks/useModules';
 import { CulturalCard } from './CulturalCard';
 import { culturalLink } from '../utils/cultural-link';
-import { ExternalLink, Link2, Github, FileCode } from 'lucide-react';
+import { ExternalLink, Link2, GitBranch, FileCode } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { extractLinks, describeLink } from '../utils/link-preview';
 import { loadLink, type LinkMetadata } from '../utils/link-cache';
@@ -28,7 +28,7 @@ export function LinkCard({ value }: { value: string }) {
   const github = link.host === 'github.com' ? new URL(link.href).pathname.split('/').filter(Boolean) : [];
   const repository = github.length >= 2 ? github.slice(0, 2).join('/') : undefined;
   const isFile = github[2] === 'blob';
-  const Icon = isFile ? FileCode : repository ? Github : Link2;
+  const Icon = isFile ? FileCode : repository ? GitBranch : Link2;
   return (
     <a
       href={link.href}
