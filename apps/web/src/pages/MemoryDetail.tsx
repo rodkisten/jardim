@@ -27,7 +27,7 @@ export function MemoryDetail({ id }: { id: string }) {
             {new Date(memory.createdAt).toLocaleString('pt-BR')}
           </p>
           <h1 className="text-2xl font-semibold break-words">{memory.title}</h1>
-          <MemoryActions key={memory.id} memory={memory} />
+          <MemoryActions key={memory.id} memory={memory}>
           <RichMemory memory={memory} />
           <SentioPanel key={memory.id} memory={memory} />
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -44,6 +44,7 @@ export function MemoryDetail({ id }: { id: string }) {
               </Badge>
             ))}
           </div>
+          </MemoryActions>
         </>
       )}
     </article>

@@ -6,7 +6,7 @@ import { DiaryEditor } from './DiaryEditor';
 import { db } from '../utils/db';
 import { attachmentIds } from '../utils/attachments';
 import type { Draft } from '../utils/draft';
-export function MemoryActions({ memory }: { memory: Memory }) {
+export function MemoryActions({ memory, children }: { memory: Memory; children?: import('react').ReactNode }) {
   const [mode, setMode] = useState<'idle' | 'edit' | 'delete'>('idle'),
     [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
@@ -99,6 +99,7 @@ export function MemoryActions({ memory }: { memory: Memory }) {
         </div>
       )}
       {error && <p role="alert">{error}</p>}
+      {mode === 'idle' && children}
     </section>
   );
 }

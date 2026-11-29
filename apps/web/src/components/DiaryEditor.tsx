@@ -1,7 +1,8 @@
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
-import { culturalLink } from '../utils/cultural-link';
+import { embedUrl } from '../utils/cultural-link';
+import { safeWebUrl } from '../utils/link-preview';
 import { renderInWorker } from '../utils/markdown-worker-client';
 import { useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
@@ -52,6 +53,15 @@ import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
+function normalizeSocialBlocks(content: import('@tiptap/core').JSONContent[] = []) {
+  return content.map((node) => {
+    if (node.type !== 'paragraph' || !node.content?.length) return node;
+    if (!node.content.every((part) => part.type === 'text' && !part.marks?.some((mark) => mark.type !== 'link'))) return node;
+    const text = node.content.map((part) => part.text ?? '').join('').trim();
+    const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
+    return url ? { type: 'jardimCulturalEmbed', attrs: { href: url.href, mode: embedUrl(url.href) ? 'embed' : 'card' } } : node;
+  });
+}
 export function DiaryEditor({
   draft,
   onChange,
@@ -134,14 +144,14 @@ export function DiaryEditor({
     content: draft.document
       ? {
           type: 'doc',
-          content: draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
+          content: normalizeSocialBlocks(draft.document.content as import('@tiptap/core').JSONContent[] | undefined),
         }
       : {
           type: 'doc',
-          content: draft.body.split('\n').map((line) => ({
+          content: normalizeSocialBlocks(draft.body.split('\n').map((line) => ({
             type: 'paragraph',
             content: line ? [{ type: 'text', text: line }] : [],
-          })),
+          }))),
         },
     editorProps: {
       handlePaste: (_view, event) => {
@@ -151,15 +161,6 @@ export function DiaryEditor({
           event.stopPropagation();
           insertionPosition.current = _view.state.selection.from;
           onFiles(files);
-          return true;
-        }
-        const value = event.clipboardData?.getData('text/plain').trim() ?? '';
-        const link = culturalLink(value);
-        if (link) {
-          editor?.chain().focus().insertContent({
-            type: 'jardimCulturalEmbed',
-            attrs: { href: link.href },
-          }).run();
           return true;
         }
         return false;

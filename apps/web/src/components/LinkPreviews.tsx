@@ -2,10 +2,10 @@ import { useModules } from '../hooks/useModules';
 import { CulturalCard } from './CulturalCard';
 import { culturalLink } from '../utils/cultural-link';
 import { ExternalLink, Link2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { extractLinks, describeLink } from '../utils/link-preview';
 import { loadLink, type LinkMetadata } from '../utils/link-cache';
-function LinkCard({ value }: { value: string }) {
+export function LinkCard({ value }: { value: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata>();
   useEffect(() => {
     const controller = new AbortController();
@@ -50,7 +50,7 @@ function LinkCard({ value }: { value: string }) {
     </a>
   );
 }
-export function LinkPreviews({ text }: { text: string }) {
+export function LinkPreviews({ text, fallback = null }: { text: string; fallback?: ReactNode }) {
   const preferences = useModules();
   const links = preferences.richCards
     ? [...new Set(extractLinks(text).map((value) => culturalLink(value)?.href ?? value))].filter((value) => {
@@ -68,5 +68,5 @@ export function LinkPreviews({ text }: { text: string }) {
         ),
       )}
     </div>
-  ) : null;
+  ) : fallback;
 }
