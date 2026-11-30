@@ -245,6 +245,12 @@ export async function lastfmRecentHistory(env: IntegrationEnv, url: URL, fetcher
   if (!Number.isInteger(page) || page < 1 || page > 10000) return Response.json({ error: 'Página inválida' }, { status: 400 });
   const upstream = new URL('https://ws.audioscrobbler.com/2.0/');
   upstream.search = new URLSearchParams({ method: 'user.getrecenttracks', user: env.LASTFM_USERNAME, api_key: env.LASTFM_API_KEY, format: 'json', limit: '200', page: String(page) }).toString();
+  const to = url.searchParams.get('to');
+  const from = url.searchParams.get('from');
+  if ([to, from].some(value => value !== null && !/^\d{1,10}$/.test(value))) return Response.json({ error: 'Janela inválida' }, { status: 400 });
+  if (to && from && Number(from) > Number(to)) return Response.json({ error: 'Janela inválida' }, { status: 400 });
+  if (to) upstream.searchParams.set('to', to);
+  if (from) upstream.searchParams.set('from', from);
   try {
     const result = z.object({ recenttracks: z.object({
       track: z.array(z.object({ name: z.string(), artist: z.object({ '#text': z.string() }), album: z.object({ '#text': z.string() }).optional(), date: z.object({ uts: z.string().regex(/^\d+$/) }).optional() })).max(201),

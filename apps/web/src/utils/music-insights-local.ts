@@ -42,6 +42,8 @@ export type MusicSyncCheckpoint = {
   complete: boolean;
   updatedAt: string;
   lastRecentAt?: string;
+  backfillTo?: number;
+  recentWatermark?: string;
 };
 class MusicDB extends Dexie {
   syncCheckpoints!: Table<MusicSyncCheckpoint, string>;
