@@ -1,3 +1,4 @@
+import { cloudSyncStatus } from './cloud-sync';
 import { sophiaPlan } from './sophia';
 import { semanticSearch } from './intelligence';
 import { oracleUsage } from './oracle-usage';
@@ -159,6 +160,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return faith(url);
   if (path.startsWith('/faith/') || path === '/faith')
     return json({ error: 'Método inválido' }, 405);
+  if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/preferences') {
     if (request.method === 'GET') return preferences(env);
     if (request.method === 'PUT') {
