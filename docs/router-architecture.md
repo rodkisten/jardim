@@ -1,6 +1,6 @@
 # Jardim URL-first
 
-TanStack Router owns navigation, filters, tabs, selections and overlays. Use typed validateSearch, Link and useNavigate. Preserve unrelated search keys. Use replace for continuous input and push for deliberate navigation. Preserve hash history.
+TanStack Router owns navigation, filters, tabs, selections and overlays. Use typed validateSearch, Link and useNavigate. Preserve unrelated search keys. Use replace for continuous input and push for deliberate navigation. Use Browser History and clean SPA paths. Legacy root hash routes are converted with replaceState before router initialization; ordinary anchors remain intact. Worker serves authenticated index.html for deep links; Service Worker handles known UI routes only, not API requests. Existing flat typed route tree remains compatible; nested module layouts are a separate migration.
 
 Dexie owns durable data; React Query owns remote state. React state owns transient interactions and unsaved forms. Never put secrets or diary content into URLs. Use opaque record IDs.
 

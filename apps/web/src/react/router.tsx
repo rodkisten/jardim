@@ -18,7 +18,7 @@ import {
   useRouterState,
   useNavigate,
   useSearch,
-  createHashHistory,
+  createBrowserHistory,
   lazyRouteComponent,
 } from '@tanstack/react-router';
 import {
@@ -250,6 +250,9 @@ const vault = createRoute({
   path: '/vault',
   component: lazyRouteComponent(() => import('../pages/Vault'), 'Vault'),
 });
+import { legacyRoute } from '../utils/spa-navigation';
+const legacy = legacyRoute(window.location.pathname,window.location.hash);
+if (legacy) window.history.replaceState(window.history.state,'',legacy);
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
@@ -270,7 +273,7 @@ export const router = createRouter({
     inboxRoute,
     vault,
   ]),
-  history: createHashHistory(),
+  history: createBrowserHistory(),
   defaultPendingComponent: () => (
     <SurfaceLoading label="Carregando página" />
   ),

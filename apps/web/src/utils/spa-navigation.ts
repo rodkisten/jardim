@@ -1,0 +1,9 @@
+// Migrate only legacy hash routes, not ordinary document anchors.
+export function legacyRoute(pathname:string,hash:string):string | undefined {
+  if (pathname !== '/' || !hash.startsWith('#/') || hash.startsWith('#//')) return;
+  const target = hash.slice(1);
+  if (target.includes('\\') || /[\u0000-\u001f]/.test(target)) return;
+  const url = new URL(target,'https://jardim.invalid');
+  if (url.origin !== 'https://jardim.invalid') return;
+  return url.pathname + url.search + url.hash;
+}
