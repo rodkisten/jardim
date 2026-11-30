@@ -13,13 +13,14 @@ export const profileSchema = z.object({
   timezone: z.string().max(100).optional(), self: z.boolean(),
 }).refine(p => (p.latitude === null) === (p.longitude === null));
 export const promptSchema = z.object({feature:z.enum(['astro','faith']),text:z.string().max(3000)});
-export async function hydrateCloudRecords() {
+export async function hydrateCloudRecords(allowed: () => boolean = () => true) {
   if (!navigator.locks) throw new Error('Lock unavailable');
   return navigator.locks.request('jardim-cloud-sync',async () => {
     const result = { imported:0, skipped:0, invalid:0, updated:0, divergent:0 };
     for (const collection of ['astro_profiles','oracle_prompts'] as const) {
       const records = await syncDB.remote.where('collection').equals(collection).toArray();
       for (const record of records) {
+        if (!allowed()) return result;
         if (record.deleted || await syncDB.outbox.where('[collection+id]').equals([collection,record.id]).count()) { result.skipped++; continue; }
         const baseline = await syncDB.baseline.get([collection,record.id]);
         if (baseline && BigInt(record.revision) < BigInt(baseline.revision)) { result.skipped++; continue; }

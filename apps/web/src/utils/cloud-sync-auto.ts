@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { hydrateCloudRecords } from './cloud-sync-hydration';
 import { captureLocalChanges } from './cloud-sync-capture';
 import { flushSync } from './cloud-sync';
 import { syncStatus, reconcilePageSet } from './cloud-sync-orchestrator';
@@ -38,6 +39,7 @@ export function useCloudAutoSync() {
           if (!allowed()) return;
           await reconcilePageSet('astro_profiles',allowed);
           if (allowed()) await reconcilePageSet('oracle_prompts',allowed);
+          if (allowed()) await hydrateCloudRecords(allowed);
         });
       } catch { /* Preserve queue and retry on next foreground cycle. */ }
       finally { running = false; void client.invalidateQueries({queryKey:['cloud-sync','status']}); }

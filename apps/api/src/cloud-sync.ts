@@ -43,7 +43,7 @@ export async function cloudSyncPull(env: SyncEnv, url: URL) {
   if (!parsed.success) return respond({ error: 'Invalid pull' }, 400);
   const { collection, afterId, limit } = parsed.data;
   try {
-    const rows = await transaction(env, { query: 'select record_id as id, payload, revision::text, deleted, updated_at from jardim.sync_records where owner_id=$1 and collection=$2 and record_id>$3 order by record_id limit $4', params: [owner, collection, afterId, limit + 1] });
+    const rows = await transaction(env, { query: 'select record_id as id, payload, revision::text, deleted, updated_at from jardim.sync_records where owner_id=$1 and collection=$2 and record_id>$3 order by record_id limit $4', params: [owner, collection, afterId, String(limit + 1)] });
     const page = rows.slice(0, limit) as { id: string }[];
     return respond({ records: page, nextAfterId: rows.length > limit ? page[page.length - 1].id : null });
   } catch { return respond({ error: 'Cloud sync unavailable' }, 503); }

@@ -1,3 +1,4 @@
+import { SpotifyEmbed } from './SpotifyEmbed';
 import { Music2, Film, ExternalLink, MessageCircle } from 'lucide-react';
 import { embedUrl } from '../utils/cultural-link';
 import { useEffect, useState } from 'react';
@@ -30,22 +31,7 @@ export function CulturalCard({ value }: { value: string }) {
   const Icon = link.provider === 'Spotify' ? Music2 : link.provider === 'X' ? MessageCircle : Film;
   const embed = embedUrl(link.href);
   if (link.provider === 'Spotify' && embed)
-    return (
-      <div className="overflow-hidden rounded-xl">
-        <iframe
-          title={'Spotify · ' + link.kind}
-          src={embed}
-          loading="lazy"
-          className={link.kind === 'track' ? 'h-[152px] w-full rounded-xl' : 'h-[352px] w-full rounded-xl'}
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-        <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground underline">
-          Abrir no Spotify
-        </a>
-      </div>
-    );
+    return <SpotifyEmbed key={link.href} value={link.href} />;
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <a

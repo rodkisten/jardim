@@ -74,6 +74,11 @@ export async function pullSync(collection: Collection, afterId = '') {
   if (!response.ok) throw new Error('Sync unavailable');
   const page = pageSchema.parse(await response.json());
   if (page.nextAfterId === afterId) throw new Error('Invalid cursor');
-  await syncDB.remote.bulkPut(page.records.map(record => ({...record,collection})));
+  await syncDB.transaction('rw',syncDB.remote,async () => {
+    for (const record of page.records) {
+      const previous = await syncDB.remote.get([collection,record.id]);
+      if (!previous || BigInt(record.revision) >= BigInt(previous.revision)) await syncDB.remote.put({...record,collection});
+    }
+  });
   return page.nextAfterId;
 }
