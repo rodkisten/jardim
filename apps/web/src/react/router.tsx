@@ -168,6 +168,11 @@ const conflicts = createRoute({
 const faith = createRoute({
   getParentRoute: () => root,
   path: '/faith',
+  validateSearch: (search: Record<string, unknown>) => ({
+    view: typeof search.view === 'string' ? search.view : undefined,
+    date: typeof search.date === 'string' ? search.date : undefined,
+    reading: typeof search.reading === 'number' && Number.isInteger(search.reading) && search.reading >= 0 ? search.reading : undefined,
+  }),
   component: lazyRouteComponent(() => import('../pages/Faith'), 'Faith'),
 });
 const acervo = createRoute({

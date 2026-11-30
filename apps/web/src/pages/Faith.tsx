@@ -5,6 +5,7 @@ import { Rosarium } from '../components/Rosarium';
 import { Lectio } from '../components/Lectio';
 import { getFaith } from '../utils/faith-cache';
 import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
 import { Cross, BookOpen, CalendarDays, Heart, Sunrise, NotebookPen, ChevronRight, ArrowLeft, Sparkles, HandHeart } from 'lucide-react';
@@ -20,10 +21,15 @@ import {
   type FaithData,
 } from '../utils/faith';
 export function Faith() {
-  const [date, setDate] = useState(today());
-  const [view, setView] = useState('home');
-  const [readingIndex, setReadingIndex] = useState(0);
-  const [fontSize, setFontSize] = useState(19);
+  const search = useSearch({ from: '/faith' });
+  const navigate = useNavigate({ from: '/faith' });
+  const date = search.date && validDate(search.date) ? search.date : today();
+  const view = ['prayers', 'ejaculations', 'dates', 'readings', 'lectio', 'rosary', 'saints', 'notes', 'calendar'].includes(search.view ?? '') ? search.view! : 'home';
+  const readingIndex = search.reading ?? 0;
+  function setDate(value: string) { if (validDate(value)) void navigate({ search: (old) => ({ ...old, date: value, reading: undefined }) }); }
+  function setReadingIndex(value: number) { void navigate({ search: (old) => ({ ...old, reading: value || undefined }), replace: true }); }
+  const [fontSize, updateFontSize] = useState(() => { try { const value = Number(localStorage.getItem('jardim.faith.font-size')); return value >= 16 && value <= 28 ? value : 19; } catch { return 19; } });
+  function setFontSize(value: number) { updateFontSize(value); try { localStorage.setItem('jardim.faith.font-size', String(value)); } catch { /* Session only. */ } }
   const query = useQuery({
     queryKey: ['faith', date],
     enabled: validDate(date),
@@ -50,13 +56,12 @@ export function Faith() {
     { id: 'calendar', title: 'Calendário litúrgico', description: 'O tempo da Igreja', icon: CalendarDays },
   ];
   function open(id: string) {
-    setView(id);
-    setReadingIndex(0);
+    void navigate({ search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined }) });
   }
   const panels: Record<string, React.ReactNode> = {
     prayers: <PrayerLibrary category="saints" />,
     ejaculations: <PrayerLibrary category="short" />,
-    dates: <ChurchDates date={date} onSelect={(value) => { setDate(value); open('calendar'); }} />,
+    dates: <ChurchDates date={date} onSelect={(value) => { void navigate({ search: (old) => ({ ...old, date: value, view: 'calendar', reading: undefined }) }); }} />,
     calendar: (
       <Card>
         <CardContent className="space-y-2">
@@ -167,7 +172,7 @@ export function Faith() {
             <Button className="mt-5" onClick={() => open('readings')}>Ler a Palavra <ChevronRight className="size-4" /></Button>
           </div>
           <div className="flex items-center gap-2">
-            <Input type="date" aria-label="Data da liturgia" value={date} onChange={(e) => { setDate(e.target.value); setReadingIndex(0); }} />
+            <Input type="date" aria-label="Data da liturgia" value={date} onChange={(e) => setDate(e.target.value)} />
             <Button variant="outline" onClick={() => setDate(today())}>Hoje</Button>
           </div>
           <LiturgicalSeason season={text(data?.calendar.liturgicalSeason)} onOpen={() => open('calendar')} />
