@@ -10,9 +10,10 @@ export async function syncStatus() {
   if (!response.ok) throw new Error('Cloud sync unavailable');
   return statusSchema.parse(await response.json());
 }
-export async function reconcilePageSet(collection: Collection) {
+export async function reconcilePageSet(collection: Collection, allowed: () => boolean = () => true) {
   let cursor = '';
   for (let page = 0; page < 20; page++) {
+    if (!allowed()) return false;
     const next = await pullSync(collection,cursor);
     if (next === null) return true;
     cursor = next;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAutoSyncConsent, setAutoSyncEnabled } from '../utils/cloud-sync-auto';
 import { captureLocalChanges } from '../utils/cloud-sync-capture';
 import { hydrateCloudRecords } from '../utils/cloud-sync-hydration';
 import { CloudConflictReview } from './CloudConflictReview';
@@ -7,6 +8,7 @@ import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { useCloudSync, stageLocalRecords } from '../utils/cloud-sync-orchestrator';
 export function CloudSyncCenter() {
   const [consent,setConsent] = useState(false);
+  const automatic = useAutoSyncConsent();
   const [staging,setStaging] = useState(false);
   const [message,setMessage] = useState('');
   const {status,pending,conflicts,sync} = useCloudSync(true);
@@ -42,6 +44,7 @@ export function CloudSyncCenter() {
     <p role="status" className="text-sm text-muted-foreground">{message || (sync.isError ? 'Sincronização interrompida. A fila permanece neste dispositivo.' : sync.data ? (sync.data.unavailable ? 'Bloqueio entre abas indisponível; envio não realizado.' : sync.data.sent + ' enviados; ' + sync.data.conflicts + ' novos conflitos. ' + (sync.data.complete ? 'Leitura concluída.' : 'Leitura parcial.')) : '')}</p>
     <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void restore()}>Restaurar registros ausentes</Button>
     <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void capture()}>Preparar alterações locais</Button>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={automatic} disabled={!automatic && (!consent || busy)} onChange={event => { try { setAutoSyncEnabled(event.target.checked); } catch { setMessage('Não foi possível salvar a autorização.'); } }} />Sincronizar automaticamente a fila e alterações já reconhecidas, enquanto o Jardim estiver aberto. Desative a qualquer momento; pedidos já enviados podem terminar.</label>
     <CloudConflictReview disabled={busy || !consent} />
   </CardContent></Card>;
 }

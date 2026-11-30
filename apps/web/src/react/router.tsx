@@ -3,6 +3,7 @@ import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
 import { useState } from 'react';
+import { useCloudAutoSync } from '../utils/cloud-sync-auto';
 import { useModules, moduleForPath } from '../hooks/useModules';
 import { SyncStatus } from '../components/SyncStatus';
 import { Home } from '../pages/Home';
@@ -45,6 +46,7 @@ const items = [
   { to: '/acervo', label: 'Acervo', icon: LibraryBig },
 ] as const;
 function Shell() {
+  useCloudAutoSync();
   const preferences = useModules();
   const editing = useLayoutEditing();
   const order = useSurfaceLayout('navigation');

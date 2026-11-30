@@ -30,7 +30,7 @@ async function request(path: string, init?: RequestInit) {
   return fetch('/v2/cloud-sync/' + path, { ...init, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000) });
 }
 export function retryDelay(attempts: number) { return Math.min(300000, 1000 * 2 ** Math.min(attempts, 8)); }
-export async function flushSync() {
+export async function flushSync(allowed: () => boolean = () => true) {
   if (!navigator.locks) return { sent: 0, conflicts: 0, unavailable: true };
   return navigator.locks.request('jardim-cloud-sync', async () => {
     let sent = 0, conflicts = 0;
@@ -44,6 +44,7 @@ export async function flushSync() {
       const identity = JSON.stringify([item.collection,item.id]);
       if (blocked.has(identity)) continue;
       blocked.add(identity);
+      if (!allowed()) break;
       const { collection,id,expectedRevision,deleted,payload } = item;
       try {
         const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({collection,id,expectedRevision,deleted,payload}) });
