@@ -9,7 +9,7 @@ import { AstroCompare } from '../components/AstroCompare';
 import { AstroCityPicker } from '../components/AstroCityPicker';
 import { historicalOffsets } from '../utils/astro-geography';
 import { SkyChart } from '../components/SkyChart';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Sun, Users, Orbit } from 'lucide-react';
 import { astroDB, useAstroProfiles, type AstroProfile } from '../utils/astro-db';
@@ -27,22 +27,26 @@ const empty = {
 export function Astro() {
   const { profiles, loading, error } = useAstroProfiles();
   const [form, setForm] = useState(empty),
-    [editing, setEditing] = useState<string | null>(null),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
-  const { date = new Date().toISOString().slice(0, 10), time: skyTime = '12:00' } = useSearch({ from: '/astro' });
+  const { date = new Date().toISOString().slice(0, 10), time: skyTime = '12:00', profile: editing } = useSearch({ from: '/astro' });
   const navigate = useNavigate({ from: '/astro' });
   const setDate = (value: string) => void navigate({ search: old => ({ ...old, date: value || undefined }) });
   const setSkyTime = (value: string) => void navigate({ search: old => ({ ...old, time: value || undefined }), replace: true });
-  function edit(p: AstroProfile) {
-    setEditing(p.id);
+  const selectedProfile = profiles.find(p => p.id === editing);
+  const setEditing = (id: string | null) => void navigate({ search: old => ({ ...old, profile: id ?? undefined }) });
+  useEffect(() => {
+    if (!editing) { setForm(empty); return; }
+    if (!selectedProfile) return;
+    const p = selectedProfile;
     setForm({
       ...p,
       timezone: p.timezone ?? '',
       latitude: p.latitude === null ? '' : String(p.latitude),
       longitude: p.longitude === null ? '' : String(p.longitude),
     });
-  }
+  }, [editing, selectedProfile]);
+  function edit(p: AstroProfile) { setEditing(p.id); }
   async function save() {
     setBusy(true);
     setMessage('');
@@ -220,7 +224,7 @@ export function Astro() {
             />{' '}
             Meu perfil
           </label>
-          <button className={button} disabled={busy} type="submit">
+          <button className={button} disabled={busy || (!!editing && !selectedProfile)} type="submit">
             Guardar perfil
           </button>
           {editing && (
