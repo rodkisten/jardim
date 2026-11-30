@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { RequestPool, isFresh } from './request-pool';
+import { decodePreviewImage } from './preview-image';
 export type LinkMetadata = {
   url: string;
   title: string;
@@ -56,20 +57,7 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
       deferRetry();
       return cached;
     }
-    let image: Blob | undefined;
-    if (
-      typeof data.image === 'string' &&
-      /^data:image\/(jpeg|png|webp|avif|gif);base64,/.test(data.image) &&
-      data.image.length <= 1_398_160
-    ) {
-      try {
-        const comma = data.image.indexOf(',');
-        const type = data.image.slice(5, comma).split(';')[0];
-        const binary = atob(data.image.slice(comma + 1));
-        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-        image = new Blob([bytes], { type });
-      } catch { console.warn('preview.image: invalid base64'); }
-    }
+    let image = decodePreviewImage(data.image);
     if (!image) {
       try {
         const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), { signal: AbortSignal.timeout(15000), cache: 'no-store' });

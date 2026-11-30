@@ -5,6 +5,7 @@ import { ExternalLink, Link2, GitBranch, FileCode, RefreshCw } from 'lucide-reac
 import { useEffect, useState, type ReactNode } from 'react';
 import { extractLinks, describeLink } from '../utils/link-preview';
 import { loadLink, type LinkMetadata } from '../utils/link-cache';
+import { reportPreview } from '../utils/preview-image';
 export function LinkCard({ value }: { value: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [loading, setLoading] = useState(true);
@@ -53,7 +54,7 @@ export function LinkCard({ value }: { value: string }) {
     >
       {source && (
         <div className="relative aspect-video overflow-hidden bg-muted">
-          <img key={source} src={source} alt="" onLoad={(event) => console.info('preview.render', { host, source: image ? 'blob' : 'http', width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} onError={() => { console.warn('preview.render', { host, source: image ? 'blob' : 'http', reason: 'image_error' }); if (image) setImage(''); else setThumbnailFailed(true); }} className="size-full object-cover" />
+          <img key={source} src={source} alt="" onLoad={(event) => reportPreview(host, image ? 'blob' : 'http', 'loaded', event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} onError={() => { reportPreview(host, image ? 'blob' : 'http', 'image_error'); if (image) setImage(''); else setThumbnailFailed(true); }} className="size-full object-cover" />
         </div>
       )}
       <div className="min-w-0 space-y-2 p-3 pr-12">

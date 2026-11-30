@@ -131,6 +131,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (path === '/v2/link-preview' && request.method === 'GET') return linkPreview(url);
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
+  if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
+    const body = await limitedBody(request, 1024);
+    if (body === null) return json({ error: 'Too large' }, 413);
+    try {
+      const event = JSON.parse(body);
+      if (!event || !['blob', 'http'].includes(event.source) || !['loaded', 'image_error'].includes(event.result) || typeof event.host !== 'string' || !/^[a-z0-9.-]{1,253}$/i.test(event.host)) return json({ error: 'Invalid event' }, 400);
+      const dimension = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100000 ? value : undefined;
+      console.info('preview.client', { host: event.host, source: event.source, result: event.result, width: dimension(event.width), height: dimension(event.height) });
+      return new Response(null, { status: 204 });
+    } catch { return json({ error: 'Invalid event' }, 400); }
+  }
   if (path === '/auth/logout' && request.method === 'POST') {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?')
       .bind(await hash(token!))
