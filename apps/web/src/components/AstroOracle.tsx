@@ -3,18 +3,18 @@ import { useModules } from '../hooks/useModules';
 import { useState } from 'react';
 import { useOracle } from '../hooks/useOracle';
 import { OracleResponse } from './OracleResponse';
-import { calculateSky } from '../utils/astro-engine';
+import { astroContext } from '../utils/astro-context';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { AstroProfile } from '../utils/astro-db';
 export function AstroOracle({ instant, profile }: { instant: string; profile?: AstroProfile }) {
   const natalInstant = profile?.birthTime && profile.utcOffset ? profile.birthDate + 'T' + profile.birthTime + ':00' + profile.utcOffset : undefined;
-  const positions = (value: string) => calculateSky(value).positions.map(({ name, sign, degree, retrograde }) => ({ name, sign, degree, retrograde }));
+  const { oracleEpoch } = useSearch({ from: '/astro' });
+  const navigate = useNavigate({ from: '/astro' });
   const preferences = useModules();
   const [consent, setConsent] = useState(false);
   const result = useOracle<string>('astro', (value) => ({
     model: preferences.oracleModel,
-    positions: positions(value),
-    natal: natalInstant ? positions(natalInstant) : undefined,
-    instant: value,
+    ...astroContext(value, natalInstant),
   }));
   if (!preferences.oracle || !preferences.oracleAstro) return null;
   return (
@@ -30,9 +30,12 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
         Modelo selecionado: {preferences.oracleModel === 'fast' ? 'Llama 3.1 8B' : 'Llama 3.3 70B'}
       </p>
       <p className="text-xs text-muted-foreground">{natalInstant ? 'Mapa natal pessoal disponível.' : 'Cadastre seu perfil com horário e offset UTC para incluir o mapa natal.'}</p>
+      <div className="flex flex-wrap gap-2" aria-label="Momento da consulta">
+        {(['now', 'selected'] as const).map(epoch => <button key={epoch} type="button" aria-pressed={(oracleEpoch ?? 'now') === epoch} className="rounded-lg border border-border px-3 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => { setConsent(false); result.reset(); void navigate({ search: old => ({ ...old, oracleEpoch: epoch === 'now' ? undefined : epoch }) }); }}>{epoch === 'now' ? 'Agora' : 'Céu selecionado'}</button>)}
+      </div>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        Autorizo enviar as posições planetárias natais (quando disponíveis), atuais e o horário da consulta à IA da Cloudflare. Não serão
+        Autorizo enviar as posições planetárias natais (quando disponíveis), do momento escolhido, aspectos calculados, fase lunar, instruções personalizadas e horário da consulta à IA da Cloudflare. Não serão
         enviados nome, cidade, data de nascimento ou diário.
       </label>
       <button
@@ -41,7 +44,7 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
         className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm disabled:opacity-50"
         onClick={() => {
           if (consent) {
-            result.mutate(new Date().toISOString());
+            result.mutate(oracleEpoch === 'selected' ? instant : new Date().toISOString());
             setConsent(false);
           }
         }}
