@@ -1,4 +1,5 @@
 import { Palette, LayoutGrid, Sparkles, Shield, Smartphone, ArrowLeft, ChevronRight } from 'lucide-react';
+import { CloudSyncCenter } from '../components/CloudSyncCenter';
 import { OraclePromptSettings } from '../components/OraclePromptSettings';
 import { CulturalEnrichmentPanel } from '../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../hooks/useInsightSettings';
@@ -72,6 +73,7 @@ export function SettingsPage() {
       <Devices />
       </div>}
       {active?.id === 'privacy' && <div className="space-y-4">
+      <CloudSyncCenter />
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Conta</h2>
