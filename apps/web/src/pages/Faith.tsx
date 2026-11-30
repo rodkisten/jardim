@@ -1,3 +1,4 @@
+import { ScriptureText } from '../components/ScriptureText';
 import { DimensionNotes } from '../components/DimensionNotes';
 import { Rosarium } from '../components/Rosarium';
 import { Lectio } from '../components/Lectio';
@@ -32,6 +33,9 @@ export function Faith() {
   const key = mysteryFor(validDate(date) ? date : today()),
     rosary = query.data?.rosary ?? { type: key, mysteries: mysteries[key], prayers };
   const data = query.data;
+  const saintImage = data?.saints.items?.find((saint) => text(saint.image).startsWith('https://'))?.image;
+  const liturgicalColor = text(data?.calendar.color).toLowerCase();
+  const tone = ({ vermelho: '#b85c50', verde: '#77916b', roxo: '#a48ac1', branco: '#e9dfc6', rosa: '#d29aa8' } as Record<string, string>)[liturgicalColor] ?? 'var(--primary)';
   const passages = data?.readings.status === 'available' ? readings(data.readings.items) : [];
   const destinations = [
     { id: 'readings', title: 'Liturgia diária', description: 'Escute a Palavra', icon: BookOpen },
@@ -75,11 +79,12 @@ export function Faith() {
         {passages[readingIndex] ? (
           <div className="mx-auto max-w-prose space-y-5">
             <h2 className="jardim-editorial text-2xl">{passages[readingIndex].label}</h2>
-            <p className="whitespace-pre-wrap font-serif" style={{ fontSize, lineHeight: 1.75 }}>
-              {passages[readingIndex].content.split(/(\d{1,3})(?=[A-Za-zÀ-ÿ])/g).map((part, i) =>
-                i % 2 ? <sup key={i} className="mr-1 text-primary">{part}</sup> : part,
-              )}
-            </p>
+            <ScriptureText
+              key={date + ':' + readingIndex}
+              id={date + ':' + readingIndex}
+              content={passages[readingIndex].content}
+              fontSize={fontSize}
+            />
           </div>
         ) : <p className="text-sm text-muted-foreground">Leituras indisponíveis nesta data.</p>}
       </article>
@@ -105,11 +110,11 @@ export function Faith() {
                     alt={text(saint.name)}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    className="h-28 w-20 rounded-lg object-cover"
+                    className="max-h-80 w-full rounded-xl object-contain bg-muted/30"
                   />
                 )}
-                <h3 className="font-medium">{text(saint.name)}</h3>
-                <p className="whitespace-pre-wrap text-sm">{text(saint.biography)}</p>
+                <h3 className="jardim-editorial text-2xl">{text(saint.name)}</h3>
+                <p className="whitespace-pre-wrap font-serif text-lg leading-relaxed">{text(saint.biography)}</p>
                 {text(saint.prayer) && (
                   <details>
                     <summary>Oração</summary>
@@ -138,12 +143,20 @@ export function Faith() {
             <p className="jardim-eyebrow">Fé e contemplação</p>
             <h1 className="jardim-editorial text-4xl">Santuário</h1>
           </header>
-          <div className="relative isolate overflow-hidden rounded-2xl border border-primary/20 bg-card p-6">
+          <div className="relative isolate overflow-hidden rounded-2xl border border-border bg-card p-6" style={{ borderTop: `3px solid ${tone}` }}>
             <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-12 -z-10 size-56 rounded-full bg-primary/10 blur-3xl" />
-            <Cross aria-hidden="true" className="mb-6 size-8 text-primary" />
+            {typeof saintImage === 'string' ? (
+              <img src={saintImage} alt="" referrerPolicy="no-referrer" className="mb-5 h-48 w-full rounded-xl object-cover object-top" />
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 280 100" className="mb-5 h-24 w-full text-primary">
+                <path d="M100 92V45a40 40 0 0 1 80 0v47M110 92V45a30 30 0 0 1 60 0v47" fill="none" stroke="currentColor" opacity=".4" />
+                <path d="M140 28v48m-17-32h34" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <path d="M25 92h230M65 82l35-15m115 15-35-15" stroke="currentColor" opacity=".25" />
+              </svg>
+            )}
             <p className="jardim-eyebrow">{text(data?.calendar.liturgicalSeason) || 'Liturgia do dia'}</p>
             <h2 className="jardim-editorial mt-2 text-3xl">{text(data?.calendar.celebration) || 'Seu encontro de hoje'}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{text(data?.calendar.color)}</p>
+            <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><span className="size-2 rounded-full" style={{ backgroundColor: tone }} />{text(data?.calendar.color) || 'Cor litúrgica'}</p>
             <Button className="mt-5" onClick={() => open('readings')}>Ler a Palavra <ChevronRight className="size-4" /></Button>
           </div>
           <div className="flex items-center gap-2">
