@@ -56,6 +56,8 @@ export function Astro() {
         (form.utcOffset && !/^[+-](?:0[0-9]|1[0-3]):[0-5][0-9]$|^[+-]14:00$/.test(form.utcOffset))
       )
         throw Error('Confira os dados e o offset UTC.');
+      const candidates = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
+      const utcOffset = form.utcOffset || (candidates.length === 1 ? candidates[0] : '');
       const id = editing ?? crypto.randomUUID();
       await astroDB.transaction('rw', astroDB.profiles, async () => {
         if (form.self) await astroDB.profiles.toCollection().modify({ self: false });
@@ -67,7 +69,7 @@ export function Astro() {
           city: form.city.trim(),
           latitude: lat,
           longitude: lon,
-          utcOffset: form.utcOffset,
+          utcOffset,
           timezone: form.timezone,
           self: form.self,
         });
@@ -182,6 +184,7 @@ export function Astro() {
                     ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
                       ? { utcOffset: '' }
                       : {}),
+                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
                   }))
                 }
               />
