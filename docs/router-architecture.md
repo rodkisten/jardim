@@ -1,0 +1,9 @@
+# Jardim URL-first
+
+TanStack Router owns navigation, filters, tabs, selections and overlays. Use typed validateSearch, Link and useNavigate. Preserve unrelated search keys. Use replace for continuous input and push for deliberate navigation. Preserve hash history.
+
+Dexie owns durable data; React Query owns remote state. React state owns transient interactions and unsaved forms. Never put secrets or diary content into URLs. Use opaque record IDs.
+
+Examples: /search?q=..., /insights?tab=music, /memories/$id?mode=edit, /?overlay=command. Delete mode only opens confirmation.
+
+Verify reload, back/forward, invalid parameters and direct entry before merging. Audit remaining component navigation incrementally.

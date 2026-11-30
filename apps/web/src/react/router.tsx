@@ -146,7 +146,7 @@ function Shell() {
     </div>
   );
 }
-const root = createRootRoute({ component: Shell });
+const root = createRootRoute({ component: Shell, validateSearch: (search: Record<string, unknown>): { overlay?: 'command' } => ({ overlay: search.overlay === 'command' ? 'command' : undefined }) });
 const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
 const timeline = createRoute({
   getParentRoute: () => root,
@@ -175,6 +175,7 @@ const LazyMemoryDetail = lazyRouteComponent(() => import('../pages/MemoryDetail'
 const detail = createRoute({
   getParentRoute: () => root,
   path: '/memories/$id',
+  validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete' } => ({ mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined }),
   component: () => <LazyMemoryDetail id={detail.useParams().id} />,
 });
 const conflicts = createRoute({

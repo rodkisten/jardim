@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { TagInput } from './TagInput';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { DiaryEditor } from './DiaryEditor';
@@ -9,21 +9,23 @@ import { db } from '../utils/db';
 import { attachmentIds } from '../utils/attachments';
 import type { Draft } from '../utils/draft';
 export function MemoryActions({ memory, children }: { memory: Memory; children?: import('react').ReactNode }) {
-  const [mode, setMode] = useState<'idle' | 'edit' | 'delete'>('idle'),
-    [draft, setDraft] = useState<Draft | null>(null),
+  const [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: '/memories/$id' });
+  const { mode = 'idle' } = useSearch({ from: '/memories/$id' });
+  const setMode = (value: 'idle' | 'edit' | 'delete') => void navigate({ search: old => ({ ...old, mode: value === 'idle' ? undefined : value }) });
   const keyboardInset = useKeyboardInset(mode === 'edit');
-  function edit() {
+  useEffect(() => {
+    if (mode !== 'edit') { setDraft(null); return; }
     setDraft({
       title: memory.title,
       body: memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim(),
       tags: memory.tags.join(', '),
       document: memory.richDocument ?? null,
     });
-    setMode('edit');
-  }
+  }, [mode, memory.id]);
+  function edit() { setMode('edit'); }
   async function apply() {
     if (busy) return;
     setBusy(true);
@@ -89,7 +91,7 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
           <div style={mode === 'edit' && keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className={mode === 'edit' ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3' : 'flex gap-2'}>
-            <Button className="flex-1 sm:flex-none" disabled={busy} onClick={() => void apply()}>
+            <Button className="flex-1 sm:flex-none" disabled={busy || (mode === 'edit' && !draft)} onClick={() => void apply()}>
               {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>

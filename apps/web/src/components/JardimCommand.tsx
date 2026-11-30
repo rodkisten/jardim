@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Search, ArrowUpRight, BookOpen, X, Star } from 'lucide-react';
 import { modules, useModules } from '../hooks/useModules';
 import Dexie, { type Table } from 'dexie';
@@ -23,7 +23,9 @@ const shortcuts = [{ path: '/', label: 'Hoje', description: 'Página inicial' },
 export function JardimCommand() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  const open = useSearch({ from: '__root__', select: search => search.overlay === 'command' });
+  const overlayNavigate = useNavigate();
+  const setOpen = (value: boolean | ((previous: boolean) => boolean)) => void overlayNavigate({ search: old => ({ ...old, overlay: (typeof value === 'function' ? value(old.overlay === 'command') : value) ? 'command' : undefined }) });
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [history, setHistory] = useState<CommandPreference[]>([]);
@@ -68,7 +70,6 @@ export function JardimCommand() {
   function activate(index: number) {
     const entry = entries[index];
     if (!entry) return;
-    setOpen(false);
     void remember(entry.key);
     entry.run();
   }
@@ -90,7 +91,7 @@ export function JardimCommand() {
   }, [open]);
   return <>
     <button type="button" aria-label="Abrir busca global" onClick={() => setOpen(true)} className="ml-auto flex items-center gap-2 rounded-lg p-2 text-muted-foreground"><Search className="size-5" /><kbd className="hidden rounded border border-border px-1 text-xs sm:inline">⌘K</kbd></button>
-    <dialog ref={dialog} onClose={() => { setOpen(false); setQuery(''); setSelected(0); }} className="fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
+    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => { setQuery(''); setSelected(0); }} className="fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
       <div className="flex items-center gap-3 border-b border-border p-3">
         <Search className="size-5 shrink-0 text-primary" />
         <input ref={input} aria-label="Pesquisar comandos e memórias" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(0); }} placeholder="O que você procura?" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none" onKeyDown={(event) => {
