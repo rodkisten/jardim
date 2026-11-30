@@ -203,6 +203,7 @@ const insights = createRoute({
 const settings = createRoute({
   getParentRoute: () => root,
   path: '/settings',
+  validateSearch: (search: Record<string, unknown>): { section?: string } => ({ section: typeof search.section === 'string' ? search.section : undefined }),
   component: lazyRouteComponent(() => import('../pages/Settings'), 'SettingsPage'),
 });
 const integrations = createRoute({

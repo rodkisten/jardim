@@ -1,4 +1,4 @@
-import { Palette, LayoutGrid, Sparkles, Shield, Smartphone } from 'lucide-react';
+import { Palette, LayoutGrid, Sparkles, Shield, Smartphone, ArrowLeft, ChevronRight } from 'lucide-react';
 import { CulturalEnrichmentPanel } from '../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../hooks/useInsightSettings';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
@@ -8,15 +8,30 @@ import { OfflineSettings } from '../components/OfflineSettings';
 import { ThemePicker } from '../components/ThemePicker';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { Devices } from '../components/Devices';
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
+const categories = [
+  { id: 'appearance', title: 'Aparência', description: 'Tema e cor primária', icon: Palette },
+  { id: 'organization', title: 'Organização', description: 'Layout e módulos', icon: LayoutGrid },
+  { id: 'intelligence', title: 'Inteligência e cultura', description: 'Insights, Sentio e enriquecimento', icon: Sparkles },
+  { id: 'device', title: 'Dispositivo e armazenamento', description: 'Offline e dispositivos', icon: Smartphone },
+  { id: 'privacy', title: 'Conta e privacidade', description: 'Integrações, backup e sincronização', icon: Shield },
+] as const;
 export function SettingsPage() {
   const settings = useInsightSettings();
+  const { section } = useSearch({ from: '/settings' });
+  const active = categories.find((item) => item.id === section);
   return (
     <section className="mx-auto max-w-2xl space-y-6 pb-8">
-      <header><p className="jardim-eyebrow">Seu espaço, suas escolhas</p><h1 className="jardim-editorial text-3xl">Configurações</h1></header>
-      <h2 className="flex items-center gap-2 text-lg font-medium"><Palette className="size-5 text-primary" /> Aparência</h2>
+      <header className="space-y-2">
+        {active && <Link to="/settings" search={{}} className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft className="size-4" /> Configurações</Link>}
+        <p className="jardim-eyebrow">Seu espaço, suas escolhas</p>
+        <h1 className="jardim-editorial text-3xl">{active?.title ?? 'Configurações'}</h1>
+      </header>
+      {!active ? <nav aria-label="Categorias de configurações" className="divide-y divide-border rounded-2xl border border-border bg-card px-4">{categories.map(({ id, title, description, icon: Icon }) => <Link key={id} to="/settings" search={{ section: id }} className="flex min-h-20 items-center gap-3 py-4"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block font-medium">{title}</span><span className="block text-sm text-muted-foreground">{description}</span></span><ChevronRight className="size-4 shrink-0 text-muted-foreground" /></Link>)}</nav> : null}
+      {active?.id === 'appearance' && <div className="space-y-4">
       <ThemePicker />
-      <h2 className="flex items-center gap-2 text-lg font-medium"><LayoutGrid className="size-5 text-primary" /> Organização</h2>
+      </div>}
+      {active?.id === 'organization' && <div className="space-y-4">
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Layout Studio</h2>
@@ -35,7 +50,8 @@ export function SettingsPage() {
         </CardContent>
       </Card>
       <ModuleSettings />
-      <h2 className="flex items-center gap-2 text-lg font-medium"><Sparkles className="size-5 text-primary" /> Inteligência e cultura</h2>
+      </div>}
+      {active?.id === 'intelligence' && <div className="space-y-4">
       <InsightSettingsPanel />
       <CulturalEnrichmentPanel />
       <Card>
@@ -48,10 +64,12 @@ export function SettingsPage() {
           <p className="text-xs text-muted-foreground">Análise lexical local, sem envio de notas. Sugestões não são sentimentos confirmados.</p>
         </CardContent>
       </Card>
-      <h2 className="flex items-center gap-2 text-lg font-medium"><Smartphone className="size-5 text-primary" /> Dispositivo e armazenamento</h2>
+      </div>}
+      {active?.id === 'device' && <div className="space-y-4">
       <OfflineSettings />
       <Devices />
-      <h2 className="flex items-center gap-2 text-lg font-medium"><Shield className="size-5 text-primary" /> Conta e privacidade</h2>
+      </div>}
+      {active?.id === 'privacy' && <div className="space-y-4">
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Conta</h2>
@@ -84,6 +102,7 @@ export function SettingsPage() {
           </Link>
         </CardContent>
       </Card>
+      </div>}
     </section>
   );
 }
