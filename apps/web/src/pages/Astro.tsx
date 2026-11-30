@@ -249,7 +249,7 @@ export function Astro() {
         </p>
       </section>
     ),
-    oracle: <AstroOracle key={date + skyTime} instant={date + 'T' + skyTime + ':00Z'} />,
+    oracle: <AstroOracle key={date + skyTime} instant={date + 'T' + skyTime + ':00Z'} profile={profiles.find(p => p.self)} />,
     lunar: <LunarCalendar date={date} onSelect={setDate} />,
     compare: <AstroCompare profiles={profiles} instant={date + 'T' + skyTime + ':00Z'} />,
     maps: (

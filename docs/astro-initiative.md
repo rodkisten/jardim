@@ -6,6 +6,9 @@ Astro.tsx already contains tropical geocentric SkyChart, date/time UTC, local pr
 ## First delivery
 URL-first view selection and natal chart disclosure via TanStack Router. Existing overview and persisted layout retained; layout editing exposes all panels. Profile editing opens the profile section. Birth data stays in Dexie; URLs contain opaque IDs only.
 
+## Oracle
+Astro sends current and optional natal planetary positions with explicit consent, not raw birth details. Settings > intelligence stores additional Astro and Faith instructions locally in Dexie. Server baseline prompts remain active. Custom Faith generations bypass persistent server cache; existing local studies remain until regenerated. No live AI call verified.
+
 ## Next
 - Audit astro-engine, astro-houses and reference fixtures before changing calculations.
 - Explicit tropical/sidereal modes, documented ayanamsha and reference tests; no invented precision.

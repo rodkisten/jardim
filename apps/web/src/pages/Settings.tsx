@@ -1,4 +1,5 @@
 import { Palette, LayoutGrid, Sparkles, Shield, Smartphone, ArrowLeft, ChevronRight } from 'lucide-react';
+import { OraclePromptSettings } from '../components/OraclePromptSettings';
 import { CulturalEnrichmentPanel } from '../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../hooks/useInsightSettings';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
@@ -52,6 +53,7 @@ export function SettingsPage() {
       <ModuleSettings />
       </div>}
       {active?.id === 'intelligence' && <div className="space-y-4">
+      <OraclePromptSettings />
       <InsightSettingsPanel />
       <CulturalEnrichmentPanel />
       <Card>

@@ -1,3 +1,4 @@
+import { oraclePrompt } from '../utils/oracle-prompts';
 import { useEffect, useRef, useState } from 'react';
 export function useOracle<T>(feature: 'astro', context: (value: T) => Record<string, unknown>) {
   const active = useRef<AbortController | null>(null);
@@ -39,7 +40,7 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...context(value), consent: true }),
+        body: JSON.stringify({ ...context(value), instructions: await oraclePrompt('astro'), consent: true }),
         signal: controller.signal,
       });
       if (response.status === 429)

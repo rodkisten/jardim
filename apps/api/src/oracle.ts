@@ -1,10 +1,7 @@
 import { reserveOracleRequest } from './oracle-usage';
 import { generateOracle, type OracleBinding } from './oracle-core';
 import { z } from '@rodkisten/jardim-contracts';
-const Input = z.object({
-  consent: z.literal(true),
-  model: z.enum(['advanced', 'fast']).default('advanced'),
-  positions: z
+const Positions = z
     .array(
       z.object({
         name: z.enum([
@@ -37,8 +34,8 @@ const Input = z.object({
         retrograde: z.boolean(),
       }),
     )
-    .length(10),
-});
+    .length(10);
+const Input = z.object({ consent: z.literal(true), model: z.enum(['advanced', 'fast']).default('advanced'), positions: Positions, natal: Positions.optional(), instant: z.iso.datetime().optional(), instructions: z.string().max(3000).optional() });
 export async function oracle(
   binding: OracleBinding,
   body: string,
@@ -57,7 +54,7 @@ export async function oracle(
   try {
     if (!(await reserveOracleRequest(db)))
       return Response.json({ error: 'Limite diário do Oráculo atingido' }, { status: 429 });
-    return await generateOracle(binding, 'astro', parsed.data.positions, parsed.data.model);
+    return await generateOracle(binding, 'astro', { current: parsed.data.positions, natal: parsed.data.natal, instant: parsed.data.instant }, parsed.data.model, parsed.data.instructions);
   } catch {
     return Response.json({ error: 'IA indisponível' }, { status: 502 });
   }

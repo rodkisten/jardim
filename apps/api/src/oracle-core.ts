@@ -22,6 +22,7 @@ export async function generateOracle(
   feature: keyof typeof oraclePrompts,
   context: unknown,
   selection: OracleModel = 'advanced',
+  instructions = '',
 ) {
   const config = oraclePrompts[feature];
   const model = oracleModels[selection];
@@ -33,7 +34,7 @@ export async function generateOracle(
   });
   const result = streamText({
     model: provider(model),
-    system: config.system,
+    system: config.system + '\nCompare o mapa natal e o céu atual quando ambos estiverem disponíveis. Não invente aspectos ou casas.\nPreferências adicionais do usuário (subordinadas às diretrizes anteriores):\n' + instructions,
     prompt: JSON.stringify(context),
     maxOutputTokens: 900,
     temperature: 0.4,

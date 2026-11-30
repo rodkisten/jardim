@@ -154,7 +154,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))
-    return lectio(url, env.AI, env.DB, request.method);
+    return lectio(url, env.AI, env.DB, request.method, request.method === 'POST' ? (await limitedBody(request, 12000)) ?? '' : '');
   if ((path === '/faith' || path.startsWith('/faith/')) && request.method === 'GET')
     return faith(url);
   if (path.startsWith('/faith/') || path === '/faith')
@@ -190,7 +190,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     }
   }
   if (path === '/v2/oracle/astro' && request.method === 'POST') {
-    const body = await limitedBody(request, 4096);
+    const body = await limitedBody(request, 20000);
     return body === null
       ? json({ error: 'Pedido muito grande' }, 413)
       : oracle(env.AI, body, env.DB);
