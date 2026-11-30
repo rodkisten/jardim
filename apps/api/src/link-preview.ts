@@ -133,13 +133,23 @@ async function extractMetadataWithRewriter(response: Response) {
   return resolveMetadata(meta, titleText);
 }
 
+export function decodeMetadata(value: string): string {
+  const names: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', ndash: '–', mdash: '—', copy: '©' };
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (original: string, entity: string) => {
+    if (!entity.startsWith('#')) return names[entity.toLowerCase()] ?? original;
+    const hex = entity[1]?.toLowerCase() === 'x';
+    const code = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : original;
+  });
+}
+
 export function resolveMetadata(meta: Record<string, string>, titleText = '') {
-  const title = (meta['og:title'] ?? meta['twitter:title'] ?? titleText)
+  const title = decodeMetadata(meta['og:title'] ?? meta['twitter:title'] ?? titleText)
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 240);
 
-  const description = (
+  const description = decodeMetadata(
     meta['og:description'] ??
     meta['twitter:description'] ??
     meta.description ??
@@ -149,9 +159,10 @@ export function resolveMetadata(meta: Record<string, string>, titleText = '') {
     .trim()
     .slice(0, 500);
 
-  const image = (
+  const image = decodeMetadata(
     meta['og:image:secure_url'] ??
     meta['og:image'] ??
+    meta['og:image:url'] ??
     meta['twitter:image:src'] ??
     meta['twitter:image'] ??
     meta.image ??
@@ -180,7 +191,7 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
     target.hostname === 'github.com' && !target.search &&
     /^\/[\w.-]+\/[\w.-]+\/?$/.test(target.pathname);
   const cache = eligible && typeof caches !== 'undefined' ? (caches as CacheStorage & { default?: Cache }).default : undefined;
-  const key = new Request(new URL('/__preview-cache/v1?url=' + encodeURIComponent(target?.href ?? ''), url.origin));
+  const key = new Request(new URL('/__preview-cache/v2?url=' + encodeURIComponent(target?.href ?? ''), url.origin));
   if (cache) {
     const hit = await cache.match(key).catch(() => undefined);
     if (hit) return hit;
@@ -230,7 +241,7 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
 
         if (title) {
           return Response.json({
-            title: title.slice(0, 240),
+            title: decodeMetadata(title).slice(0, 240),
             description: typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '',
             host: target.hostname,
             image:
@@ -292,7 +303,7 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
 
     const { response } = await fetchPreviewResource(imgUrl, fetcher, {
       signal: AbortSignal.timeout(5000),
-      headers: { Accept: 'image/*' },
+      headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif,image/*;q=0.8', 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' },
     });
 
     const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';

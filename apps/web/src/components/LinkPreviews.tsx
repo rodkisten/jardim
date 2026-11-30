@@ -45,14 +45,14 @@ export function LinkCard({ value }: { value: string }) {
       className="flex min-w-0 flex-1 items-center gap-2 p-2 font-sans no-underline"
     >
       {image ? (
-        <img src={image} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+        <img src={image} alt="" onError={() => setImage('')} className="size-20 shrink-0 rounded-lg object-cover" />
       ) : (
         <div className="rounded-lg bg-muted p-3">
           <Icon className="size-5 text-primary" />
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-medium">{isFile ? github.at(-1) : metadata?.title || repository || link.title}</p>
+        <p className="line-clamp-3 break-words text-sm font-medium">{isFile ? github.at(-1) : metadata?.title || repository || link.title}</p>
         {loading && <div aria-hidden="true" className="my-1 h-2 w-2/3 animate-pulse rounded bg-muted motion-reduce:animate-none" />}
         {metadata?.description && (
           <p className="line-clamp-2 text-xs text-muted-foreground">{metadata.description}</p>

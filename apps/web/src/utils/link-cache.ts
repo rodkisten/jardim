@@ -7,6 +7,7 @@ export type LinkMetadata = {
   host: string;
   image?: Blob;
   updatedAt: number;
+  version?: number;
 };
 class LinkCache extends Dexie {
   entries!: Table<LinkMetadata, string>;
@@ -35,7 +36,7 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
 
 async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && ((!force && isFresh(cached.updatedAt, 86400000)) || !navigator.onLine)) return cached;
+  if (cached && ((!force && cached.version === 2 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
@@ -58,8 +59,8 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     let image: Blob | undefined;
     if (
       typeof data.image === 'string' &&
-      /^data:image\/(jpeg|png|webp|avif);base64,/.test(data.image) &&
-      data.image.length < 350000
+      /^data:image\/(jpeg|png|webp|avif|gif);base64,/.test(data.image) &&
+      data.image.length <= 1_398_160
     ) {
       image = await fetch(data.image)
         .then((r) => r.blob())
@@ -67,7 +68,8 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     }
     const entry = {
       url,
-      image,
+      image: image ?? cached?.image,
+      version: 2,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),
