@@ -36,7 +36,7 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
 
 async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && ((!force && cached.version === 3 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
+  if (cached && ((!force && cached.version === 4 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
@@ -70,10 +70,19 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
         image = new Blob([bytes], { type });
       } catch { console.warn('preview.image: invalid base64'); }
     }
+    if (!image) {
+      try {
+        const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+        if (thumbnail.ok && /^image\/(jpeg|png|webp|avif|gif)$/.test(thumbnail.headers.get('content-type') ?? '')) {
+          const blob = await thumbnail.blob();
+          if (blob.size > 0 && blob.size <= 1048576) image = blob;
+        }
+      } catch { console.warn('preview.thumbnail: binary fallback failed'); }
+    }
     const entry = {
       url,
       image: image ?? cached?.image,
-      version: 3,
+      version: 4,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),

@@ -210,7 +210,7 @@ export async function linkThumbnail(url: URL) {
   if (!response.ok) return new Response(null, { status: response.status });
   const data = await response.json() as { image?: string };
   const match = /^data:(image\/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)$/.exec(data.image ?? '');
-  if (!match) return new Response(null, { status: 404 });
+  if (!match) { console.info('preview.thumbnail', { reason: 'missing_image' }); return new Response(null, { status: 404 }); }
   const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
   console.info('preview.thumbnail', { bytes: bytes.length, type: match[1] });
   return new Response(bytes, { headers: { 'Content-Type': match[1] } });

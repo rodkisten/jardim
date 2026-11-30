@@ -48,7 +48,7 @@ export function LinkCard({ value }: { value: string }) {
       className="flex min-w-0 flex-1 items-center gap-2 p-2 font-sans no-underline"
     >
       {image || thumbnail ? (
-        <img src={image || thumbnail} alt="" onError={() => { if (image) setImage(''); else setThumbnailFailed(true); }} className="size-20 shrink-0 rounded-lg object-cover" />
+        <img key={image || thumbnail} src={image || thumbnail} alt="" onError={() => { if (image) setImage(''); else setThumbnailFailed(true); }} className="size-20 shrink-0 rounded-lg object-cover" />
       ) : (
         <div className="rounded-lg bg-muted p-3">
           <Icon className="size-5 text-primary" />
