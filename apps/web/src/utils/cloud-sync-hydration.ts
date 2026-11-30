@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { canonical } from './cloud-sync-capture';
+export function canAdopt(local: unknown, baseline: unknown, remote: unknown) { return canonical(local) === canonical(remote) || (baseline !== undefined && canonical(local) === canonical(baseline)); }
 import { syncDB } from './cloud-sync';
 import { astroDB } from './astro-db';
 import { promptDB } from './oracle-prompts';
@@ -14,32 +16,40 @@ export const promptSchema = z.object({feature:z.enum(['astro','faith']),text:z.s
 export async function hydrateCloudRecords() {
   if (!navigator.locks) throw new Error('Lock unavailable');
   return navigator.locks.request('jardim-cloud-sync',async () => {
-    const result = { imported:0, skipped:0, invalid:0 };
+    const result = { imported:0, skipped:0, invalid:0, updated:0, divergent:0 };
     for (const collection of ['astro_profiles','oracle_prompts'] as const) {
       const records = await syncDB.remote.where('collection').equals(collection).toArray();
       for (const record of records) {
         if (record.deleted || await syncDB.outbox.where('[collection+id]').equals([collection,record.id]).count()) { result.skipped++; continue; }
+        const baseline = await syncDB.baseline.get([collection,record.id]);
+        if (baseline && BigInt(record.revision) < BigInt(baseline.revision)) { result.skipped++; continue; }
         if (collection === 'astro_profiles') {
           const parsed = profileSchema.safeParse(record.payload);
           if (!parsed.success || parsed.data.id !== record.id) { result.invalid++; continue; }
           const profile = parsed.data;
           const inserted = await astroDB.transaction('rw',astroDB.profiles,async () => {
-            if (await astroDB.profiles.get(profile.id)) return false;
-            if (profile.self && (await astroDB.profiles.toArray()).some(p => p.self)) return false;
-            await astroDB.profiles.add(profile);
-            return true;
+            const local = await astroDB.profiles.get(profile.id);
+            if (local && canonical(local) === canonical(profile)) return 'same';
+            if (local ? !canAdopt(local,baseline?.payload,profile) : !!baseline) return 'divergent';
+            if (profile.self && (await astroDB.profiles.toArray()).some(p => p.self && p.id !== profile.id)) return 'divergent';
+            await astroDB.profiles.put(profile);
+            return local ? 'updated' : 'imported';
           });
-          if (inserted) result.imported++; else result.skipped++;
+          if (inserted === 'divergent') result.divergent++;
+          else { await syncDB.baseline.put(record); if (inserted === 'same') result.skipped++; else result[inserted]++; }
         } else {
           const parsed = promptSchema.safeParse(record.payload);
           if (!parsed.success || parsed.data.feature !== record.id) { result.invalid++; continue; }
           const prompt = parsed.data;
           const inserted = await promptDB.transaction('rw',promptDB.prompts,async () => {
-            if (await promptDB.prompts.get(prompt.feature)) return false;
-            await promptDB.prompts.add(prompt);
-            return true;
+            const local = await promptDB.prompts.get(prompt.feature);
+            if (local && canonical(local) === canonical(prompt)) return 'same';
+            if (local ? !canAdopt(local,baseline?.payload,prompt) : !!baseline) return 'divergent';
+            await promptDB.prompts.put(prompt);
+            return local ? 'updated' : 'imported';
           });
-          if (inserted) result.imported++; else result.skipped++;
+          if (inserted === 'divergent') result.divergent++;
+          else { await syncDB.baseline.put(record); if (inserted === 'same') result.skipped++; else result[inserted]++; }
         }
       }
     }
