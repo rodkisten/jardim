@@ -30,6 +30,7 @@ export function Faith() {
   function setReadingIndex(value: number) { void navigate({ search: (old) => ({ ...old, reading: value || undefined }), replace: true }); }
   const [fontSize, updateFontSize] = useState(() => { try { const value = Number(localStorage.getItem('jardim.faith.font-size')); return value >= 16 && value <= 28 ? value : 19; } catch { return 19; } });
   function setFontSize(value: number) { updateFontSize(value); try { localStorage.setItem('jardim.faith.font-size', String(value)); } catch { /* Session only. */ } }
+  const [immersive, setImmersive] = useState(false);
   const query = useQuery({
     queryKey: ['faith', date],
     enabled: validDate(date),
@@ -56,6 +57,7 @@ export function Faith() {
     { id: 'calendar', title: 'Calendário litúrgico', description: 'O tempo da Igreja', icon: CalendarDays },
   ];
   function open(id: string) {
+    setImmersive(false);
     void navigate({ search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined }) });
   }
   const panels: Record<string, React.ReactNode> = {
@@ -76,7 +78,8 @@ export function Faith() {
     ),
     rosary: <Rosarium key={date + rosary.type} date={date} rosary={rosary} />,
     readings: (
-      <article className="space-y-6">
+      <article className={immersive ? "fixed inset-0 z-50 overflow-y-auto bg-background px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))]" : "space-y-6"}>
+        <div className="mx-auto mb-4 flex max-w-prose justify-end"><Button variant="outline" aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>{immersive ? "Sair do modo leitura" : "Modo leitura"}</Button></div>
         <div className="flex flex-wrap gap-2" aria-label="Leituras do dia">
           {passages.map((entry, i) => (
             <Button key={i} variant={readingIndex === i ? 'default' : 'outline'} onClick={() => setReadingIndex(i)}>

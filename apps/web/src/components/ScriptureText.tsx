@@ -26,6 +26,7 @@ export function ScriptureText({
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     let active = true;
     void store.marks.get(id).then((record) => {
@@ -39,6 +40,8 @@ export function ScriptureText({
   }, [id]);
   const parts = content.split(/(\d{1,3})(?=[A-Za-zÀ-ÿ])/g);
   async function toggle(verse: number) {
+    if (saving) return;
+    setSaving(true);
     const next = marks.includes(verse) ? marks.filter((n) => n !== verse) : [...marks, verse];
     try {
       await store.marks.put({ id, verses: next });
@@ -46,7 +49,7 @@ export function ScriptureText({
       setError('');
     } catch {
       setError('Não foi possível guardar a marcação.');
-    }
+    } finally { setSaving(false); }
   }
   return (
     <div className="space-y-4">
@@ -64,7 +67,7 @@ export function ScriptureText({
           const body = <><sup className="mr-1 text-primary">{part}</sup>{parts[i + 2]}</>;
           const style = marked ? 'rounded bg-primary/20' : '';
           return editing ? (
-            <button key={i} type="button" aria-pressed={marked} onClick={() => void toggle(verse)} className={style + ' inline text-left font-inherit'}>
+            <button key={i} type="button" aria-pressed={marked} disabled={saving} onClick={() => void toggle(verse)} className={style + ' inline text-left font-inherit'}>
               {body}
             </button>
           ) : <span key={i} className={style}>{body}</span>;
