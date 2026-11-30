@@ -9,7 +9,7 @@ const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u0
 type CommandPreference = { key: string; favorite: boolean; usedAt: number };
 const commandDB = new Dexie('jardim-command') as Dexie & { preferences: Table<CommandPreference, string> };
 commandDB.version(1).stores({ preferences: 'key,usedAt' });
-export function commandScore(value: string, query: string) {
+function commandScore(value: string, query: string) {
   const text = normalize(value);
   if (!query) return 1;
   if (text.startsWith(query)) return 100;
@@ -62,6 +62,9 @@ export function JardimCommand() {
     return Number(!!pb?.favorite) - Number(!!pa?.favorite) || (pb?.usedAt ?? 0) - (pa?.usedAt ?? 0);
   });
   const current = Math.min(selected, Math.max(0, entries.length - 1));
+  useEffect(() => {
+    if (open) dialog.current?.querySelector('[data-command-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [open, current]);
   function activate(index: number) {
     const entry = entries[index];
     if (!entry) return;
@@ -87,7 +90,7 @@ export function JardimCommand() {
   }, [open]);
   return <>
     <button type="button" aria-label="Abrir busca global" onClick={() => setOpen(true)} className="ml-auto flex items-center gap-2 rounded-lg p-2 text-muted-foreground"><Search className="size-5" /><kbd className="hidden rounded border border-border px-1 text-xs sm:inline">⌘K</kbd></button>
-    <dialog ref={dialog} onClose={() => { setOpen(false); setQuery(''); setSelected(0); }} className="fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%-24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
+    <dialog ref={dialog} onClose={() => { setOpen(false); setQuery(''); setSelected(0); }} className="fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
       <div className="flex items-center gap-3 border-b border-border p-3">
         <Search className="size-5 shrink-0 text-primary" />
         <input ref={input} aria-label="Pesquisar comandos e memórias" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(0); }} placeholder="O que você procura?" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none" onKeyDown={(event) => {
@@ -98,7 +101,7 @@ export function JardimCommand() {
       </div>
       <div className="max-h-[60dvh] space-y-1 overflow-y-auto p-2">
         {storageError && <p role="status" className="p-2 text-xs text-muted-foreground">Histórico local indisponível.</p>}
-        {entries.map((entry, index) => <div key={entry.key} className="flex items-center gap-1"><button type="button" onClick={() => activate(index)} className={'flex w-full items-center gap-3 rounded-xl p-3 text-left ' + (index === current ? 'bg-muted' : '')}>
+        {entries.map((entry, index) => <div key={entry.key} className="flex items-center gap-1"><button type="button" data-command-current={index === current} onClick={() => activate(index)} className={'flex w-full items-center gap-3 rounded-xl p-3 text-left ' + (index === current ? 'bg-muted' : '')}>
           <BookOpen className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{entry.label}</span><span className="block truncate text-xs text-muted-foreground">{entry.description}</span></span><ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
         </button><button type="button" aria-label={'Favoritar ' + entry.label} aria-pressed={!!history.find(item => item.key === entry.key)?.favorite} onClick={() => void remember(entry.key, !history.find(item => item.key === entry.key)?.favorite)} className="shrink-0 rounded-lg p-2 text-primary"><Star className={'size-4 ' + (history.find(item => item.key === entry.key)?.favorite ? 'fill-current' : '')} /></button></div>)}
         {!entries.length && <p className="p-5 text-center text-sm text-muted-foreground">Nenhum resultado encontrado.</p>}

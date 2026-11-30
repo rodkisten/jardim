@@ -1,6 +1,7 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { groupMemories } from '../utils/timeline';
 import { MemoryCard } from './MemoryCard';
+import { SurfaceLoading, SurfaceState } from './SurfaceState';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function MemoryList({
   memories,
@@ -13,24 +14,9 @@ export function MemoryList({
   error: string | null;
   compact?: boolean;
 }) {
-  if (error)
-    return (
-      <p role="alert" className="text-sm text-muted-foreground">
-        {error}
-      </p>
-    );
-  if (loading)
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando memórias…
-      </p>
-    );
-  if (!memories.length)
-    return (
-      <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        Nenhuma memória por aqui ainda.
-      </p>
-    );
+  if (error) return <SurfaceState error title="Não foi possível abrir as memórias" description={error} />;
+  if (loading) return <SurfaceLoading label="Carregando memórias" compact={compact} />;
+  if (!memories.length) return <SurfaceState title="Nenhuma memória por aqui" description="Experimente outros filtros ou registre uma nova memória." />;
   return (
     <div className="space-y-5">
       {groupMemories(memories, zone, 'day').map((group) => (

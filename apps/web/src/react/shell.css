@@ -1,3 +1,11 @@
+.jardim-skeleton {
+  background: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jardim-skeleton { animation: jardim-pulse 1.6s ease-in-out infinite; }
+  @keyframes jardim-pulse { 50% { opacity: .48; } }
+  .jardim-nav-link, .jardim-filter { transition: background-color .15s, color .15s; }
+}
 .jardim-header {
   padding-top: max(16px, env(safe-area-inset-top));
 }
@@ -165,12 +173,6 @@
   --sidebar-ring: var(--jardim-brand);
 }
 
-:root[data-theme='light'] {
-  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 48%, black);
-}
-:root[data-theme='dark'] {
-  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 65%, white);
-}
 .text-primary {
   color: var(--jardim-brand-readable);
 }

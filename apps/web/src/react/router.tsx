@@ -7,6 +7,7 @@ import { useModules, moduleForPath } from '../hooks/useModules';
 import { SyncStatus } from '../components/SyncStatus';
 import { Home } from '../pages/Home';
 import { JardimCommand } from '../components/JardimCommand';
+import { SurfaceLoading } from '../components/SurfaceState';
 import {
   createRootRoute,
   createRoute,
@@ -133,7 +134,7 @@ function Shell() {
       {!editing && pathname !== '/diary' && preferences.modules.diary && (
         <Link to="/diary" aria-label="Criar memória" className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="size-5" /></Link>
       )}
-      <details className="jardim-explore fixed">
+      <details key={pathname} className="jardim-explore fixed">
         <summary aria-label="Explorar módulos" className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-border bg-card text-foreground shadow-lg"><Compass className="size-5" /></summary>
         <div className="absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
           {preferences.modules.astro && <Link to="/astro" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><MoonStar className="size-4 text-primary" /> Astro</Link>}
@@ -257,9 +258,7 @@ export const router = createRouter({
   ]),
   history: createHashHistory(),
   defaultPendingComponent: () => (
-    <div role="status" className="py-8 text-center text-sm text-muted-foreground">
-      Carregando…
-    </div>
+    <SurfaceLoading label="Carregando página" />
   ),
   defaultPreload: 'intent',
 });
