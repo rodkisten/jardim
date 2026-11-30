@@ -36,11 +36,20 @@ export type LocalListening = ListeningEvent & {
   timezone?: string;
   timeBasis?: 'utc' | 'device';
 };
+export type MusicSyncCheckpoint = {
+  provider: 'spotify' | 'lastfm';
+  cursor?: string;
+  complete: boolean;
+  updatedAt: string;
+  lastRecentAt?: string;
+};
 class MusicDB extends Dexie {
+  syncCheckpoints!: Table<MusicSyncCheckpoint, string>;
   listening!: Table<LocalListening, string>;
   constructor() {
     super('jardim-insights-local');
     this.version(1).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds' });
+    this.version(2).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds', syncCheckpoints: 'provider' });
   }
 }
 export const musicDB = new MusicDB();

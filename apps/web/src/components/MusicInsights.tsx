@@ -67,11 +67,12 @@ export function MusicInsights() {
     () => applyAtmosphere(baseRows, settings.sections.atmosphere ? atmosphere : null),
     [baseRows, atmosphere, settings.sections.atmosphere],
   );
-  async function syncRecent(provider: 'spotify' | 'lastfm' = 'spotify') {
+  const checkpoints = useLiveQuery(() => musicDB.syncCheckpoints.toArray(), []);
+  async function syncRecent(provider: 'spotify' | 'lastfm' = 'spotify', mode: 'recent' | 'backfill' = 'recent') {
     setBusy(true);
     setStatus('');
     try {
-      const result = await syncMusicHistory(provider);
+      const result = await syncMusicHistory(provider, mode);
       setStatus(result.added + ' novas escutas · ' + result.duplicates + ' já registradas');
     } catch {
       setStatus('Não foi possível sincronizar. Confira a configuração do provider nas integrações.');
@@ -117,6 +118,13 @@ export function MusicInsights() {
       <Button type="button" variant="outline" disabled={busy} onClick={() => void syncRecent('lastfm')}>
         Sincronizar Last.fm
       </Button>
+      <div className="flex flex-wrap gap-2">
+        {(['spotify', 'lastfm'] as const).map(provider => (
+          <Button key={provider} type="button" variant="outline" disabled={busy || checkpoints?.some(row => row.provider === provider && row.complete)} onClick={() => void syncRecent(provider, 'backfill')}>
+            {checkpoints?.some(row => row.provider === provider && row.complete) ? 'Histórico disponível concluído' : 'Continuar histórico'} · {provider}
+          </Button>
+        ))}
+      </div>
       <p className="text-xs text-muted-foreground">Importa até cinco páginas por execução. Last.fm ainda não é reconciliado com Spotify; evite importar históricos sobrepostos. Correspondências exatas com o ZIP são reconciliadas; registros sem identidade ou horário idênticos podem permanecer separados.</p>
       <form
         className="space-y-2"
