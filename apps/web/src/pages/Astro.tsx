@@ -29,12 +29,12 @@ export function Astro() {
   const [form, setForm] = useState(empty),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
-  const { date = new Date().toISOString().slice(0, 10), time: skyTime = '12:00', profile: editing } = useSearch({ from: '/astro' });
+  const { date = new Date().toISOString().slice(0, 10), time: skyTime = '12:00', profile: editing, view, chart } = useSearch({ from: '/astro' });
   const navigate = useNavigate({ from: '/astro' });
   const setDate = (value: string) => void navigate({ search: old => ({ ...old, date: value || undefined }) });
   const setSkyTime = (value: string) => void navigate({ search: old => ({ ...old, time: value || undefined }), replace: true });
   const selectedProfile = profiles.find(p => p.id === editing);
-  const setEditing = (id: string | null) => void navigate({ search: old => ({ ...old, profile: id ?? undefined }) });
+  const setEditing = (id: string | null) => void navigate({ search: old => ({ ...old, profile: id ?? undefined, view: id ? 'profile' : 'maps' }) });
   useEffect(() => {
     if (!editing) { setForm(empty); return; }
     if (!selectedProfile) return;
@@ -271,14 +271,16 @@ export function Astro() {
                 {p.birthDate} · {p.birthTime || 'Horário desconhecido'} · {p.city}
               </p>
               {p.birthTime && p.utcOffset ? (
-                <details>
-                  <summary>Posições natais</summary>
+                <div className="space-y-2">
+                  <button type="button" className={button} aria-expanded={chart === p.id} onClick={() => void navigate({ search: old => ({ ...old, chart: chart === p.id ? undefined : p.id }) })}>Posições natais</button>
+                  {chart === p.id && (
                   <SkyChart
                     instant={p.birthDate + 'T' + p.birthTime + ':00' + p.utcOffset}
                     latitude={p.latitude}
                     longitude={p.longitude}
                   />
-                </details>
+                  )}
+                </div>
               ) : (
                 <p className="text-xs">
                   Informe horário e offset UTC para calcular as posições natais.
@@ -318,6 +320,16 @@ export function Astro() {
   };
   return (
     <div className="space-y-4" data-tone="astro">
+      <header className="astro-panel space-y-3 rounded-3xl border p-5">
+        <p className="jardim-eyebrow">Jardim Astro · Observatório</p>
+        <h1 className="jardim-editorial text-3xl">Seu universo, em ciclos.</h1>
+        <p className="text-sm text-muted-foreground">Explore o céu, seus mapas e tradições simbólicas.</p>
+        <nav aria-label="Seções do Astro" className="flex flex-wrap gap-2">
+          {([{ id: undefined, label: 'Visão geral' }, { id: 'sky', label: 'Céu' }, { id: 'maps', label: 'Mapas' }, { id: 'lunar', label: 'Lua' }, { id: 'compare', label: 'Comparar' }, { id: 'oracle', label: 'Oráculo' }, { id: 'profile', label: 'Perfis' }] as const).map(item => (
+            <button key={item.label} type="button" aria-pressed={view === item.id} className={'rounded-full border px-3 py-2 text-sm ' + (view === item.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-card-foreground')} onClick={() => void navigate({ search: old => ({ ...old, view: item.id }) })}>{item.label}</button>
+          ))}
+        </nav>
+      </header>
       <LayoutEditToggle />
       {layoutError && <p role="alert">{layoutError}</p>}
       <LayoutSortable
@@ -331,7 +343,7 @@ export function Astro() {
           }
         }}
       >
-        {order.map((id) => (
+        {order.filter(id => layoutEditing || !view || id === view || (view === 'sky' && id === 'date')).map((id) => (
           <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>
             {panels[id]}
           </LayoutItem>

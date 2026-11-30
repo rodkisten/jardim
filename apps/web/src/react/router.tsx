@@ -206,7 +206,7 @@ const acervo = createRoute({
 const astro = createRoute({
   getParentRoute: () => root,
   path: '/astro',
-  validateSearch: (search: Record<string, unknown>): { date?: string; time?: string; profile?: string } => ({ profile: typeof search.profile === 'string' ? search.profile : undefined, date: typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : undefined, time: typeof search.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(search.time) ? search.time : undefined }),
+  validateSearch: (search: Record<string, unknown>): { date?: string; time?: string; profile?: string; view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile'; chart?: string } => ({ view: search.view === 'sky' || search.view === 'maps' || search.view === 'lunar' || search.view === 'compare' || search.view === 'oracle' || search.view === 'profile' ? search.view : undefined, chart: typeof search.chart === 'string' ? search.chart.slice(0, 100) : undefined, profile: typeof search.profile === 'string' ? search.profile : undefined, date: typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : undefined, time: typeof search.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(search.time) ? search.time : undefined }),
   component: lazyRouteComponent(() => import('../pages/Astro'), 'Astro'),
 });
 const herbarium = createRoute({
