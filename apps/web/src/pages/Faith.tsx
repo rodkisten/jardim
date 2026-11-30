@@ -1,3 +1,4 @@
+import { PrayerLibrary, ChurchDates, LiturgicalSeason } from '../components/FaithLibrary';
 import { ScriptureText } from '../components/ScriptureText';
 import { DimensionNotes } from '../components/DimensionNotes';
 import { Rosarium } from '../components/Rosarium';
@@ -6,7 +7,7 @@ import { getFaith } from '../utils/faith-cache';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
-import { Cross, BookOpen, CalendarDays, Heart, Sunrise, NotebookPen, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Cross, BookOpen, CalendarDays, Heart, Sunrise, NotebookPen, ChevronRight, ArrowLeft, Sparkles, HandHeart } from 'lucide-react';
 import {
   today,
   validDate,
@@ -38,6 +39,9 @@ export function Faith() {
   const tone = ({ vermelho: '#b85c50', verde: '#77916b', roxo: '#a48ac1', branco: '#e9dfc6', rosa: '#d29aa8' } as Record<string, string>)[liturgicalColor] ?? 'var(--primary)';
   const passages = data?.readings.status === 'available' ? readings(data.readings.items) : [];
   const destinations = [
+    { id: 'prayers', title: 'Orações aos santos', description: 'Intercessão e devoção', icon: HandHeart },
+    { id: 'ejaculations', title: 'Jaculatórias', description: 'Pequenas orações ao longo do dia', icon: Sparkles },
+    { id: 'dates', title: 'Datas da Igreja', description: 'Solenidades, festas e memórias', icon: CalendarDays },
     { id: 'readings', title: 'Liturgia diária', description: 'Escute a Palavra', icon: BookOpen },
     { id: 'lectio', title: 'Lectio Divina', description: 'Da Palavra à vida', icon: Sunrise },
     { id: 'rosary', title: 'Santo Terço', description: 'Mistérios ' + (rosaryNames[rosary.type] || rosary.type), icon: Cross },
@@ -50,6 +54,9 @@ export function Faith() {
     setReadingIndex(0);
   }
   const panels: Record<string, React.ReactNode> = {
+    prayers: <PrayerLibrary category="saints" />,
+    ejaculations: <PrayerLibrary category="short" />,
+    dates: <ChurchDates date={date} onSelect={(value) => { setDate(value); open('calendar'); }} />,
     calendar: (
       <Card>
         <CardContent className="space-y-2">
@@ -163,6 +170,7 @@ export function Faith() {
             <Input type="date" aria-label="Data da liturgia" value={date} onChange={(e) => { setDate(e.target.value); setReadingIndex(0); }} />
             <Button variant="outline" onClick={() => setDate(today())}>Hoje</Button>
           </div>
+          <LiturgicalSeason season={text(data?.calendar.liturgicalSeason)} onOpen={() => open('calendar')} />
           <h2 className="jardim-editorial text-xl">Seu encontro de hoje</h2>
           <nav aria-label="Práticas espirituais" className="divide-y divide-border">
             {destinations.map(({ id, title, description, icon: Icon }) => (
