@@ -295,11 +295,11 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
 }
 
 async function loadImage(value: string, base: string, fetcher: typeof fetch): Promise<string | undefined> {
-  if (!value) return undefined;
-
+  if (!value) { console.info('preview.image', { reason: 'missing_metadata', host: new URL(base).hostname }); return undefined; }
+  const report = (reason: string, details: Record<string, unknown> = {}) => console.info('preview.image', { reason, host: new URL(base).hostname, ...details });
   try {
     const imgUrl = normalizeUrl(value, base);
-    if (!imgUrl) return undefined;
+    if (!imgUrl) { report('invalid_image_url'); return undefined; }
 
     const { response } = await fetchPreviewResource(imgUrl, fetcher, {
       signal: AbortSignal.timeout(5000),
@@ -310,12 +310,13 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 
     if (!response.ok || !allowedTypes.includes(type) || !response.body) {
+      report('upstream_rejected', { status: response.status, type, imageHost: imgUrl.hostname });
       return undefined;
     }
 
     // Limite de 1 MB para evitar estourar memória do Worker (128MB total)
     const contentLength = Number(response.headers.get('content-length') ?? 0);
-    if (contentLength > 1024 * 1024) return undefined;
+    if (contentLength > 1024 * 1024) { report('content_length_limit', { bytes: contentLength }); await response.body.cancel(); return undefined; }
 
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -326,6 +327,7 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
         if (done) break;
         size += value.byteLength;
         if (size > 1024 * 1024) {
+          report('stream_size_limit', { bytes: size });
           await reader.cancel();
           return undefined;
         }
@@ -346,8 +348,10 @@ async function loadImage(value: string, base: string, fetcher: typeof fetch): Pr
     }
 
     const normalizedType = type === 'image/jpg' ? 'image/jpeg' : type;
+    report('success', { bytes: size, type: normalizedType });
     return `data:${normalizedType};base64,${btoa(binary)}`;
-  } catch {
+  } catch (error) {
+    report('fetch_failed', { errorType: error instanceof Error ? error.name : 'unknown' });
     return undefined;
   }
 }

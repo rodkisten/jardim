@@ -62,9 +62,13 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
       /^data:image\/(jpeg|png|webp|avif|gif);base64,/.test(data.image) &&
       data.image.length <= 1_398_160
     ) {
-      image = await fetch(data.image)
-        .then((r) => r.blob())
-        .catch(() => undefined);
+      try {
+        const comma = data.image.indexOf(',');
+        const type = data.image.slice(5, comma).split(';')[0];
+        const binary = atob(data.image.slice(comma + 1));
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        image = new Blob([bytes], { type });
+      } catch { console.warn('preview.image: invalid base64'); }
     }
     const entry = {
       url,
