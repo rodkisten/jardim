@@ -6,10 +6,12 @@ export function MemoryList({
   memories,
   loading,
   error,
+  compact = false,
 }: {
   memories: Memory[];
   loading: boolean;
   error: string | null;
+  compact?: boolean;
 }) {
   if (error)
     return (
@@ -38,7 +40,7 @@ export function MemoryList({
           </h2>
           <div className="space-y-3 border-l border-border pl-3">
             {group.memories.map((memory) => (
-              <MemoryCard key={memory.id} memory={memory} />
+              <MemoryCard key={memory.id} memory={memory} compact={compact} />
             ))}
           </div>
         </section>

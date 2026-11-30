@@ -137,6 +137,7 @@ const home = createRoute({ getParentRoute: () => root, path: '/', component: Hom
 const timeline = createRoute({
   getParentRoute: () => root,
   path: '/timeline',
+  validateSearch: (search: Record<string, unknown>): { period?: string; source?: string; q?: string; media?: string; sort?: string; density?: string } => ({ period: typeof search.period === 'string' ? search.period : undefined, source: typeof search.source === 'string' ? search.source : undefined, q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined, media: search.media === 'attachments' || search.media === 'links' ? search.media : undefined, sort: search.sort === 'oldest' ? 'oldest' : undefined, density: search.density === 'compact' ? 'compact' : undefined }),
   component: lazyRouteComponent(() => import('../pages/Timeline'), 'Timeline'),
 });
 const diary = createRoute({

@@ -10,7 +10,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 import { memorySource, sources } from '../utils/timeline';
 
 const icons = { diary: BookOpen, youtube: Video, spotify: Music2, culture: Image, weather: CloudSun };
-export function MemoryCard({ memory }: { memory: Memory }) {
+export function MemoryCard({ memory, compact = false }: { memory: Memory; compact?: boolean }) {
   const [index, setIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const source = memorySource(memory);
@@ -31,7 +31,7 @@ export function MemoryCard({ memory }: { memory: Memory }) {
             <summary aria-label="Ações da memória" className="cursor-pointer list-none rounded-md p-2 hover:bg-muted"><MoreHorizontal className="size-4" /></summary>
             <div className="absolute right-0 z-20 mt-1 w-40 space-y-1 rounded-xl border border-border bg-card p-2 shadow-lg">
               <Link to="/memories/$id" params={{ id: memory.id }} className="block rounded-md p-2 hover:bg-muted">Abrir memória</Link>
-              {links.length > 0 && <button type="button" className="w-full rounded-md p-2 text-left hover:bg-muted" onClick={() => setShowPreview((old) => !old)}>{showPreview ? 'Ocultar preview' : 'Mostrar preview'}</button>}
+              {!compact && links.length > 0 && <button type="button" className="w-full rounded-md p-2 text-left hover:bg-muted" onClick={() => setShowPreview((old) => !old)}>{showPreview ? 'Ocultar preview' : 'Mostrar preview'}</button>}
             </div>
           </details>
         </div>
@@ -40,8 +40,8 @@ export function MemoryCard({ memory }: { memory: Memory }) {
             <span>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
-        {excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
-        {attachments.length > 0 && <div className="space-y-2">
+        {!compact && excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
+        {!compact && attachments.length > 0 && <div className="space-y-2">
           <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />
           {attachments.length > 1 && <div className="flex items-center justify-between rounded-lg bg-muted p-1">
             <button type="button" aria-label="Anexo anterior" disabled={activeAttachment === 0} onClick={() => setIndex(activeAttachment - 1)} className="rounded-md p-2 disabled:opacity-30"><ChevronLeft className="size-4" /></button>
@@ -49,7 +49,7 @@ export function MemoryCard({ memory }: { memory: Memory }) {
             <button type="button" aria-label="Próximo anexo" disabled={activeAttachment === attachments.length - 1} onClick={() => setIndex(activeAttachment + 1)} className="rounded-md p-2 disabled:opacity-30"><ChevronRight className="size-4" /></button>
           </div>}
         </div>}
-        {showPreview && links.length > 0 && <LinkPreviews text={links[0]} fallback={<p className="text-xs text-muted-foreground">Preview indisponível ou desativado nas preferências.</p>} />}
+        {!compact && showPreview && links.length > 0 && <LinkPreviews text={links[0]} fallback={<p className="text-xs text-muted-foreground">Preview indisponível ou desativado nas preferências.</p>} />}
         {(attachments.length > 0 || links.length > 0) && <Link to="/memories/$id" params={{ id: memory.id }} className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           {attachments.length > 0 && <span className="flex items-center gap-1"><Paperclip className="size-3" />{attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}</span>}
           {links.length > 0 && <span className="flex items-center gap-1"><Link2 className="size-3" />{links.length} {links.length === 1 ? 'link' : 'links'}</span>}
