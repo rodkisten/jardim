@@ -11,7 +11,7 @@ export function MemoryDetail({ id }: { id: string }) {
   const { memories, loading, error } = useMemories();
   const memory = memories.find((item) => item.id === id);
   return (
-    <article className="space-y-4">
+    <article className="mx-auto min-w-0 max-w-2xl space-y-5">
       <Link to="/timeline" className="text-sm text-primary">
         Voltar à timeline
       </Link>
@@ -26,7 +26,7 @@ export function MemoryDetail({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">
             {new Date(memory.createdAt).toLocaleString('pt-BR')}
           </p>
-          <h1 className="text-2xl font-semibold break-words">{memory.title}</h1>
+          <h1 className="jardim-editorial break-words text-4xl">{memory.title}</h1>
           <MemoryActions key={memory.id} memory={memory}>
           <RichMemory memory={memory} />
           <SentioPanel key={memory.id} memory={memory} />
