@@ -25,7 +25,7 @@ export function JardimCommand() {
   const input = useRef<HTMLInputElement>(null);
   const open = useSearch({ from: '__root__', select: search => search.overlay === 'command' });
   const overlayNavigate = useNavigate();
-  const setOpen = (value: boolean | ((previous: boolean) => boolean)) => void overlayNavigate({ search: old => ({ ...old, overlay: (typeof value === 'function' ? value(old.overlay === 'command') : value) ? ('command' as const) : undefined }) });
+  const setOpen = (value: boolean | ((previous: boolean) => boolean)) => void overlayNavigate({ to: '.', search: old => ({ ...old, overlay: (typeof value === 'function' ? value(old.overlay === 'command') : value) ? ('command' as const) : undefined }) });
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [history, setHistory] = useState<CommandPreference[]>([]);

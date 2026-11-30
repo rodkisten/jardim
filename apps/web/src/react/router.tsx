@@ -15,6 +15,8 @@ import {
   Link,
   Outlet,
   useRouterState,
+  useNavigate,
+  useSearch,
   createHashHistory,
   lazyRouteComponent,
 } from '@tanstack/react-router';
@@ -49,6 +51,9 @@ function Shell() {
   const [layoutError, setLayoutError] = useState('');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = moduleForPath(pathname);
+  const exploring = useSearch({ from: '__root__', select: search => search.overlay === 'modules' });
+  const navigate = useNavigate();
+  const toggleExplorer = () => void navigate({ to: '.', search: old => ({ ...old, overlay: exploring ? undefined : ('modules' as const) }) });
   const visible = order
     .flatMap((id) => items.filter((item) => item.to === id))
     .filter((item) => {
@@ -134,19 +139,19 @@ function Shell() {
       {!editing && pathname !== '/diary' && preferences.modules.diary && (
         <Link to="/diary" aria-label="Criar memória" className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="size-5" /></Link>
       )}
-      <details key={pathname} className="jardim-explore fixed">
-        <summary aria-label="Explorar módulos" className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-border bg-card text-foreground shadow-lg"><Compass className="size-5" /></summary>
-        <div className="absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
+      <div className="jardim-explore fixed">
+        <button type="button" aria-expanded={exploring} onClick={toggleExplorer} aria-label="Explorar módulos" className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-lg"><Compass className="size-5" /></button>
+        {exploring && <div className="absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
           {preferences.modules.astro && <Link to="/astro" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><MoonStar className="size-4 text-primary" /> Astro</Link>}
           {preferences.modules.herbarium && <Link to="/herbarium" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><BookOpen className="size-4 text-primary" /> Herbário</Link>}
           {preferences.modules.mood && <Link to="/mood" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><Heart className="size-4 text-primary" /> Clima interior</Link>}
           <Link to="/settings" search={{ section: 'organization' }} className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><Settings className="size-4 text-primary" /> Organizar módulos</Link>
-        </div>
-      </details>
+        </div>}
+      </div>
     </div>
   );
 }
-const root = createRootRoute({ component: Shell, validateSearch: (search: Record<string, unknown>): { overlay?: 'command' } => ({ overlay: search.overlay === 'command' ? 'command' : undefined }) });
+const root = createRootRoute({ component: Shell, validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({ overlay: search.overlay === 'command' || search.overlay === 'modules' ? search.overlay : undefined }) });
 const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
 const timeline = createRoute({
   getParentRoute: () => root,
