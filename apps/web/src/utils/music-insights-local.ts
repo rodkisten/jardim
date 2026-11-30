@@ -6,7 +6,7 @@ export const listeningSchema = z.object({
   id: z.string().min(1).max(200),
   trackId: z.string().min(1).max(300),
   artistIds: z.array(z.string().min(1).max(300)).max(30),
-  provider: z.literal('spotify').optional(),
+  provider: z.enum(['spotify', 'lastfm']).optional(),
   playedMs: z.number().int().nonnegative().optional(),
   album: z.string().max(300).optional(),
   timezone: z.string().max(100).optional(),
@@ -30,7 +30,7 @@ export const listeningSchema = z.object({
 export type LocalListening = ListeningEvent & {
   title: string;
   artist: string;
-  provider?: 'spotify';
+  provider?: 'spotify' | 'lastfm';
   playedMs?: number;
   album?: string;
   timezone?: string;
