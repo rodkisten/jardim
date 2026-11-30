@@ -33,10 +33,10 @@ export function MemoryList({
     <div className="space-y-5">
       {groupMemories(memories, zone, 'day').map((group) => (
         <section key={group.key} className="space-y-3">
-          <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><span aria-hidden="true" className="size-2 rounded-full bg-primary" />
             {group.label}
           </h2>
-          <div className="space-y-3 border-l border-primary/40 pl-3">
+          <div className="space-y-3 border-l border-border pl-3">
             {group.memories.map((memory) => (
               <MemoryCard key={memory.id} memory={memory} />
             ))}

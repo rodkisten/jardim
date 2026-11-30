@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { cn } from '@rodkisten/girassol/react';
+import { CalendarDays, SlidersHorizontal } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { localDay, selectMemories, sources, type Period, type Source } from '../utils/timeline';
 import { useMemories } from '../hooks/useMemories';
 import { MemoryList } from '../components/MemoryList';
@@ -23,26 +24,23 @@ export function Timeline() {
     timeZone: zone,
   });
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Timeline</h1>
-      <div className="flex flex-wrap gap-2">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <header className="flex items-end justify-between gap-3"><div><p className="jardim-eyebrow text-muted-foreground">Memórias que criam raízes</p><h1 className="jardim-editorial text-4xl">Timeline</h1></div><CalendarDays className="size-7 text-primary" /></header>
+      <div className="flex flex-wrap gap-2" aria-label="Período">
         {periods.map(([value, label]) => (
           <button
             key={value}
             type="button"
             aria-pressed={period === value}
             onClick={() => setPeriod(value)}
-            className={cn(
-              'rounded-full border border-border px-3 py-2 text-xs',
-              period === value && 'bg-primary text-primary-foreground',
-            )}
+            className="jardim-filter"
           >
             {label}
           </button>
         ))}
       </div>
-      <label className="block text-xs text-muted-foreground">
-        Origem
+      <label className="block rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2"><SlidersHorizontal className="size-4" /> Origem</span>
         <select
           className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-foreground"
           value={source}
@@ -56,6 +54,7 @@ export function Timeline() {
           ))}
         </select>
       </label>
+      <div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{state.loading ? "Carregando…" : `${memories.length} ${memories.length === 1 ? "memória" : "memórias"}`}</p><Link to="/diary" className="text-sm font-medium text-primary">Nova memória</Link></div>
       <MemoryList {...state} memories={memories} />
     </div>
   );

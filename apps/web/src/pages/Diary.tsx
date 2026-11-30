@@ -289,8 +289,9 @@ export function Diary() {
         }
       }}
     >
-      <h1 className="text-2xl font-semibold">Nova memória</h1>
-      <p role="status" className="text-xs text-muted-foreground">
+      <header className="space-y-1"><p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p><h1 className="jardim-editorial text-4xl">Nova memória</h1><p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p></header>
+      <p role="status" className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+        <span aria-hidden="true" className={`size-2 rounded-full ${storageError ? "bg-destructive" : pending ? "bg-muted-foreground" : "bg-primary"}`} />
         {storageError
           ? 'Rascunho não persistido'
           : pending
@@ -316,6 +317,7 @@ export function Diary() {
                 <Input
                   required
                   className="text-base"
+                  placeholder="Dê um nome a este momento"
                   maxLength={160}
                   value={draft.title}
                   onChange={(e) =>
