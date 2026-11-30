@@ -2,6 +2,7 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import './shadcn.css';
 import { PwaStatus } from '../components/PwaStatus';
+import { initializeAccent } from '../hooks/useAccent';
 import { initializeTheme } from '../hooks/useTheme';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,6 +22,7 @@ class StartupBoundary extends Component<{ children: ReactNode }, { failed: boole
   }
 }
 initializeTheme();
+initializeAccent();
 const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
 try { if (token) posthog.init(token, {
   api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',

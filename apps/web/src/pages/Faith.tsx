@@ -173,7 +173,7 @@ export function Faith() {
           <LiturgicalSeason season={text(data?.calendar.liturgicalSeason)} onOpen={() => open('calendar')} />
           <h2 className="jardim-editorial text-xl">Seu encontro de hoje</h2>
           <nav aria-label="Práticas espirituais" className="divide-y divide-border">
-            {destinations.map(({ id, title, description, icon: Icon }) => (
+            {destinations.filter((item) => !['prayers', 'ejaculations', 'dates'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
               <button key={id} type="button" onClick={() => open(id)} className="flex w-full items-center gap-4 py-4 text-left">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block font-medium">{title}</span><span className="block text-sm text-muted-foreground">{description}</span></span>
@@ -181,6 +181,16 @@ export function Faith() {
               </button>
             ))}
           </nav>
+          <h2 className="jardim-editorial text-xl">Acervo espiritual</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {destinations.filter((item) => ['prayers', 'ejaculations', 'dates'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
+              <button key={id} type="button" onClick={() => open(id)} className="space-y-3 rounded-2xl border border-border bg-card p-4 text-left">
+                <Icon className="size-6 text-primary" />
+                <span className="block font-medium">{title}</span>
+                <span className="block text-xs text-muted-foreground">{description}</span>
+              </button>
+            ))}
+          </div>
         </>
       ) : (
         <>

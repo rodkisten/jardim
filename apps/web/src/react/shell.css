@@ -18,8 +18,8 @@
   isolation: isolate;
   padding: 28px 24px;
   border-radius: 28px;
-  background: linear-gradient(135deg, #f6d45e, #dca74a);
-  color: #302516;
+  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in oklab, var(--jardim-brand) 80%, black));
+  color: var(--jardim-brand-ink);
 }
 .jardim-hero-flower {
   position: absolute;
@@ -131,4 +131,20 @@
   color: #e6d7fa;
   background: #171320;
   border-color: #443553;
+}
+
+:root {
+  --jardim-brand: #f6d45e;
+  --jardim-brand-ink: #171717;
+  --jardim-brand-soft: color-mix(in oklab, var(--jardim-brand) 12%, var(--card));
+  --jardim-brand-border: color-mix(in oklab, var(--jardim-brand) 30%, var(--border));
+}
+:root[data-theme] {
+  --primary: var(--jardim-brand);
+  --primary-foreground: var(--jardim-brand-ink);
+  --ring: var(--jardim-brand);
+  --g-accent: var(--jardim-brand);
+  --sidebar-primary: var(--jardim-brand);
+  --sidebar-primary-foreground: var(--jardim-brand-ink);
+  --sidebar-ring: var(--jardim-brand);
 }
