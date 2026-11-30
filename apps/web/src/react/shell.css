@@ -18,7 +18,8 @@
   isolation: isolate;
   padding: 28px 24px;
   border-radius: 28px;
-  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in oklab, var(--jardim-brand) 90%, var(--jardim-brand-ink) 0%, transparent));
+  background: var(--jardim-brand);
+  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in srgb, var(--jardim-brand) 96%, var(--jardim-brand-ink)));
   color: var(--jardim-brand-ink);
 }
 .jardim-hero-flower {
@@ -161,4 +162,46 @@
 .jardim-nav-active.text-primary,
 .bg-primary.text-primary {
   color: var(--primary-foreground);
+}
+
+/* Brand-derived surfaces. Semantic and dimension-specific colors remain independent. */
+:root {
+  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, black);
+}
+:root[data-theme='light'] {
+  --jardim-neutral-background: #fafafa;
+  --jardim-neutral-card: #fff;
+  --jardim-neutral-muted: #f1f1f1;
+  --jardim-neutral-border: #dedede;
+  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, black);
+}
+:root[data-theme='dark'] {
+  --jardim-neutral-background: #141414;
+  --jardim-neutral-card: #1d1d1d;
+  --jardim-neutral-muted: #292929;
+  --jardim-neutral-border: #383838;
+  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, white);
+}
+:root:is([data-theme='light'], [data-theme='dark']) {
+  --background: color-mix(in srgb, var(--jardim-brand) 2%, var(--jardim-neutral-background));
+  --card: color-mix(in srgb, var(--jardim-brand) 3%, var(--jardim-neutral-card));
+  --muted: color-mix(in srgb, var(--jardim-brand) 7%, var(--jardim-neutral-muted));
+  --border: color-mix(in srgb, var(--jardim-brand) 12%, var(--jardim-neutral-border));
+  --sidebar: var(--card);
+  --sidebar-accent: var(--muted);
+  --sidebar-border: var(--border);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-ring: var(--jardim-brand-readable);
+}
+.jardim-shell :where(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .jardim-day:not([aria-pressed='true']):hover,
+  .jardim-filter:not([aria-pressed='true']):hover {
+    background: var(--jardim-brand-soft);
+    border-color: var(--jardim-brand-border);
+  }
 }
