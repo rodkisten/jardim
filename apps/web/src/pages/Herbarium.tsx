@@ -2,7 +2,7 @@ import { SurfacePanels } from '../components/SurfacePanels';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { db } from '../utils/db';
 import { useMemories } from '../hooks/useMemories';
 import { BookMarked, Quote } from 'lucide-react';
@@ -14,10 +14,12 @@ export function Herbarium() {
     [author, setAuthor] = useState(''),
     [source, setSource] = useState(''),
     [tags, setTags] = useState(''),
-    [favorite, setFavorite] = useState(false),
-    [query, setQuery] = useState(''),
-    [filter, setFilter] = useState(''),
-    [onlyFavorites, setOnlyFavorites] = useState(false);
+    [favorite, setFavorite] = useState(false);
+  const { q: query = '', kind: filter = '', favorites: onlyFavorites = false } = useSearch({ from: '/herbarium' });
+  const navigate = useNavigate({ from: '/herbarium' });
+  const setQuery = (q: string) => void navigate({ search: old => ({ ...old, q: q || undefined }), replace: true });
+  const setFilter = (kind: string) => void navigate({ search: old => ({ ...old, kind: kind || undefined }) });
+  const setOnlyFavorites = (value: boolean | ((old: boolean) => boolean)) => void navigate({ search: old => ({ ...old, favorites: (typeof value === 'function' ? value(!!old.favorites) : value) || undefined }) });
   const save = useMutation({
     mutationFn: async () => {
       if (!fragment.trim()) throw Error('Informe um fragmento.');

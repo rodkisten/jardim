@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { liveQuery } from 'dexie';
 import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
 import { Capsule } from '@rodkisten/jardim-contracts';
@@ -9,11 +10,14 @@ import { MemoryList } from '../components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function Capsules() {
   const state = useMemories(),
-    [month, setMonth] = useState(localDay(new Date(), zone).slice(0, 7)),
-    [saved, setSaved] = useState<Capsule[]>([]),
-    [selected, setSelected] = useState<Capsule | null>(null),
+    [saved, setSaved] = useState<Capsule[]>([]), 
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const { month = localDay(new Date(), zone).slice(0, 7), capsule: capsuleId } = useSearch({ from: '/capsules' });
+  const navigate = useNavigate({ from: '/capsules' });
+  const selected = saved.find(item => item.id === capsuleId);
+  const setMonth = (value: string) => void navigate({ search: old => ({ ...old, month: value || undefined }) });
+  const setSelected = (value: Capsule) => void navigate({ search: old => ({ ...old, capsule: value.id }) });
   useEffect(() => {
     const sub = liveQuery(() => db.capsules.toArray()).subscribe({
       next: (rows) => setSaved(rows.map((row) => row.payload)),

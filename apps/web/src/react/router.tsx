@@ -162,11 +162,13 @@ const diary = createRoute({
 const capsules = createRoute({
   getParentRoute: () => root,
   path: '/capsules',
+  validateSearch: (search: Record<string, unknown>): { month?: string; capsule?: string } => ({ month: typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month) ? search.month : undefined, capsule: typeof search.capsule === 'string' ? search.capsule : undefined }),
   component: lazyRouteComponent(() => import('../pages/Capsules'), 'Capsules'),
 });
 const search = createRoute({
   getParentRoute: () => root,
   path: '/search',
+  validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined }),
   component: lazyRouteComponent(() => import('../pages/Search'), 'SearchMemories'),
 });
 const LazyMemoryDetail = lazyRouteComponent(() => import('../pages/MemoryDetail'), 'MemoryDetail');
@@ -198,21 +200,25 @@ const acervo = createRoute({
 const astro = createRoute({
   getParentRoute: () => root,
   path: '/astro',
+  validateSearch: (search: Record<string, unknown>): { date?: string; time?: string } => ({ date: typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : undefined, time: typeof search.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(search.time) ? search.time : undefined }),
   component: lazyRouteComponent(() => import('../pages/Astro'), 'Astro'),
 });
 const herbarium = createRoute({
   getParentRoute: () => root,
   path: '/herbarium',
+  validateSearch: (search: Record<string, unknown>): { q?: string; kind?: string; favorites?: boolean } => ({ q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined, kind: typeof search.kind === 'string' ? search.kind : undefined, favorites: search.favorites === true ? true : undefined }),
   component: lazyRouteComponent(() => import('../pages/Herbarium'), 'Herbarium'),
 });
 const mood = createRoute({
   getParentRoute: () => root,
   path: '/mood',
+  validateSearch: (search: Record<string, unknown>): { month?: string; day?: string } => ({ month: typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month) ? search.month : undefined, day: typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day) ? search.day : undefined }),
   component: lazyRouteComponent(() => import('../pages/Mood'), 'Mood'),
 });
 const insights = createRoute({
   getParentRoute: () => root,
   path: '/insights',
+  validateSearch: (search: Record<string, unknown>): { tab?: 'music' } => ({ tab: search.tab === 'music' ? 'music' : undefined }),
   component: lazyRouteComponent(() => import('../pages/Insights'), 'Insights'),
 });
 const settings = createRoute({

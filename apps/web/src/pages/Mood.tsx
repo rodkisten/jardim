@@ -1,6 +1,7 @@
 import { SurfacePanels } from '../components/SurfacePanels';
 import { MoodTrends } from '../components/MoodTrends';
 import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '@rodkisten/girassol/react';
 import { dayKey, moods, colors, moodDB, useMoodEntries, type MoodEntry } from '../utils/mood-db';
 const emojis = ['😞', '😕', '😐', '🙂', '🥰'];
@@ -26,9 +27,10 @@ export function Mood() {
     [custom, setCustom] = useState(''),
     [editing, setEditing] = useState<MoodEntry | null>(null),
     [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false),
-    [month, setMonth] = useState(dayKey().slice(0, 7)),
-    [selected, setSelected] = useState('');
+    [busy, setBusy] = useState(false);
+  const { month = dayKey().slice(0, 7), day: selected = '' } = useSearch({ from: '/mood' });
+  const navigate = useNavigate({ from: '/mood' });
+  const setSelected = (value: string | ((old: string) => string)) => void navigate({ search: old => ({ ...old, day: (typeof value === 'function' ? value(old.day ?? '') : value) || undefined }) });
   function reset() {
     setEditing(null);
     setMood(3);
@@ -79,8 +81,7 @@ export function Mood() {
   const offset = (first.getDay() + 6) % 7;
   const visible = entries.filter((e) => (selected ? e.day === selected : e.day.startsWith(month)));
   function move(delta: number) {
-    setMonth(dayKey(new Date(year, mon - 1 + delta, 1)).slice(0, 7));
-    setSelected('');
+    void navigate({ search: old => ({ ...old, month: dayKey(new Date(year, mon - 1 + delta, 1)).slice(0, 7), day: undefined }) });
   }
   function exportData() {
     const url = URL.createObjectURL(

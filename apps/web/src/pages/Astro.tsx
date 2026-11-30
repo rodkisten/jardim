@@ -10,6 +10,7 @@ import { AstroCityPicker } from '../components/AstroCityPicker';
 import { historicalOffsets } from '../utils/astro-geography';
 import { SkyChart } from '../components/SkyChart';
 import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Sun, Users, Orbit } from 'lucide-react';
 import { astroDB, useAstroProfiles, type AstroProfile } from '../utils/astro-db';
 const empty = {
@@ -28,9 +29,11 @@ export function Astro() {
   const [form, setForm] = useState(empty),
     [editing, setEditing] = useState<string | null>(null),
     [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false),
-    [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [skyTime, setSkyTime] = useState('12:00');
+    [busy, setBusy] = useState(false);
+  const { date = new Date().toISOString().slice(0, 10), time: skyTime = '12:00' } = useSearch({ from: '/astro' });
+  const navigate = useNavigate({ from: '/astro' });
+  const setDate = (value: string) => void navigate({ search: old => ({ ...old, date: value || undefined }) });
+  const setSkyTime = (value: string) => void navigate({ search: old => ({ ...old, time: value || undefined }), replace: true });
   function edit(p: AstroProfile) {
     setEditing(p.id);
     setForm({

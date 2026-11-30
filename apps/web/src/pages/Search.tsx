@@ -1,6 +1,6 @@
 import { SemanticSearch } from '../components/SemanticSearch';
 import { useModules } from '../hooks/useModules';
-import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { Input } from '@rodkisten/girassol/react';
 import { localDay, selectMemories } from '../utils/timeline';
@@ -9,8 +9,10 @@ import { MemoryList } from '../components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function SearchMemories() {
   const preferences = useModules();
-  const state = useMemories(),
-    [query, setQuery] = useState('');
+  const state = useMemories();
+  const { q: query = '' } = useSearch({ from: '/search' });
+  const navigate = useNavigate({ from: '/search' });
+  const setQuery = (q: string) => void navigate({ search: old => ({ ...old, q: q || undefined }), replace: true });
   const memories = selectMemories(state.memories, {
     period: 'all',
     source: 'all',
