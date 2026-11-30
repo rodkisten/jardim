@@ -1,4 +1,4 @@
-import { cloudSyncStatus } from './cloud-sync';
+import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
 import { sophiaPlan } from './sophia';
 import { semanticSearch } from './intelligence';
 import { oracleUsage } from './oracle-usage';
@@ -161,6 +161,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path.startsWith('/faith/') || path === '/faith')
     return json({ error: 'Método inválido' }, 405);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
+  if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
+  if (path === '/v2/cloud-sync/push' && request.method === 'POST') {
+    const body = await limitedBody(request, 65536);
+    return body === null ? json({ error: 'Too large' }, 413) : cloudSyncPush(env, body);
+  }
   if (path === '/v2/preferences') {
     if (request.method === 'GET') return preferences(env);
     if (request.method === 'PUT') {

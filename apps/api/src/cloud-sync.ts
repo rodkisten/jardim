@@ -13,6 +13,54 @@ export const SyncPull = z.object({
   limit: z.number().int().min(1).max(100).default(50),
 });
 type SyncEnv = Env & { NEON_DATABASE_URL?: string };
+const owner = 'jardim-personal';
+const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
+type Query = { query: string; params: unknown[] };
+async function transaction(env: SyncEnv, query: Query): Promise<unknown[]> {
+  const connection = env.NEON_DATABASE_URL;
+  if (!connection) throw new Error('not configured');
+  const url = new URL(connection);
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname.endsWith('.neon.tech') || decodeURIComponent(url.username) !== 'jardim_sync_runtime') throw new Error('invalid configuration');
+  const response = await fetch('https://' + url.hostname + '/sql', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Neon-Connection-String': connection,
+      'Neon-Raw-Text-Output': 'false',
+      'Neon-Array-Mode': 'false',
+    },
+    body: JSON.stringify({ queries: [{ query: "select set_config('jardim.owner_id',$1,true)", params: [owner] }, query] }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error('database unavailable');
+  const result = await response.json() as { results?: { rows?: unknown[] }[] };
+  const rows = result.results?.[1]?.rows;
+  if (!Array.isArray(rows)) throw new Error('invalid database response');
+  return rows;
+}
+export async function cloudSyncPull(env: SyncEnv, url: URL) {
+  const parsed = SyncPull.safeParse({ collection: url.searchParams.get('collection'), afterId: url.searchParams.get('afterId') ?? undefined, limit: url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : undefined });
+  if (!parsed.success) return respond({ error: 'Invalid pull' }, 400);
+  const { collection, afterId, limit } = parsed.data;
+  try {
+    const rows = await transaction(env, { query: 'select record_id as id, payload, revision::text, deleted, updated_at from jardim.sync_records where owner_id=$1 and collection=$2 and record_id>$3 order by record_id limit $4', params: [owner, collection, afterId, limit + 1] });
+    const page = rows.slice(0, limit) as { id: string }[];
+    return respond({ records: page, nextAfterId: rows.length > limit ? page[page.length - 1].id : null });
+  } catch { return respond({ error: 'Cloud sync unavailable' }, 503); }
+}
+export async function cloudSyncPush(env: SyncEnv, body: string) {
+  let input: unknown;
+  try { input = JSON.parse(body); } catch { return respond({ error: 'Invalid JSON' }, 400); }
+  const parsed = SyncMutation.safeParse(input);
+  if (!parsed.success) return respond({ error: 'Invalid mutation' }, 400);
+  const m = parsed.data;
+  try {
+    const rows = await transaction(env, { query: 'select record_id as id,payload,revision::text,deleted,updated_at from jardim.sync_write($1,$2,$3::bigint,$4::jsonb,$5::boolean)', params: [m.collection,m.id,String(m.expectedRevision),m.payload === null ? null : JSON.stringify(m.payload),String(m.deleted)] });
+    return rows.length ? respond({ record: rows[0] }) : respond({ error: 'Revision conflict' }, 409);
+  } catch { return respond({ error: 'Cloud sync unavailable' }, 503); }
+}
 export async function cloudSyncStatus(env: SyncEnv) {
-  return Response.json({ configured: !!env.NEON_DATABASE_URL, collections: SyncCollection.options, protocol: 1, ready: false }, { headers: { 'Cache-Control': 'private, no-store' } });
+  let ready = false;
+  try { await transaction(env, { query: 'select record_id from jardim.sync_records limit 0', params: [] }); ready = true; } catch { /* fail closed */ }
+  return respond({ configured: !!env.NEON_DATABASE_URL, collections: SyncCollection.options, protocol: 1, ready });
 }
