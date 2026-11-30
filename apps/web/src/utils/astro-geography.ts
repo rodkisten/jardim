@@ -32,7 +32,7 @@ export async function searchCities(query: string, signal: AbortSignal): Promise<
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.search = new URLSearchParams({ name: query, count: '15', language: 'pt', format: 'json' }).toString();
     const result = await fetch(url, { signal });
-    if (!result.ok) throw new Error('Busca de cidades indisponível');
+    if (!result.ok) throw new Error('Busca de cidades indisponível', { cause: error });
     data = await result.json();
   }
   return (response.parse(data).results ?? []).map((c) => ({

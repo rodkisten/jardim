@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useModules, moduleForPath } from '../hooks/useModules';
 import { SyncStatus } from '../components/SyncStatus';
 import { Home } from '../pages/Home';
+import { JardimCommand } from '../components/JardimCommand';
 import {
   createRootRoute,
   createRoute,
@@ -22,7 +23,6 @@ import {
   CalendarDays,
   BookOpen,
   Layers,
-  Search,
   LibraryBig,
   Flower2,
   Settings,
@@ -58,9 +58,7 @@ function Shell() {
     <div className="jardim-shell mx-auto min-h-dvh max-w-3xl">
       <header className="jardim-header flex items-center gap-2 px-4 pb-3">
         <Link to="/" aria-label="Jardim, início" className="flex items-center gap-2"><Flower2 className="size-6 text-primary" /><span className="jardim-editorial text-2xl">jardim.</span></Link>
-        <Link to="/search" aria-label="Buscar" className="ml-auto p-2 text-muted-foreground">
-          <Search className="size-5" />
-        </Link>
+        <JardimCommand />
         {preferences.modules.insights && (
           <Link to="/insights" aria-label="Insights" className="p-2 text-muted-foreground">
             <ChartNoAxesCombined className="size-5" />
