@@ -37,15 +37,27 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
 
 async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && ((!force && cached.version === 4 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
+  if (
+    cached &&
+    ((!force &&
+      cached.version === 4 &&
+      isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) ||
+      !navigator.onLine)
+  )
+    return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60000);
   };
   try {
-    const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), { signal: AbortSignal.timeout(20000) });
-    if (!response.ok) { deferRetry(); return cached; }
+    const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), {
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) {
+      deferRetry();
+      return cached;
+    }
     const data = (await response.json()) as Omit<Partial<LinkMetadata>, 'image'> & {
       image?: string;
     };
@@ -60,12 +72,20 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     let image = decodePreviewImage(data.image);
     if (!image) {
       try {
-        const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), { signal: AbortSignal.timeout(15000), cache: 'no-store' });
-        if (thumbnail.ok && /^image\/(jpeg|png|webp|avif|gif)$/.test(thumbnail.headers.get('content-type') ?? '')) {
+        const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
+          signal: AbortSignal.timeout(15000),
+          cache: 'no-store',
+        });
+        if (
+          thumbnail.ok &&
+          /^image\/(jpeg|png|webp|avif|gif)$/.test(thumbnail.headers.get('content-type') ?? '')
+        ) {
           const blob = await thumbnail.blob();
           if (blob.size > 0 && blob.size <= 1048576) image = blob;
         }
-      } catch { console.warn('preview.thumbnail: binary fallback failed'); }
+      } catch {
+        console.warn('preview.thumbnail: binary fallback failed');
+      }
     }
     const entry = {
       url,

@@ -93,149 +93,153 @@ export function Lectio({
     Icon = stage.icon;
   return (
     <section className="space-y-6">
-        <div className="grid grid-cols-5 gap-1" aria-label="Etapas da jornada">
-          {stages.map((s, i) => (
-            <button
-              key={s.name}
-              type="button"
-              disabled={!ready}
-              aria-label={s.name}
-              aria-current={i === journey.step ? 'step' : undefined}
-              onClick={() => {
-                setRunning(false);
-                void update({ ...journey, step: i, completed: false });
-              }}
-              className={
-                i <= journey.step ? 'h-2 rounded-full bg-primary' : 'h-2 rounded-full bg-muted'
-              }
-            />
-          ))}
-        </div>
-        <header className="space-y-3 py-8 text-center">
-          <Icon className="mx-auto size-10 text-primary" />
-          <p className="jardim-eyebrow">Etapa {journey.step + 1} de 5 · {stage.subtitle}</p>
-          <h2 className="jardim-editorial text-4xl">{stage.name}</h2>
-          <p className="text-lg text-muted-foreground">{stage.question}</p>
-        </header>
-        {journey.step === 0 &&
-          (passages.length ? (
-            passages.map((p, i) => (
-              <details key={i}>
-                <summary className="text-sm font-medium">{p.label}</summary>
-                <p className="mt-3 whitespace-pre-wrap font-serif text-lg leading-relaxed">{p.content}</p>
-              </details>
-            ))
-          ) : (
-            <p className="text-sm text-muted-foreground">Aguardando as leituras do dia.</p>
-          ))}
-        {journey.step === 3 && (
-          <div className="space-y-2 text-center">
-            <p className="text-4xl tabular-nums">
-              {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (!remaining) setRemaining(120);
-                setRunning(!running);
-              }}
-            >
-              {running ? 'Pausar' : 'Iniciar silêncio'}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setRunning(false);
-                setRemaining(120);
-              }}
-            >
-              Reiniciar
-            </Button>
-          </div>
-        )}
-        <LectioStudy date={date} enabled={passages.length > 0} step={journey.step} />
-        <textarea
-          aria-label="Reflexão pessoal"
-          disabled={!ready}
-          value={journey.notes[journey.step]}
-          onChange={(e) => {
-            const notes = [...journey.notes];
-            notes[journey.step] = e.target.value;
-            void update({ ...journey, notes });
-          }}
-          placeholder="Escreva sua reflexão…"
-          className="min-h-36 w-full rounded-xl border border-border bg-background p-4 text-base"
-        />
-        <p className="text-xs text-muted-foreground">
-          Reflexões privadas, salvas apenas neste dispositivo.
+      <div className="grid grid-cols-5 gap-1" aria-label="Etapas da jornada">
+        {stages.map((s, i) => (
+          <button
+            key={s.name}
+            type="button"
+            disabled={!ready}
+            aria-label={s.name}
+            aria-current={i === journey.step ? 'step' : undefined}
+            onClick={() => {
+              setRunning(false);
+              void update({ ...journey, step: i, completed: false });
+            }}
+            className={
+              i <= journey.step ? 'h-2 rounded-full bg-primary' : 'h-2 rounded-full bg-muted'
+            }
+          />
+        ))}
+      </div>
+      <header className="space-y-3 py-8 text-center">
+        <Icon className="mx-auto size-10 text-primary" />
+        <p className="jardim-eyebrow">
+          Etapa {journey.step + 1} de 5 · {stage.subtitle}
         </p>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
+        <h2 className="jardim-editorial text-4xl">{stage.name}</h2>
+        <p className="text-lg text-muted-foreground">{stage.question}</p>
+      </header>
+      {journey.step === 0 &&
+        (passages.length ? (
+          passages.map((p, i) => (
+            <details key={i}>
+              <summary className="text-sm font-medium">{p.label}</summary>
+              <p className="mt-3 whitespace-pre-wrap font-serif text-lg leading-relaxed">
+                {p.content}
+              </p>
+            </details>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">Aguardando as leituras do dia.</p>
+        ))}
+      {journey.step === 3 && (
+        <div className="space-y-2 text-center">
+          <p className="text-4xl tabular-nums">
+            {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
           </p>
-        )}
-        <div className="flex justify-between">
           <Button
             variant="outline"
-            disabled={!ready || journey.step === 0}
             onClick={() => {
-              setRunning(false);
-              void update({ ...journey, step: journey.step - 1, completed: false });
+              if (!remaining) setRemaining(120);
+              setRunning(!running);
             }}
           >
-            Voltar
+            {running ? 'Pausar' : 'Iniciar silêncio'}
           </Button>
           <Button
-            disabled={!ready}
+            variant="ghost"
             onClick={() => {
               setRunning(false);
-              void update(
-                journey.step === 4
-                  ? { ...journey, completed: true }
-                  : { ...journey, step: journey.step + 1 },
-              );
+              setRemaining(120);
             }}
           >
-            {journey.step === 4 ? 'Concluir' : 'Continuar'}
+            Reiniciar
           </Button>
         </div>
-        {journey.completed && (
-          <div className="space-y-2">
-            <p role="status" className="text-sm text-primary">
-              Jornada concluída. Você pode revisitá-la quando quiser.
-            </p>
-            <Button
-              variant="outline"
-              disabled={exporting || exported || !journey.notes.some((n) => n.trim())}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    'Guardar reflexões na timeline? Elas poderão ser sincronizadas com sua conta.',
-                  )
+      )}
+      <LectioStudy date={date} enabled={passages.length > 0} step={journey.step} />
+      <textarea
+        aria-label="Reflexão pessoal"
+        disabled={!ready}
+        value={journey.notes[journey.step]}
+        onChange={(e) => {
+          const notes = [...journey.notes];
+          notes[journey.step] = e.target.value;
+          void update({ ...journey, notes });
+        }}
+        placeholder="Escreva sua reflexão…"
+        className="min-h-36 w-full rounded-xl border border-border bg-background p-4 text-base"
+      />
+      <p className="text-xs text-muted-foreground">
+        Reflexões privadas, salvas apenas neste dispositivo.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-between">
+        <Button
+          variant="outline"
+          disabled={!ready || journey.step === 0}
+          onClick={() => {
+            setRunning(false);
+            void update({ ...journey, step: journey.step - 1, completed: false });
+          }}
+        >
+          Voltar
+        </Button>
+        <Button
+          disabled={!ready}
+          onClick={() => {
+            setRunning(false);
+            void update(
+              journey.step === 4
+                ? { ...journey, completed: true }
+                : { ...journey, step: journey.step + 1 },
+            );
+          }}
+        >
+          {journey.step === 4 ? 'Concluir' : 'Continuar'}
+        </Button>
+      </div>
+      {journey.completed && (
+        <div className="space-y-2">
+          <p role="status" className="text-sm text-primary">
+            Jornada concluída. Você pode revisitá-la quando quiser.
+          </p>
+          <Button
+            variant="outline"
+            disabled={exporting || exported || !journey.notes.some((n) => n.trim())}
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  'Guardar reflexões na timeline? Elas poderão ser sincronizadas com sua conta.',
                 )
-                  return;
-                setExporting(true);
-                try {
-                  await garden.plant({
-                    title: 'Lectio · ' + date,
-                    body: journey.notes
-                      .map((note, i) => stages[i].name + '\\n' + note)
-                      .join('\\n\\n')
-                      .slice(0, 20000),
-                    tags: ['fé', 'lectio'],
-                  });
-                  setExported(true);
-                } catch {
-                  setError('Não foi possível guardar a jornada.');
-                } finally {
-                  setExporting(false);
-                }
-              }}
-            >
-              {exported ? 'Guardado na timeline' : 'Guardar na timeline'}
-            </Button>
-          </div>
-        )}
+              )
+                return;
+              setExporting(true);
+              try {
+                await garden.plant({
+                  title: 'Lectio · ' + date,
+                  body: journey.notes
+                    .map((note, i) => stages[i].name + '\\n' + note)
+                    .join('\\n\\n')
+                    .slice(0, 20000),
+                  tags: ['fé', 'lectio'],
+                });
+                setExported(true);
+              } catch {
+                setError('Não foi possível guardar a jornada.');
+              } finally {
+                setExporting(false);
+              }
+            }}
+          >
+            {exported ? 'Guardado na timeline' : 'Guardar na timeline'}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

@@ -15,7 +15,10 @@ const cues: Record<string, string[]> = {
   ansiedade: ['ansioso', 'ansiedade', 'preocupado'],
 };
 
-export function suggestEmotions(text: string, analyzedAt = new Date().toISOString()): EmotionSuggestion[] {
+export function suggestEmotions(
+  text: string,
+  analyzedAt = new Date().toISOString(),
+): EmotionSuggestion[] {
   const normalized = text.normalize('NFC').toLocaleLowerCase('pt-BR');
   const tokens = normalized.match(/[\p{L}]+/gu) ?? [];
   const negation = new Set(['não', 'nunca', 'nem', 'sem']);
@@ -23,9 +26,19 @@ export function suggestEmotions(text: string, analyzedAt = new Date().toISOStrin
   for (const [label, words] of Object.entries(cues)) {
     let count = 0;
     for (let i = 0; i < tokens.length; i++) {
-      if (words.includes(tokens[i]!) && !tokens.slice(Math.max(0, i - 3), i).some(t => negation.has(t))) count++;
+      if (
+        words.includes(tokens[i]!) &&
+        !tokens.slice(Math.max(0, i - 3), i).some((t) => negation.has(t))
+      )
+        count++;
     }
-    if (count) results.push({ label, confidence: Math.min(0.65, 0.3 + count * 0.1), model: 'sentio-lexical-pt-v1', analyzedAt });
+    if (count)
+      results.push({
+        label,
+        confidence: Math.min(0.65, 0.3 + count * 0.1),
+        model: 'sentio-lexical-pt-v1',
+        analyzedAt,
+      });
   }
   return results.sort((a, b) => b.confidence - a.confidence);
 }

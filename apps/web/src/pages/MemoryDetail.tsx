@@ -28,22 +28,22 @@ export function MemoryDetail({ id }: { id: string }) {
           </p>
           <h1 className="jardim-editorial break-words text-4xl">{memory.title}</h1>
           <MemoryActions key={memory.id} memory={memory}>
-          <RichMemory memory={memory} />
-          <SentioPanel key={memory.id} memory={memory} />
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {attachmentIds(memory.body)
-              .filter((id) => !inlineMediaIds(memory.richDocument).has(id))
-              .map((id) => (
-                <Attachment key={id} id={id} />
+            <RichMemory memory={memory} />
+            <SentioPanel key={memory.id} memory={memory} />
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {attachmentIds(memory.body)
+                .filter((id) => !inlineMediaIds(memory.richDocument).has(id))
+                .map((id) => (
+                  <Attachment key={id} id={id} />
+                ))}
+            </section>
+            <div className="flex flex-wrap gap-1">
+              {memory.tags.map((tag, i) => (
+                <Badge key={i} variant="secondary">
+                  {tag}
+                </Badge>
               ))}
-          </section>
-          <div className="flex flex-wrap gap-1">
-            {memory.tags.map((tag, i) => (
-              <Badge key={i} variant="secondary">
-                {tag}
-              </Badge>
-            ))}
-          </div>
+            </div>
           </MemoryActions>
         </>
       )}

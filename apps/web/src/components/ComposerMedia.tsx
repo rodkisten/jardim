@@ -8,14 +8,22 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
   const [url, setUrl] = useState('');
   const [fallback, setFallback] = useState(false);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { setFallback(false); setFailed(false); }, [attachment.blob]);
+  useEffect(() => {
+    setFallback(false);
+    setFailed(false);
+  }, [attachment.blob]);
   const blob = fallback && attachment.original ? attachment.original : attachment.blob;
   useEffect(() => {
     const next = URL.createObjectURL(blob);
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [blob]);
-  if (failed) return <p role="alert" className="rounded bg-muted p-3 text-xs">Prévia indisponível. O arquivo foi mantido.</p>;
+  if (failed)
+    return (
+      <p role="alert" className="rounded bg-muted p-3 text-xs">
+        Prévia indisponível. O arquivo foi mantido.
+      </p>
+    );
   if (!url) return null;
   const type = attachment.blob.type;
   if (type.startsWith('image/'))
@@ -23,14 +31,21 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
       <img
         src={url}
         alt={attachment.name}
-        onError={() => { if (!fallback && attachment.original) setFallback(true); else setFailed(true); }}
+        onError={() => {
+          if (!fallback && attachment.original) setFallback(true);
+          else setFailed(true);
+        }}
         className="h-28 w-full cursor-zoom-in rounded-lg bg-muted object-cover"
         onClick={(event) => {
           const img = event.currentTarget;
           const width = img.naturalWidth || 1200;
           const height = img.naturalHeight || 900;
           void import('photoswipe').then(({ default: PhotoSwipe }) => {
-            const viewer = new PhotoSwipe({ dataSource: [{ src: url, width, height, alt: attachment.name }], index: 0, bgOpacity: 0.94 });
+            const viewer = new PhotoSwipe({
+              dataSource: [{ src: url, width, height, alt: attachment.name }],
+              index: 0,
+              bgOpacity: 0.94,
+            });
             viewer.init();
           });
         }}
@@ -186,14 +201,27 @@ export function ComposerMedia({
       {attachments.length > 0 && (
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
           {attachments.map((attachment, i) => (
-            <article key={attachment.id ?? attachment.name + attachment.lastModified} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2">
+            <article
+              key={attachment.id ?? attachment.name + attachment.lastModified}
+              className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2"
+            >
               <MediaPreview attachment={attachment} />
               <div className="mt-2 flex min-w-0 items-center gap-1">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs" title={attachment.name}>{attachment.name}</p>
-                  <p className="text-[11px] text-muted-foreground">{Math.ceil(attachment.blob.size / 1024)} KB</p>
+                  <p className="truncate text-xs" title={attachment.name}>
+                    {attachment.name}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {Math.ceil(attachment.blob.size / 1024)} KB
+                  </p>
                 </div>
-                <Button type="button" variant="ghost" size="icon" aria-label={'Remover ' + attachment.name} onClick={() => onRemove(i)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={'Remover ' + attachment.name}
+                  onClick={() => onRemove(i)}
+                >
                   <Trash2 className="size-4" />
                 </Button>
               </div>

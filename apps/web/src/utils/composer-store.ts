@@ -63,48 +63,55 @@ const savedAttachments = new WeakMap<ComposerDB, ComposerAttachment[]>();
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
 async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
-  if (bytes.byteLength !== blob.size) throw new Error('Arquivo incompleto: selecione o original novamente.');
+  if (bytes.byteLength !== blob.size)
+    throw new Error('Arquivo incompleto: selecione o original novamente.');
   return new Blob([bytes], { type: blob.type });
 }
 export async function saveComposer(snapshot: ComposerSnapshot, db = composer) {
-    const previous = savedAttachments.get(db);
-    const attachments = snapshot.attachments.map((a) => ({
-      ...a,
-      id: a.id ?? crypto.randomUUID(),
-    }));
-    const ids = attachments.map((a) => a.id);
-    const changed = attachments.filter((a, index) => {
-      const old = previous?.find((item) => item.id === a.id);
-      return !old || old !== snapshot.attachments[index];
-    });
-    const detached = await Promise.all(changed.map(async (attachment) => ({
+  const previous = savedAttachments.get(db);
+  const attachments = snapshot.attachments.map((a) => ({
+    ...a,
+    id: a.id ?? crypto.randomUUID(),
+  }));
+  const ids = attachments.map((a) => a.id);
+  const changed = attachments.filter((a, index) => {
+    const old = previous?.find((item) => item.id === a.id);
+    return !old || old !== snapshot.attachments[index];
+  });
+  const detached = await Promise.all(
+    changed.map(async (attachment) => ({
       ...attachment,
       blob: await detachedBlob(attachment.blob),
       original: attachment.original ? await detachedBlob(attachment.original) : undefined,
-    })));
-    return db.transaction('rw', db.drafts, db.attachments, async () => {
-    if (detached.length) await db.attachments.bulkPut(detached);
-    const existing = await db.attachments.toCollection().primaryKeys();
-    const removed = existing.filter((id) => !ids.includes(id));
-    if (removed.length) await db.attachments.bulkDelete(removed);
-    await db.drafts.put({
-      id: snapshot.id,
-      draft: snapshot.draft,
-      notes: snapshot.notes,
-      attachmentIds: ids,
+    })),
+  );
+  return db
+    .transaction('rw', db.drafts, db.attachments, async () => {
+      if (detached.length) await db.attachments.bulkPut(detached);
+      const existing = await db.attachments.toCollection().primaryKeys();
+      const removed = existing.filter((id) => !ids.includes(id));
+      if (removed.length) await db.attachments.bulkDelete(removed);
+      await db.drafts.put({
+        id: snapshot.id,
+        draft: snapshot.draft,
+        notes: snapshot.notes,
+        attachmentIds: ids,
+      });
+    })
+    .then(() => {
+      savedAttachments.set(db, snapshot.attachments);
+      return snapshot.id;
     });
-  }).then(() => {
-    savedAttachments.set(db, snapshot.attachments);
-    return snapshot.id;
-  });
 }
 export function clearComposer(db = composer) {
-  return db.transaction('rw', db.drafts, db.attachments, async () => {
-    await db.drafts.delete('current');
-    await db.attachments.clear();
-  }).then(() => {
-    savedAttachments.delete(db);
-  });
+  return db
+    .transaction('rw', db.drafts, db.attachments, async () => {
+      await db.drafts.delete('current');
+      await db.attachments.clear();
+    })
+    .then(() => {
+      savedAttachments.delete(db);
+    });
 }
 export function appendAttachments(
   current: ComposerAttachment[],

@@ -24,12 +24,20 @@ describe('Tiptap document contract', () => {
   it('rejects malformed root nodes and oversized content', () => {
     expect(RichDocument.safeParse({ type: 'script', content: [] }).success).toBe(false);
     expect(
-      RichDocument.safeParse({ type: 'doc', content: [{ text: 'a'.repeat(MAX_RICH_DOCUMENT_LENGTH) }] }).success,
+      RichDocument.safeParse({
+        type: 'doc',
+        content: [{ text: 'a'.repeat(MAX_RICH_DOCUMENT_LENGTH) }],
+      }).success,
     ).toBe(false);
   });
   it('accepts long but valid journal documents after raising the limit', () => {
     const text = 'a'.repeat(81000);
-    expect(RichDocument.safeParse({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] }).success).toBe(true);
+    expect(
+      RichDocument.safeParse({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      }).success,
+    ).toBe(true);
   });
   it('rejects unknown memory fields', () => {
     expect(Memory.safeParse({ ...base, unsafeHtml: '<script />' }).success).toBe(false);

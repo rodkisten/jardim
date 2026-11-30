@@ -36,12 +36,19 @@ export function CulturalCard({ value }: { value: string }) {
           title={'Spotify · ' + link.kind}
           src={embed}
           loading="lazy"
-          className={link.kind === 'track' ? 'h-[152px] w-full rounded-xl' : 'h-[352px] w-full rounded-xl'}
+          className={
+            link.kind === 'track' ? 'h-[152px] w-full rounded-xl' : 'h-[352px] w-full rounded-xl'
+          }
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
-        <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground underline">
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-muted-foreground underline"
+        >
           Abrir no Spotify
         </a>
       </div>
@@ -96,9 +103,7 @@ export function CulturalCard({ value }: { value: string }) {
               <iframe
                 title={'Player ' + link.provider}
                 src={embed}
-                className={
-                  'aspect-video w-full rounded-lg'
-                }
+                className={'aspect-video w-full rounded-lg'}
                 allow="encrypted-media; fullscreen; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"

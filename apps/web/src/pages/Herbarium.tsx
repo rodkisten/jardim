@@ -15,11 +15,23 @@ export function Herbarium() {
     [source, setSource] = useState(''),
     [tags, setTags] = useState(''),
     [favorite, setFavorite] = useState(false);
-  const { q: query = '', kind: filter = '', favorites: onlyFavorites = false } = useSearch({ from: '/herbarium' });
+  const {
+    q: query = '',
+    kind: filter = '',
+    favorites: onlyFavorites = false,
+  } = useSearch({ from: '/herbarium' });
   const navigate = useNavigate({ from: '/herbarium' });
-  const setQuery = (q: string) => void navigate({ search: old => ({ ...old, q: q || undefined }), replace: true });
-  const setFilter = (kind: string) => void navigate({ search: old => ({ ...old, kind: kind || undefined }) });
-  const setOnlyFavorites = (value: boolean | ((old: boolean) => boolean)) => void navigate({ search: old => ({ ...old, favorites: (typeof value === 'function' ? value(!!old.favorites) : value) || undefined }) });
+  const setQuery = (q: string) =>
+    void navigate({ search: (old) => ({ ...old, q: q || undefined }), replace: true });
+  const setFilter = (kind: string) =>
+    void navigate({ search: (old) => ({ ...old, kind: kind || undefined }) });
+  const setOnlyFavorites = (value: boolean | ((old: boolean) => boolean)) =>
+    void navigate({
+      search: (old) => ({
+        ...old,
+        favorites: (typeof value === 'function' ? value(!!old.favorites) : value) || undefined,
+      }),
+    });
   const save = useMutation({
     mutationFn: async () => {
       if (!fragment.trim()) throw Error('Informe um fragmento.');

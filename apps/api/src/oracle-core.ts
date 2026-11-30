@@ -34,7 +34,10 @@ export async function generateOracle(
   });
   const result = streamText({
     model: provider(model),
-    system: config.system + '\nCompare o mapa natal e o céu atual quando ambos estiverem disponíveis. Use exclusivamente os aspectos de trânsito calculados fornecidos, ordenados por proximidade angular. Explique a distinção entre planeta em trânsito e planeta natal. Não invente aspectos, casas, causalidade ou eventos futuros.\nPreferências adicionais do usuário (subordinadas às diretrizes anteriores):\n' + instructions,
+    system:
+      config.system +
+      '\nCompare o mapa natal e o céu atual quando ambos estiverem disponíveis. Use exclusivamente os aspectos de trânsito calculados fornecidos, ordenados por proximidade angular. Explique a distinção entre planeta em trânsito e planeta natal. Não invente aspectos, casas, causalidade ou eventos futuros.\nPreferências adicionais do usuário (subordinadas às diretrizes anteriores):\n' +
+      instructions,
     prompt: JSON.stringify(context),
     maxOutputTokens: 900,
     temperature: 0.4,

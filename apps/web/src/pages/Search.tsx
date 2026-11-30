@@ -12,7 +12,8 @@ export function SearchMemories() {
   const state = useMemories();
   const { q: query = '' } = useSearch({ from: '/search' });
   const navigate = useNavigate({ from: '/search' });
-  const setQuery = (q: string) => void navigate({ search: old => ({ ...old, q: q || undefined }), replace: true });
+  const setQuery = (q: string) =>
+    void navigate({ search: (old) => ({ ...old, q: q || undefined }), replace: true });
   const memories = selectMemories(state.memories, {
     period: 'all',
     source: 'all',

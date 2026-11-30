@@ -13,7 +13,8 @@ import {
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
 async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
-  if (bytes.byteLength !== blob.size) throw new Error('Arquivo incompleto: selecione o original novamente.');
+  if (bytes.byteLength !== blob.size)
+    throw new Error('Arquivo incompleto: selecione o original novamente.');
   return new Blob([bytes], { type: blob.type });
 }
 export class GardenDB extends Dexie {
@@ -55,12 +56,14 @@ export class GardenDB extends Dexie {
       )
     )
       throw Error('Use até 5 arquivos de no máximo 12 MiB.');
-    const attachments = await Promise.all(files.map(async (file) => ({
-      ...file,
-      blob: await detachedBlob(file.blob),
-      id: file.id ?? crypto.randomUUID(),
-      uploaded: 0,
-    })));
+    const attachments = await Promise.all(
+      files.map(async (file) => ({
+        ...file,
+        blob: await detachedBlob(file.blob),
+        id: file.id ?? crypto.randomUUID(),
+        uploaded: 0,
+      })),
+    );
     const memory = Memory.parse({
       ...input,
       body: input.body + attachments.map((file) => `\n\n[anexo:${file.id}]`).join(''),

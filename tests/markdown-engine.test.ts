@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatMarkdown, markdownDiagnostics, markdownRoundTripMatches, renderMarkdown } from '../apps/web/src/utils/markdown-engine';
+import {
+  formatMarkdown,
+  markdownDiagnostics,
+  markdownRoundTripMatches,
+  renderMarkdown,
+} from '../apps/web/src/utils/markdown-engine';
 
 describe('Markdown workbench', () => {
-  const diary = '# 🌻 Diário\n\n| Projeto | Status |\n| --- | --- |\n| Orb | Ativo |\n\n- [ ] Revisar CI\n- [x] Publicar\n\n> Memória\n';
+  const diary =
+    '# 🌻 Diário\n\n| Projeto | Status |\n| --- | --- |\n| Orb | Ativo |\n\n- [ ] Revisar CI\n- [x] Publicar\n\n> Memória\n';
   it('preserves tables and tasks through formatting', () => {
     const html = renderMarkdown(formatMarkdown(diary));
     expect(html).toContain('<table>');
@@ -16,7 +22,11 @@ describe('Markdown workbench', () => {
     expect(html).not.toContain('<script>');
   });
   it('returns bounded diagnostics without blocking ordinary Markdown', () => {
-    expect(markdownDiagnostics(diary).every((d) => d.from >= 0 && d.to <= diary.length && d.severity === 'warning')).toBe(true);
+    expect(
+      markdownDiagnostics(diary).every(
+        (d) => d.from >= 0 && d.to <= diary.length && d.severity === 'warning',
+      ),
+    ).toBe(true);
   });
 });
 

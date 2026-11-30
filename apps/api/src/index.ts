@@ -139,11 +139,29 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (body === null) return json({ error: 'Too large' }, 413);
     try {
       const event = JSON.parse(body);
-      if (!event || !['blob', 'http'].includes(event.source) || !['loaded', 'image_error'].includes(event.result) || typeof event.host !== 'string' || !/^[a-z0-9.-]{1,253}$/i.test(event.host)) return json({ error: 'Invalid event' }, 400);
-      const dimension = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100000 ? value : undefined;
-      console.info('preview.client', { host: event.host, source: event.source, result: event.result, width: dimension(event.width), height: dimension(event.height) });
+      if (
+        !event ||
+        !['blob', 'http'].includes(event.source) ||
+        !['loaded', 'image_error'].includes(event.result) ||
+        typeof event.host !== 'string' ||
+        !/^[a-z0-9.-]{1,253}$/i.test(event.host)
+      )
+        return json({ error: 'Invalid event' }, 400);
+      const dimension = (value: unknown) =>
+        typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100000
+          ? value
+          : undefined;
+      console.info('preview.client', {
+        host: event.host,
+        source: event.source,
+        result: event.result,
+        width: dimension(event.width),
+        height: dimension(event.height),
+      });
       return new Response(null, { status: 204 });
-    } catch { return json({ error: 'Invalid event' }, 400); }
+    } catch {
+      return json({ error: 'Invalid event' }, 400);
+    }
   }
   if (path === '/auth/logout' && request.method === 'POST') {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?')
@@ -155,7 +173,13 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))
-    return lectio(url, env.AI, env.DB, request.method, request.method === 'POST' ? (await limitedBody(request, 12000)) ?? '' : '');
+    return lectio(
+      url,
+      env.AI,
+      env.DB,
+      request.method,
+      request.method === 'POST' ? ((await limitedBody(request, 12000)) ?? '') : '',
+    );
   if ((path === '/faith' || path.startsWith('/faith/')) && request.method === 'GET')
     return faith(url);
   if (path.startsWith('/faith/') || path === '/faith')
@@ -203,9 +227,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : oracle(env.AI, body, env.DB);
   }
   if (path === '/v2/integrations' && request.method === 'GET') return integrationStatus(env);
-  if (path === '/v2/lastfm/history' && request.method === 'GET') return lastfmRecentHistory(env, url);
-  if (path === '/v2/spotify/history' && request.method === 'GET') return spotifyRecentHistory(env, url);
-  if (path === '/v2/spotify/track' && request.method === 'GET') return spotifyTrackMetadata(env, url);
+  if (path === '/v2/lastfm/history' && request.method === 'GET')
+    return lastfmRecentHistory(env, url);
+  if (path === '/v2/spotify/history' && request.method === 'GET')
+    return spotifyRecentHistory(env, url);
+  if (path === '/v2/spotify/track' && request.method === 'GET')
+    return spotifyTrackMetadata(env, url);
   if (path === '/v2/spotify/start' && request.method === 'POST') return spotifyStart(env);
   if (path === '/v2/spotify/sync' && request.method === 'POST') return syncSpotify(env);
   if (path === '/v2/spotify' && request.method === 'DELETE') return disconnectSpotify(env);

@@ -33,24 +33,40 @@ export function markdownDiagnostics(source: string): Diagnostic[] {
       const end = place && 'end' in place ? place.end : place;
       const from = Math.min(source.length, Math.max(0, start?.offset ?? 0));
       const to = Math.min(source.length, Math.max(from, end?.offset ?? from + 1));
-      return { from, to, severity: 'warning', message: message.reason, source: message.ruleId ?? 'remark' };
+      return {
+        from,
+        to,
+        severity: 'warning',
+        message: message.reason,
+        source: message.ruleId ?? 'remark',
+      };
     });
     visit(parser.parse(source), 'html', (node) => {
       const from = node.position?.start.offset ?? 0;
       const to = node.position?.end.offset ?? from;
-      diagnostics.push({ from, to, severity: 'warning', message: 'HTML bruto pode não ser preservado no editor visual.' });
+      diagnostics.push({
+        from,
+        to,
+        severity: 'warning',
+        message: 'HTML bruto pode não ser preservado no editor visual.',
+      });
     });
     return diagnostics;
   } catch (error) {
-    return [{ from: 0, to: Math.min(1, source.length), severity: 'error', message: error instanceof Error ? error.message : String(error) }];
+    return [
+      {
+        from: 0,
+        to: Math.min(1, source.length),
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      },
+    ];
   }
 }
 
 /** Compare normalized syntax trees rather than whitespace or delimiter choices. */
 export function markdownRoundTripMatches(source: string, converted: string): boolean {
   const normalize = (value: string) =>
-    JSON.stringify(parser.parse(value), (key, item) =>
-      key === 'position' ? undefined : item,
-    );
+    JSON.stringify(parser.parse(value), (key, item) => (key === 'position' ? undefined : item));
   return normalize(source) === normalize(converted);
 }

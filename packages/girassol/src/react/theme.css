@@ -48,11 +48,26 @@
 }
 
 @layer base {
-  h1, h2, h3 { font-family: 'Fraunces Variable', Georgia, serif; }
-  input:not([type='range']):not([type='checkbox']), textarea, select, [contenteditable='true'] {
+  h1,
+  h2,
+  h3 {
+    font-family: 'Fraunces Variable', Georgia, serif;
+  }
+  input:not([type='range']):not([type='checkbox']),
+  textarea,
+  select,
+  [contenteditable='true'] {
     font-size: max(16px, 1em);
   }
-  fieldset { min-inline-size: 0; }
+  fieldset {
+    min-inline-size: 0;
+  }
 }
-.jardim-rich-content { font-family: 'Fraunces Variable', Georgia, serif; overflow-wrap: anywhere; }
-.jardim-rich-content pre, .jardim-rich-content code { font-family: ui-monospace, monospace; }
+.jardim-rich-content {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.jardim-rich-content pre,
+.jardim-rich-content code {
+  font-family: ui-monospace, monospace;
+}

@@ -29,14 +29,19 @@ export function ScriptureText({
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let active = true;
-    void store.marks.get(id).then((record) => {
-      if (!active) return;
-      setMarks(record?.verses ?? []);
-      setReady(true);
-    }).catch(() => {
-      if (active) setError('Marcações locais indisponíveis.');
-    });
-    return () => { active = false; };
+    void store.marks
+      .get(id)
+      .then((record) => {
+        if (!active) return;
+        setMarks(record?.verses ?? []);
+        setReady(true);
+      })
+      .catch(() => {
+        if (active) setError('Marcações locais indisponíveis.');
+      });
+    return () => {
+      active = false;
+    };
   }, [id]);
   const parts = content.split(/(\d{1,3})(?=[A-Za-zÀ-ÿ])/g);
   async function toggle(verse: number) {
@@ -49,31 +54,61 @@ export function ScriptureText({
       setError('');
     } catch {
       setError('Não foi possível guardar a marcação.');
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   }
   return (
     <div className="space-y-4">
-      <Button variant={editing ? 'default' : 'outline'} disabled={!ready} onClick={() => setEditing(!editing)}>
+      <Button
+        variant={editing ? 'default' : 'outline'}
+        disabled={!ready}
+        onClick={() => setEditing(!editing)}
+      >
         <Highlighter className="size-4" />
         {editing ? 'Concluir marcações' : 'Marcar versículos'}
       </Button>
-      {editing && <p className="text-sm text-muted-foreground">Toque em um versículo para destacar ou remover a marcação.</p>}
+      {editing && (
+        <p className="text-sm text-muted-foreground">
+          Toque em um versículo para destacar ou remover a marcação.
+        </p>
+      )}
       <p className="whitespace-pre-wrap font-serif" style={{ fontSize, lineHeight: 1.75 }}>
         {parts[0]}
         {parts.slice(1).map((part, i) => {
           if (i % 2 !== 0) return null;
           const verse = Number(part);
           const marked = marks.includes(verse);
-          const body = <><sup className="mr-1 text-primary">{part}</sup>{parts[i + 2]}</>;
+          const body = (
+            <>
+              <sup className="mr-1 text-primary">{part}</sup>
+              {parts[i + 2]}
+            </>
+          );
           const style = marked ? 'rounded bg-primary/20' : '';
           return editing ? (
-            <button key={i} type="button" aria-pressed={marked} disabled={saving} onClick={() => void toggle(verse)} className={style + ' inline text-left font-inherit'}>
+            <button
+              key={i}
+              type="button"
+              aria-pressed={marked}
+              disabled={saving}
+              onClick={() => void toggle(verse)}
+              className={style + ' inline text-left font-inherit'}
+            >
               {body}
             </button>
-          ) : <span key={i} className={style}>{body}</span>;
+          ) : (
+            <span key={i} className={style}>
+              {body}
+            </span>
+          );
         })}
       </p>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

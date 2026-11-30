@@ -121,7 +121,9 @@ export function importInsightSettings(raw: unknown) {
 export function resetInsights() {
   updateInsights(defaults);
 }
-export function getInsightSettings() { return current; }
+export function getInsightSettings() {
+  return current;
+}
 export function useInsightSettings() {
   return useSyncExternalStore(
     subscribe,

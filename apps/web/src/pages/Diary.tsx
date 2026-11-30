@@ -72,7 +72,9 @@ export function Diary() {
     const value = current.current;
     if (!value || !dirty.current) return queue.current;
     dirty.current = false;
-    const write = queue.current.catch(() => undefined).then(() => measureAsync('dexie.save', () => saveComposer(value)));
+    const write = queue.current
+      .catch(() => undefined)
+      .then(() => measureAsync('dexie.save', () => saveComposer(value)));
     queue.current = write;
     void write
       .then(() => {
@@ -86,7 +88,9 @@ export function Diary() {
         if (current.current === value) {
           setPending(false);
           dirty.current = true;
-          setStorageError(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause));
+          setStorageError(
+            cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause),
+          );
         }
       });
     return write;
@@ -102,10 +106,13 @@ export function Diary() {
       void flushDraft().catch(() => undefined);
     }, 900);
   }, []);
-  const changeNotes = useCallback((notes: Note[]) => {
-    const latest = current.current;
-    if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
-  }, [change]);
+  const changeNotes = useCallback(
+    (notes: Note[]) => {
+      const latest = current.current;
+      if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+    },
+    [change],
+  );
   useEffect(() => {
     const flush = () => {
       void flushDraft().catch(() => undefined);
@@ -152,9 +159,15 @@ export function Diary() {
         });
         change({ ...latest, attachments });
         if (targetNoteId) {
-          const insertedIds = attachments.filter((item) => item.id && !latest.attachments.some((old) => old.id === item.id)).map((item) => item.id!);
+          const insertedIds = attachments
+            .filter((item) => item.id && !latest.attachments.some((old) => old.id === item.id))
+            .map((item) => item.id!);
           if (insertedIds.length) {
-            window.dispatchEvent(new CustomEvent('jardim:insert-attachments', { detail: { noteId: targetNoteId, ids: insertedIds } }));
+            window.dispatchEvent(
+              new CustomEvent('jardim:insert-attachments', {
+                detail: { noteId: targetNoteId, ids: insertedIds },
+              }),
+            );
           }
         }
       }
@@ -289,9 +302,19 @@ export function Diary() {
         }
       }}
     >
-      <header className="space-y-1"><p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p><h1 className="jardim-editorial text-4xl">Nova memória</h1><p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p></header>
-      <p role="status" className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-        <span aria-hidden="true" className={`size-2 rounded-full ${storageError ? "bg-destructive" : pending ? "bg-muted-foreground" : "bg-primary"}`} />
+      <header className="space-y-1">
+        <p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p>
+        <h1 className="jardim-editorial text-4xl">Nova memória</h1>
+        <p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p>
+      </header>
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+      >
+        <span
+          aria-hidden="true"
+          className={`size-2 rounded-full ${storageError ? 'bg-destructive' : pending ? 'bg-muted-foreground' : 'bg-primary'}`}
+        />
         {storageError
           ? 'Rascunho não persistido'
           : pending
@@ -335,10 +358,15 @@ export function Diary() {
                 />
               </MediaContext.Provider>
             ),
-            tags: <TagInput value={draft.tags} onChange={(tags) => {
-              const latest = current.current;
-              if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
-            }} />,
+            tags: (
+              <TagInput
+                value={draft.tags}
+                onChange={(tags) => {
+                  const latest = current.current;
+                  if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+                }}
+              />
+            ),
             previews: null,
             compression: (
               <div>
@@ -382,7 +410,9 @@ export function Diary() {
         />
       </fieldset>
       {storageError && (
-        <p role="alert" className="break-words text-sm text-destructive">Falha no rascunho: {storageError}</p>
+        <p role="alert" className="break-words text-sm text-destructive">
+          Falha no rascunho: {storageError}
+        </p>
       )}
       {storageError && (
         <Button type="button" variant="outline" onClick={() => change(snapshot)}>
@@ -394,7 +424,10 @@ export function Diary() {
           {error}
         </p>
       )}
-      <div style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3">
+      <div
+        style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
+        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
+      >
         <Button type="submit" disabled={busy || processing} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}
         </Button>

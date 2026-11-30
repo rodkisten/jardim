@@ -8,11 +8,14 @@ export type MarkdownResponse = { id: number; result: Result } | { id: number; er
 
 let worker: Worker | undefined;
 let sequence = 0;
-const pending = new Map<number, {
-  resolve: (value: Result) => void;
-  reject: (error: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
-}>();
+const pending = new Map<
+  number,
+  {
+    resolve: (value: Result) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }
+>();
 
 function resetWorker(error: Error) {
   worker?.terminate();
@@ -66,7 +69,9 @@ async function request(operation: Operation, source: string): Promise<Result> {
 }
 
 export async function diagnoseInWorker(source: string): Promise<Diagnostic[]> {
-  return (await measureAsync('markdown.diagnostics', () => request('diagnostics', source))) as Diagnostic[];
+  return (await measureAsync('markdown.diagnostics', () =>
+    request('diagnostics', source),
+  )) as Diagnostic[];
 }
 
 export async function renderInWorker(source: string): Promise<string> {

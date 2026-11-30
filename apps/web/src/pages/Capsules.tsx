@@ -10,14 +10,18 @@ import { MemoryList } from '../components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function Capsules() {
   const state = useMemories(),
-    [saved, setSaved] = useState<Capsule[]>([]), 
+    [saved, setSaved] = useState<Capsule[]>([]),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  const { month = localDay(new Date(), zone).slice(0, 7), capsule: capsuleId } = useSearch({ from: '/capsules' });
+  const { month = localDay(new Date(), zone).slice(0, 7), capsule: capsuleId } = useSearch({
+    from: '/capsules',
+  });
   const navigate = useNavigate({ from: '/capsules' });
-  const selected = saved.find(item => item.id === capsuleId);
-  const setMonth = (value: string) => void navigate({ search: old => ({ ...old, month: value || undefined }) });
-  const setSelected = (value: Capsule) => void navigate({ search: old => ({ ...old, capsule: value.id }) });
+  const selected = saved.find((item) => item.id === capsuleId);
+  const setMonth = (value: string) =>
+    void navigate({ search: (old) => ({ ...old, month: value || undefined }) });
+  const setSelected = (value: Capsule) =>
+    void navigate({ search: (old) => ({ ...old, capsule: value.id }) });
   useEffect(() => {
     const sub = liveQuery(() => db.capsules.toArray()).subscribe({
       next: (rows) => setSaved(rows.map((row) => row.payload)),

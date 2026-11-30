@@ -2,9 +2,20 @@
   background: var(--muted);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .jardim-skeleton { animation: jardim-pulse 1.6s ease-in-out infinite; }
-  @keyframes jardim-pulse { 50% { opacity: .48; } }
-  .jardim-nav-link, .jardim-filter { transition: background-color .15s, color .15s; }
+  .jardim-skeleton {
+    animation: jardim-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes jardim-pulse {
+    50% {
+      opacity: 0.48;
+    }
+  }
+  .jardim-nav-link,
+  .jardim-filter {
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
 }
 .jardim-header {
   padding-top: max(16px, env(safe-area-inset-top));
@@ -27,7 +38,11 @@
   padding: 28px 24px;
   border-radius: 28px;
   background: var(--jardim-brand);
-  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in srgb, var(--jardim-brand) 96%, var(--jardim-brand-ink)));
+  background: linear-gradient(
+    135deg,
+    var(--jardim-brand),
+    color-mix(in srgb, var(--jardim-brand) 96%, var(--jardim-brand-ink))
+  );
   color: var(--jardim-brand-ink);
 }
 .jardim-hero-flower {
@@ -97,17 +112,31 @@
 .jardim-main {
   padding-bottom: calc(9rem + env(safe-area-inset-bottom));
 }
-.jardim-create, .jardim-explore {
+.jardim-create,
+.jardim-explore {
   z-index: 29;
   bottom: calc(72px + max(8px, env(safe-area-inset-bottom)));
 }
-.jardim-create { right: max(16px, calc((100vw - 580px) / 2)); }
-.jardim-explore { left: max(16px, calc((100vw - 580px) / 2)); }
-.jardim-explore > div { left: 0; right: auto; }
-.jardim-explore summary::-webkit-details-marker { display: none; }
-.jardim-nav-link { -webkit-tap-highlight-color: transparent; }
+.jardim-create {
+  right: max(16px, calc((100vw - 580px) / 2));
+}
+.jardim-explore {
+  left: max(16px, calc((100vw - 580px) / 2));
+}
+.jardim-explore > div {
+  left: 0;
+  right: auto;
+}
+.jardim-explore summary::-webkit-details-marker {
+  display: none;
+}
+.jardim-nav-link {
+  -webkit-tap-highlight-color: transparent;
+}
 @media (hover: hover) {
-  .jardim-nav-link:not(.jardim-nav-active):hover { background: var(--jardim-brand-soft); }
+  .jardim-nav-link:not(.jardim-nav-active):hover {
+    background: var(--jardim-brand-soft);
+  }
 }
 .jardim-nav-active {
   background: var(--primary);

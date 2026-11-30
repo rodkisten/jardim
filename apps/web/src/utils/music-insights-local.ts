@@ -51,7 +51,10 @@ class MusicDB extends Dexie {
   constructor() {
     super('jardim-insights-local');
     this.version(1).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds' });
-    this.version(2).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds', syncCheckpoints: 'provider' });
+    this.version(2).stores({
+      listening: 'id,trackId,localDate,occurredAt,*artistIds',
+      syncCheckpoints: 'provider',
+    });
   }
 }
 export const musicDB = new MusicDB();

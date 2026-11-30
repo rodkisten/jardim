@@ -1,6 +1,7 @@
 # Music Providers — handoff (2026-11-30)
 
 ## Estado entregue
+
 - Spotify: OAuth PKCE existente, renovação de token no Worker, metadados e GET /v2/spotify/history.
 - Last.fm: GET /v2/lastfm/history autenticado, configuração LASTFM_API_KEY e LASTFM_USERNAME no Worker, janela from/to e paginação.
 - MusicBrainz: enriquecimento por ISRC preservado.
@@ -14,6 +15,7 @@
 - Deep link: https://jardim.migos.club/#/insights?tab=music&provider=spotify
 
 ## Arquivos principais
+
 - apps/api/src/integrations.ts, index.ts
 - apps/web/src/utils/music-providers.ts, music-reconciliation.ts, music-sync.ts, music-insights-local.ts, spotify-history.ts
 - apps/web/src/components/MusicProviderCenter.tsx, MusicInsights.tsx, MusicExplorer.tsx
@@ -21,6 +23,7 @@
 - docs/music-providers.md, docs/router-architecture.md
 
 ## Commits de referência
+
 - 16dd113: registry e adapters
 - ef9ca10: restauração de enrichment e ingestão replay-safe
 - d53d3b4: Spotify history bridge
@@ -31,11 +34,14 @@
 - bb0095a: central URL-first e correção TS2345
 
 ## Verificação no momento do handoff
+
 HEAD antes deste documento: bb0095a3e9a86116a0fc024ec09dc1944fbea52f
+
 - 🌱 Jardim · main · push: completed/success — https://github.com/rodkisten/jardim/actions/runs/46477716518
 - 🚀 Jardim · main · push: completed/success — https://github.com/rodkisten/jardim/actions/runs/46477716687
 
 ## Pendências e critérios de retomada
+
 1. Validar credenciais reais Spotify e Last.fm; não há confirmação de sincronização autenticada ponta a ponta.
 2. Reconciliação entre providers: timestamps podem representar momentos distintos; não fundir ambiguidades automaticamente.
 3. Catch-up persistente para backlog maior que cinco páginas; watermark não deve avançar sobre lacunas.
@@ -46,4 +52,5 @@ HEAD antes deste documento: bb0095a3e9a86116a0fc024ec09dc1944fbea52f
 8. Spotify API não substitui export completo. Last.fm pode receber scrobbles atrasados; janela fixa não garante snapshot imutável.
 
 ## Decisão
+
 Iniciativa pausada neste ponto a pedido do usuário. Não iniciar novas funcionalidades musicais sem retomada explícita. Manter arquitetura URL-first, Dexie para persistência e Worker para segredos.
