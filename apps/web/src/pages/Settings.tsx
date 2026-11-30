@@ -1,3 +1,4 @@
+import { Palette, LayoutGrid, Sparkles, Shield, Smartphone } from 'lucide-react';
 import { CulturalEnrichmentPanel } from '../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../hooks/useInsightSettings';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
@@ -11,7 +12,11 @@ import { Link } from '@tanstack/react-router';
 export function SettingsPage() {
   const settings = useInsightSettings();
   return (
-    <section className="space-y-4">
+    <section className="mx-auto max-w-2xl space-y-6 pb-8">
+      <header><p className="jardim-eyebrow">Seu espaço, suas escolhas</p><h1 className="jardim-editorial text-3xl">Configurações</h1></header>
+      <h2 className="flex items-center gap-2 text-lg font-medium"><Palette className="size-5 text-primary" /> Aparência</h2>
+      <ThemePicker />
+      <h2 className="flex items-center gap-2 text-lg font-medium"><LayoutGrid className="size-5 text-primary" /> Organização</h2>
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Layout Studio</h2>
@@ -30,6 +35,7 @@ export function SettingsPage() {
         </CardContent>
       </Card>
       <ModuleSettings />
+      <h2 className="flex items-center gap-2 text-lg font-medium"><Sparkles className="size-5 text-primary" /> Inteligência e cultura</h2>
       <InsightSettingsPanel />
       <CulturalEnrichmentPanel />
       <Card>
@@ -42,8 +48,10 @@ export function SettingsPage() {
           <p className="text-xs text-muted-foreground">Análise lexical local, sem envio de notas. Sugestões não são sentimentos confirmados.</p>
         </CardContent>
       </Card>
-      <ThemePicker />
+      <h2 className="flex items-center gap-2 text-lg font-medium"><Smartphone className="size-5 text-primary" /> Dispositivo e armazenamento</h2>
       <OfflineSettings />
+      <Devices />
+      <h2 className="flex items-center gap-2 text-lg font-medium"><Shield className="size-5 text-primary" /> Conta e privacidade</h2>
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Conta</h2>
@@ -58,7 +66,6 @@ export function SettingsPage() {
           </form>
         </CardContent>
       </Card>
-      <Devices />
       <Card>
         <CardContent>
           <Link to="/integrations" className="text-primary">

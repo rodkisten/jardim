@@ -179,7 +179,7 @@ export async function linkPreview(url: URL, fetcher = fetch, preview = false) {
   const eligible = !preview && fetcher === fetch && target?.protocol === 'https:' &&
     target.hostname === 'github.com' && !target.search &&
     /^\/[\w.-]+\/[\w.-]+\/?$/.test(target.pathname);
-  const cache = eligible && typeof caches !== 'undefined' ? caches.default : undefined;
+  const cache = eligible && typeof caches !== 'undefined' ? (caches as CacheStorage & { default?: Cache }).default : undefined;
   const key = new Request(new URL('/__preview-cache/v1?url=' + encodeURIComponent(target?.href ?? ''), url.origin));
   if (cache) {
     const hit = await cache.match(key).catch(() => undefined);
