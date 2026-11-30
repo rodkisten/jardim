@@ -4,7 +4,7 @@ import { oracleUsage } from './oracle-usage';
 import { oracle } from './oracle';
 import { discovery } from './discovery';
 import { ingestInbox, listInbox, decideInbox } from './inbox';
-import { linkPreview } from './link-preview';
+import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
 import { preferences } from './preferences';
@@ -130,6 +130,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : decideInbox(env, inboxDecision[1], text);
   }
   if (path === '/v2/link-preview' && request.method === 'GET') return linkPreview(url);
+  if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
   if (path === '/auth/logout' && request.method === 'POST') {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?')
       .bind(await hash(token!))

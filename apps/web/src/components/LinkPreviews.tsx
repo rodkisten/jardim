@@ -22,6 +22,8 @@ export function LinkCard({ value }: { value: string }) {
     return () => controller.abort();
   }, [value, refresh]);
   const [image, setImage] = useState('');
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  useEffect(() => setThumbnailFailed(false), [value, refresh]);
   useEffect(() => {
     setImage('');
     if (!metadata?.image) return;
@@ -29,6 +31,7 @@ export function LinkCard({ value }: { value: string }) {
     setImage(url);
     return () => URL.revokeObjectURL(url);
   }, [metadata]);
+  const thumbnail = metadata && !thumbnailFailed && navigator.onLine ? '/v2/link-thumbnail?url=' + encodeURIComponent(value) + '&refresh=' + refresh : '';
   const link = describeLink(value);
   if (!link) return null;
   const github = link.host === 'github.com' ? new URL(link.href).pathname.split('/').filter(Boolean) : [];
@@ -44,8 +47,8 @@ export function LinkCard({ value }: { value: string }) {
       rel="noopener noreferrer"
       className="flex min-w-0 flex-1 items-center gap-2 p-2 font-sans no-underline"
     >
-      {image ? (
-        <img src={image} alt="" onError={() => setImage('')} className="size-20 shrink-0 rounded-lg object-cover" />
+      {image || thumbnail ? (
+        <img src={image || thumbnail} alt="" onError={() => { if (image) setImage(''); else setThumbnailFailed(true); }} className="size-20 shrink-0 rounded-lg object-cover" />
       ) : (
         <div className="rounded-lg bg-muted p-3">
           <Icon className="size-5 text-primary" />

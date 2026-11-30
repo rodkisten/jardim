@@ -36,7 +36,7 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
 
 async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && ((!force && cached.version === 2 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
+  if (cached && ((!force && cached.version === 3 && isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) || !navigator.onLine)) return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
@@ -73,7 +73,7 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     const entry = {
       url,
       image: image ?? cached?.image,
-      version: 2,
+      version: 3,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),
