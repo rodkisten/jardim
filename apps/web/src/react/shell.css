@@ -80,11 +80,26 @@
   z-index: 30;
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(8px, env(safe-area-inset-bottom));
   width: min(calc(100% - 24px), 580px);
   padding: 5px;
-  border-radius: 24px;
+  border-radius: 20px;
   box-shadow: 0 8px 32px #0002;
+}
+.jardim-main {
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+}
+.jardim-create, .jardim-explore {
+  z-index: 29;
+  bottom: calc(72px + max(8px, env(safe-area-inset-bottom)));
+}
+.jardim-create { right: max(16px, calc((100vw - 580px) / 2)); }
+.jardim-explore { left: max(16px, calc((100vw - 580px) / 2)); }
+.jardim-explore > div { left: 0; right: auto; }
+.jardim-explore summary::-webkit-details-marker { display: none; }
+.jardim-nav-link { -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) {
+  .jardim-nav-link:not(.jardim-nav-active):hover { background: var(--jardim-brand-soft); }
 }
 .jardim-nav-active {
   background: var(--primary);

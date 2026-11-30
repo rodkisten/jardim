@@ -28,6 +28,10 @@ import {
   Settings,
   Cross,
   Inbox as InboxIcon,
+  Plus,
+  Compass,
+  MoonStar,
+  Heart,
 } from 'lucide-react';
 const items = [
   { to: '/', label: 'Hoje', icon: House },
@@ -53,8 +57,7 @@ function Shell() {
   return (
     <div className="jardim-shell mx-auto min-h-dvh max-w-3xl">
       <header className="jardim-header flex items-center gap-2 px-4 pb-3">
-        <Flower2 className="size-6 text-primary" />
-        <span className="jardim-editorial text-2xl">jardim.</span>
+        <Link to="/" aria-label="Jardim, início" className="flex items-center gap-2"><Flower2 className="size-6 text-primary" /><span className="jardim-editorial text-2xl">jardim.</span></Link>
         <Link to="/search" aria-label="Buscar" className="ml-auto p-2 text-muted-foreground">
           <Search className="size-5" />
         </Link>
@@ -70,7 +73,7 @@ function Shell() {
           <Settings className="size-5" />
         </Link>
       </header>
-      <main className="px-4 py-4 pb-32 sm:px-8">
+      <main className="jardim-main px-4 py-4 sm:px-8">
         <SyncStatus />
         {editing && (
           <div className="mb-3 flex justify-end">
@@ -103,7 +106,7 @@ function Shell() {
       >
         <nav
           aria-label="Navegação principal"
-          style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0, 1fr))` }}
           className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
         >
           {visible.map(({ to, label, icon: Icon }) => (
@@ -117,10 +120,10 @@ function Shell() {
             >
               <Link
                 to={to}
-                activeOptions={{ exact: true }}
+                activeOptions={{ exact: to === "/", includeSearch: false }}
                 activeProps={{ className: 'jardim-nav-active' }}
                 inactiveProps={{ className: 'text-muted-foreground' }}
-                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px]"
+                className="jardim-nav-link flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px]"
               >
                 <Icon className="size-5" />
                 {label}
@@ -129,6 +132,18 @@ function Shell() {
           ))}
         </nav>
       </LayoutSortable>
+      {!editing && pathname !== '/diary' && preferences.modules.diary && (
+        <Link to="/diary" aria-label="Criar memória" className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="size-5" /></Link>
+      )}
+      <details className="jardim-explore fixed">
+        <summary aria-label="Explorar módulos" className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-border bg-card text-foreground shadow-lg"><Compass className="size-5" /></summary>
+        <div className="absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
+          {preferences.modules.astro && <Link to="/astro" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><MoonStar className="size-4 text-primary" /> Astro</Link>}
+          {preferences.modules.herbarium && <Link to="/herbarium" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><BookOpen className="size-4 text-primary" /> Herbário</Link>}
+          {preferences.modules.mood && <Link to="/mood" className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><Heart className="size-4 text-primary" /> Clima interior</Link>}
+          <Link to="/settings" search={{ section: 'organization' }} className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"><Settings className="size-4 text-primary" /> Organizar módulos</Link>
+        </div>
+      </details>
     </div>
   );
 }
