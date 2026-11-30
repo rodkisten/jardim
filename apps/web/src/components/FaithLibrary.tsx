@@ -1,3 +1,4 @@
+import { movableDates } from '../utils/church-calendar';
 import { useState } from 'react';
 import { Input } from '@rodkisten/girassol/react';
 import { CalendarDays, Cross, Flame, Leaf, Star, Sunrise, ChevronRight } from 'lucide-react';
@@ -49,7 +50,7 @@ const seasons = [
   { match: 'advent', title: 'Advento', color: '#a48ac1', icon: Flame, description: 'Tempo de espera, vigilância e esperança.' },
   { match: 'natal', title: 'Natal', color: '#e9dfc6', icon: Star, description: 'Celebramos o nascimento do Salvador.' },
   { match: 'quares', title: 'Quaresma', color: '#a48ac1', icon: Cross, description: 'Conversão, oração, jejum e caridade.' },
-  { match: 'pascal', title: 'Tempo Pascal', color: '#e9dfc6', icon: Sunrise, description: 'A alegria da Ressurreição de Cristo.' },
+  { match: 'tempo pascal', title: 'Tempo Pascal', color: '#e9dfc6', icon: Sunrise, description: 'A alegria da Ressurreição de Cristo.' },
   { match: 'comum', title: 'Tempo Comum', color: '#77916b', icon: Leaf, description: 'Crescer na fé e seguir Jesus no cotidiano.' },
   { match: 'tríduo', title: 'Tríduo Pascal', color: '#b85c50', icon: Cross, description: 'Paixão, morte e ressurreição do Senhor.' },
 ];
@@ -80,12 +81,13 @@ const fixed = [
 ];
 export function ChurchDates({ date, onSelect }: { date: string; onSelect: (value: string) => void }) {
   const year = /^\d{4}-/.test(date) ? date.slice(0, 4) : String(new Date().getFullYear());
+  const dates = [...fixed, ...movableDates(Number(year))].sort((a, b) => a[0].localeCompare(b[0]));
   return (
     <section className="space-y-4">
-      <p className="text-sm text-muted-foreground">Datas tradicionais do calendário romano. Algumas celebrações são transferidas para domingo no Brasil; consulte a liturgia local. Festas móveis ainda não estão nesta lista.</p>
+      <p className="text-sm text-muted-foreground">Datas tradicionais do calendário romano. Algumas celebrações são transferidas para domingo no Brasil; consulte a liturgia local. Inclui festas móveis calculadas pela data da Páscoa.</p>
       <div className="divide-y divide-border">
-        {fixed.map(([day, title]) => (
-          <button type="button" key={day} onClick={() => onSelect(year + '-' + day)} className="flex w-full items-center gap-4 py-4 text-left">
+        {dates.map(([day, title]) => (
+          <button type="button" key={day + title} onClick={() => onSelect(year + '-' + day)} className="flex min-h-16 w-full items-center gap-4 py-4 text-left">
             <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-medium text-primary">{day.slice(3)}/{day.slice(0, 2)}</span>
             <span className="flex-1 font-medium">{title}</span>
             <ChevronRight className="size-4 text-muted-foreground" />

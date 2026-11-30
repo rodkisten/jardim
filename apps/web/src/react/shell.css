@@ -18,7 +18,7 @@
   isolation: isolate;
   padding: 28px 24px;
   border-radius: 28px;
-  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in oklab, var(--jardim-brand) 80%, black));
+  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in oklab, var(--jardim-brand) 90%, var(--jardim-brand-ink) 0%, transparent));
   color: var(--jardim-brand-ink);
 }
 .jardim-hero-flower {
@@ -142,9 +142,23 @@
 :root[data-theme] {
   --primary: var(--jardim-brand);
   --primary-foreground: var(--jardim-brand-ink);
-  --ring: var(--jardim-brand);
-  --g-accent: var(--jardim-brand);
+  --ring: var(--jardim-brand-readable);
+  --g-accent: var(--jardim-brand-readable);
   --sidebar-primary: var(--jardim-brand);
   --sidebar-primary-foreground: var(--jardim-brand-ink);
   --sidebar-ring: var(--jardim-brand);
+}
+
+:root[data-theme='light'] {
+  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 48%, black);
+}
+:root[data-theme='dark'] {
+  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 65%, white);
+}
+.text-primary {
+  color: var(--jardim-brand-readable);
+}
+.jardim-nav-active.text-primary,
+.bg-primary.text-primary {
+  color: var(--primary-foreground);
 }

@@ -38,8 +38,8 @@ export function initializeAccent() {
 }
 export function setAccent(value: string) {
   if (!validAccent(value)) return;
-  accent = value;
-  try { localStorage.setItem(key, value); } catch { /* Session only. */ }
+  accent = value.toLowerCase();
+  try { localStorage.setItem(key, accent); } catch { /* Session only. */ }
   apply();
 }
 function subscribe(fn: () => void) {
