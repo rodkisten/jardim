@@ -36,9 +36,10 @@ export async function flushSync() {
       const identity = JSON.stringify([item.collection,item.id]);
       if (item.state === 'conflict') blocked.add(identity);
     }
-    for (const item of pending.slice(0,100)) {
+    for (const item of pending.filter(item => item.state === 'pending' && item.nextAt <= Date.now()).slice(0,100)) {
       const identity = JSON.stringify([item.collection,item.id]);
-      if (blocked.has(identity) || item.nextAt > Date.now()) continue;
+      if (blocked.has(identity)) continue;
+      blocked.add(identity);
       const { collection,id,expectedRevision,deleted,payload } = item;
       try {
         const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({collection,id,expectedRevision,deleted,payload}) });
