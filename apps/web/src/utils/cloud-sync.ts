@@ -10,9 +10,11 @@ type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
 class SyncDB extends Dexie {
   outbox!: Table<Pending, string>;
   remote!: Table<Remote, [Collection,string]>;
+  archive!: Table<Pending & { archivedAt: number }, string>;
   constructor() {
     super('jardim-cloud-sync');
     this.version(1).stores({ outbox: 'key,state,nextAt,[collection+id]', remote: '[collection+id],collection' });
+    this.version(2).stores({ archive: 'key,archivedAt,[collection+id]' });
   }
 }
 export const syncDB = new SyncDB();
