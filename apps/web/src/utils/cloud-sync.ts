@@ -11,10 +11,12 @@ class SyncDB extends Dexie {
   outbox!: Table<Pending, string>;
   remote!: Table<Remote, [Collection,string]>;
   archive!: Table<Pending & { archivedAt: number }, string>;
+  baseline!: Table<Remote, [Collection,string]>;
   constructor() {
     super('jardim-cloud-sync');
     this.version(1).stores({ outbox: 'key,state,nextAt,[collection+id]', remote: '[collection+id],collection' });
     this.version(2).stores({ archive: 'key,archivedAt,[collection+id]' });
+    this.version(3).stores({ baseline: '[collection+id],collection' });
   }
 }
 export const syncDB = new SyncDB();
@@ -52,8 +54,9 @@ export async function flushSync() {
         if (!response.ok) throw new Error('Sync unavailable');
         const result = z.object({record:remoteRecord}).parse(await response.json());
         if (result.record.id !== id) throw new Error('Unexpected record');
-        await syncDB.transaction('rw',syncDB.outbox,syncDB.remote,async () => {
+        await syncDB.transaction('rw',syncDB.outbox,syncDB.remote,syncDB.baseline,async () => {
           await syncDB.remote.put({...result.record,collection});
+          await syncDB.baseline.put({...result.record,collection});
           await syncDB.outbox.delete(item.key);
         });
         sent++;

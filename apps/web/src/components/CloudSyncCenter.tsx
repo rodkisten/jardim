@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { captureLocalChanges } from '../utils/cloud-sync-capture';
 import { hydrateCloudRecords } from '../utils/cloud-sync-hydration';
 import { CloudConflictReview } from './CloudConflictReview';
 import { Cloud, RefreshCw } from 'lucide-react';
@@ -17,6 +18,13 @@ export function CloudSyncCenter() {
     catch { setMessage('Não foi possível preparar todos os registros. Consulte a fila.'); }
     finally { setStaging(false); }
   }
+  async function capture() {
+    if (!consent || busy) return;
+    setStaging(true);
+    try { setMessage(await captureLocalChanges() + ' alterações preparadas.'); }
+    catch { setMessage('Não foi possível preparar alterações.'); }
+    finally { setStaging(false); }
+  }
   async function restore() {
     if (!consent || busy) return;
     setStaging(true);
@@ -33,6 +41,7 @@ export function CloudSyncCenter() {
     <Button type="button" disabled={!consent || busy || !status.data?.ready} onClick={() => { setMessage(''); sync.mutate(); }}>{sync.isPending ? 'Sincronizando…' : 'Sincronizar fila'}</Button>
     <p role="status" className="text-sm text-muted-foreground">{message || (sync.isError ? 'Sincronização interrompida. A fila permanece neste dispositivo.' : sync.data ? (sync.data.unavailable ? 'Bloqueio entre abas indisponível; envio não realizado.' : sync.data.sent + ' enviados; ' + sync.data.conflicts + ' novos conflitos. ' + (sync.data.complete ? 'Leitura concluída.' : 'Leitura parcial.')) : '')}</p>
     <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void restore()}>Restaurar registros ausentes</Button>
+    <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void capture()}>Preparar alterações locais</Button>
     <CloudConflictReview disabled={busy || !consent} />
   </CardContent></Card>;
 }
