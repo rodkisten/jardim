@@ -17,8 +17,7 @@ import { useMoodEntries } from '../utils/mood-db';
 import { MusicMetadata } from './MusicMetadata';
 import { importSpotifyArchive } from '../utils/spotify-archive';
 import { importSpotify } from '../utils/spotify-history';
-import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
-import { ingestProviderHistory } from '../utils/music-providers';
+import { syncMusicHistory } from '../utils/music-sync';
 import { reconcileSpotifyPlayback } from '../utils/music-reconciliation';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -68,16 +67,14 @@ export function MusicInsights() {
     () => applyAtmosphere(baseRows, settings.sections.atmosphere ? atmosphere : null),
     [baseRows, atmosphere, settings.sections.atmosphere],
   );
-  async function syncRecent() {
+  async function syncRecent(provider: 'spotify' | 'lastfm' = 'spotify') {
     setBusy(true);
     setStatus('');
     try {
-      const response = await fetchProtocol('/v2/spotify/history', { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw Error('Spotify indisponível');
-      const result = await ingestProviderHistory('spotify', await response.json());
+      const result = await syncMusicHistory(provider);
       setStatus(result.added + ' novas escutas · ' + result.duplicates + ' já registradas');
     } catch {
-      setStatus('Não foi possível sincronizar. Confira a conexão Spotify nas integrações.');
+      setStatus('Não foi possível sincronizar. Confira a configuração do provider nas integrações.');
     } finally { setBusy(false); }
   }
   async function capture() {
@@ -117,7 +114,10 @@ export function MusicInsights() {
       <Button type="button" variant="outline" disabled={busy} onClick={() => void syncRecent()}>
         Sincronizar escutas recentes do Spotify
       </Button>
-      <p className="text-xs text-muted-foreground">Importa até 50 escutas recentes. Correspondências exatas com o ZIP são reconciliadas; registros sem identidade ou horário idênticos podem permanecer separados.</p>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void syncRecent('lastfm')}>
+        Sincronizar Last.fm
+      </Button>
+      <p className="text-xs text-muted-foreground">Importa até cinco páginas por execução. Last.fm ainda não é reconciliado com Spotify; evite importar históricos sobrepostos. Correspondências exatas com o ZIP são reconciliadas; registros sem identidade ou horário idênticos podem permanecer separados.</p>
       <form
         className="space-y-2"
         onSubmit={(e) => {

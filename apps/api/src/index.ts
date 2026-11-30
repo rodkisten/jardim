@@ -15,6 +15,7 @@ import {
   syncSpotify,
   spotifyTrackMetadata,
   spotifyRecentHistory,
+  lastfmRecentHistory,
   disconnectSpotify,
   searchTmdb,
 } from './integrations';
@@ -195,6 +196,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : oracle(env.AI, body, env.DB);
   }
   if (path === '/v2/integrations' && request.method === 'GET') return integrationStatus(env);
+  if (path === '/v2/lastfm/history' && request.method === 'GET') return lastfmRecentHistory(env, url);
   if (path === '/v2/spotify/history' && request.method === 'GET') return spotifyRecentHistory(env, url);
   if (path === '/v2/spotify/track' && request.method === 'GET') return spotifyTrackMetadata(env, url);
   if (path === '/v2/spotify/start' && request.method === 'POST') return spotifyStart(env);

@@ -4,6 +4,8 @@ import { hash } from './auth';
 import { externalJson } from './external';
 export type IntegrationEnv = Env & {
   SPOTIFY_CLIENT_ID?: string;
+  LASTFM_API_KEY?: string;
+  LASTFM_USERNAME?: string;
   TMDB_TOKEN?: string;
   INTEGRATION_KEY?: string;
 };
@@ -94,6 +96,7 @@ export async function integrationStatus(env: IntegrationEnv) {
           ? 'encryption_key'
           : null,
     },
+    lastfm: { configured: !!env.LASTFM_API_KEY && !!env.LASTFM_USERNAME },
     tmdb: { configured: !!env.TMDB_TOKEN },
   });
 }
@@ -236,6 +239,23 @@ export async function stableId(value: string) {
   const digest = await hash(value);
   return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-8${digest.slice(13, 16)}-a${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
 }
+export async function lastfmRecentHistory(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  if (!env.LASTFM_API_KEY || !env.LASTFM_USERNAME) return Response.json({ error: 'Last.fm não configurado' }, { status: 503 });
+  const page = Number(url.searchParams.get('page') ?? '1');
+  if (!Number.isInteger(page) || page < 1 || page > 10000) return Response.json({ error: 'Página inválida' }, { status: 400 });
+  const upstream = new URL('https://ws.audioscrobbler.com/2.0/');
+  upstream.search = new URLSearchParams({ method: 'user.getrecenttracks', user: env.LASTFM_USERNAME, api_key: env.LASTFM_API_KEY, format: 'json', limit: '200', page: String(page) }).toString();
+  try {
+    const result = z.object({ recenttracks: z.object({
+      track: z.array(z.object({ name: z.string(), artist: z.object({ '#text': z.string() }), album: z.object({ '#text': z.string() }).optional(), date: z.object({ uts: z.string().regex(/^\d+$/) }).optional() })).max(201),
+      '@attr': z.object({ totalPages: z.coerce.number().int().nonnegative() }),
+    }) }).parse(await externalJson(upstream.toString(), {}, fetcher));
+    return Response.json({ recenttracks: { track: result.recenttracks.track }, nextPage: page < Math.min(result.recenttracks['@attr'].totalPages, 10000) ? page + 1 : null }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    return Response.json({ error: 'Last.fm indisponível' }, { status: 502 });
+  }
+}
+
 export async function spotifyRecentHistory(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
   const before = url.searchParams.get('before');
   if (before !== null && !/^\d{1,15}$/.test(before)) return Response.json({ error: 'Cursor inválido' }, { status: 400 });
