@@ -43,7 +43,8 @@ export const musicBrainzProvider: CulturalProvider = {
   },
 };
 
-import { musicDB, listeningSchema, type LocalListening } from './music-insights-local';
+import { listeningSchema, type LocalListening } from './music-insights-local';
+import { ingestMusicRows } from './music-reconciliation';
 
 export const musicProviders = {
   spotify: { history: true, metadata: true, acoustic: 'restricted' },
@@ -80,13 +81,5 @@ export async function normalizeLastfmRecent(raw: unknown) {
 
 export async function ingestProviderHistory(provider: 'spotify' | 'lastfm', raw: unknown) {
   const rows = await (provider === 'spotify' ? normalizeSpotifyRecent(raw) : normalizeLastfmRecent(raw));
-  let added = 0, duplicates = 0;
-  await musicDB.transaction('rw', musicDB.listening, async () => {
-    for (const row of rows) {
-      if (await musicDB.listening.get(row.id)) { duplicates++; continue; }
-      await musicDB.listening.add(row);
-      added++;
-    }
-  });
-  return { added, duplicates };
+  return ingestMusicRows(rows);
 }

@@ -19,6 +19,7 @@ import { importSpotifyArchive } from '../utils/spotify-archive';
 import { importSpotify } from '../utils/spotify-history';
 import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
 import { ingestProviderHistory } from '../utils/music-providers';
+import { reconcileSpotifyPlayback } from '../utils/music-reconciliation';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -31,7 +32,8 @@ import {
 export function MusicInsights() {
   const settings = useInsightSettings();
   const editing = useLayoutEditing();
-  const rows = useLiveQuery(() => musicDB.listening.orderBy('occurredAt').reverse().toArray(), []);
+  const rawRows = useLiveQuery(() => musicDB.listening.orderBy('occurredAt').reverse().toArray(), []);
+  const rows = useMemo(() => rawRows && reconcileSpotifyPlayback(rawRows), [rawRows]);
   const [title, setTitle] = useState(''),
     [artist, setArtist] = useState(''),
     [bpm, setBpm] = useState(''),
@@ -115,7 +117,7 @@ export function MusicInsights() {
       <Button type="button" variant="outline" disabled={busy} onClick={() => void syncRecent()}>
         Sincronizar escutas recentes do Spotify
       </Button>
-      <p className="text-xs text-muted-foreground">Importa até 50 escutas recentes. Se você já importou um ZIP, aguarde a reconciliação entre fontes para evitar contagens duplicadas.</p>
+      <p className="text-xs text-muted-foreground">Importa até 50 escutas recentes. Correspondências exatas com o ZIP são reconciliadas; registros sem identidade ou horário idênticos podem permanecer separados.</p>
       <form
         className="space-y-2"
         onSubmit={(e) => {
