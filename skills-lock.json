@@ -1,0 +1,152 @@
+{
+  "version": 2,
+  "skills": {
+    "accessibility-compliance-accessibility-audit": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/accessibility-compliance-accessibility-audit/SKILL.md",
+      "computedHash": "c331f42e1a8797420b881ae3c4f24ad4fcb4ed23ba511a76f0c5f56cebde86c6"
+    },
+    "browser-automation": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/browser-automation/SKILL.md",
+      "computedHash": "208c8b3e8f3d398af4ec5a708f518258a4823208b81dba76b71689d200536926"
+    },
+    "build-ui": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/build-ui/SKILL.md",
+      "computedHash": "1f5328376ec4b0ad39ada6825ab1099b24a005178242579e948f3547721754d2"
+    },
+    "form-cro": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/form-cro/SKILL.md",
+      "computedHash": "c4d83422262307550fc35d3cb4ffb0c3a88eed2b60b05ad281571729fe618a7e"
+    },
+    "frontend-api-integration-patterns": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-api-integration-patterns/SKILL.md",
+      "computedHash": "0ba0afc3b6b7aed104adb76a3af3cfd62a0270aea94a318d43eb1fef5b8e0c10"
+    },
+    "frontend-design": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "909bd6021123dcbbff2fb5a47eb3180a29bdc5f3ee548d0c88221406bf73050d"
+    },
+    "frontend-developer": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-developer/SKILL.md",
+      "computedHash": "fcdd8c4a82487b2c526381aaf451f1a163d4653fefd17d704182a2ec5b2b5bc7"
+    },
+    "javascript-pro": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/javascript-pro/SKILL.md",
+      "computedHash": "510fcc27786ff1b2fb7ec1b319675367fb905bcde323994d973142a4f3d9ccc6"
+    },
+    "nextjs-app-router-patterns": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-app-router-patterns/SKILL.md",
+      "computedHash": "45536169b71e9b9549c53c3c3871c065e03de4c625300ac33d9108e807cb0c96"
+    },
+    "nextjs-best-practices": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-best-practices/SKILL.md",
+      "computedHash": "eff71908a3510f22f6e31d586e8183aaa9ff17a67e18ae7b66380711352290f1"
+    },
+    "nodejs-best-practices": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/nodejs-best-practices/SKILL.md",
+      "computedHash": "52eb0299a742be2f2db6a245a31fb3f3b3cfcfa8adf033b909d389bd1a803d7f"
+    },
+    "react-best-practices": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "computedHash": "737e7cf213903bbae21904390855f049159da91f4406791b1ffc7fc7b2bd614d"
+    },
+    "react-patterns": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/react-patterns/SKILL.md",
+      "computedHash": "b81ef727e8bde62bd3c4e6aaef2b6d2f97ff5866e0b1dd5980185c32b8a8dbcc"
+    },
+    "seo-audit": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/seo-audit/SKILL.md",
+      "computedHash": "aedc0ea31ed87adbbcf5fa2d2f477f0d9a03ba405f93788d47f84b788c9b2c74"
+    },
+    "shadcn": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "98679ba4f27028f6be3da279071fd13d6626e4caeb944804caa5755f0051765f"
+    },
+    "tailwind-patterns": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/tailwind-patterns/SKILL.md",
+      "computedHash": "4eeeeee2e00758adb9686a87f34b434983e0768423bfecab6ffee871fcb66322"
+    },
+    "transitions-dev": {
+      "source": "Jakubantalik/transitions.dev",
+      "commit": "88b2ba2a549207baf47af45eae9b50882504111e",
+      "sourceType": "github",
+      "skillPath": "skills/transitions-dev/SKILL.md",
+      "computedHash": "3da9b87265d94b37fca852a836973be40e474dcf9b3063684dbc0282aed6080e"
+    },
+    "transitions-polish": {
+      "source": "Jakubantalik/transitions.dev",
+      "commit": "88b2ba2a549207baf47af45eae9b50882504111e",
+      "sourceType": "github",
+      "skillPath": "skills/transitions-polish/SKILL.md",
+      "computedHash": "37a0842bfb0d9778b9a01fdd83947749476a9549addc60b31c9b8bfe2b2d9aae"
+    },
+    "typescript-expert": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/typescript-expert/SKILL.md",
+      "computedHash": "cd07dd27439b414ae2f3fd9c81bb652e6e491c6ceb1e24b5a46d61482e53f3c2"
+    },
+    "ui-a11y": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/ui-a11y/SKILL.md",
+      "computedHash": "8ad0db0eb14406d4ac423ac431e1f6e2432f32a548d879cde7e06ffaaef95830"
+    },
+    "ui-states": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "9dc56ec0f7bfa736d80e78f53e0d31d7692c2808",
+      "sourceType": "github",
+      "skillPath": "skills/ui-states/SKILL.md",
+      "computedHash": "f2637cc4f930c9a1fccdca01de33a7311f0db2a14054f255d1303fe26299cb7d"
+    }
+  }
+}
