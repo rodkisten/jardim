@@ -48,7 +48,7 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
         await musicDB.syncCheckpoints.put({ ...checkpoint, provider, cursor, complete, backfillTo, updatedAt: new Date().toISOString() });
       }
       if (complete) break;
-      visited.add(cursor);
+      if (cursor) visited.add(cursor);
     }
     if (mode === 'recent') {
       await musicDB.syncCheckpoints.put({ ...checkpoint, provider, cursor: checkpoint?.cursor, complete: checkpoint?.complete ?? false, updatedAt: checkpoint?.updatedAt ?? new Date().toISOString(), lastRecentAt: new Date().toISOString(), recentWatermark: complete ? newest : watermark });
