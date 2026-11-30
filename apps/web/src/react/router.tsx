@@ -12,7 +12,7 @@ import { systemRoutes } from './routes/system';
 import { JardimCommand } from '../components/JardimCommand';
 import { SurfaceLoading } from '../components/SurfaceState';
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRouter,
   Link,
   Outlet,
@@ -153,13 +153,16 @@ function Shell() {
     </div>
   );
 }
-const root = createRootRoute({ component: Shell, validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({ overlay: search.overlay === 'command' || search.overlay === 'modules' ? search.overlay : undefined }) });
+const root = createRootRouteWithContext<RouterContext>()({ component: Shell, validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({ overlay: search.overlay === 'command' || search.overlay === 'modules' ? search.overlay : undefined }) });
 import { legacyRoute } from '../utils/spa-navigation';
+import { queryClient, type RouterContext } from './query-client';
 const legacy = legacyRoute(window.location.pathname,window.location.hash);
 if (legacy) window.history.replaceState(window.history.state,'',legacy);
 export const router = createRouter({
   routeTree: root.addChildren([...journalRoutes(root), ...cultureRoutes(root), ...systemRoutes(root)]),
   history: createBrowserHistory(),
+  context: { queryClient },
+  defaultPreloadStaleTime: 0,
   defaultPendingComponent: () => (
     <SurfaceLoading label="Carregando página" />
   ),
