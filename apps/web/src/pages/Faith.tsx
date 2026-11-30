@@ -1,4 +1,5 @@
 import { PrayerLibrary, ChurchDates, LiturgicalSeason } from '../components/FaithLibrary';
+import { Novena } from '../components/Novena';
 import { ScriptureText } from '../components/ScriptureText';
 import { DimensionNotes } from '../components/DimensionNotes';
 import { Rosarium } from '../components/Rosarium';
@@ -24,7 +25,7 @@ export function Faith() {
   const search = useSearch({ from: '/faith' });
   const navigate = useNavigate({ from: '/faith' });
   const date = search.date && validDate(search.date) ? search.date : today();
-  const view = ['prayers', 'ejaculations', 'dates', 'readings', 'lectio', 'rosary', 'saints', 'notes', 'calendar'].includes(search.view ?? '') ? search.view! : 'home';
+  const view = ['prayers', 'ejaculations', 'dates', 'readings', 'lectio', 'rosary', 'saints', 'notes', 'calendar', 'novenas'].includes(search.view ?? '') ? search.view! : 'home';
   const readingIndex = search.reading ?? 0;
   function setDate(value: string) { if (validDate(value)) void navigate({ search: (old) => ({ ...old, date: value, reading: undefined }) }); }
   function setReadingIndex(value: number) { void navigate({ search: (old) => ({ ...old, reading: value || undefined }), replace: true }); }
@@ -46,6 +47,7 @@ export function Faith() {
   const tone = ({ vermelho: '#b85c50', verde: '#77916b', roxo: '#a48ac1', branco: '#e9dfc6', rosa: '#d29aa8' } as Record<string, string>)[liturgicalColor] ?? 'var(--primary)';
   const passages = data?.readings.status === 'available' ? readings(data.readings.items) : [];
   const destinations = [
+    { id: 'novenas', title: 'Novenas', description: 'Nove dias de oração', icon: Heart },
     { id: 'prayers', title: 'Orações aos santos', description: 'Intercessão e devoção', icon: HandHeart },
     { id: 'ejaculations', title: 'Jaculatórias', description: 'Pequenas orações ao longo do dia', icon: Sparkles },
     { id: 'dates', title: 'Datas da Igreja', description: 'Solenidades, festas e memórias', icon: CalendarDays },
@@ -61,6 +63,7 @@ export function Faith() {
     void navigate({ search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined }) });
   }
   const panels: Record<string, React.ReactNode> = {
+    novenas: <Novena />,
     prayers: <PrayerLibrary category="saints" />,
     ejaculations: <PrayerLibrary category="short" />,
     dates: <ChurchDates date={date} onSelect={(value) => { void navigate({ search: (old) => ({ ...old, date: value, view: 'calendar', reading: undefined }) }); }} />,
@@ -181,7 +184,7 @@ export function Faith() {
           <LiturgicalSeason season={text(data?.calendar.liturgicalSeason)} onOpen={() => open('calendar')} />
           <h2 className="jardim-editorial text-xl">Seu encontro de hoje</h2>
           <nav aria-label="Práticas espirituais" className="divide-y divide-border">
-            {destinations.filter((item) => !['prayers', 'ejaculations', 'dates'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
+            {destinations.filter((item) => !['prayers', 'ejaculations', 'dates', 'novenas'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
               <button key={id} type="button" onClick={() => open(id)} className="flex w-full items-center gap-4 py-4 text-left">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block font-medium">{title}</span><span className="block text-sm text-muted-foreground">{description}</span></span>
@@ -191,7 +194,7 @@ export function Faith() {
           </nav>
           <h2 className="jardim-editorial text-xl">Acervo espiritual</h2>
           <div className="grid grid-cols-2 gap-3">
-            {destinations.filter((item) => ['prayers', 'ejaculations', 'dates'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
+            {destinations.filter((item) => ['prayers', 'ejaculations', 'dates', 'novenas'].includes(item.id)).map(({ id, title, description, icon: Icon }) => (
               <button key={id} type="button" onClick={() => open(id)} className="space-y-3 rounded-2xl border border-border bg-card p-4 text-left">
                 <Icon className="size-6 text-primary" />
                 <span className="block font-medium">{title}</span>
