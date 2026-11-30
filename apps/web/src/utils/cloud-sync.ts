@@ -1,0 +1,72 @@
+import Dexie, { type Table } from 'dexie';
+import { z } from 'zod';
+export const collections = ['astro_profiles','oracle_prompts','oracle_history','music_listening','music_checkpoints'] as const;
+export type Collection = typeof collections[number];
+export type Mutation = { collection: Collection; id: string; expectedRevision: number; deleted: boolean; payload: Record<string, unknown> | null };
+type Pending = Mutation & { key: string; state: 'pending' | 'conflict'; attempts: number; nextAt: number };
+const remoteRecord = z.object({ id: z.string(), revision: z.string().regex(/^[1-9][0-9]*$/), deleted: z.boolean(), payload: z.record(z.string(), z.unknown()).nullable(), updated_at: z.string() });
+const pageSchema = z.object({ records: z.array(remoteRecord), nextAfterId: z.string().nullable() });
+type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
+class SyncDB extends Dexie {
+  outbox!: Table<Pending, string>;
+  remote!: Table<Remote, [Collection,string]>;
+  constructor() {
+    super('jardim-cloud-sync');
+    this.version(1).stores({ outbox: 'key,state,nextAt,[collection+id]', remote: '[collection+id],collection' });
+  }
+}
+export const syncDB = new SyncDB();
+export async function enqueueSync(mutation: Mutation) {
+  if (!Number.isSafeInteger(mutation.expectedRevision) || mutation.expectedRevision < 0) throw new Error('Invalid revision');
+  if (mutation.deleted !== (mutation.payload === null)) throw new Error('Invalid payload');
+  if (new TextEncoder().encode(JSON.stringify(mutation)).length > 65536) throw new Error('Mutation too large');
+  await syncDB.outbox.add({ ...mutation, key: crypto.randomUUID(), state: 'pending', attempts: 0, nextAt: Date.now() });
+}
+async function request(path: string, init?: RequestInit) {
+  return fetch('/v2/cloud-sync/' + path, { ...init, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+}
+export function retryDelay(attempts: number) { return Math.min(300000, 1000 * 2 ** Math.min(attempts, 8)); }
+export async function flushSync() {
+  if (!navigator.locks) return { sent: 0, conflicts: 0, unavailable: true };
+  return navigator.locks.request('jardim-cloud-sync', async () => {
+    let sent = 0, conflicts = 0;
+    const pending = await syncDB.outbox.toArray();
+    const blocked = new Set<string>();
+    for (const item of pending.sort((a,b) => a.nextAt - b.nextAt)) {
+      const identity = JSON.stringify([item.collection,item.id]);
+      if (item.state === 'conflict') blocked.add(identity);
+    }
+    for (const item of pending.slice(0,100)) {
+      const identity = JSON.stringify([item.collection,item.id]);
+      if (blocked.has(identity) || item.nextAt > Date.now()) continue;
+      const { collection,id,expectedRevision,deleted,payload } = item;
+      try {
+        const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({collection,id,expectedRevision,deleted,payload}) });
+        if (response.status === 409) {
+          await syncDB.outbox.update(item.key,{state:'conflict'});
+          blocked.add(identity); conflicts++; continue;
+        }
+        if (!response.ok) throw new Error('Sync unavailable');
+        const result = z.object({record:remoteRecord}).parse(await response.json());
+        if (result.record.id !== id) throw new Error('Unexpected record');
+        await syncDB.transaction('rw',syncDB.outbox,syncDB.remote,async () => {
+          await syncDB.remote.put({...result.record,collection});
+          await syncDB.outbox.delete(item.key);
+        });
+        sent++;
+      } catch {
+        await syncDB.outbox.update(item.key,{attempts:item.attempts+1,nextAt:Date.now()+retryDelay(item.attempts)});
+        break;
+      }
+    }
+    return {sent,conflicts,unavailable:false};
+  });
+}
+export async function pullSync(collection: Collection, afterId = '') {
+  const response = await request('pull?' + new URLSearchParams({collection,afterId,limit:'50'}));
+  if (!response.ok) throw new Error('Sync unavailable');
+  const page = pageSchema.parse(await response.json());
+  if (page.nextAfterId === afterId) throw new Error('Invalid cursor');
+  await syncDB.remote.bulkPut(page.records.map(record => ({...record,collection})));
+  return page.nextAfterId;
+}
