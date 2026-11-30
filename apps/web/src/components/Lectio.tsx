@@ -1,7 +1,7 @@
 import { db as garden } from '../utils/db';
 import { LectioStudy } from './LectioStudy';
 import { useEffect, useState } from 'react';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
+import { Button } from '@rodkisten/girassol/react';
 import { BookOpen, Heart, Sunrise, Sprout, Brain } from 'lucide-react';
 import Dexie, { type Table } from 'dexie';
 
@@ -92,15 +92,7 @@ export function Lectio({
   const stage = stages[journey.step],
     Icon = stage.icon;
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-3">
-          <BookOpen className="size-6 text-primary" />
-          <div>
-            <h2 className="text-xl font-semibold">Lectio</h2>
-            <p className="text-sm text-muted-foreground">Da Palavra à vida</p>
-          </div>
-        </div>
+    <section className="space-y-6">
         <div className="grid grid-cols-5 gap-1" aria-label="Etapas da jornada">
           {stages.map((s, i) => (
             <button
@@ -111,28 +103,26 @@ export function Lectio({
               aria-current={i === journey.step ? 'step' : undefined}
               onClick={() => {
                 setRunning(false);
-                void update({ ...journey, step: i });
+                void update({ ...journey, step: i, completed: false });
               }}
               className={
-                i === journey.step ? 'h-2 rounded-full bg-primary' : 'h-2 rounded-full bg-muted'
+                i <= journey.step ? 'h-2 rounded-full bg-primary' : 'h-2 rounded-full bg-muted'
               }
             />
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <Icon className="size-5 text-primary" />
-          <h3 className="font-semibold">
-            {stage.name} · {stage.subtitle}
-          </h3>
-          <span className="ml-auto text-xs text-muted-foreground">{journey.step + 1}/5</span>
-        </div>
-        <p className="text-sm">{stage.question}</p>
+        <header className="space-y-3 py-8 text-center">
+          <Icon className="mx-auto size-10 text-primary" />
+          <p className="jardim-eyebrow">Etapa {journey.step + 1} de 5 · {stage.subtitle}</p>
+          <h2 className="jardim-editorial text-4xl">{stage.name}</h2>
+          <p className="text-lg text-muted-foreground">{stage.question}</p>
+        </header>
         {journey.step === 0 &&
           (passages.length ? (
             passages.map((p, i) => (
               <details key={i}>
                 <summary className="text-sm font-medium">{p.label}</summary>
-                <p className="mt-2 whitespace-pre-wrap text-sm">{p.content}</p>
+                <p className="mt-3 whitespace-pre-wrap font-serif text-lg leading-relaxed">{p.content}</p>
               </details>
             ))
           ) : (
@@ -174,7 +164,7 @@ export function Lectio({
             void update({ ...journey, notes });
           }}
           placeholder="Escreva sua reflexão…"
-          className="min-h-24 w-full rounded-md border border-border bg-background p-3 text-base"
+          className="min-h-36 w-full rounded-xl border border-border bg-background p-4 text-base"
         />
         <p className="text-xs text-muted-foreground">
           Reflexões privadas, salvas apenas neste dispositivo.
@@ -190,7 +180,7 @@ export function Lectio({
             disabled={!ready || journey.step === 0}
             onClick={() => {
               setRunning(false);
-              void update({ ...journey, step: journey.step - 1 });
+              void update({ ...journey, step: journey.step - 1, completed: false });
             }}
           >
             Voltar
@@ -246,7 +236,6 @@ export function Lectio({
             </Button>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </section>
   );
 }

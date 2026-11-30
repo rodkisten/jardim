@@ -1,4 +1,5 @@
 import { DimensionNotes } from '../components/DimensionNotes';
+import { Rosarium } from '../components/Rosarium';
 import { Lectio } from '../components/Lectio';
 import { getFaith } from '../utils/faith-cache';
 import { useState } from 'react';
@@ -16,15 +17,6 @@ import {
   rosaryNames,
   type FaithData,
 } from '../utils/faith';
-const names: Record<string, string> = {
-  creed: 'Creio',
-  signOfCross: 'Sinal da cruz',
-  ourFather: 'Pai-nosso',
-  hailMary: 'Ave Maria',
-  gloryBe: 'Glória ao Pai',
-  fatima: 'Oração de Fátima',
-  hailHolyQueen: 'Salve Rainha',
-};
 export function Faith() {
   const [date, setDate] = useState(today());
   const [view, setView] = useState('home');
@@ -66,29 +58,7 @@ export function Faith() {
         </CardContent>
       </Card>
     ),
-    rosary: (
-      <Card>
-        <CardContent className="space-y-3">
-          <Cross className="size-5 text-primary" />
-          <h2 className="font-semibold">
-            Mistérios {rosaryNames[rosary.type] || rosary.type}
-          </h2>
-          <ol className="list-decimal space-y-2 pl-5 text-sm">
-            {rosary.mysteries.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ol>
-          {Object.entries(rosary.prayers).map(([name, prayer]) => (
-            <details key={name} className="border-t border-border pt-2">
-              <summary className="cursor-pointer text-sm font-medium">
-                {names[name] || name}
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed">{prayer}</p>
-            </details>
-          ))}
-        </CardContent>
-      </Card>
-    ),
+    rosary: <Rosarium key={date + rosary.type} date={date} rosary={rosary} />,
     readings: (
       <article className="space-y-6">
         <div className="flex flex-wrap gap-2" aria-label="Leituras do dia">
