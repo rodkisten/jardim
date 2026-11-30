@@ -17,6 +17,8 @@ import { useMoodEntries } from '../utils/mood-db';
 import { MusicMetadata } from './MusicMetadata';
 import { importSpotifyArchive } from '../utils/spotify-archive';
 import { importSpotify } from '../utils/spotify-history';
+import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
+import { ingestProviderHistory } from '../utils/music-providers';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -64,6 +66,18 @@ export function MusicInsights() {
     () => applyAtmosphere(baseRows, settings.sections.atmosphere ? atmosphere : null),
     [baseRows, atmosphere, settings.sections.atmosphere],
   );
+  async function syncRecent() {
+    setBusy(true);
+    setStatus('');
+    try {
+      const response = await fetchProtocol('/v2/spotify/history', { signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw Error('Spotify indisponível');
+      const result = await ingestProviderHistory('spotify', await response.json());
+      setStatus(result.added + ' novas escutas · ' + result.duplicates + ' já registradas');
+    } catch {
+      setStatus('Não foi possível sincronizar. Confira a conexão Spotify nas integrações.');
+    } finally { setBusy(false); }
+  }
   async function capture() {
     setBusy(true);
     setStatus('');
@@ -98,6 +112,10 @@ export function MusicInsights() {
           Escutas registradas neste dispositivo. Sem envio ao servidor.
         </p>
       </div>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void syncRecent()}>
+        Sincronizar escutas recentes do Spotify
+      </Button>
+      <p className="text-xs text-muted-foreground">Importa até 50 escutas recentes. Se você já importou um ZIP, aguarde a reconciliação entre fontes para evitar contagens duplicadas.</p>
       <form
         className="space-y-2"
         onSubmit={(e) => {

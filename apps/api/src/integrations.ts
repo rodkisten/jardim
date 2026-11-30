@@ -236,6 +236,24 @@ export async function stableId(value: string) {
   const digest = await hash(value);
   return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-8${digest.slice(13, 16)}-a${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
 }
+export async function spotifyRecentHistory(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  const before = url.searchParams.get('before');
+  if (before !== null && !/^\d{1,15}$/.test(before)) return Response.json({ error: 'Cursor inválido' }, { status: 400 });
+  const token = await spotifyAccess(env, fetcher);
+  const upstream = new URL('https://api.spotify.com/v1/me/player/recently-played');
+  upstream.searchParams.set('limit', '50');
+  if (before) upstream.searchParams.set('before', before);
+  const page = z.object({
+    items: z.array(z.object({
+      played_at: z.iso.datetime(),
+      track: z.object({ id: z.string().nullable(), name: z.string(), artists: z.array(z.object({ name: z.string() })), album: z.object({ name: z.string() }).optional() }),
+    })).max(50),
+    cursors: z.object({ before: z.string().optional() }).nullable().optional(),
+    next: z.string().nullable().optional(),
+  }).parse(await externalJson(upstream.toString(), { headers: { Authorization: 'Bearer ' + token } }, fetcher));
+  return Response.json({ items: page.items.filter(item => item.track.id && item.track.artists.length), before: page.next ? page.cursors?.before : undefined }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
 export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = fetch) {
   const token = await spotifyAccess(env, fetcher);
   const data = z
