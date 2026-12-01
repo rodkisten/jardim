@@ -22,7 +22,6 @@ export function MemoryList({
   compact?: boolean;
   mode?: 'editorial' | 'compact' | 'album';
 }) {
-  const root = useTimelineLayout(mode);
   const groups = useMemo(()=>groupMemories(memories,zone,'day'),[memories]);
   const [margin,setMargin]=useState(0);
   const chunks = useMemo(()=>groups.flatMap(group=>{
@@ -30,6 +29,15 @@ export function MemoryList({
     return Array.from({length:Math.ceil(group.memories.length/size)},(_,index)=>({group:{...group,memories:group.memories.slice(index*size,(index+1)*size)},full:group,first:index===0,key:group.key+':'+(group.memories[index*size]?.id??index)}));
   }),[groups,mode]);
   const virtual = Boolean(mode && (groups.length > 12 || chunks.length > groups.length));
+  const windowList=useWindowVirtualizer({count:chunks.length,enabled:virtual,estimateSize:index=>(chunks[index]?.first?128:28)+(chunks[index]?.group.memories.length??1)*(mode==='compact'?64:140),getItemKey:index=>chunks[index]?.key??index,overscan:2,scrollMargin:margin,gap:4});
+  useLayoutEffect(()=>{if(virtual)windowList.measure();},[mode,virtual,windowList]);
+  const root = useTimelineLayout(mode,id=>{
+    if(!virtual)return false;
+    const index=chunks.findIndex(chunk=>chunk.group.memories.some(memory=>memory.id===id));
+    if(index<0)return false;
+    windowList.scrollToIndex(index,{align:'start',behavior:'auto'});
+    return true;
+  });
   useLayoutEffect(()=>{
     const element=root.current;
     if(!element)return;
@@ -40,8 +48,6 @@ export function MemoryList({
     window.addEventListener('resize',measure);
     return ()=>{observer.disconnect();window.removeEventListener('resize',measure);};
   },[root,loading,error,virtual]);
-  const windowList=useWindowVirtualizer({count:chunks.length,enabled:virtual,estimateSize:index=>(chunks[index]?.first?128:28)+(chunks[index]?.group.memories.length??1)*(mode==='compact'?64:140),getItemKey:index=>chunks[index]?.key??index,overscan:2,scrollMargin:margin,gap:4});
-  useLayoutEffect(()=>{if(virtual)windowList.measure();},[mode,virtual,windowList]);
   const rendered=virtual?windowList.getVirtualItems().map(item=>({...chunks[item.index]!,item})):chunks.map(chunk=>({...chunk,item:undefined}));
   if (error) return <SurfaceState error title="Não foi possível abrir as memórias" description={error} />;
   if (loading) return <SurfaceLoading label="Carregando memórias" compact={compact} />;

@@ -82,3 +82,7 @@ Virtual gaps are 4px; first chunks of subsequent days add 24px measured padding.
 ## Mode scroll anchor
 
 Capture the first visible memory ID and viewport offset on scroll. On density changes, compensate the viewport before FLIP when that memory remains mounted; invalidate virtual size measurements. If the anchor is outside the rendered window, no forced jump is performed. Browser validation pending.
+
+## Virtual anchor recovery
+
+On density changes, invalidate measurements before restoring the anchor. If the memory is unmounted, locate its chunk and scroll to its index; compensate when it mounts. Pending recovery expires after 500ms and cancels on wheel, touch or keyboard input. Late media geometry is not locked by this recovery. Verify in browser.

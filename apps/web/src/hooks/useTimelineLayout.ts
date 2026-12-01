@@ -1,30 +1,41 @@
 import { useLayoutEffect, useRef } from 'react';
 // FLIP moves surviving cards without remounting their media or losing focus.
-export function useTimelineLayout(mode: string | undefined) {
+export function useTimelineLayout(mode: string | undefined, reveal: (id:string)=>boolean) {
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(new Map<string,DOMRect>());
   const previousMode = useRef(mode);
   const anchor = useRef<{id:string;top:number}|null>(null);
+  const pending = useRef<{id:string;top:number}|null>(null);
   useLayoutEffect(()=>{
     const capture=()=>{
+      if(pending.current)return;
       const cards=Array.from(root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]')??[]);
       const visible=cards.find(card=>{const rect=card.getBoundingClientRect();return rect.bottom>96 && rect.top<window.innerHeight;});
       anchor.current=visible?.dataset.timelineId?{id:visible.dataset.timelineId,top:visible.getBoundingClientRect().top}:null;
     };
     capture();
     window.addEventListener('scroll',capture,{passive:true});
-    return ()=>window.removeEventListener('scroll',capture);
+    const cancel=()=>{pending.current=null;capture();};
+    window.addEventListener('wheel',cancel,{passive:true});
+    window.addEventListener('touchstart',cancel,{passive:true});
+    window.addEventListener('keydown',cancel);
+    return ()=>{window.removeEventListener('scroll',capture);window.removeEventListener('wheel',cancel);window.removeEventListener('touchstart',cancel);window.removeEventListener('keydown',cancel);};
   },[]);
   useLayoutEffect(()=>{
     const element = root.current;
     if (!element) return;
     const cards = Array.from(element.querySelectorAll<HTMLElement>('[data-timeline-id]'));
-    if(previousMode.current!==mode && anchor.current){
-      const saved=anchor.current;
+    const changed=previousMode.current!==mode;
+    if(changed)pending.current=anchor.current;
+    if(pending.current){
+      const saved=pending.current;
       const card=cards.find(item=>item.dataset.timelineId===saved.id);
       if(card){
         const delta=card.getBoundingClientRect().top-saved.top;
         if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+        pending.current=null;
+      } else if(changed){
+        if(!reveal(saved.id))pending.current=null;
       }
     }
     const next = new Map(cards.map(card=>[card.dataset.timelineId!,card.getBoundingClientRect()]));
@@ -44,5 +55,9 @@ export function useTimelineLayout(mode: string | undefined) {
     previous.current=next;
     previousMode.current=mode;
   });
+  useLayoutEffect(()=>{
+    const timer=setTimeout(()=>{pending.current=null;},500);
+    return ()=>clearTimeout(timer);
+  },[mode]);
   return root;
 }
