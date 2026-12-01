@@ -1,3 +1,4 @@
+import { mediaWidth } from '../utils/markdown-media';
 import { culturalLink } from '../utils/cultural-link';
 import { SocialPreview } from './CulturalEmbedNode';
 import './rich-content.css';
@@ -80,9 +81,10 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       const align = attrs(node).align;
       const size = attrs(node).size;
       const alignment = align === 'left' ? 'mr-auto' : align === 'right' ? 'ml-auto' : 'mx-auto';
-      const width = size === 'small' ? 'max-w-48' : size === 'medium' ? 'max-w-sm' : 'max-w-full';
+      const percent = mediaWidth(attrs(node).widthPercent);
+      const width = percent !== undefined ? 'max-w-full' : size === 'small' ? 'max-w-48' : size === 'medium' ? 'max-w-sm' : 'max-w-full';
       return typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id)
-        ? <figure className={alignment + ' ' + width}><Attachment id={id} />{typeof attrs(node).caption === 'string' && attrs(node).caption ? <figcaption className="mt-2 text-center font-sans text-sm text-muted-foreground">{String(attrs(node).caption)}</figcaption> : null}</figure>
+        ? <figure className={alignment + ' ' + width} style={percent === undefined ? undefined : {width: percent + '%'}}><Attachment id={id} />{typeof attrs(node).caption === 'string' && attrs(node).caption ? <figcaption className="mt-2 text-center font-sans text-sm text-muted-foreground">{String(attrs(node).caption)}</figcaption> : null}</figure>
         : null;
     }
     case 'jardimCulturalEmbed': {

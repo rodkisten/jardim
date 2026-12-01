@@ -1,7 +1,7 @@
 import { moveBlockTo } from '../utils/block-operations';
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal, Trash2, GripVertical } from 'lucide-react';
-import { mediaMarker, mediaMarkerId, mediaMarkerPlacement } from '../utils/markdown-media';
+import { mediaMarker, mediaMarkerId, mediaMarkerPlacement, mediaWidth, resizeMediaWidth } from '../utils/markdown-media';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
@@ -35,10 +35,11 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
   const [resizing, setResizing] = useState<number | null>(null);
   const resizeStart = useRef<{ x: number; width: number } | null>(null);
   const alignment = node.attrs.align === 'left' ? 'mr-auto' : node.attrs.align === 'right' ? 'ml-auto' : 'mx-auto';
-  const width = node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
+  const percent = mediaWidth(node.attrs.widthPercent);
+  const width = resizing !== null || percent !== undefined ? 'max-w-full' : node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
   return (
     <NodeViewWrapper className="my-3 min-w-0 max-w-full" contentEditable={false}>
-      <div ref={resizeRoot} className={alignment + ' ' + width + ' relative rounded-lg ' + (selected ? 'ring-1 ring-primary/50' : '')} style={resizing === null ? undefined : {width: resizing, maxWidth:'100%'}}>
+      <div ref={resizeRoot} className={alignment + ' ' + width + ' relative rounded-lg ' + (selected ? 'ring-1 ring-primary/50' : '')} style={{width: resizing !== null ? resizing + '%' : percent !== undefined ? percent + '%' : undefined, maxWidth:'100%'}}>
       <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
         <button type="button" draggable data-drag-handle aria-label="Arrastar mídia" className="shrink-0 cursor-grab rounded p-2 active:cursor-grabbing"><GripVertical className="size-4" /></button>
         {attachment?.optimizing && <span role="status" className="shrink-0 text-xs text-primary">Otimizando…</span>}
@@ -52,7 +53,7 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">Tamanho</DropdownMenu.Label>
-            <DropdownMenu.RadioGroup value={node.attrs.size} onValueChange={(size) => updateAttributes({ size })}>
+            <DropdownMenu.RadioGroup value={node.attrs.size} onValueChange={(size) => updateAttributes({ size, widthPercent: null })}>
               {(['small', 'medium', 'full'] as const).map((size) => <DropdownMenu.RadioItem key={size} value={size} className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary">{size === 'small' ? 'Pequeno' : size === 'medium' ? 'Médio' : 'Grande'}</DropdownMenu.RadioItem>)}
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
@@ -73,12 +74,13 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
         ) : (
           <audio src={url} controls className="w-full" />
         ))}
-      {selected && attachment?.blob.type.startsWith('image/') && <button type="button" aria-label="Redimensionar imagem" className="absolute right-0 top-1/2 z-10 h-10 w-6 touch-none cursor-ew-resize rounded-full border border-border bg-card shadow-sm" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); const width = resizeRoot.current?.getBoundingClientRect().width; if (!width) return; resizeStart.current = {x:event.clientX,width}; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { const start = resizeStart.current; if (!start) return; setResizing(Math.max(96, Math.min(resizeRoot.current?.parentElement?.clientWidth ?? start.width, start.width + event.clientX - start.x))); }} onPointerCancel={() => {resizeStart.current=null;setResizing(null);}} onLostPointerCapture={() => {resizeStart.current=null;setResizing(null);}} onPointerUp={event => { const start=resizeStart.current; if (!start) return; const available=resizeRoot.current?.parentElement?.clientWidth ?? start.width; const target=Math.max(96,Math.min(available,start.width+event.clientX-start.x)); const candidates=[{size:'small',width:Math.min(192,available)},{size:'medium',width:Math.min(384,available)},{size:'full',width:available}]; candidates.sort((a,b)=>Math.abs(a.width-target)-Math.abs(b.width-target)); updateAttributes({size:candidates[0].size}); resizeStart.current=null;setResizing(null); }}><span className="mx-auto block h-5 w-1 rounded-full bg-primary" /></button>}
+      {selected && attachment?.blob.type.startsWith('image/') && <button type="button" aria-label="Redimensionar imagem" className="absolute right-0 top-1/2 z-10 h-10 w-6 touch-none cursor-ew-resize rounded-full border border-border bg-card shadow-sm" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); const width = resizeRoot.current?.getBoundingClientRect().width; if (!width) return; resizeStart.current = {x:event.clientX,width}; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { const start = resizeStart.current; if (!start) return; setResizing(resizeMediaWidth(start.width, event.clientX - start.x, resizeRoot.current?.parentElement?.clientWidth ?? start.width)); }} onPointerCancel={() => {resizeStart.current=null;setResizing(null);}} onLostPointerCapture={() => {resizeStart.current=null;setResizing(null);}} onPointerUp={event => { const start=resizeStart.current; if (!start) return; const available=resizeRoot.current?.parentElement?.clientWidth ?? start.width; updateAttributes({size:'full',widthPercent:resizeMediaWidth(start.width,event.clientX-start.x,available)}); resizeStart.current=null;setResizing(null); }}><span className="mx-auto block h-5 w-1 rounded-full bg-primary" /></button>}
       <div className="flex items-center justify-center gap-1 font-sans text-xs text-muted-foreground" role="group" aria-label="Largura da mídia">
         {(['small', 'medium', 'full'] as const).map((size, index) => (
-          <button key={size} type="button" aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]} aria-pressed={node.attrs.size === size} onClick={() => updateAttributes({ size })} className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary">{['P', 'M', 'G'][index]}</button>
+          <button key={size} type="button" aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]} aria-pressed={percent === undefined && node.attrs.size === size} onClick={() => updateAttributes({ size, widthPercent: null })} className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary">{['P', 'M', 'G'][index]}</button>
         ))}
       </div>
+      {selected && <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground"><span>Largura</span><input aria-label="Largura percentual" type="range" min={20} max={100} step={1} value={resizing ?? percent ?? (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)} onChange={event => updateAttributes({size:'full',widthPercent:Number(event.target.value)})} className="min-w-0 flex-1 accent-primary"/><span className="tabular-nums">{resizing ?? percent ?? (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)}%</span></div>}
       <input aria-label="Legenda da mídia" placeholder="Adicionar legenda…" value={node.attrs.caption ?? ''} maxLength={500} onChange={(event) => updateAttributes({ caption: event.target.value })} className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30" />
       </div>
     </NodeViewWrapper>
@@ -90,7 +92,7 @@ export const MediaNode = Node.create({
   atom: true,
   draggable: true,
   addAttributes() {
-    return { id: { default: null }, align: { default: 'center' }, size: { default: 'full' }, caption: { default: '' } };
+    return { id: { default: null }, align: { default: 'center' }, size: { default: 'full' }, caption: { default: '' }, widthPercent: { default: null } };
   },
   parseHTML() {
     return [{ tag: 'div[data-jardim-media]' }];
@@ -111,10 +113,10 @@ export const MediaNode = Node.create({
     },
   },
   parseMarkdown(token, helpers) {
-    return helpers.createNode('jardimMedia', { id: token.id, align: token.align ?? 'center', size: token.size ?? 'full', caption: token.caption ?? '' });
+    return helpers.createNode('jardimMedia', { id: token.id, align: token.align ?? 'center', size: token.size ?? 'full', caption: token.caption ?? '', widthPercent: mediaWidth(token.widthPercent) ?? null });
   },
   renderMarkdown(node) {
-    return mediaMarker(String(node.attrs?.id), { align: node.attrs?.align, size: node.attrs?.size, caption: node.attrs?.caption }) + '\n\n';
+    return mediaMarker(String(node.attrs?.id), { align: node.attrs?.align, size: node.attrs?.size, caption: node.attrs?.caption, widthPercent: node.attrs?.widthPercent }) + '\n\n';
   },
   addNodeView() {
     return ReactNodeViewRenderer(MediaView);

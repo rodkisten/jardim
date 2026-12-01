@@ -5,3 +5,7 @@ Original supported files up to 12 MB are staged synchronously with stable attach
 ## Visual sizing
 
 Selected image nodes expose a pointer-captured touch resize handle. The gesture previews width locally and snaps to the existing small/medium/full persisted sizes on release; cancellation restores the stored size. Keyboard users retain the three accessible size buttons. Continuous persisted widths and browser validation are still pending.
+
+## Responsive free width
+
+Optional widthPercent (20–100) is persisted in rich nodes and Markdown markers. Legacy sizes remain unchanged; choosing a preset clears custom width. Both reader and timeline honor custom width. Pointer gestures and a keyboard-accessible range control update the same attribute. Browser and CI verification pending.
