@@ -1,5 +1,5 @@
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
-import { SurfaceLoading } from '../components/SurfaceState';
+import { SurfaceReveal } from '../components/SurfaceState';
 import { SentioPanel } from '../components/SentioPanel';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MemoryActions } from '../components/MemoryActions';
@@ -17,10 +17,11 @@ export function MemoryDetail({ id }: { id: string }) {
       <Link viewTransition={memoryTransitionEnabled()} to="/timeline" className="text-sm text-primary">
         Voltar à timeline
       </Link>
+      <SurfaceReveal loading={loading && !error} label="Carregando memória">
       {error ? (
         <p role="alert">{error}</p>
       ) : loading ? (
-        <SurfaceLoading label="Carregando memória" />
+        null
       ) : !memory ? (
         <p>Memória indisponível neste dispositivo.</p>
       ) : (
@@ -49,6 +50,7 @@ export function MemoryDetail({ id }: { id: string }) {
           </MemoryActions>
         </>
       )}
+      </SurfaceReveal>
     </article>
   );
 }

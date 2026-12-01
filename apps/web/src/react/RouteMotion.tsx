@@ -12,7 +12,7 @@ export function RouteMotion({ pathname, children }: { pathname: string; children
     const element = ref.current;
     if (!element || typeof element.animate !== 'function') return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (preference.matches || document.documentElement.matches(':active-view-transition')) return;
+    if (preference.matches || (typeof CSS !== 'undefined' && CSS.supports('selector(:active-view-transition)') && document.documentElement.matches(':active-view-transition'))) return;
     const tokens = getComputedStyle(element);
     const distance = Number.parseFloat(tokens.getPropertyValue('--j-route-distance')) || 8;
     const duration = Number.parseFloat(tokens.getPropertyValue('--j-route-duration')) || 250;

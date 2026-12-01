@@ -103,3 +103,21 @@
 @media (prefers-reduced-motion: reduce) {
   .jardim-memory-transition-title { view-transition-name: none !important; }
 }
+
+.jardim-surface-reveal { position: relative; }
+.jardim-reveal-placeholder { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: jardim-placeholder-out var(--j-motion-slow) ease-in-out both; }
+.jardim-reveal-content { animation: jardim-content-in var(--j-motion-slow) ease-in-out both; }
+@keyframes jardim-placeholder-out { to { opacity: 0; filter: blur(2px); } }
+@keyframes jardim-content-in { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
+.jardim-command-dialog[open] { animation: jardim-dialog-in var(--j-motion-fast) var(--j-motion-ease) both; }
+@keyframes jardim-dialog-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@supports (transition-behavior: allow-discrete) {
+  .jardim-command-dialog { opacity: 0; transform: translateY(-6px) scale(.98); transition: opacity 150ms, transform 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete; }
+  .jardim-command-dialog[open] { animation: none; opacity: 1; transform: none; transition-duration: 250ms; }
+  @starting-style { .jardim-command-dialog[open] { opacity: 0; transform: translateY(-8px) scale(.98); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-reveal-placeholder { display: none; }
+  .jardim-reveal-content, .jardim-command-dialog[open] { animation: none; }
+  .jardim-command-dialog, .jardim-command-dialog[open] { transition: none; transform: none; }
+}

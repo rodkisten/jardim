@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, Flower2 } from 'lucide-react';
 
 export function SurfaceState({ title, description, error = false, action }: { title: string; description?: string; error?: boolean; action?: ReactNode }) {
@@ -19,5 +19,20 @@ export function SurfaceLoading({ label = 'Carregando…', compact = false }: { l
       <div className="jardim-skeleton h-5 w-3/4 rounded" />
       {!compact && <><div className="jardim-skeleton h-3 w-full rounded" /><div className="jardim-skeleton h-3 w-2/3 rounded" /></>}
     </div>)}
+  </div>;
+}
+
+/** Keep the outgoing placeholder decorative and non-interactive during reveal. */
+export function SurfaceReveal({ loading, children, label }: { loading: boolean; children: ReactNode; label?: string }) {
+  const [retained, setRetained] = useState(loading);
+  useEffect(() => {
+    if (loading) { setRetained(true); return; }
+    if (!retained) return;
+    const timeout = window.setTimeout(() => setRetained(false), 400);
+    return () => window.clearTimeout(timeout);
+  }, [loading, retained]);
+  return <div className="jardim-surface-reveal" aria-busy={loading}>
+    {loading ? <SurfaceLoading label={label} /> : <div className={retained ? 'jardim-reveal-content' : undefined}>{children}</div>}
+    {!loading && retained && <div aria-hidden="true" className="jardim-reveal-placeholder"><SurfaceLoading label={label} /></div>}
   </div>;
 }

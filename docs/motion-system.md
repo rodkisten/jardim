@@ -23,3 +23,7 @@ Primary navigation links opt into TanStack Router viewTransition only for differ
 ## Memory title continuity
 
 Card title links and the explicit timeline return opt into native transitions. Encoded memory IDs identify shared titles. Duplicate visible instances of the same memory can cause the browser to skip the native transition; no navigation depends on its success. Loading details use SurfaceLoading. Browser verification remains pending.
+
+## Loading and command overlay
+
+SurfaceReveal retains a decorative placeholder for 400ms while real content fades in, with a 2px cross-blur. Memory detail is the first consumer. Content determines layout; height changes are not animated. Native command dialog uses discrete display/overlay transitions where supported and entry-only fallback otherwise. Reduced motion disables effects. RouteMotion guards unsupported active-view-transition selectors. Browser and typecheck verification pending.

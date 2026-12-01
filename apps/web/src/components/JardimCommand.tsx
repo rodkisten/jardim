@@ -91,7 +91,7 @@ export function JardimCommand() {
   }, [open]);
   return <>
     <button type="button" aria-label="Abrir busca global" onClick={() => setOpen(true)} className="ml-auto flex items-center gap-2 rounded-lg p-2 text-muted-foreground"><Search className="size-5" /><kbd className="hidden rounded border border-border px-1 text-xs sm:inline">⌘K</kbd></button>
-    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => { setQuery(''); setSelected(0); }} className="fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
+    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => { setQuery(''); setSelected(0); }} className="jardim-command-dialog fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60" aria-label="Jardim Command">
       <div className="flex items-center gap-3 border-b border-border p-3">
         <Search className="size-5 shrink-0 text-primary" />
         <input ref={input} aria-label="Pesquisar comandos e memórias" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(0); }} placeholder="O que você procura?" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none" onKeyDown={(event) => {
