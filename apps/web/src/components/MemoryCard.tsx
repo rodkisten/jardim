@@ -2,6 +2,8 @@ import { timelineKind } from '../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { RichMemory } from './RichMemory';
 import { culturalLink } from '../utils/cultural-link';
+import { SpotifyTimelineRow } from './SpotifyTimelineRow';
+import { spotifyTracks } from '../utils/timeline-spotify';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import { useState } from 'react';
 import { LinkPreviews } from './LinkPreviews';
@@ -15,7 +17,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 import { memorySource, sources } from '../utils/timeline';
 
 const icons = { diary: BookOpen, youtube: Video, spotify: Music2, culture: Image, weather: CloudSun };
-export function MemoryCard({ memory, compact = false, album = false }: { memory: Memory; compact?: boolean; album?: boolean }) {
+export function MemoryCard({ memory, compact = false, album = false, timeline = false }: { memory: Memory; compact?: boolean; album?: boolean; timeline?: boolean }) {
   const [index, setIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const source = memorySource(memory);
@@ -48,8 +50,9 @@ export function MemoryCard({ memory, compact = false, album = false }: { memory:
             <span className="jardim-memory-transition-title" style={{ viewTransitionName: memoryTransitionName(memory.id) }}>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
-        {!compact && structured && <RichMemory memory={memory} preview />}
-        {!compact && !structured && spotify && <SpotifyEmbed value={spotify} />}
+        {!compact && structured && <RichMemory memory={memory} preview compactSpotify={timeline} />}
+        {!compact && !structured && spotify && !timeline && <SpotifyEmbed value={spotify} />}
+        {timeline && !structured && spotifyTracks(memory).map(href=><SpotifyTimelineRow key={href} href={href}/>)}
         {!compact && !structured && excerpt && <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
         {!compact && !structured && attachments.length > 0 && <div className="space-y-2">
           <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />

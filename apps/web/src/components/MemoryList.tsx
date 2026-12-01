@@ -3,6 +3,8 @@ import { useTimelineLayout } from '../hooks/useTimelineLayout';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { groupMemories } from '../utils/timeline';
 import { timelineSummary, timelineKind } from '../utils/timeline-presentation';
+import { SpotifyTimelineRow } from './SpotifyTimelineRow';
+import { spotifyTracks } from '../utils/timeline-spotify';
 import { MemoryCard } from './MemoryCard';
 import { SurfaceLoading, SurfaceState } from './SurfaceState';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -31,7 +33,7 @@ export function MemoryList({
           {mode==='editorial' && group.memories.length>=3 && <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{Object.entries(timelineSummary(group.memories)).filter(([,count])=>count>0).map(([kind,count])=><span key={kind}>{count} {({music:'música',video:'vídeo',media:'memória com mídia',reflection:'reflexão',note:'nota'} as Record<string,string>)[kind]}{count>1?'s':''}</span>)}</div>}
           <div className={mode==='album'?'grid grid-cols-2 items-start gap-2':mode==='compact'?'divide-y divide-border':'space-y-3 border-l border-border pl-3'}>
             {group.memories.map((memory,index) => (
-              <div key={memory.id} data-timeline-id={memory.id} style={{'--timeline-index':Math.min(index,5)} as CSSProperties} className={'timeline-entry '+(mode==='album' && ['music','video','media','reflection'].includes(timelineKind(memory))?'col-span-2 min-w-0':'min-w-0')}><MemoryCard memory={memory} compact={compact} album={mode==='album'} /></div>
+              <div key={memory.id} data-timeline-id={memory.id} style={{'--timeline-index':Math.min(index,5)} as CSSProperties} className={'timeline-entry '+(mode==='album' && ['music','video','media','reflection'].includes(timelineKind(memory))?'col-span-2 min-w-0':'min-w-0')}>{mode && memory.tags.includes('spotify') && spotifyTracks(memory).length > 0 && !memory.richDocument && !memory.body.replace(/https?:\/\/[^\s<>]+/g,'').trim() ? spotifyTracks(memory).map(href=><SpotifyTimelineRow key={href} href={href} title={memory.title}/>) : <MemoryCard memory={memory} compact={compact} album={mode==='album'} timeline={!!mode} />}</div>
             ))}
           </div>
         </section>

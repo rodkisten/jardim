@@ -1,5 +1,6 @@
 import { mediaWidth } from '../utils/markdown-media';
 import { culturalLink } from '../utils/cultural-link';
+import { SpotifyTimelineRow } from './SpotifyTimelineRow';
 import { SocialPreview } from './CulturalEmbedNode';
 import './rich-content.css';
 import { TechnicalContent } from './TechnicalContent';
@@ -29,11 +30,11 @@ function safeLink(value: unknown) {
     /* Optional operation failed; retain the existing local state. */
   }
 }
-function RichNode({ node, depth = 0, preview = false }: { node: Node; depth?: number; preview?: boolean }): ReactNode {
+function RichNode({ node, depth = 0, preview = false, compactSpotify = false }: { node: Node; depth?: number; preview?: boolean; compactSpotify?: boolean }): ReactNode {
   const children =
     depth >= 12
       ? null
-      : nodes(node.content).slice(0,preview?12:500).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} preview={preview} />);
+      : nodes(node.content).slice(0,preview?12:500).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} preview={preview} compactSpotify={compactSpotify} />);
   switch (node.type) {
     case 'text': {
       let value: ReactNode = typeof node.text === 'string' ? node.text.slice(0, preview ? 500 : 20000) : '';
@@ -89,6 +90,7 @@ function RichNode({ node, depth = 0, preview = false }: { node: Node; depth?: nu
     }
     case 'jardimCulturalEmbed': {
       const href = attrs(node).href;
+      if (compactSpotify && typeof href==='string' && culturalLink(href)?.provider==='Spotify' && culturalLink(href)?.kind==='track') return <SpotifyTimelineRow href={culturalLink(href)!.href}/>;
       return typeof href === 'string' ? <SocialPreview href={href} mode={attrs(node).mode} /> : null;
     }
     case 'paragraph': {
@@ -96,7 +98,7 @@ function RichNode({ node, depth = 0, preview = false }: { node: Node; depth?: nu
       const text = parts.map((part) => typeof part.text === 'string' ? part.text : '').join('').trim();
       const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
       if (url && parts.every((part) => part.type === 'text' && !nodes(part.marks).some((mark) => mark.type === 'code')))
-        return culturalLink(url.href)?.provider === 'Spotify' ? <SocialPreview href={url.href} mode="embed" /> : <LinkPreviews text={url.href} fallback={<p>{children}</p>} />;
+        return compactSpotify && culturalLink(url.href)?.provider==='Spotify' && culturalLink(url.href)?.kind==='track' ? <SpotifyTimelineRow href={culturalLink(url.href)!.href}/> : culturalLink(url.href)?.provider === 'Spotify' ? <SocialPreview href={url.href} mode="embed" /> : <LinkPreviews text={url.href} fallback={<p>{children}</p>} />;
       return <p>{children}</p>;
     }
     case 'heading': {
@@ -164,7 +166,7 @@ function RichNode({ node, depth = 0, preview = false }: { node: Node; depth?: nu
       return <>{children}</>;
   }
 }
-export function RichMemory({ memory, preview = false }: { memory: Memory; preview?: boolean }) {
+export function RichMemory({ memory, preview = false, compactSpotify = false }: { memory: Memory; preview?: boolean; compactSpotify?: boolean }) {
   return (
     <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
       {memory.richDocument ? (

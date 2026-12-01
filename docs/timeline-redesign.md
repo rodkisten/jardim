@@ -34,3 +34,7 @@ Touch-only horizontal calendar swipe (48px threshold and horizontal dominance), 
 ## Media reveal and detail continuity
 
 Image previews fade on actual load, expose an error state, use asynchronous decoding and a decorative skeleton. Attachment loading reserves a minimum 64px, not the actual image aspect ratio. Fullscreen image dialog and detail body reveal respect reduced motion. Context menu opening now opts into existing shared-title view transition. Full-card morph and exact image dimension reservation remain pending; build/browser not verified.
+
+## Compact Spotify timeline
+
+Track links use 32px artwork and a single title link, using the existing same-origin metadata cache. Consecutive standalone tagged Spotify URL memories use compact rows; mixed notes retain their text and rich block order. Editor and detail retain full embeds. Missing artwork uses a music icon. Metadata availability and build remain unverified.
