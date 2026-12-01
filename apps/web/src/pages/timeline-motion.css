@@ -63,3 +63,6 @@
 @media (prefers-reduced-motion: reduce) {
   .jardim-timeline .timeline-modes::before { transition: none; }
 }
+
+.jardim-timeline .timeline-ruler { opacity: 0; pointer-events: none; transition: opacity 250ms var(--timeline-ease); }
+.jardim-timeline .timeline-ruler-visible, .jardim-timeline .timeline-ruler:focus-within { opacity: 1; pointer-events: auto; }

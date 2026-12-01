@@ -26,3 +26,7 @@ Scoped CSS entry stagger (40ms, capped at five), 350ms card reveal, 250ms week r
 ## Motion continuity
 
 Sliding mode indicator, directional week reveal, visible keyboard focus, cancellation of overlapping FLIP animations, and preservation of loaded batches across density changes. CSS-only indicator honors reduced motion. Browser/build verification pending.
+
+## Immersive navigation
+
+Touch-only horizontal calendar swipe (48px threshold and horizontal dominance), native vertical pan preserved. Floating month selector follows visible rendered day sections during scroll, fades after 1.8s, and supports month jump and return to top. Scroll listener is passive, capture phase, frame-coalesced and cleaned up. This is a floating selector rather than a draggable scrubber. Safari and build verification pending.

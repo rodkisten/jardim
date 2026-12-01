@@ -26,7 +26,7 @@ export function MemoryList({
   return (
     <div ref={root} className="space-y-7">
       {groupMemories(memories, zone, 'day').map((group) => (
-        <section key={group.key} className="space-y-3">
+        <section key={group.key} data-timeline-day={mode?group.key:undefined} className="space-y-3 scroll-mt-20">
           {mode ? <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 py-2 backdrop-blur"><time dateTime={group.key} className="jardim-editorial text-4xl leading-none text-primary">{group.key.slice(-2)}</time><div className="min-w-0 flex-1"><h2 className="text-sm font-medium">{new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(group.key+'T12:00:00Z'))}</h2><p className="text-xs capitalize text-muted-foreground">{new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'}).format(new Date(group.key+'T12:00:00Z'))}</p></div><span className="text-xs text-muted-foreground">{group.memories.length} {group.memories.length===1?'memória':'memórias'}</span></header> : <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>}
           {mode==='editorial' && group.memories.length>=3 && <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{Object.entries(timelineSummary(group.memories)).filter(([,count])=>count>0).map(([kind,count])=><span key={kind}>{count} {({music:'música',video:'vídeo',media:'memória com mídia',reflection:'reflexão',note:'nota'} as Record<string,string>)[kind]}{count>1?'s':''}</span>)}</div>}
           <div className={mode==='album'?'grid grid-cols-2 items-start gap-2':mode==='compact'?'divide-y divide-border':'space-y-3 border-l border-border pl-3'}>

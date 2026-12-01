@@ -1,5 +1,6 @@
 import './timeline-motion.css';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { TimelineRuler } from '../components/TimelineRuler';
 import { TimelineCalendar } from '../components/TimelineCalendar';
 import { Search, LayoutList, Rows3, Grid2X2, SlidersHorizontal, Plus, X } from 'lucide-react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -12,6 +13,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const periods = [['all', 'Tudo'], ['day', 'Hoje'], ['week', 'Semana'], ['month', 'Mês'], ['year', 'Ano'], ['anniversary', 'Neste dia']] as const;
 export function Timeline() {
   const state = useMemories();
+  const timelineRoot = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDialogElement>(null);
   const [limit,setLimit] = useState(30);
   const search = useSearch({ from: '/timeline' });
@@ -37,7 +39,7 @@ export function Timeline() {
   const months = [...new Set(memories.map(memory=>localDay(memory.createdAt,zone).slice(0,7)))];
   const activeFilters = Number(source!=='all')+Number(media!=='all')+Number(search.sort==='oldest');
   return (
-    <div className="jardim-timeline mx-auto max-w-3xl space-y-4">
+    <div ref={timelineRoot} className="jardim-timeline mx-auto max-w-3xl space-y-4">
       <header className="flex items-end justify-between gap-3"><div><p className="jardim-eyebrow text-muted-foreground">Memórias que criam raízes</p><h1 className="jardim-editorial text-4xl">Linha do tempo</h1></div><Link to="/diary" aria-label="Nova memória" className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="size-5" /></Link></header>
       <TimelineCalendar anchor={anchor} today={today} counts={counts} onSelect={date=>update({date,period:'day'})} onMove={date=>update({date,period:period==='all'?'week':period})} onToday={()=>update({date:undefined,period:'day'})}/>
       <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3"><Search className="size-4 shrink-0 text-muted-foreground" /><input aria-label="Buscar memórias" placeholder="Buscar texto, título ou tag" className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none" value={query} onChange={(event) => update({ q: event.target.value || undefined }, true)} /></label>
@@ -52,6 +54,7 @@ export function Timeline() {
       <div role="group" aria-label="Visualização" style={{"--timeline-mode":mode==="editorial"?0:mode==="compact"?1:2} as CSSProperties} className="timeline-modes relative isolate grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">{([{id:'editorial',label:'Editorial',Icon:Rows3},{id:'compact',label:'Compacta',Icon:LayoutList},{id:'album',label:'Álbum',Icon:Grid2X2}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>update({density:id==='editorial'?undefined:id})} className={`timeline-mode relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium ${mode===id?'text-foreground':'text-muted-foreground'}`}><Icon className="size-4"/>{label}</button>)}</div>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{state.loading ? 'Carregando…' : memories.length + (memories.length === 1 ? ' memória' : ' memórias')}</p><button type="button" className="text-xs text-muted-foreground" onClick={() => void navigate({ search: {} })}>Limpar filtros</button><Link to="/diary" className="text-sm font-medium text-primary">Nova memória</Link></div>
       {months.length>1 && <nav aria-label="Navegar por mês" className="flex gap-2 overflow-x-auto py-1">{months.map(month=><button key={month} type="button" className="jardim-filter shrink-0" onClick={()=>update({date:month+'-01',period:'month'})}>{new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'))}</button>)}</nav>}
+      <TimelineRuler root={timelineRoot} months={months} onJump={month=>update({date:month+'-01',period:'month'})}/>
       <MemoryList {...state} memories={memories.slice(0,limit)} compact={mode==='compact'} mode={mode} />
       {memories.length>limit && <button type="button" className="w-full rounded-xl border border-border p-3 text-sm" onClick={()=>setLimit(old=>old+30)}>Carregar mais · {memories.length-limit} restantes</button>}
     </div>
