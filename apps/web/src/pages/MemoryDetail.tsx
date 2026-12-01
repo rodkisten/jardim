@@ -1,3 +1,4 @@
+import '../components/media-motion.css';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { SurfaceReveal } from '../components/SurfaceState';
 import { SentioPanel } from '../components/SentioPanel';
@@ -13,7 +14,7 @@ export function MemoryDetail({ id }: { id: string }) {
   const { memories, loading, error } = useMemories();
   const memory = memories.find((item) => item.id === id);
   return (
-    <article className="mx-auto min-w-0 max-w-2xl space-y-5">
+    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-5">
       <Link viewTransition={memoryTransitionEnabled()} to="/timeline" className="text-sm text-primary">
         Voltar à timeline
       </Link>
@@ -30,7 +31,7 @@ export function MemoryDetail({ id }: { id: string }) {
             {new Date(memory.createdAt).toLocaleString('pt-BR')}
           </p>
           <h1 style={{ viewTransitionName: memoryTransitionName(memory.id) }} className="jardim-memory-transition-title jardim-editorial break-words text-4xl">{memory.title}</h1>
-          <MemoryActions key={memory.id} memory={memory}>
+          <div className="jardim-memory-body"><MemoryActions key={memory.id} memory={memory}>
           <RichMemory memory={memory} />
           <SentioPanel key={memory.id} memory={memory} />
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -47,7 +48,7 @@ export function MemoryDetail({ id }: { id: string }) {
               </Badge>
             ))}
           </div>
-          </MemoryActions>
+          </MemoryActions></div>
         </>
       )}
       </SurfaceReveal>

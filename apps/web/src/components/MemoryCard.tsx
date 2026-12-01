@@ -38,7 +38,7 @@ export function MemoryCard({ memory, compact = false, album = false }: { memory:
           <details className="relative">
             <summary aria-label="Ações da memória" className="cursor-pointer list-none rounded-md p-2 hover:bg-muted"><MoreHorizontal className="size-4" /></summary>
             <div className="absolute right-0 z-20 mt-1 w-40 space-y-1 rounded-xl border border-border bg-card p-2 shadow-lg">
-              <Link to="/memories/$id" params={{ id: memory.id }} className="block rounded-md p-2 hover:bg-muted">Abrir memória</Link>
+              <Link viewTransition={memoryTransitionEnabled()} to="/memories/$id" params={{ id: memory.id }} className="block rounded-md p-2 hover:bg-muted">Abrir memória</Link>
               {!compact && !structured && links.some(link => link !== spotify) && <button type="button" className="w-full rounded-md p-2 text-left hover:bg-muted" onClick={() => setShowPreview((old) => !old)}>{showPreview ? 'Ocultar preview' : 'Mostrar preview'}</button>}
             </div>
           </details>

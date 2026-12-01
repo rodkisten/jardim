@@ -45,7 +45,7 @@ export function Attachment({ id }: { id: string }) {
   }, [id, attempt]);
   if (!media)
     return (
-      <div className="text-xs text-muted-foreground" role="status">
+      <div className="min-h-16 rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground" role="status">
         {error || 'Abrindo anexo…'}{' '}
         {error && (
           <Button variant="ghost" size="sm" onClick={() => retry((n) => n + 1)}>
@@ -57,7 +57,7 @@ export function Attachment({ id }: { id: string }) {
   return (
     <figure className="space-y-1 overflow-hidden rounded-lg">
       {media.type.startsWith('image/') ? (
-        <ImageViewer url={media.url} name={media.name} />
+        <ImageViewer key={media.url} url={media.url} name={media.name} />
       ) : media.type.startsWith('video/') ? (
         <VideoPlayer id={id} url={media.url} />
       ) : media.type.startsWith('audio/') ? (

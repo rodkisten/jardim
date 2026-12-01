@@ -30,3 +30,7 @@ Sliding mode indicator, directional week reveal, visible keyboard focus, cancell
 ## Immersive navigation
 
 Touch-only horizontal calendar swipe (48px threshold and horizontal dominance), native vertical pan preserved. Floating month selector follows visible rendered day sections during scroll, fades after 1.8s, and supports month jump and return to top. Scroll listener is passive, capture phase, frame-coalesced and cleaned up. This is a floating selector rather than a draggable scrubber. Safari and build verification pending.
+
+## Media reveal and detail continuity
+
+Image previews fade on actual load, expose an error state, use asynchronous decoding and a decorative skeleton. Attachment loading reserves a minimum 64px, not the actual image aspect ratio. Fullscreen image dialog and detail body reveal respect reduced motion. Context menu opening now opts into existing shared-title view transition. Full-card morph and exact image dimension reservation remain pending; build/browser not verified.
