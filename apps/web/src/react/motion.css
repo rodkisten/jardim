@@ -64,3 +64,16 @@
   .jardim-motion-tabs::before, .jardim-motion-chevron { transition: none !important; }
   .jardim-motion-accordion[data-state] { animation: none; }
 }
+
+/* Only a selected favorite celebrates; persistence feedback follows mutation success. */
+.jardim-favorite-icon { display: inline-flex; }
+.jardim-favorite-icon svg { transition: fill var(--j-motion-quick), color var(--j-motion-quick); fill: transparent; }
+.jardim-favorite[aria-pressed="true"] .jardim-favorite-icon { color: var(--primary); animation: jardim-favorite-pop var(--j-motion-medium) cubic-bezier(.34,1.36,.64,1); }
+.jardim-favorite[aria-pressed="true"] svg { fill: currentColor; }
+@keyframes jardim-favorite-pop { 0% { scale: 1; } 30% { scale: .82; } 65% { scale: 1.15; } 100% { scale: 1; } }
+.jardim-skeleton, [data-slot="skeleton"] { animation: jardim-loading-pulse 1000ms ease-in-out infinite alternate; }
+@keyframes jardim-loading-pulse { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .jardim-favorite[aria-pressed="true"] .jardim-favorite-icon, .jardim-skeleton, [data-slot="skeleton"] { animation: none; }
+  .jardim-favorite-icon svg { transition: none; }
+}

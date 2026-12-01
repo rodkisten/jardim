@@ -7,3 +7,7 @@ Validation pending: build, typecheck, Safari/iPhone, keyboard focus, rapid navig
 ## Shared primitives
 
 Radix tabs now use a decorative measured sliding indicator for the default variant, including vertical orientation. Radix remains responsible for selection and keyboard behavior. Line tabs retain their original appearance. Accordion uses Radix measured content height and shared timing so exit presence is preserved. Reduced motion disables both transitions. Browser verification remains pending.
+
+## Feedback
+
+Herbarium draft favorite uses a pressed button with a semantic heart pop. Save feedback follows the successful mutation, not the click. Shared skeletons use a reduced-motion-aware pulse. Full content crossfade remains pending.
