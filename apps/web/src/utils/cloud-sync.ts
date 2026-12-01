@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const collections = ['astro_profiles','oracle_prompts','oracle_history','music_listening','music_checkpoints'] as const;
 export type Collection = typeof collections[number];
 export type Mutation = { collection: Collection; id: string; expectedRevision: number; deleted: boolean; payload: Record<string, unknown> | null };
-type Pending = Mutation & { key: string; state: 'pending' | 'conflict'; attempts: number; nextAt: number };
+type Pending = Mutation & { key: string; state: 'pending' | 'conflict' | 'paused'; attempts: number; nextAt: number };
 const remoteRecord = z.object({ id: z.string(), revision: z.string().regex(/^[1-9][0-9]*$/), deleted: z.boolean(), payload: z.record(z.string(), z.unknown()).nullable(), updated_at: z.string() });
 const pageSchema = z.object({ records: z.array(remoteRecord), nextAfterId: z.string().nullable() });
 type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
@@ -38,7 +38,7 @@ export async function flushSync(allowed: () => boolean = () => true) {
     const blocked = new Set<string>();
     for (const item of pending.sort((a,b) => a.nextAt - b.nextAt)) {
       const identity = JSON.stringify([item.collection,item.id]);
-      if (item.state === 'conflict') blocked.add(identity);
+      if (item.state !== 'pending') blocked.add(identity);
     }
     for (const item of pending.filter(item => item.state === 'pending' && item.nextAt <= Date.now()).slice(0,100)) {
       const identity = JSON.stringify([item.collection,item.id]);
@@ -87,4 +87,14 @@ export async function pullSync(collection: Collection, afterId = '') {
     }
   });
   return page.nextAfterId;
+}
+
+/** Explicit remote deletion; never infer deletion from an absent local row. */
+export async function stageCloudDeletion(collection: 'astro_profiles' | 'oracle_prompts', id: string) {
+  if (!navigator.locks) throw new Error('Lock unavailable');
+  return navigator.locks.request('jardim-cloud-sync', async () => {
+    const baseline = await syncDB.baseline.get([collection,id]);
+    if (!baseline || baseline.deleted || await syncDB.outbox.where('[collection+id]').equals([collection,id]).count()) throw new Error('Record unavailable or queued');
+    await enqueueSync({collection,id,expectedRevision:Number(baseline.revision),deleted:true,payload:null});
+  });
 }

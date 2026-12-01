@@ -21,9 +21,28 @@ export async function hydrateCloudRecords(allowed: () => boolean = () => true) {
       const records = await syncDB.remote.where('collection').equals(collection).toArray();
       for (const record of records) {
         if (!allowed()) return result;
-        if (record.deleted || await syncDB.outbox.where('[collection+id]').equals([collection,record.id]).count()) { result.skipped++; continue; }
+        if (await syncDB.outbox.where('[collection+id]').equals([collection,record.id]).count()) { result.skipped++; continue; }
         const baseline = await syncDB.baseline.get([collection,record.id]);
         if (baseline && BigInt(record.revision) < BigInt(baseline.revision)) { result.skipped++; continue; }
+        if (record.deleted) {
+          // Remote tombstones only remove unchanged, previously acknowledged data.
+          if (!baseline || baseline.deleted) { result.skipped++; continue; }
+          const removed = collection === 'astro_profiles'
+            ? await astroDB.transaction('rw',astroDB.profiles,async () => {
+                const local = await astroDB.profiles.get(record.id);
+                if (local && canonical(local) !== canonical(baseline.payload)) return false;
+                await astroDB.profiles.delete(record.id); return true;
+              })
+            : await promptDB.transaction('rw',promptDB.prompts,async () => {
+                if (record.id !== 'astro' && record.id !== 'faith') return false;
+                const local = await promptDB.prompts.get(record.id);
+                if (local && canonical(local) !== canonical(baseline.payload)) return false;
+                await promptDB.prompts.delete(record.id); return true;
+              });
+          if (removed) { await syncDB.baseline.put(record); result.updated++; }
+          else result.divergent++;
+          continue;
+        }
         if (collection === 'astro_profiles') {
           const parsed = profileSchema.safeParse(record.payload);
           if (!parsed.success || parsed.data.id !== record.id) { result.invalid++; continue; }

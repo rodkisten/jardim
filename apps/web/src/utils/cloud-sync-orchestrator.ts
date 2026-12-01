@@ -22,6 +22,8 @@ export async function reconcilePageSet(collection: Collection, allowed: () => bo
 }
 // Explicit staging only: never overwrite remote records or upload on mount.
 export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_prompts') {
+  if (!navigator.locks) throw new Error('Lock unavailable');
+  return navigator.locks.request('jardim-cloud-sync',async () => {
   const rows = collection === 'astro_profiles'
     ? (await astroDB.profiles.toArray()).map(profile => ({ id: profile.id, payload: {...profile} }))
     : (await promptDB.prompts.toArray()).map(prompt => ({ id: prompt.feature, payload: {...prompt} }));
@@ -34,6 +36,7 @@ export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_p
     staged++;
   }
   return staged;
+  });
 }
 export function useCloudSync(enabled: boolean) {
   const client = useQueryClient();
@@ -46,5 +49,7 @@ export function useCloudSync(enabled: boolean) {
     const complete = await Promise.all([reconcilePageSet('astro_profiles'),reconcilePageSet('oracle_prompts')]);
     return {...result,complete:complete.every(Boolean)};
   },onSettled:() => { void client.invalidateQueries({queryKey:['cloud-sync','status']}); }});
-  return {status,pending,conflicts,sync};
+  const paused = useLiveQuery(() => syncDB.outbox.where('state').equals('paused').count(), []);
+  const cached = useLiveQuery(() => syncDB.remote.count(), []);
+  return {status,pending,conflicts,paused,cached,sync};
 }

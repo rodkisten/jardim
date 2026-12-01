@@ -10,3 +10,9 @@ Automatic bidirectional sync requires explicit v2 consent; v1 does not migrate a
 - Tombstones and conflict resolution without silently discarding local edits.
 - Partial pull handling, lost-response idempotency, and concurrent-device tests.
 - Browser validation and CI/typecheck. No production data was sent by this change.
+
+## Consolidated hardening
+
+Paused conflicts remain in the outbox and block capture, hydration and sending; archived decisions use unique keys. Explicit cloud deletion is staged against an acknowledged revision; remote tombstones remove only unchanged local rows on other devices. The initiating device preserves its local copy. Staging uses the same Web Lock as capture and push. Automatic initial reconciliation stops on incomplete pulls. Dashboard shows paused and cached counts and explicit deletion staging.
+
+Remaining: true remote-choice adoption with local compare-and-swap, durable pagination cursor, lost-response idempotency, cross-device integration tests, authenticated Neon runtime verification. Do not infer completion from deploy alone. No live personal data was transferred by this commit.

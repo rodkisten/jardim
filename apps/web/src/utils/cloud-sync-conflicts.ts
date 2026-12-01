@@ -3,16 +3,16 @@ export async function resolveCloudConflict(key: string, revision: string, choice
   if (!navigator.locks) throw new Error('Lock unavailable');
   return navigator.locks.request('jardim-cloud-sync', () => syncDB.transaction('rw',syncDB.outbox,syncDB.remote,syncDB.archive,async () => {
     const item = await syncDB.outbox.get(key);
-    if (!item || item.state !== 'conflict') throw new Error('Conflict changed');
+    if (!item || (item.state !== 'conflict' && item.state !== 'paused')) throw new Error('Conflict changed');
     const remote = await syncDB.remote.get([item.collection,item.id]);
     if (!remote || remote.revision !== revision) throw new Error('Remote changed');
     const next = Number(revision);
     if (!Number.isSafeInteger(next) || next < 1) throw new Error('Invalid revision');
-    await syncDB.archive.put({...item,archivedAt:Date.now()});
+    await syncDB.archive.add({...item,key:crypto.randomUUID(),archivedAt:Date.now()});
     if (choice === 'local') {
       await syncDB.outbox.update(key,{expectedRevision:next,state:'pending',attempts:0,nextAt:Date.now()});
     } else {
-      await syncDB.outbox.delete(key);
+      await syncDB.outbox.update(key,{state:'paused'});
     }
   }));
 }

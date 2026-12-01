@@ -35,8 +35,9 @@ export function useCloudAutoSync() {
       try {
         await navigator.locks.request('jardim-cloud-auto-cycle',{ifAvailable:true},async lock => {
           if (!lock || !allowed() || !(await syncStatus()).ready || !allowed()) return;
-          await reconcilePageSet('astro_profiles',allowed);
-          if (allowed()) await reconcilePageSet('oracle_prompts',allowed);
+          const astroComplete = await reconcilePageSet('astro_profiles',allowed);
+          const promptsComplete = allowed() && await reconcilePageSet('oracle_prompts',allowed);
+          if (!astroComplete || !promptsComplete) return;
           if (allowed()) await hydrateCloudRecords(allowed);
           if (!allowed()) return;
           await captureLocalChanges();

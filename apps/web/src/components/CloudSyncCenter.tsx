@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { syncDB, stageCloudDeletion } from '../utils/cloud-sync';
 import { useState } from 'react';
 import { useAutoSyncConsent, setAutoSyncEnabled } from '../utils/cloud-sync-auto';
 import { captureLocalChanges } from '../utils/cloud-sync-capture';
@@ -11,7 +13,9 @@ export function CloudSyncCenter() {
   const automatic = useAutoSyncConsent();
   const [staging,setStaging] = useState(false);
   const [message,setMessage] = useState('');
-  const {status,pending,conflicts,sync} = useCloudSync(true);
+  const {status,pending,conflicts,paused,cached,sync} = useCloudSync(true);
+  const records = useLiveQuery(() => syncDB.baseline.toArray(), []);
+  const [deleteKey,setDeleteKey] = useState('');
   const busy = staging || sync.isPending;
   async function stage(collection: 'astro_profiles' | 'oracle_prompts') {
     if (!consent || busy) return;
@@ -45,6 +49,12 @@ export function CloudSyncCenter() {
     <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void restore()}>Reconciliar dados locais</Button>
     <Button type="button" variant="outline" disabled={!consent || busy} onClick={() => void capture()}>Preparar alterações locais</Button>
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={automatic} disabled={!automatic && (!consent || busy)} onChange={event => { try { setAutoSyncEnabled(event.target.checked); } catch { setMessage('Não foi possível salvar a autorização.'); } }} />Autorizo sincronização automática bidirecional dos perfis Astro e prompts: enviar alterações reconhecidas, baixar registros e aplicar atualizações remotas seguras aos dados locais enquanto o Jardim estiver aberto. A autorização anterior precisa ser renovada. Desative a qualquer momento; pedidos já enviados podem terminar.</label>
+    <div className="grid grid-cols-2 gap-2 text-sm"><p>Pausados: {paused ?? '…'}</p><p>Registros em cache: {cached ?? '…'}</p></div>
+    <details className="space-y-2 rounded-lg border border-border p-3"><summary>Excluir cópia da nuvem</summary>
+      <p className="text-xs text-muted-foreground">Cria uma exclusão versionada na nuvem. A cópia local deste dispositivo permanece preservada. Outros dispositivos podem aplicar a exclusão se não houver alterações locais.</p>
+      <select aria-label="Registro para excluir" value={deleteKey} onChange={event => setDeleteKey(event.target.value)} className="w-full rounded border border-border bg-card p-2"><option value="">Selecione um registro</option>{records?.filter(row => !row.deleted && (row.collection === 'astro_profiles' || row.collection === 'oracle_prompts')).map(row => <option key={JSON.stringify([row.collection,row.id])} value={JSON.stringify([row.collection,row.id])}>{row.collection} · {row.id}</option>)}</select>
+      <Button type="button" variant="outline" disabled={!consent || busy || !deleteKey} onClick={async () => { const row = records?.find(record => JSON.stringify([record.collection,record.id]) === deleteKey); if (!row || (row.collection !== 'astro_profiles' && row.collection !== 'oracle_prompts')) return; setStaging(true); try { await stageCloudDeletion(row.collection,row.id); setDeleteKey(''); setMessage('Exclusão preparada na fila.'); } catch { setMessage('Não foi possível preparar a exclusão.'); } finally { setStaging(false); } }}>Preparar exclusão remota</Button>
+    </details>
     <CloudConflictReview disabled={busy || !consent} />
   </CardContent></Card>;
 }
