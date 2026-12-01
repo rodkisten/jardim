@@ -20,3 +20,7 @@ Remaining: true remote-choice adoption with local compare-and-swap, durable pagi
 ## Recovery checkpoints
 
 Dexie v4 persists per-collection cursors atomically with page data. Per-collection Web Locks serialize scans. Completed scans reset their cursor; subsequent full scans discover changes before the cursor. A 409 can acknowledge an equivalent cached immediately succeeding revision, which proves convergence at that revision, not request identity or current server state. True server idempotency remains pending. Added unit cases for equality and tombstones; execution pending.
+
+## Server idempotency migration
+
+004_sync_receipts.sql introduces owner-scoped receipts, RLS and transaction advisory locks. Successful CAS writes and receipts commit together. Reusing an ID with a different request returns conflict; replay returns the original record. API accepts optional mutationId for compatibility. Client activation is intentionally deferred until migration and authenticated runtime checks pass. Receipts contain historical payloads: retention/privacy policy must be established before activation. Migration not applied by this commit.

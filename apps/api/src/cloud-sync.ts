@@ -1,6 +1,7 @@
 import { z } from '@rodkisten/jardim-contracts';
 export const SyncCollection = z.enum(['astro_profiles','oracle_prompts','oracle_history','music_listening','music_checkpoints']);
 export const SyncMutation = z.object({
+  mutationId: z.uuid().optional(),
   collection: SyncCollection,
   id: z.string().min(1).max(200),
   expectedRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
@@ -55,7 +56,10 @@ export async function cloudSyncPush(env: SyncEnv, body: string) {
   if (!parsed.success) return respond({ error: 'Invalid mutation' }, 400);
   const m = parsed.data;
   try {
-    const rows = await transaction(env, { query: 'select record_id as id,payload,revision::text,deleted,updated_at from jardim.sync_write($1,$2,$3::bigint,$4::jsonb,$5::boolean)', params: [m.collection,m.id,String(m.expectedRevision),m.payload === null ? null : JSON.stringify(m.payload),String(m.deleted)] });
+    const params = [m.collection,m.id,String(m.expectedRevision),m.payload === null ? null : JSON.stringify(m.payload),String(m.deleted)];
+    const rows = await transaction(env, m.mutationId
+      ? {query:'select record_id as id,payload,revision::text,deleted,updated_at from jardim.sync_write_once($1::uuid,$2,$3,$4::bigint,$5::jsonb,$6::boolean)',params:[m.mutationId,...params]}
+      : {query:'select record_id as id,payload,revision::text,deleted,updated_at from jardim.sync_write($1,$2,$3::bigint,$4::jsonb,$5::boolean)',params});
     return rows.length ? respond({ record: rows[0] }) : respond({ error: 'Revision conflict' }, 409);
   } catch { return respond({ error: 'Cloud sync unavailable' }, 503); }
 }
