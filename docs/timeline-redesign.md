@@ -66,3 +66,7 @@ Use existing TanStack Virtual dependency to virtualize day groups above 12 group
 ## Image geometry cache
 
 Cache intrinsic image dimensions by attachment ID in a separate Dexie database, avoiding a migration of the journal database. Image load updates cached geometry; failures are nonfatal. Width/height and aspect ratio are supplied to the preview on repeat visits. Initial uncached loads and the attachment lookup placeholder still may shift; remote replacement under the same ID refreshes dimensions on load. Build and Safari validation pending.
+
+## Dense day virtualization
+
+Split timeline day groups into chunks of at most 24 memories. Activate virtualization even for one dense day; render header and summary only in the first chunk, using full-day totals. Existing 28px virtual gap also applies between chunks; sticky header does not persist across chunks. Build and browser verification pending.
