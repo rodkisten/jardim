@@ -58,3 +58,7 @@ Window scroll direction hides floating actions during downward scrolling and res
 ## Shared navigation selection
 
 A CSS selection surface follows the active route in the configured module order. Disabled while rearranging navigation or when no primary route matches. Reduced motion disables the transition. Build and visual alignment require verification.
+
+## Window virtualization
+
+Use existing TanStack Virtual dependency to virtualize day groups above 12 groups, with measured dynamic heights, three-group overscan and 28px gaps. Small lists retain normal layout. Remove manual 30-entry paging. Enable router scroll restoration. A single very large day is not virtualized internally; sticky headers and restoration after asynchronous data loading require browser validation. No build or tests run in this pass.

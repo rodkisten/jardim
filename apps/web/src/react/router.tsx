@@ -172,6 +172,7 @@ if (legacy) window.history.replaceState(window.history.state,'',legacy);
 export const router = createRouter({
   routeTree: root.addChildren([...journalRoutes(root), ...cultureRoutes(root), ...systemRoutes(root)]),
   history: createBrowserHistory(),
+  scrollRestoration: true,
   context: { queryClient },
   defaultPreloadStaleTime: 0,
   defaultPendingComponent: () => (
