@@ -29,14 +29,14 @@ function safeLink(value: unknown) {
     /* Optional operation failed; retain the existing local state. */
   }
 }
-function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNode {
+function RichNode({ node, depth = 0, preview = false }: { node: Node; depth?: number; preview?: boolean }): ReactNode {
   const children =
     depth >= 12
       ? null
-      : nodes(node.content).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} />);
+      : nodes(node.content).slice(0,preview?12:500).map((child, i) => <RichNode key={i} node={child} depth={depth + 1} preview={preview} />);
   switch (node.type) {
     case 'text': {
-      let value: ReactNode = typeof node.text === 'string' ? node.text.slice(0, 20000) : '';
+      let value: ReactNode = typeof node.text === 'string' ? node.text.slice(0, preview ? 500 : 20000) : '';
       for (const mark of nodes(node.marks)) {
         switch (mark.type) {
           case 'bold':
@@ -136,6 +136,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
     case 'tableCell':
       return <td className="border border-border p-2">{children}</td>;
     case 'codeBlock':
+      if (preview) return <p className="text-xs text-muted-foreground">Bloco de código · abra a memória para visualizar</p>;
       if (['mermaid', 'math', 'latex'].includes(String(attrs(node).language)))
         return (
           <TechnicalContent
@@ -167,7 +168,7 @@ export function RichMemory({ memory, preview = false }: { memory: Memory; previe
   return (
     <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
       {memory.richDocument ? (
-        (preview ? nodes(memory.richDocument.content).filter(node => node.type !== 'paragraph' || nodes(node.content).length > 0).slice(0, 3) : nodes(memory.richDocument.content)).map((node, i) => <RichNode key={i} node={node} />)
+        (preview ? nodes(memory.richDocument.content).filter(node => node.type !== 'paragraph' || nodes(node.content).length > 0).slice(0, 3) : nodes(memory.richDocument.content)).map((node, i) => <RichNode key={i} node={node} preview={preview} />)
       ) : (
         <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}</p>
       )}

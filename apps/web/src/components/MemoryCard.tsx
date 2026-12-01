@@ -1,3 +1,4 @@
+import { timelineKind } from '../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { RichMemory } from './RichMemory';
 import { culturalLink } from '../utils/cultural-link';
@@ -18,6 +19,7 @@ export function MemoryCard({ memory, compact = false, album = false }: { memory:
   const [index, setIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const source = memorySource(memory);
+  const kind = timelineKind(memory);
   const Icon = icons[source];
   const body = memory.body.replace(/\[anexo:[^\]]+\]/g, '').trim();
   const attachments = [...new Set(attachmentIds(memory.body))];
@@ -27,11 +29,11 @@ export function MemoryCard({ memory, compact = false, album = false }: { memory:
   const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
-    <Card className={compact?'min-w-0 gap-0 rounded-none border-0 bg-transparent py-2 shadow-none':album?'min-w-0 gap-1 py-2':'min-w-0 gap-2 py-3'}>
+    <Card className={compact?'min-w-0 gap-0 rounded-none border-0 bg-transparent py-2 shadow-none':album?'min-w-0 gap-1 py-2 '+(kind==='note'?'bg-muted/40':''):kind==='reflection'?'min-w-0 gap-2 border-l-2 border-l-primary/50 py-4':'min-w-0 gap-2 py-3'}>
       <CardContent className={compact?'space-y-1 px-1':album?'space-y-2 px-2':'space-y-3'}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10"><Icon className="size-4 text-primary" /></span>
-          <span className="font-medium">{sources[source]}</span>
+          <span className="min-w-0 truncate font-medium">{kind==='music'?'Música':kind==='video'?'Vídeo':kind==='media'?'Multimídia':kind==='reflection'?'Reflexão':sources[source]}</span>
           <time className="ml-auto" dateTime={new Date(memory.createdAt).toISOString()}>{new Date(memory.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
           <details className="relative">
             <summary aria-label="Ações da memória" className="cursor-pointer list-none rounded-md p-2 hover:bg-muted"><MoreHorizontal className="size-4" /></summary>
@@ -48,7 +50,7 @@ export function MemoryCard({ memory, compact = false, album = false }: { memory:
         </h3>
         {!compact && structured && <RichMemory memory={memory} preview />}
         {!compact && !structured && spotify && <SpotifyEmbed value={spotify} />}
-        {!compact && !structured && excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
+        {!compact && !structured && excerpt && <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
         {!compact && !structured && attachments.length > 0 && <div className="space-y-2">
           <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />
           {attachments.length > 1 && <div className="flex items-center justify-between rounded-lg bg-muted p-1">

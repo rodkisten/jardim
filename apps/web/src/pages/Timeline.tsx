@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { TimelineCalendar } from '../components/TimelineCalendar';
-import { Search, LayoutList, Rows3, Grid2X2, SlidersHorizontal, Plus } from 'lucide-react';
+import { Search, LayoutList, Rows3, Grid2X2, SlidersHorizontal, Plus, X } from 'lucide-react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { localDay, selectMemories, sources, type Period, type Source } from '../utils/timeline';
 import { attachmentIds } from '../utils/attachments';
@@ -10,6 +11,8 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const periods = [['all', 'Tudo'], ['day', 'Hoje'], ['week', 'Semana'], ['month', 'Mês'], ['year', 'Ano'], ['anniversary', 'Neste dia']] as const;
 export function Timeline() {
   const state = useMemories();
+  const filters = useRef<HTMLDialogElement>(null);
+  const [limit,setLimit] = useState(30);
   const search = useSearch({ from: '/timeline' });
   const navigate = useNavigate({ from: '/timeline' });
   const period: Period = periods.find(([key]) => key === search.period)?.[0] ?? 'all';
@@ -28,6 +31,10 @@ export function Timeline() {
     return true;
   });
   if (search.sort === 'oldest') memories.reverse();
+  const filterKey = JSON.stringify(search);
+  useEffect(()=>setLimit(30),[filterKey]);
+  const months = [...new Set(memories.map(memory=>localDay(memory.createdAt,zone).slice(0,7)))];
+  const activeFilters = Number(source!=='all')+Number(media!=='all')+Number(search.sort==='oldest');
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="flex items-end justify-between gap-3"><div><p className="jardim-eyebrow text-muted-foreground">Memórias que criam raízes</p><h1 className="jardim-editorial text-4xl">Linha do tempo</h1></div><Link to="/diary" aria-label="Nova memória" className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="size-5" /></Link></header>
@@ -36,14 +43,16 @@ export function Timeline() {
       <div className="flex gap-2 overflow-x-auto pb-1 [&>button]:shrink-0" aria-label="Período">
         {periods.map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} onClick={() => update({ period: value === 'all' ? undefined : value })} className="jardim-filter">{value==='day' && anchor!==today?'Dia':label}</button>)}
       </div>
-      <details className="rounded-xl border border-border bg-card"><summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm"><SlidersHorizontal className="size-4" /> Filtros e ordenação</summary><div className="grid grid-cols-2 gap-2 p-3">
+      <button type="button" onClick={()=>filters.current?.showModal()} className="flex w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm"><SlidersHorizontal className="size-4"/> Filtros e ordenação {activeFilters>0 && <span className="ml-auto text-primary">{activeFilters}</span>}</button><dialog ref={filters} aria-label="Filtros e ordenação" className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-border bg-card p-4 text-foreground backdrop:bg-black/50 sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-2xl"><div className="flex items-center justify-between"><h2 className="jardim-editorial text-xl">Filtros</h2><button type="button" aria-label="Fechar filtros" onClick={()=>filters.current?.close()} className="p-2"><X className="size-5"/></button></div><div className="grid grid-cols-2 gap-2 py-3">
         <label className="text-xs text-muted-foreground">Origem<select className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground" value={source} onChange={(event) => update({ source: event.target.value })}><option value="all">Todas</option>{Object.entries(sources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label className="text-xs text-muted-foreground">Conteúdo<select className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground" value={media} onChange={(event) => update({ media: event.target.value })}><option value="all">Tudo</option><option value="attachments">Com anexos</option><option value="links">Com links</option></select></label>
         <label className="text-xs text-muted-foreground">Ordenação<select className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground" value={search.sort ?? 'newest'} onChange={(event) => update({ sort: event.target.value })}><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option></select></label>
-      </div></details>
+      </div><button type="button" onClick={()=>filters.current?.close()} className="w-full rounded-lg bg-primary p-3 text-sm font-medium text-primary-foreground">Ver memórias</button></dialog>
       <div role="group" aria-label="Visualização" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">{([{id:'editorial',label:'Editorial',Icon:Rows3},{id:'compact',label:'Compacta',Icon:LayoutList},{id:'album',label:'Álbum',Icon:Grid2X2}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>update({density:id==='editorial'?undefined:id})} className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium ${mode===id?'bg-card text-foreground shadow-sm':'text-muted-foreground'}`}><Icon className="size-4"/>{label}</button>)}</div>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{state.loading ? 'Carregando…' : memories.length + (memories.length === 1 ? ' memória' : ' memórias')}</p><button type="button" className="text-xs text-muted-foreground" onClick={() => void navigate({ search: {} })}>Limpar filtros</button><Link to="/diary" className="text-sm font-medium text-primary">Nova memória</Link></div>
-      <MemoryList {...state} memories={memories} compact={mode==='compact'} mode={mode} />
+      {months.length>1 && <nav aria-label="Navegar por mês" className="flex gap-2 overflow-x-auto py-1">{months.map(month=><button key={month} type="button" className="jardim-filter shrink-0" onClick={()=>update({date:month+'-01',period:'month'})}>{new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'))}</button>)}</nav>}
+      <MemoryList {...state} memories={memories.slice(0,limit)} compact={mode==='compact'} mode={mode} />
+      {memories.length>limit && <button type="button" className="w-full rounded-xl border border-border p-3 text-sm" onClick={()=>setLimit(old=>old+30)}>Carregar mais · {memories.length-limit} restantes</button>}
     </div>
   );
 }

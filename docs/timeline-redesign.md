@@ -14,3 +14,7 @@ Calendar strip with URL anchor, adaptive media-first album tiles, bounded previe
 ## Calendar navigation
 
 URL date validation rejects impossible dates. Weekly strip uses date-only UTC arithmetic and local-day memory counts, with day selection, week navigation, native date picker and return to today. Counts are unfiltered totals; filters still apply to results. Day headers are sticky within their sections. Browser layout and native date picker behavior require verification. Tests not run.
+
+## Consolidated presentation pass
+
+Content classification uses stored tags, links and attachment markers; album spans full width for rich media/reflections and half width for short notes. Daily summaries are deterministic counts of displayed entries, not generated narratives. Native modal filter sheet, month navigation and 30-entry progressive loading added. Rich previews bound child/text counts and avoid expensive technical rendering. This is not viewport virtualization or masonry; month navigation is horizontal rather than a scroll-synchronized side ruler. Full group totals, accessibility and Safari verification remain pending. No lint/format run per user exception; tests/build not verified.
