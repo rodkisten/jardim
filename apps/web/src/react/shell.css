@@ -222,3 +222,11 @@
     border-color: var(--jardim-brand-border);
   }
 }
+
+/* Floating actions yield to content while scrolling down. Focus always restores them. */
+.jardim-create, .jardim-explore { transition: opacity 150ms ease, transform 250ms cubic-bezier(.22,1,.36,1); }
+.jardim-shell[data-actions-hidden="true"] :is(.jardim-create,.jardim-explore):not(:focus-within) { opacity: 0; transform: translateY(10px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .jardim-create, .jardim-explore { transition: none; }
+  .jardim-shell[data-actions-hidden="true"] :is(.jardim-create,.jardim-explore) { opacity: 1; transform: none; pointer-events: auto; }
+}

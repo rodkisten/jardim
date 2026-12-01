@@ -3,6 +3,7 @@ import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
 import { useState } from 'react';
+import { useScrollActions } from '../hooks/useScrollActions';
 import { RouteMotion } from './RouteMotion';
 import { useCloudAutoSync } from '../utils/cloud-sync-auto';
 import { useModules, moduleForPath } from '../hooks/useModules';
@@ -59,6 +60,7 @@ function Shell() {
   const [layoutError, setLayoutError] = useState('');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = moduleForPath(pathname);
+  const actionsHidden = useScrollActions(pathname);
   const exploring = useSearch({ from: '__root__', select: search => search.overlay === 'modules' });
   const navigate = useNavigate();
   const toggleExplorer = () => void navigate({ to: '.', search: old => ({ ...old, overlay: exploring ? undefined : ('modules' as const) }) });
@@ -69,7 +71,7 @@ function Shell() {
       return !module || preferences.modules[module.id];
     });
   return (
-    <div className="jardim-shell mx-auto min-h-dvh max-w-3xl">
+    <div data-actions-hidden={actionsHidden && !editing && !exploring ? "true" : undefined} className="jardim-shell mx-auto min-h-dvh max-w-3xl">
       <header className="jardim-header flex items-center gap-1 px-4 pb-1">
         <Link to="/" aria-label="Jardim, início" className="flex items-center gap-1.5"><Flower2 className="size-5 text-primary" /><span className="jardim-editorial text-2xl">jardim.</span></Link>
         <JardimCommand />

@@ -50,3 +50,7 @@ Reduced title and calendar spacing, combined search/filter toolbar, moved period
 ## Global shell density
 
 Reduced global header padding, navigation padding and height (44px link minimum), adjusted FAB offsets and bottom content clearance. Healthy sync becomes a compact manual-sync control; pending, offline, conflict and error statuses remain visible. Reduced-motion spinner support. Build and device verification pending.
+
+## Scroll-aware floating actions
+
+Window scroll direction hides floating actions during downward scrolling and restores them on upward scroll, near the top, or after 700ms idle. Editing, open module explorer, keyboard focus and reduced motion keep actions accessible. Passive listener and frame/timer cleanup. Nested scroll containers, browser verification, virtualization and restoration remain pending.
