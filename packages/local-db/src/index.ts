@@ -24,7 +24,7 @@ export class GardenDB extends Dexie {
   versions!: EntityTable<Snapshot & { memoryId: string }, 'memoryId'>;
   conflicts!: EntityTable<{ memoryId: string; operation: Mutation; remote: Snapshot }, 'memoryId'>;
   attachments!: EntityTable<
-    { id: string; blob: Blob; name: string; uploaded: number; duration?: number },
+    { id: string; blob: Blob; name: string; uploaded: number; duration?: number; original?: Blob; originalName?: string },
     'id'
   >;
   capsules!: EntityTable<{ id: string; payload: Capsule; uploaded: number }, 'id'>;
@@ -41,7 +41,7 @@ export class GardenDB extends Dexie {
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
-    files: { blob: Blob; name: string; duration?: number; id?: string }[] = [],
+    files: { blob: Blob; name: string; duration?: number; id?: string; original?: Blob; originalName?: string }[] = [],
   ) {
     if (
       files.length > 5 ||
@@ -49,6 +49,7 @@ export class GardenDB extends Dexie {
         (file) =>
           (file.duration !== undefined &&
             (!Number.isFinite(file.duration) || file.duration <= 0 || file.duration > 86400)) ||
+          (file.original !== undefined && (!file.original.type.startsWith('image/') || !file.original.size || file.original.size > 24 * 1024 * 1024)) ||
           file.blob.size > 12 * 1024 * 1024 ||
           !file.blob.size ||
           !(mediaTypes as readonly string[]).includes(file.blob.type.split(';')[0].toLowerCase()),
@@ -58,6 +59,7 @@ export class GardenDB extends Dexie {
     const attachments = await Promise.all(files.map(async (file) => ({
       ...file,
       blob: await detachedBlob(file.blob),
+      original: file.original && file.original !== file.blob ? await detachedBlob(file.original) : undefined,
       id: file.id ?? crypto.randomUUID(),
       uploaded: 0,
     })));

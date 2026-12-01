@@ -4,14 +4,14 @@ import { ImageViewer } from './ImageViewer';
 import { useEffect, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { db } from '../utils/db';
-type Media = { url: string; type: string; name: string };
+type Media = { url: string; type: string; name: string; originalUrl?: string; originalName?: string };
 export function Attachment({ id }: { id: string }) {
   const [media, setMedia] = useState<Media | null>(null),
     [error, setError] = useState(''),
     [attempt, retry] = useState(0);
   useEffect(() => {
     let disposed = false,
-      objectUrl = '';
+      objectUrl = '', originalUrl = '';
     const controller = new AbortController();
     setMedia(null);
     setError('');
@@ -21,7 +21,8 @@ export function Attachment({ id }: { id: string }) {
         if (disposed) return;
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
-          setMedia({ url: objectUrl, type: local.blob.type, name: local.name });
+          if (local.original) originalUrl = URL.createObjectURL(local.original);
+          setMedia({ url: objectUrl, type: local.blob.type, name: local.name, originalUrl: originalUrl || undefined, originalName: local.originalName });
           return;
         }
         const url = '/v2/media/' + encodeURIComponent(id);
@@ -39,6 +40,7 @@ export function Attachment({ id }: { id: string }) {
       disposed = true;
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
     };
   }, [id, attempt]);
   if (!media)
@@ -62,8 +64,8 @@ export function Attachment({ id }: { id: string }) {
         <VoicePlayer id={id} url={media.url} />
       ) : null}
       <figcaption>
-        <a className="text-xs text-primary" href={media.url} download={media.name}>
-          Baixar original
+        <a className="text-xs text-primary" href={media.originalUrl ?? media.url} download={media.originalName ?? media.name}>
+          {media.originalUrl ? 'Baixar original' : 'Baixar arquivo'}
         </a>
       </figcaption>
     </figure>

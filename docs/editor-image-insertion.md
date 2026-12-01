@@ -21,3 +21,7 @@ Image replacement uses the same attachment ID and validates the optimized file b
 ## Large originals and recovery
 
 Initial image staging now accepts supported images up to 24 MB; other attachments retain 12 MB. The publication guard rejects oversized or unsupported optimized blobs, preserving the draft for retry or replacement. Persisted optimizing flags resume serial optimization when a draft is restored. Failed optimization retains the original and clears the transient flag; manual recompression remains available. Published original retention and cross-tab concurrency are not yet implemented. Tests and browser verification pending.
+
+## Published originals (local device)
+
+GardenDB.plant validates optional originals up to 24 MB and materializes them alongside the optimized attachment in the same transaction as the memory and outbox. Existing IndexedDB rows remain compatible (no index change). Attachment downloads prefer the retained local original; remote or legacy attachments are labeled as file downloads, not originals. Originals are local-only; remote transport, backup/export, deletion lifecycle and cross-device restoration require separate verification. No tests executed.

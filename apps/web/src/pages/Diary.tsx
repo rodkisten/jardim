@@ -281,7 +281,7 @@ export function Diary() {
       Memory.parse({ ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
       await db.plant(
         input,
-        value.attachments.map(({ blob, name, id }) => ({ blob, name, id })),
+        value.attachments.map(({ blob, name, id, original, originalName }) => ({ blob, name, id, original, originalName })),
       );
       await clearComposer();
       dirty.current = false;
