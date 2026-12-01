@@ -56,8 +56,14 @@ export async function flushSync(allowed: () => boolean = () => true) {
         const result = z.object({record:remoteRecord}).parse(await response.json());
         if (result.record.id !== id) throw new Error('Unexpected record');
         await syncDB.transaction('rw',syncDB.outbox,syncDB.remote,syncDB.baseline,async () => {
-          await syncDB.remote.put({...result.record,collection});
-          await syncDB.baseline.put({...result.record,collection});
+          const remote = await syncDB.remote.get([collection,id]);
+          const baseline = await syncDB.baseline.get([collection,id]);
+          if (!remote || BigInt(result.record.revision) >= BigInt(remote.revision)) {
+            await syncDB.remote.put({...result.record,collection});
+          }
+          if (!baseline || BigInt(result.record.revision) >= BigInt(baseline.revision)) {
+            await syncDB.baseline.put({...result.record,collection});
+          }
           await syncDB.outbox.delete(item.key);
         });
         sent++;

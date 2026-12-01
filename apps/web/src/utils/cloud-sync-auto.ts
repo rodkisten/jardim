@@ -4,12 +4,14 @@ import { hydrateCloudRecords } from './cloud-sync-hydration';
 import { captureLocalChanges } from './cloud-sync-capture';
 import { flushSync } from './cloud-sync';
 import { syncStatus, reconcilePageSet } from './cloud-sync-orchestrator';
-const key = 'jardim-cloud-auto-v1';
+// v1 did not explicitly authorize applying remote records to local data.
+const key = 'jardim-cloud-auto-v2';
 const event = 'jardim-cloud-consent';
 export function autoSyncEnabled() {
   try { return localStorage.getItem(key) === 'yes'; } catch { return false; }
 }
 export function setAutoSyncEnabled(enabled: boolean) {
+  localStorage.removeItem('jardim-cloud-auto-v1');
   if (enabled) localStorage.setItem(key,'yes'); else localStorage.removeItem(key);
   window.dispatchEvent(new Event(event));
 }
@@ -33,6 +35,10 @@ export function useCloudAutoSync() {
       try {
         await navigator.locks.request('jardim-cloud-auto-cycle',{ifAvailable:true},async lock => {
           if (!lock || !allowed() || !(await syncStatus()).ready || !allowed()) return;
+          await reconcilePageSet('astro_profiles',allowed);
+          if (allowed()) await reconcilePageSet('oracle_prompts',allowed);
+          if (allowed()) await hydrateCloudRecords(allowed);
+          if (!allowed()) return;
           await captureLocalChanges();
           if (!allowed()) return;
           await flushSync(allowed);
