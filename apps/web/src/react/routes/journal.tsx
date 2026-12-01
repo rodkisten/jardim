@@ -1,4 +1,4 @@
-import { createRoute, lazyRouteComponent, type AnyRootRoute } from '@tanstack/react-router';
+import { createRoute, lazyRouteComponent, useParams, type AnyRootRoute } from '@tanstack/react-router';
 import { validTimelineDay } from '../../utils/timeline';
 import { Home } from '../../pages/Home';
 export function journalRoutes<T extends AnyRootRoute>(parent:T) {
@@ -31,7 +31,7 @@ const detail = createRoute({
   getParentRoute: () => parent,
   path: '/memories/$id',
   validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete' } => ({ mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined }),
-  component: () => <LazyMemoryDetail id={detail.useParams().id} />,
+  component: () => <LazyMemoryDetail id={useParams({ from: '/memories/$id' }).id} />,
 });
 const conflicts = createRoute({
   getParentRoute: () => parent,

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit && pnpm typecheck:react",
     "test": "vitest run --exclude tests/ui.test.ts",
     "lint": "eslint .",
+    "verify": "wrangler types && turbo run build && pnpm typecheck && vitest run --exclude tests/ui.test.ts",
     "check": "eslint . && turbo run build && wrangler types && pnpm typecheck && pnpm test",
     "deploy": "turbo run build && wrangler deploy",
     "format": "prettier --write . --ignore-unknown",
