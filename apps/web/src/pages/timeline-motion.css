@@ -1,0 +1,36 @@
+/* Timeline motion is scoped to avoid changing other Jardim surfaces. */
+.jardim-timeline {
+  --timeline-ease: cubic-bezier(.22,1,.36,1);
+}
+.jardim-timeline button, .jardim-timeline a {
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.jardim-timeline .timeline-day, .jardim-timeline .timeline-mode {
+  transition: background-color 250ms var(--timeline-ease), color 150ms ease, transform 150ms var(--timeline-ease);
+}
+.jardim-timeline .timeline-day:active, .jardim-timeline .timeline-mode:active { transform: scale(.96); }
+.jardim-timeline .timeline-entry {
+  animation: timeline-bloom 350ms var(--timeline-ease) both;
+  animation-delay: calc(var(--timeline-index, 0) * 40ms);
+}
+.jardim-timeline .timeline-week { animation: timeline-bloom 250ms var(--timeline-ease) both; }
+.jardim-timeline .timeline-sheet {
+  opacity: 0;
+  transform: translateY(16px) scale(.99);
+  transition: opacity 150ms ease, transform 250ms var(--timeline-ease), display 250ms allow-discrete, overlay 250ms allow-discrete;
+}
+.jardim-timeline .timeline-sheet[open] { opacity: 1; transform: none; }
+.jardim-timeline .timeline-sheet::backdrop { background-color: transparent; transition: background-color 250ms ease, display 250ms allow-discrete, overlay 250ms allow-discrete; }
+.jardim-timeline .timeline-sheet[open]::backdrop { background-color: rgb(0 0 0 / .5); }
+@starting-style {
+  .jardim-timeline .timeline-sheet[open] { opacity: 0; transform: translateY(24px) scale(.99); }
+  .jardim-timeline .timeline-sheet[open]::backdrop { background-color: transparent; }
+}
+@keyframes timeline-bloom {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-timeline *, .jardim-timeline *::backdrop { animation: none !important; transition: none !important; }
+  .jardim-timeline .timeline-day:active, .jardim-timeline .timeline-mode:active { transform: none; }
+}

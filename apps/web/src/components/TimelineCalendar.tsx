@@ -9,10 +9,10 @@ export function TimelineCalendar({anchor,today,counts,onSelect,onMove,onToday}:{
       <label className="relative flex min-w-0 flex-1 items-center justify-center gap-2 text-sm font-medium capitalize"><CalendarDays className="size-4 text-primary"/>{month}<input aria-label="Ir para data" type="date" value={anchor} className="absolute inset-0 w-full opacity-0" onChange={e=>{const day=validTimelineDay(e.target.value);if(day)onSelect(day);}}/></label>
       <button type="button" aria-label="Próxima semana" className="rounded-md p-2 hover:bg-muted" onClick={()=>onMove(movePeriod(anchor,'week',1))}><ChevronRight className="size-4"/></button>
     </div>
-    <div className="grid grid-cols-7 gap-1">{days.map(day=>{
+    <div key={days[0]} className="timeline-week grid grid-cols-7 gap-1">{days.map(day=>{
       const count=counts.get(day)??0;
       const selected=day===anchor;
-      return <button key={day} type="button" aria-pressed={selected} aria-current={day===today?'date':undefined} aria-label={day+', '+count+' memórias'} onClick={()=>onSelect(day)} className={'flex min-w-0 flex-col items-center gap-1 rounded-lg py-2 '+(selected?'bg-primary text-primary-foreground':'hover:bg-muted')}>
+      return <button key={day} type="button" aria-pressed={selected} aria-current={day===today?'date':undefined} aria-label={day+', '+count+' memórias'} onClick={()=>onSelect(day)} className={'timeline-day flex min-w-0 flex-col items-center gap-1 rounded-lg py-2 '+(selected?'bg-primary text-primary-foreground':'hover:bg-muted')}>
         <span className="text-[10px] capitalize">{new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')).replace('.','')}</span><span className="text-sm font-medium tabular-nums">{day.slice(-2)}</span><span className="flex h-1 gap-0.5" aria-hidden="true">{Array.from({length:Math.min(3,count)},(_,i)=><span key={i} className={'size-1 rounded-full '+(selected?'bg-primary-foreground':'bg-primary')}/>)}</span>
       </button>;
     })}</div>

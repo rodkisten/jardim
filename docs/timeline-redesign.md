@@ -18,3 +18,7 @@ URL date validation rejects impossible dates. Weekly strip uses date-only UTC ar
 ## Consolidated presentation pass
 
 Content classification uses stored tags, links and attachment markers; album spans full width for rich media/reflections and half width for short notes. Daily summaries are deterministic counts of displayed entries, not generated narratives. Native modal filter sheet, month navigation and 30-entry progressive loading added. Rich previews bound child/text counts and avoid expensive technical rendering. This is not viewport virtualization or masonry; month navigation is horizontal rather than a scroll-synchronized side ruler. Full group totals, accessibility and Safari verification remain pending. No lint/format run per user exception; tests/build not verified.
+
+## Motion pass
+
+Scoped CSS entry stagger (40ms, capped at five), 350ms card reveal, 250ms week reveal, press feedback, and native dialog discrete transitions. FLIP uses previous card rectangles to animate surviving visible cards on layout changes without remounting media. Reduced motion disables both CSS and FLIP. Native dialog exit depends on browser support; no browser or build verification yet. FLIP is positional only, not a width morph.
