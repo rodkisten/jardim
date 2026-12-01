@@ -19,6 +19,7 @@ import {
   loadComposer,
   saveComposer,
   clearComposer,
+  ComposerConflictError,
   appendAttachments,
   replaceAttachment,
   type ComposerSnapshot,
@@ -37,6 +38,8 @@ export function Diary() {
     [error, setError] = useState(''),
     [storageError, setStorageError] = useState(''),
     [pending, setPending] = useState(false);
+  const revision = useRef<string | undefined>(undefined);
+  const conflicted = useRef(false);
   const mounted = useRef(false);
   const compressionLock = useRef(false);
   const imageQueue = useRef<Promise<void>>(Promise.resolve());
@@ -60,6 +63,7 @@ export function Diary() {
               ? value.notes
               : [{ ...newNote(), body: value.draft.body, document: value.draft.document }],
           };
+          revision.current = restored.revision;
           current.current = restored;
           setSnapshot(restored);
           const interrupted = restored.attachments.filter(a => a.optimizing && a.blob.type.startsWith('image/'));
@@ -78,9 +82,14 @@ export function Diary() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = null;
     const value = current.current;
+    if (conflicted.current) return Promise.reject(new ComposerConflictError());
     if (!value || !dirty.current) return queue.current;
     dirty.current = false;
-    const write = queue.current.catch(() => undefined).then(() => measureAsync('dexie.save', () => saveComposer(value)));
+    const write = queue.current.catch(() => undefined).then(async () => {
+      if (conflicted.current) throw new ComposerConflictError();
+      try { revision.current = await measureAsync('dexie.save', () => saveComposer(value, undefined, revision.current)); }
+      catch (cause) { if (cause instanceof ComposerConflictError) conflicted.current = true; throw cause; }
+    });
     queue.current = write;
     void write
       .then(() => {
@@ -91,6 +100,7 @@ export function Diary() {
         }
       })
       .catch((cause) => {
+        if (cause instanceof ComposerConflictError) { setStorageError(cause.message); setPending(false); dirty.current = true; }
         if (current.current === value) {
           setPending(false);
           dirty.current = true;
@@ -266,7 +276,8 @@ export function Diary() {
     try {
       try {
         await flushDraft();
-      } catch {
+      } catch (cause) {
+        if (cause instanceof ComposerConflictError) throw cause;
         // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
       }
       const invalid = value.attachments.find(a => a.blob.size > 12 * 1024 * 1024 || !mediaTypes.includes(a.blob.type as (typeof mediaTypes)[number]));
@@ -293,7 +304,7 @@ export function Diary() {
         input,
         value.attachments.map(({ blob, name, id, original, originalName }) => ({ blob, name, id, original, originalName })),
       );
-      await clearComposer();
+      await clearComposer(undefined, revision.current);
       dirty.current = false;
       current.current = null;
       try {

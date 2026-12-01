@@ -29,3 +29,7 @@ GardenDB.plant validates optional originals up to 24 MB and materializes them al
 ## Job lifecycle guard
 
 Mounted-state checks prevent completed compression jobs from changing a disposed editor snapshot. Manual recompression additionally checks attachment identity before replacement. Pending flags remain persisted for recovery on remount. This is a lifecycle guard, not a cross-tab compare-and-swap protocol; queued draft writes and React Strict Mode remounts still require dedicated tests and stronger generation fencing.
+
+## Draft revision fencing
+
+Each successful draft write generates a UUID revision. The expected revision is checked in the same Dexie transaction before any attachment mutation. The editor serializes writes and advances its revision only after commit; a conflict stops subsequent writes and surfaces an error without discarding the in-memory snapshot. Publication refuses known revision conflicts and cleanup checks the expected revision. Publication spans two databases, so a race between plant and cleanup can still leave a published memory and a conflicting draft; atomic cross-database publication and conflict export/recovery UI remain pending. Legacy rows without revision are supported on first save. Tests pending.
