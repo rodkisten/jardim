@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
+import { isTimelineVisible, anchorCorrection } from '../utils/timeline-anchor';
 
 type Anchor = { id: string; top: number };
-const visible = (rect: DOMRect) => rect.bottom > 96 && rect.top < window.innerHeight;
+const visible = (rect: DOMRect) => isTimelineVisible(rect, window.innerHeight);
 
 // Capture only viewport geometry, coalescing scroll and resize events into one frame.
 export function useTimelineLayout(mode: string | undefined, reveal: (id: string) => boolean) {
@@ -10,13 +11,14 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
   const previousMode = useRef(mode);
   const anchor = useRef<Anchor | null>(null);
   const pending = useRef<Anchor | null>(null);
+  const settling = useRef<Anchor | null>(null);
   const animations = useRef(new Set<Animation>());
   const schedule = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     let frame = 0;
     const capture = () => {
       frame = 0;
-      if (pending.current || animations.current.size) return;
+      if (pending.current || settling.current || animations.current.size) return;
       const next = new Map<string, DOMRect>();
       for (const card of root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? []) {
         const rect = card.getBoundingClientRect();
@@ -28,7 +30,7 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(capture); };
     schedule.current = queue;
-    const cancel = () => { pending.current = null; queue(); };
+    const cancel = () => { pending.current = null; settling.current = null; queue(); };
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
     window.addEventListener('wheel', cancel, { passive: true });
@@ -51,6 +53,7 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
     const changed = previousMode.current !== mode;
     if (changed) {
       previousMode.current = mode;
+      settling.current = null;
       pending.current = anchor.current;
       for (const animation of animations.current) animation.cancel();
       animations.current.clear();
@@ -62,9 +65,10 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
       const saved = pending.current;
       const card = cards.find(item => item.dataset.timelineId === saved.id);
       if (card) {
-        const delta = card.getBoundingClientRect().top - saved.top;
-        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+        const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
+        if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
         pending.current = null;
+        settling.current = saved;
       } else if (changed && !reveal(saved.id)) pending.current = null;
     }
     if (changed && !pending.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -88,8 +92,22 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
     schedule.current();
   });
   useLayoutEffect(() => {
-    const timer = setTimeout(() => { pending.current = null; schedule.current(); }, 500);
-    return () => clearTimeout(timer);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!settling.current || animations.current.size || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const saved = settling.current;
+        if (!saved) return;
+        const card = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? []).find(item => item.dataset.timelineId === saved.id);
+        if (!card) return;
+        const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
+        if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+      });
+    });
+    if (root.current) observer.observe(root.current);
+    const timer = setTimeout(() => { pending.current = null; settling.current = null; schedule.current(); }, 500);
+    return () => { clearTimeout(timer); cancelAnimationFrame(frame); observer.disconnect(); };
   }, [mode]);
   return root;
 }

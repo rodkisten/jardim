@@ -90,3 +90,7 @@ On density changes, invalidate measurements before restoring the anchor. If the 
 ## Frame-coalesced timeline geometry
 
 Coalesce scroll, resize and ordinary renders into a single animation-frame capture. Retain visible rectangles only, batch FLIP reads before writes, cap animations at 30 visible surviving cards, cancel old animations on mode change and unmount. Skip capture during recovery or active FLIP. Late media stabilization and browser profiling remain pending.
+
+## Bounded media settling
+
+Extract viewport and correction math into unit-tested helpers. Observe list size during the existing 500ms mode recovery window, compensate the mounted anchor after resize when no FLIP animation is active, and cancel on user input. Root-size observation does not detect all internal redistributions; browser integration and test execution pending.
