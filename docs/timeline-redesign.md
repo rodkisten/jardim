@@ -86,3 +86,7 @@ Capture the first visible memory ID and viewport offset on scroll. On density ch
 ## Virtual anchor recovery
 
 On density changes, invalidate measurements before restoring the anchor. If the memory is unmounted, locate its chunk and scroll to its index; compensate when it mounts. Pending recovery expires after 500ms and cancels on wheel, touch or keyboard input. Late media geometry is not locked by this recovery. Verify in browser.
+
+## Frame-coalesced timeline geometry
+
+Coalesce scroll, resize and ordinary renders into a single animation-frame capture. Retain visible rectangles only, batch FLIP reads before writes, cap animations at 30 visible surviving cards, cancel old animations on mode change and unmount. Skip capture during recovery or active FLIP. Late media stabilization and browser profiling remain pending.
