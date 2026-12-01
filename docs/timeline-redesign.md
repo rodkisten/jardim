@@ -78,3 +78,7 @@ Resolve cached dimensions alongside local attachment metadata before mounting th
 ## Dense day continuity
 
 Virtual gaps are 4px; first chunks of subsequent days add 24px measured padding. Continuation chunks carry a compact sticky date label, without duplicating full-day counts or summaries. Overscan reduced to two chunks; keys incorporate the first memory ID. Sticky behavior is scoped to each chunk, not a single persistent overlay. Browser and build verification pending.
+
+## Mode scroll anchor
+
+Capture the first visible memory ID and viewport offset on scroll. On density changes, compensate the viewport before FLIP when that memory remains mounted; invalidate virtual size measurements. If the anchor is outside the rendered window, no forced jump is performed. Browser validation pending.

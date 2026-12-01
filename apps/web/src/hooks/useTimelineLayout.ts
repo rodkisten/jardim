@@ -4,10 +4,29 @@ export function useTimelineLayout(mode: string | undefined) {
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(new Map<string,DOMRect>());
   const previousMode = useRef(mode);
+  const anchor = useRef<{id:string;top:number}|null>(null);
+  useLayoutEffect(()=>{
+    const capture=()=>{
+      const cards=Array.from(root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]')??[]);
+      const visible=cards.find(card=>{const rect=card.getBoundingClientRect();return rect.bottom>96 && rect.top<window.innerHeight;});
+      anchor.current=visible?.dataset.timelineId?{id:visible.dataset.timelineId,top:visible.getBoundingClientRect().top}:null;
+    };
+    capture();
+    window.addEventListener('scroll',capture,{passive:true});
+    return ()=>window.removeEventListener('scroll',capture);
+  },[]);
   useLayoutEffect(()=>{
     const element = root.current;
     if (!element) return;
     const cards = Array.from(element.querySelectorAll<HTMLElement>('[data-timeline-id]'));
+    if(previousMode.current!==mode && anchor.current){
+      const saved=anchor.current;
+      const card=cards.find(item=>item.dataset.timelineId===saved.id);
+      if(card){
+        const delta=card.getBoundingClientRect().top-saved.top;
+        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+      }
+    }
     const next = new Map(cards.map(card=>[card.dataset.timelineId!,card.getBoundingClientRect()]));
     if (previousMode.current !== mode && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (const card of cards.slice(0,30)) {

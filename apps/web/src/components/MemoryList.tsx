@@ -41,6 +41,7 @@ export function MemoryList({
     return ()=>{observer.disconnect();window.removeEventListener('resize',measure);};
   },[root,loading,error,virtual]);
   const windowList=useWindowVirtualizer({count:chunks.length,enabled:virtual,estimateSize:index=>(chunks[index]?.first?128:28)+(chunks[index]?.group.memories.length??1)*(mode==='compact'?64:140),getItemKey:index=>chunks[index]?.key??index,overscan:2,scrollMargin:margin,gap:4});
+  useLayoutEffect(()=>{if(virtual)windowList.measure();},[mode,virtual,windowList]);
   const rendered=virtual?windowList.getVirtualItems().map(item=>({...chunks[item.index]!,item})):chunks.map(chunk=>({...chunk,item:undefined}));
   if (error) return <SurfaceState error title="Não foi possível abrir as memórias" description={error} />;
   if (loading) return <SurfaceLoading label="Carregando memórias" compact={compact} />;
