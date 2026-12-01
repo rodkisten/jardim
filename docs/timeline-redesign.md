@@ -54,3 +54,7 @@ Reduced global header padding, navigation padding and height (44px link minimum)
 ## Scroll-aware floating actions
 
 Window scroll direction hides floating actions during downward scrolling and restores them on upward scroll, near the top, or after 700ms idle. Editing, open module explorer, keyboard focus and reduced motion keep actions accessible. Passive listener and frame/timer cleanup. Nested scroll containers, browser verification, virtualization and restoration remain pending.
+
+## Shared navigation selection
+
+A CSS selection surface follows the active route in the configured module order. Disabled while rearranging navigation or when no primary route matches. Reduced motion disables the transition. Build and visual alignment require verification.

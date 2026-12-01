@@ -230,3 +230,16 @@
   .jardim-create, .jardim-explore { transition: none; }
   .jardim-shell[data-actions-hidden="true"] :is(.jardim-create,.jardim-explore) { opacity: 1; transform: none; pointer-events: auto; }
 }
+
+/* The shared selection surface follows the configured navigation order. */
+.jardim-nav[data-sliding="true"] { isolation: isolate; }
+.jardim-nav[data-sliding="true"]::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / var(--nav-count));
+  border-radius: 10px; background: var(--color-primary, var(--primary));
+  transform: translateX(calc(var(--nav-index) * 100%));
+  transition: transform 350ms cubic-bezier(.22,1,.36,1);
+}
+.jardim-nav[data-sliding="true"] .jardim-nav-active { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .jardim-nav[data-sliding="true"]::before { transition: none; } }

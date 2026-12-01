@@ -2,7 +2,7 @@ import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useScrollActions } from '../hooks/useScrollActions';
 import { RouteMotion } from './RouteMotion';
 import { useCloudAutoSync } from '../utils/cloud-sync-auto';
@@ -70,6 +70,7 @@ function Shell() {
       const module = moduleForPath(item.to);
       return !module || preferences.modules[module.id];
     });
+  const activeIndex = visible.findIndex(item => item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(item.to + '/'));
   return (
     <div data-actions-hidden={actionsHidden && !editing && !exploring ? "true" : undefined} className="jardim-shell mx-auto min-h-dvh max-w-3xl">
       <header className="jardim-header flex items-center gap-1 px-4 pb-1">
@@ -120,7 +121,8 @@ function Shell() {
       >
         <nav
           aria-label="Navegação principal"
-          style={{ gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0, 1fr))`, '--nav-count': Math.max(1, visible.length), '--nav-index': Math.max(0, activeIndex) } as CSSProperties}
+          data-sliding={!editing && activeIndex >= 0 ? 'true' : undefined}
           className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
         >
           {visible.map(({ to, label, icon: Icon }) => (
