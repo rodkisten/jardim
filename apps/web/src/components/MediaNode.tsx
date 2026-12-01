@@ -2,12 +2,12 @@ import { moveBlockTo } from '../utils/block-operations';
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal, Trash2, GripVertical } from 'lucide-react';
 import { mediaMarker, mediaMarkerId, mediaMarkerPlacement } from '../utils/markdown-media';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import type { ComposerAttachment } from '../utils/composer-store';
 export const MediaContext = createContext<ComposerAttachment[]>([]);
-function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeViewProps) {
+function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selected }: NodeViewProps) {
   const attachments = useContext(MediaContext),
     attachment = attachments.find((a) => a.id === node.attrs.id);
   const [url, setUrl] = useState('');
@@ -31,11 +31,14 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeV
       if (offset === pos) moveBlockTo(editor, index, index + direction);
     });
   };
+  const resizeRoot = useRef<HTMLDivElement>(null);
+  const [resizing, setResizing] = useState<number | null>(null);
+  const resizeStart = useRef<{ x: number; width: number } | null>(null);
   const alignment = node.attrs.align === 'left' ? 'mr-auto' : node.attrs.align === 'right' ? 'ml-auto' : 'mx-auto';
   const width = node.attrs.size === 'small' ? 'max-w-48' : node.attrs.size === 'medium' ? 'max-w-sm' : 'max-w-full';
   return (
     <NodeViewWrapper className="my-3 min-w-0 max-w-full" contentEditable={false}>
-      <div className={alignment + ' ' + width + ' overflow-hidden rounded-lg'}>
+      <div ref={resizeRoot} className={alignment + ' ' + width + ' relative rounded-lg ' + (selected ? 'ring-1 ring-primary/50' : '')} style={resizing === null ? undefined : {width: resizing, maxWidth:'100%'}}>
       <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
         <button type="button" draggable data-drag-handle aria-label="Arrastar mídia" className="shrink-0 cursor-grab rounded p-2 active:cursor-grabbing"><GripVertical className="size-4" /></button>
         {attachment?.optimizing && <span role="status" className="shrink-0 text-xs text-primary">Otimizando…</span>}
@@ -70,6 +73,7 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeV
         ) : (
           <audio src={url} controls className="w-full" />
         ))}
+      {selected && attachment?.blob.type.startsWith('image/') && <button type="button" aria-label="Redimensionar imagem" className="absolute right-0 top-1/2 z-10 h-10 w-6 touch-none cursor-ew-resize rounded-full border border-border bg-card shadow-sm" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); const width = resizeRoot.current?.getBoundingClientRect().width; if (!width) return; resizeStart.current = {x:event.clientX,width}; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { const start = resizeStart.current; if (!start) return; setResizing(Math.max(96, Math.min(resizeRoot.current?.parentElement?.clientWidth ?? start.width, start.width + event.clientX - start.x))); }} onPointerCancel={() => {resizeStart.current=null;setResizing(null);}} onLostPointerCapture={() => {resizeStart.current=null;setResizing(null);}} onPointerUp={event => { const start=resizeStart.current; if (!start) return; const available=resizeRoot.current?.parentElement?.clientWidth ?? start.width; const target=Math.max(96,Math.min(available,start.width+event.clientX-start.x)); const candidates=[{size:'small',width:Math.min(192,available)},{size:'medium',width:Math.min(384,available)},{size:'full',width:available}]; candidates.sort((a,b)=>Math.abs(a.width-target)-Math.abs(b.width-target)); updateAttributes({size:candidates[0].size}); resizeStart.current=null;setResizing(null); }}><span className="mx-auto block h-5 w-1 rounded-full bg-primary" /></button>}
       <div className="flex items-center justify-center gap-1 font-sans text-xs text-muted-foreground" role="group" aria-label="Largura da mídia">
         {(['small', 'medium', 'full'] as const).map((size, index) => (
           <button key={size} type="button" aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]} aria-pressed={node.attrs.size === size} onClick={() => updateAttributes({ size })} className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary">{['P', 'M', 'G'][index]}</button>
