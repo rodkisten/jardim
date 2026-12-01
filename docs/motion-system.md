@@ -15,3 +15,7 @@ Herbarium draft favorite uses a pressed button with a semantic heart pop. Save f
 ## Module profiles
 
 Path-derived motion profiles vary entry duration and distance only. Astro 350ms/12px, Faith 350ms/4px, Diary and memory detail 250ms/8px, Herbarium 250ms/4px, Insights 150ms/6px, default 250ms/8px. Insights is intentionally shared across its tabs; search changes never trigger route motion. No additional router state. Reduced motion remains authoritative.
+
+## Native navigation
+
+Primary navigation links opt into TanStack Router viewTransition only for different pathnames, supported browsers and normal motion preferences. The shell snapshot is static and the route snapshot crossfades. WAAPI skips when an active native transition is detected. Other links and history navigation retain the existing fallback. Shared element naming and browser validation remain pending.

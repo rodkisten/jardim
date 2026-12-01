@@ -38,6 +38,11 @@ import {
   MoonStar,
   Heart,
 } from 'lucide-react';
+// Native snapshots are opt-in for page links, never for search-only navigation.
+function pageTransition(current: string, target: string) {
+  return current !== target && typeof document.startViewTransition === 'function'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 const items = [
   { to: '/', label: 'Hoje', icon: House },
   { to: '/timeline', label: 'Timeline', icon: CalendarDays },
@@ -127,6 +132,7 @@ function Shell() {
             >
               <Link
                 to={to}
+                viewTransition={pageTransition(pathname, to)}
                 activeOptions={{ exact: to === "/", includeSearch: false }}
                 activeProps={{ className: 'jardim-nav-active' }}
                 inactiveProps={{ className: 'text-muted-foreground' }}

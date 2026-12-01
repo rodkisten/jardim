@@ -85,3 +85,16 @@
 .jardim-route-motion[data-motion-profile="organic"] { --j-route-duration: 250ms; --j-route-distance: 8px; }
 .jardim-route-motion[data-motion-profile="delicate"] { --j-route-duration: 250ms; --j-route-distance: 4px; }
 .jardim-route-motion[data-motion-profile="rhythmic"] { --j-route-duration: 150ms; --j-route-distance: 6px; }
+
+/* Keep the shell stable while native page snapshots crossfade. */
+@supports selector(:active-view-transition) {
+  .jardim-route-motion { view-transition-name: jardim-page; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(jardim-page) { animation: jardim-native-out 150ms ease-out both; }
+  ::view-transition-new(jardim-page) { animation: jardim-native-in 250ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes jardim-native-out { to { opacity: 0; } }
+  @keyframes jardim-native-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}
