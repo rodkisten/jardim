@@ -1,11 +1,12 @@
 import { createRoute, lazyRouteComponent, type AnyRootRoute } from '@tanstack/react-router';
+import { validTimelineDay } from '../../utils/timeline';
 import { Home } from '../../pages/Home';
 export function journalRoutes<T extends AnyRootRoute>(parent:T) {
 const home = createRoute({ getParentRoute: () => parent, path: '/', component: Home });
 const timeline = createRoute({
   getParentRoute: () => parent,
   path: '/timeline',
-  validateSearch: (search: Record<string, unknown>): { period?: string; source?: string; q?: string; media?: string; sort?: string; density?: string } => ({ period: typeof search.period === 'string' ? search.period : undefined, source: typeof search.source === 'string' ? search.source : undefined, q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined, media: search.media === 'attachments' || search.media === 'links' ? search.media : undefined, sort: search.sort === 'oldest' ? 'oldest' : undefined, density: search.density === 'compact' || search.density === 'album' ? search.density : undefined }),
+  validateSearch: (search: Record<string, unknown>): { period?: string; source?: string; q?: string; media?: string; sort?: string; density?: string; date?: string } => ({ date: validTimelineDay(search.date), period: typeof search.period === 'string' ? search.period : undefined, source: typeof search.source === 'string' ? search.source : undefined, q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined, media: search.media === 'attachments' || search.media === 'links' ? search.media : undefined, sort: search.sort === 'oldest' ? 'oldest' : undefined, density: search.density === 'compact' || search.density === 'album' ? search.density : undefined }),
   component: lazyRouteComponent(() => import('../../pages/Timeline'), 'Timeline'),
 });
 const diary = createRoute({
