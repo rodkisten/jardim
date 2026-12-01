@@ -1,14 +1,8 @@
 import { syncDB, enqueueSync } from './cloud-sync';
 import { astroDB } from './astro-db';
 import { promptDB } from './oracle-prompts';
-export function canonical(value: unknown): string {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value !== null && typeof value === 'object') {
-    const record = value as Record<string,unknown>;
-    return '{' + Object.keys(record).filter(key => record[key] !== undefined).sort().map(key => JSON.stringify(key)+':'+canonical(record[key])).join(',') + '}';
-  }
-  return JSON.stringify(value) ?? 'null';
-}
+import { canonical } from './cloud-sync-equality';
+export { canonical } from './cloud-sync-equality';
 // Only capture edits to records previously acknowledged by a successful push.
 // Never infer an edit from an unrelated remote cache entry.
 export async function captureLocalChanges() {

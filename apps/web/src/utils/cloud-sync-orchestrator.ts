@@ -11,14 +11,17 @@ export async function syncStatus() {
   return statusSchema.parse(await response.json());
 }
 export async function reconcilePageSet(collection: Collection, allowed: () => boolean = () => true) {
-  let cursor = '';
+  if (!navigator.locks) return false;
+  return navigator.locks.request('jardim-cloud-pull-'+collection,async () => {
+  let cursor = (await syncDB.cursors.get(collection))?.afterId ?? '';
   for (let page = 0; page < 20; page++) {
     if (!allowed()) return false;
-    const next = await pullSync(collection,cursor);
+    const next = await pullSync(collection,cursor,true);
     if (next === null) return true;
     cursor = next;
   }
   return false;
+  });
 }
 // Explicit staging only: never overwrite remote records or upload on mount.
 export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_prompts') {

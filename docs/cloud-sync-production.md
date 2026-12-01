@@ -16,3 +16,7 @@ Automatic bidirectional sync requires explicit v2 consent; v1 does not migrate a
 Paused conflicts remain in the outbox and block capture, hydration and sending; archived decisions use unique keys. Explicit cloud deletion is staged against an acknowledged revision; remote tombstones remove only unchanged local rows on other devices. The initiating device preserves its local copy. Staging uses the same Web Lock as capture and push. Automatic initial reconciliation stops on incomplete pulls. Dashboard shows paused and cached counts and explicit deletion staging.
 
 Remaining: true remote-choice adoption with local compare-and-swap, durable pagination cursor, lost-response idempotency, cross-device integration tests, authenticated Neon runtime verification. Do not infer completion from deploy alone. No live personal data was transferred by this commit.
+
+## Recovery checkpoints
+
+Dexie v4 persists per-collection cursors atomically with page data. Per-collection Web Locks serialize scans. Completed scans reset their cursor; subsequent full scans discover changes before the cursor. A 409 can acknowledge an equivalent cached immediately succeeding revision, which proves convergence at that revision, not request identity or current server state. True server idempotency remains pending. Added unit cases for equality and tombstones; execution pending.

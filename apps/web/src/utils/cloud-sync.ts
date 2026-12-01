@@ -1,3 +1,4 @@
+import { matchesAcknowledgement } from './cloud-sync-equality';
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
 export const collections = ['astro_profiles','oracle_prompts','oracle_history','music_listening','music_checkpoints'] as const;
@@ -11,12 +12,14 @@ class SyncDB extends Dexie {
   outbox!: Table<Pending, string>;
   remote!: Table<Remote, [Collection,string]>;
   archive!: Table<Pending & { archivedAt: number }, string>;
+  cursors!: Table<{collection:Collection; afterId:string}, Collection>;
   baseline!: Table<Remote, [Collection,string]>;
   constructor() {
     super('jardim-cloud-sync');
     this.version(1).stores({ outbox: 'key,state,nextAt,[collection+id]', remote: '[collection+id],collection' });
     this.version(2).stores({ archive: 'key,archivedAt,[collection+id]' });
     this.version(3).stores({ baseline: '[collection+id],collection' });
+    this.version(4).stores({ cursors: 'collection' });
   }
 }
 export const syncDB = new SyncDB();
@@ -48,12 +51,21 @@ export async function flushSync(allowed: () => boolean = () => true) {
       const { collection,id,expectedRevision,deleted,payload } = item;
       try {
         const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({collection,id,expectedRevision,deleted,payload}) });
+        let result: {record:z.infer<typeof remoteRecord>};
         if (response.status === 409) {
-          await syncDB.outbox.update(item.key,{state:'conflict'});
-          blocked.add(identity); conflicts++; continue;
+          // A matching previously pulled revision establishes convergence at that revision,
+          // not request identity or the latest server state.
+          const cached = await syncDB.remote.get([collection,id]);
+          if (!cached || !matchesAcknowledgement(item,cached)) {
+            await syncDB.outbox.update(item.key,{state:'conflict'});
+            conflicts++; continue;
+          }
+          // The cache was populated by a prior pull; CAS still protects later writes.
+          result = {record:cached};
+        } else {
+          if (!response.ok) throw new Error('Sync unavailable');
+          result = z.object({record:remoteRecord}).parse(await response.json());
         }
-        if (!response.ok) throw new Error('Sync unavailable');
-        const result = z.object({record:remoteRecord}).parse(await response.json());
         if (result.record.id !== id) throw new Error('Unexpected record');
         await syncDB.transaction('rw',syncDB.outbox,syncDB.remote,syncDB.baseline,async () => {
           const remote = await syncDB.remote.get([collection,id]);
@@ -75,15 +87,19 @@ export async function flushSync(allowed: () => boolean = () => true) {
     return {sent,conflicts,unavailable:false};
   });
 }
-export async function pullSync(collection: Collection, afterId = '') {
+export async function pullSync(collection: Collection, afterId = '', checkpoint = false) {
   const response = await request('pull?' + new URLSearchParams({collection,afterId,limit:'50'}));
   if (!response.ok) throw new Error('Sync unavailable');
   const page = pageSchema.parse(await response.json());
   if (page.nextAfterId === afterId) throw new Error('Invalid cursor');
-  await syncDB.transaction('rw',syncDB.remote,async () => {
+  await syncDB.transaction('rw',syncDB.remote,syncDB.cursors,async () => {
     for (const record of page.records) {
       const previous = await syncDB.remote.get([collection,record.id]);
       if (!previous || BigInt(record.revision) >= BigInt(previous.revision)) await syncDB.remote.put({...record,collection});
+    }
+    if (checkpoint) {
+      if (page.nextAfterId === null) await syncDB.cursors.delete(collection);
+      else await syncDB.cursors.put({collection,afterId:page.nextAfterId});
     }
   });
   return page.nextAfterId;
