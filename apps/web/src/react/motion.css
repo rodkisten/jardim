@@ -1,0 +1,35 @@
+/* Motion tokens follow the repository transitions-polish usage scale. */
+:root {
+  --j-motion-stagger: 40ms;
+  --j-motion-micro: 80ms;
+  --j-motion-quick: 150ms;
+  --j-motion-fast: 250ms;
+  --j-motion-medium: 350ms;
+  --j-motion-slow: 400ms;
+  --j-motion-celebrate: 500ms;
+  --j-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --j-motion-distance: 8px;
+}
+.jardim-nav-link, .jardim-create, .jardim-explore > button {
+  transition: background-color var(--j-motion-quick), color var(--j-motion-quick),
+    scale var(--j-motion-quick) var(--j-motion-ease);
+}
+.jardim-nav-link:active, .jardim-create:active, .jardim-explore > button:active {
+  scale: 0.96;
+}
+.jardim-motion-reveal {
+  animation: jardim-reveal var(--j-motion-fast) var(--j-motion-ease) both;
+}
+@keyframes jardim-reveal {
+  from { opacity: 0; translate: 0 var(--j-motion-distance); }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-motion-reveal { animation: none; }
+  .jardim-nav-link, .jardim-create, .jardim-explore > button {
+    transition: none;
+  }
+  .jardim-nav-link:active, .jardim-create:active, .jardim-explore > button:active {
+    scale: none;
+  }
+}

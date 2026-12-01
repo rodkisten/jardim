@@ -3,7 +3,7 @@ import { AlertCircle, Flower2 } from 'lucide-react';
 
 export function SurfaceState({ title, description, error = false, action }: { title: string; description?: string; error?: boolean; action?: ReactNode }) {
   const Icon = error ? AlertCircle : Flower2;
-  return <section role={error ? 'alert' : undefined} className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+  return <section role={error ? 'alert' : undefined} className="jardim-motion-reveal flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
     <span className="grid size-12 place-items-center rounded-2xl bg-muted"><Icon aria-hidden="true" className={'size-6 ' + (error ? 'text-destructive' : 'text-primary')} /></span>
     <h2 className="jardim-editorial text-xl">{title}</h2>
     {description && <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{description}</p>}

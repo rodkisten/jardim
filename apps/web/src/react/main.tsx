@@ -11,6 +11,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { router } from './router';
 import '@rodkisten/girassol/react/theme.css';
 import './shell.css';
+import './motion.css';
 import posthog from 'posthog-js';
 import { PostHogProvider } from '@posthog/react';
 import { Component, type ReactNode } from 'react';
