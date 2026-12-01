@@ -1,6 +1,6 @@
 import { moveBlockTo } from '../utils/block-operations';
 import { DropdownMenu } from 'radix-ui';
-import { MoreHorizontal, Trash2, GripVertical } from 'lucide-react';
+import { MoreHorizontal, Trash2, GripVertical, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import { mediaMarker, mediaMarkerId, mediaMarkerPlacement, mediaWidth, resizeMediaWidth } from '../utils/markdown-media';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -31,6 +31,8 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
       if (offset === pos) moveBlockTo(editor, index, index + direction);
     });
   };
+  const captionInput = useRef<HTMLInputElement>(null);
+  const [editingCaption, setEditingCaption] = useState(false);
   const resizeRoot = useRef<HTMLDivElement>(null);
   const [resizing, setResizing] = useState<number | null>(null);
   const resizeStart = useRef<{ x: number; width: number } | null>(null);
@@ -65,6 +67,11 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
+      {selected && <div role="group" aria-label="Ferramentas da imagem" className="sticky top-2 z-10 mx-auto mb-2 flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-card p-1 shadow-md font-sans text-xs">
+        {([{align:'left',Icon:AlignLeft,label:'Esquerda'},{align:'center',Icon:AlignCenter,label:'Centro'},{align:'right',Icon:AlignRight,label:'Direita'}] as const).map(({align,Icon,label}) => <button key={align} type="button" aria-label={label} aria-pressed={node.attrs.align===align} onMouseDown={event=>event.preventDefault()} onClick={()=>updateAttributes({align})} className="rounded-md p-2 hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:text-primary"><Icon className="size-4"/></button>)}
+        <button type="button" className="rounded-md px-2 py-2 hover:bg-muted" onClick={()=>{setEditingCaption(true);requestAnimationFrame(()=>captionInput.current?.focus());}}>Legenda</button>
+        <button type="button" className="rounded-md px-2 py-2 hover:bg-muted" onClick={()=>updateAttributes({size:'full',widthPercent:null})}>100%</button>
+      </div>}
       {url &&
         attachment &&
         (attachment.blob.type.startsWith('image/') ? (
@@ -75,13 +82,13 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos, selecte
           <audio src={url} controls className="w-full" />
         ))}
       {selected && attachment?.blob.type.startsWith('image/') && <button type="button" aria-label="Redimensionar imagem" className="absolute right-0 top-1/2 z-10 h-10 w-6 touch-none cursor-ew-resize rounded-full border border-border bg-card shadow-sm" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); const width = resizeRoot.current?.getBoundingClientRect().width; if (!width) return; resizeStart.current = {x:event.clientX,width}; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { const start = resizeStart.current; if (!start) return; setResizing(resizeMediaWidth(start.width, event.clientX - start.x, resizeRoot.current?.parentElement?.clientWidth ?? start.width)); }} onPointerCancel={() => {resizeStart.current=null;setResizing(null);}} onLostPointerCapture={() => {resizeStart.current=null;setResizing(null);}} onPointerUp={event => { const start=resizeStart.current; if (!start) return; const available=resizeRoot.current?.parentElement?.clientWidth ?? start.width; updateAttributes({size:'full',widthPercent:resizeMediaWidth(start.width,event.clientX-start.x,available)}); resizeStart.current=null;setResizing(null); }}><span className="mx-auto block h-5 w-1 rounded-full bg-primary" /></button>}
-      <div className="flex items-center justify-center gap-1 font-sans text-xs text-muted-foreground" role="group" aria-label="Largura da mídia">
+      <div hidden={!selected} className="items-center justify-center gap-1 font-sans text-xs text-muted-foreground" style={{display:selected?'flex':'none'}} role="group" aria-label="Largura da mídia">
         {(['small', 'medium', 'full'] as const).map((size, index) => (
           <button key={size} type="button" aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]} aria-pressed={percent === undefined && node.attrs.size === size} onClick={() => updateAttributes({ size, widthPercent: null })} className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary">{['P', 'M', 'G'][index]}</button>
         ))}
       </div>
       {selected && <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground"><span>Largura</span><input aria-label="Largura percentual" type="range" min={20} max={100} step={1} value={resizing ?? percent ?? (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)} onChange={event => updateAttributes({size:'full',widthPercent:Number(event.target.value)})} className="min-w-0 flex-1 accent-primary"/><span className="tabular-nums">{resizing ?? percent ?? (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)}%</span></div>}
-      <input aria-label="Legenda da mídia" placeholder="Adicionar legenda…" value={node.attrs.caption ?? ''} maxLength={500} onChange={(event) => updateAttributes({ caption: event.target.value })} className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30" />
+      <input ref={captionInput} hidden={!selected && !editingCaption && !node.attrs.caption} onBlur={()=>setEditingCaption(false)} aria-label="Legenda da mídia" placeholder="Adicionar legenda…" value={node.attrs.caption ?? ''} maxLength={500} onChange={(event) => updateAttributes({ caption: event.target.value })} className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30" />
       </div>
     </NodeViewWrapper>
   );

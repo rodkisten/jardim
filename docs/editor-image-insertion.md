@@ -9,3 +9,7 @@ Selected image nodes expose a pointer-captured touch resize handle. The gesture 
 ## Responsive free width
 
 Optional widthPercent (20–100) is persisted in rich nodes and Markdown markers. Legacy sizes remain unchanged; choosing a preset clears custom width. Both reader and timeline honor custom width. Pointer gestures and a keyboard-accessible range control update the same attribute. Browser and CI verification pending.
+
+## Contextual controls
+
+Selected media nodes expose a sticky contextual alignment toolbar, caption focus and full-width reset. Preset controls and empty caption inputs are hidden when not selected. Existing menu remains available. Browser selection, keyboard and mobile layout validation pending.
