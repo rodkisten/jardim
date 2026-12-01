@@ -74,3 +74,7 @@ Split timeline day groups into chunks of at most 24 memories. Activate virtualiz
 ## Stable media geometry
 
 Resolve cached dimensions alongside local attachment metadata before mounting the viewer. Reserve the cached aspect ratio (capped at 20rem) during loading and display, avoid redundant cache writes, reject invalid cached dimensions. First-time uncached images may still shift; Safari visual validation pending.
+
+## Dense day continuity
+
+Virtual gaps are 4px; first chunks of subsequent days add 24px measured padding. Continuation chunks carry a compact sticky date label, without duplicating full-day counts or summaries. Overscan reduced to two chunks; keys incorporate the first memory ID. Sticky behavior is scoped to each chunk, not a single persistent overlay. Browser and build verification pending.
