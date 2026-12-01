@@ -70,3 +70,7 @@ Cache intrinsic image dimensions by attachment ID in a separate Dexie database, 
 ## Dense day virtualization
 
 Split timeline day groups into chunks of at most 24 memories. Activate virtualization even for one dense day; render header and summary only in the first chunk, using full-day totals. Existing 28px virtual gap also applies between chunks; sticky header does not persist across chunks. Build and browser verification pending.
+
+## Stable media geometry
+
+Resolve cached dimensions alongside local attachment metadata before mounting the viewer. Reserve the cached aspect ratio (capped at 20rem) during loading and display, avoid redundant cache writes, reject invalid cached dimensions. First-time uncached images may still shift; Safari visual validation pending.

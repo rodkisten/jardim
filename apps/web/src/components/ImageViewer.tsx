@@ -10,7 +10,7 @@ export function ImageViewer({ url, name, dimensions, onDimensions }: { url: stri
     <>
       <button
         type="button"
-        className="jardim-image-stage relative block w-full overflow-hidden rounded-lg" aria-busy={!loaded&&!failed} disabled={failed||!loaded}
+        className="jardim-image-stage relative block w-full overflow-hidden rounded-lg" style={dimensions ? { aspectRatio: `${dimensions.width} / ${dimensions.height}`, maxHeight: '20rem' } : undefined} aria-busy={!loaded&&!failed} disabled={failed||!loaded}
         aria-label={'Ampliar ' + name}
         onClick={() => dialog.current?.showModal()}
       >
@@ -18,14 +18,14 @@ export function ImageViewer({ url, name, dimensions, onDimensions }: { url: stri
           className={"jardim-image-preview max-h-80 w-full rounded-lg object-contain "+(loaded?"is-loaded":"")} onLoad={event=>{setLoaded(true);onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight);}} onError={()=>setFailed(true)} decoding="async"
           width={dimensions?.width}
           height={dimensions?.height}
-          style={{aspectRatio:dimensions?dimensions.width+'/'+dimensions.height:undefined,height:'auto'}}
+          style={dimensions ? { height: '100%', position: 'absolute', inset: 0 } : { height: 'auto' }}
           src={url}
           alt={name}
           loading="lazy"
         />
         {!loaded && !failed && <span aria-hidden="true" className="jardim-skeleton absolute inset-0 rounded-lg"/>}
         {failed && <span role="status" className="block p-4 text-xs text-muted-foreground">Imagem indisponível</span>}
-        <span className="absolute bottom-2 right-2 rounded bg-background/80 p-2">
+        <span hidden={!loaded || failed} className="absolute bottom-2 right-2 rounded bg-background/80 p-2">
           <Maximize2 className="size-4" />
         </span>
       </button>

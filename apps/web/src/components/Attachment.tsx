@@ -11,7 +11,7 @@ export function Attachment({ id }: { id: string }) {
     [error, setError] = useState(''),
     [attempt, retry] = useState(0);
   const [dimensions,setDimensions]=useState<ImageDimensions>();
-  useEffect(()=>{let active=true;setDimensions(undefined);void readImageDimensions(id).then(value=>{if(active)setDimensions(value);});return()=>{active=false;};},[id]);
+  const cached = dimensions?.id === id ? dimensions : undefined;
   useEffect(() => {
     let disposed = false,
       objectUrl = '', originalUrl = '';
@@ -20,8 +20,9 @@ export function Attachment({ id }: { id: string }) {
     setError('');
     async function load() {
       try {
-        const local = await db.attachments.get(id);
+        const [local, size] = await Promise.all([db.attachments.get(id), readImageDimensions(id)]);
         if (disposed) return;
+        setDimensions(size);
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
           if (local.original) originalUrl = URL.createObjectURL(local.original);
@@ -48,7 +49,7 @@ export function Attachment({ id }: { id: string }) {
   }, [id, attempt]);
   if (!media)
     return (
-      <div className="min-h-16 rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground" role="status">
+      <div className="min-h-16 rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground" style={!error && cached ? { aspectRatio: `${cached.width} / ${cached.height}`, maxHeight: '20rem' } : undefined} role="status">
         {error || 'Abrindo anexo…'}{' '}
         {error && (
           <Button variant="ghost" size="sm" onClick={() => retry((n) => n + 1)}>
@@ -60,7 +61,7 @@ export function Attachment({ id }: { id: string }) {
   return (
     <figure className="space-y-1 overflow-hidden rounded-lg">
       {media.type.startsWith('image/') ? (
-        <ImageViewer key={media.url} url={media.url} name={media.name} dimensions={dimensions?.id===id?dimensions:undefined} onDimensions={(width,height)=>{setDimensions({id,width,height});void rememberImageDimensions(id,width,height);}} />
+        <ImageViewer key={media.url} url={media.url} name={media.name} dimensions={cached} onDimensions={(width,height)=>{if(cached?.width===width && cached.height===height)return;setDimensions({id,width,height});void rememberImageDimensions(id,width,height);}} />
       ) : media.type.startsWith('video/') ? (
         <VideoPlayer id={id} url={media.url} />
       ) : media.type.startsWith('audio/') ? (
