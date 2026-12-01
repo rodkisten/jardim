@@ -242,7 +242,7 @@ export function DiaryEditor({
         setInsert({ text: detail.ids.map((id) => mediaMarker(id)).join('\n\n'), nonce: Date.now() });
       } else {
         const at = Math.min(insertionPosition.current ?? editor.state.selection.from, editor.state.doc.content.size);
-        editor.chain().focus().insertContentAt(at, detail.ids.map((id) => ({ type: 'jardimMedia', attrs: { id } }))).run();
+        editor.chain().insertContentAt(at, detail.ids.map((id) => ({ type: 'jardimMedia', attrs: { id } }))).run();
       }
       insertionPosition.current = null;
     };

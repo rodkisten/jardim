@@ -8,6 +8,7 @@ export type ComposerAttachment = {
   id?: string;
   original?: Blob;
   originalName?: string;
+  optimizing?: boolean;
 };
 export type ComposerSnapshot = {
   id: 'current';

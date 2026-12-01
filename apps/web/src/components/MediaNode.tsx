@@ -38,6 +38,7 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeV
       <div className={alignment + ' ' + width + ' overflow-hidden rounded-lg'}>
       <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
         <button type="button" draggable data-drag-handle aria-label="Arrastar mídia" className="shrink-0 cursor-grab rounded p-2 active:cursor-grabbing"><GripVertical className="size-4" /></button>
+        {attachment?.optimizing && <span role="status" className="shrink-0 text-xs text-primary">Otimizando…</span>}
         <span className="min-w-0 flex-1 truncate">{attachment?.name ?? 'Anexo indisponível'}</span>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="shrink-0 rounded p-2 hover:bg-muted" aria-label="Opções da mídia"><MoreHorizontal className="size-4" /></button></DropdownMenu.Trigger>
@@ -54,6 +55,8 @@ function MediaView({ node, deleteNode, updateAttributes, editor, getPos }: NodeV
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item onSelect={() => move(-1)} className="rounded px-3 py-2 outline-none focus:bg-muted">Mover para cima</DropdownMenu.Item>
             <DropdownMenu.Item onSelect={() => move(1)} className="rounded px-3 py-2 outline-none focus:bg-muted">Mover para baixo</DropdownMenu.Item>
+            <DropdownMenu.Item disabled={!attachment} onSelect={() => { if (!attachment) return; const url = URL.createObjectURL(attachment.original ?? attachment.blob); const link = document.createElement('a'); link.href = url; link.download = attachment.originalName ?? attachment.name; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 30000); }} className="rounded px-3 py-2 outline-none focus:bg-muted">Baixar original</DropdownMenu.Item>
+            <DropdownMenu.Item onSelect={() => { const pos = getPos(); if (typeof pos === 'number') editor.chain().focus().insertContentAt(pos + node.nodeSize, node.toJSON()).run(); }} className="rounded px-3 py-2 outline-none focus:bg-muted">Duplicar bloco</DropdownMenu.Item>
             <DropdownMenu.Item onSelect={deleteNode} className="flex items-center gap-2 rounded px-3 py-2 text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Remover bloco</DropdownMenu.Item>
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>

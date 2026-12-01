@@ -5,7 +5,7 @@ import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
 import { SurfacePanels } from '../components/SurfacePanels';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MediaContext } from '../components/MediaNode';
-import { prepareImages, optimizeImage, type CompressionResult } from '../utils/image-compression';
+import { optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
 import { CompressionPanel } from '../components/CompressionPanel';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -37,6 +37,8 @@ export function Diary() {
     [storageError, setStorageError] = useState(''),
     [pending, setPending] = useState(false);
   const compressionLock = useRef(false);
+  const imageQueue = useRef<Promise<void>>(Promise.resolve());
+  const pendingImports = useRef(0);
   const current = useRef<ComposerSnapshot | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,7 +52,7 @@ export function Diary() {
         if (active) {
           const restored = {
             ...value,
-            attachments: value.attachments.map((a) => ({ ...a, id: a.id ?? crypto.randomUUID() })),
+            attachments: value.attachments.map((a) => ({ ...a, optimizing: false, id: a.id ?? crypto.randomUUID() })),
             notes: value.notes?.length
               ? value.notes
               : [{ ...newNote(), body: value.draft.body, document: value.draft.document }],
@@ -122,56 +124,60 @@ export function Diary() {
     };
   }, []);
   async function importFiles(files: File[], targetNoteId?: string) {
-    if (compressionLock.current || busy) { setError('Aguarde o processamento atual antes de adicionar mais arquivos.'); return; }
-    compressionLock.current = true;
-    setProcessing(true);
-    setUpdateBlocker('image-compression', true);
+    if (busy || compressionLock.current || !current.current || !files.length) return;
     try {
-      const optimized = await prepareImages(files, options, (done, total) =>
-        setProgress('Processando ' + done + ' de ' + total),
-      );
-      setResults(optimized);
-      const failures = optimized.filter((r) => r.status === 'fallback');
       const latest = current.current;
-      if (latest) {
-        const attachments = appendAttachments(
-          latest.attachments,
-          optimized.map((r) => r.file),
-          mediaTypes,
-        ).map((a) => {
-          if (latest.attachments.some((old) => old.id === a.id)) return a;
-          const result = optimized.find(
-            (r) =>
-              r.file.name === a.name &&
-              r.file.size === a.blob.size &&
-              r.file.lastModified === a.lastModified,
-          );
-          return result && result.original.size <= 24 * 1024 * 1024
-            ? { ...a, original: result.original, originalName: result.original.name }
-            : a;
-        });
-        change({ ...latest, attachments });
-        if (targetNoteId) {
-          const insertedIds = attachments.filter((item) => item.id && !latest.attachments.some((old) => old.id === item.id)).map((item) => item.id!);
-          if (insertedIds.length) {
-            window.dispatchEvent(new CustomEvent('jardim:insert-attachments', { detail: { noteId: targetNoteId, ids: insertedIds } }));
+      // Reserve stable IDs and insert the original immediately, before optimization.
+      const attachments = appendAttachments(latest.attachments, files, mediaTypes);
+      const added = attachments.filter(a => !latest.attachments.some(old => old.id === a.id));
+      if (!added.length) return;
+      const ids = added.map(a => a.id!);
+      const staged = attachments.map(a => ids.includes(a.id!) && a.blob.type.startsWith('image/') ? {...a, optimizing: true} : a);
+      change({...latest, attachments: staged});
+      if (targetNoteId) window.dispatchEvent(new CustomEvent('jardim:insert-attachments', {detail:{noteId:targetNoteId,ids}}));
+      void flushDraft().catch(() => undefined);
+      const images = added.filter(a => a.blob.type.startsWith('image/'));
+      if (!images.length) return;
+      pendingImports.current++;
+      setProcessing(true);
+      setUpdateBlocker('image-compression', true);
+      const task = imageQueue.current.catch(() => undefined).then(async () => {
+        const batch: CompressionResult[] = [];
+        for (const item of images) {
+          if (!current.current?.attachments.some(a => a.id === item.id)) continue;
+          try {
+            setProgress('Otimizando ' + item.name);
+            const result = await optimizeImage(new File([item.blob], item.name, {type:item.blob.type,lastModified:item.lastModified}), options);
+            batch.push(result);
+            const now = current.current;
+            if (!now) continue;
+            const existing = now.attachments.find(a => a.id === item.id);
+            if (!existing || existing.blob !== item.blob) continue;
+            const next = result.status === 'fallback' ? now.attachments : replaceAttachment(now.attachments,item.id!,result.file,mediaTypes);
+            change({...now,attachments:next.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
+            if (result.status === 'fallback') setError(result.reason);
+          } catch (cause) {
+            const now = current.current;
+            if (now) change({...now,attachments:now.attachments.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
+            setError(String(cause));
           }
         }
-      }
-      setError(
-        failures.length ? failures.map((r) => r.original.name + ': ' + r.reason).join('; ') : '',
-      );
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      compressionLock.current = false;
-      setProgress('');
-      setProcessing(false);
-      setUpdateBlocker('image-compression', false);
-    }
+        setResults(old => [...old,...batch].slice(-20));
+      }).finally(() => {
+        pendingImports.current--;
+        if (!pendingImports.current) {
+          setProcessing(false);
+          setProgress('');
+          setUpdateBlocker('image-compression',false);
+        }
+        void flushDraft().catch(() => undefined);
+      });
+      imageQueue.current = task;
+      await task;
+    } catch (cause) { setError(String(cause)); }
   }
   async function recompress(id: string) {
-    if (compressionLock.current || busy) return;
+    if (compressionLock.current || pendingImports.current || busy) return;
     const attachment = current.current?.attachments.find((a) => a.id === id);
     if (!attachment) return;
     compressionLock.current = true;
@@ -215,7 +221,7 @@ export function Diary() {
       setError('Corrija o Markdown antes de publicar.');
       return;
     }
-    if (busy || compressionLock.current || !current.current) return;
+    if (busy || compressionLock.current || pendingImports.current || !current.current) return;
     setBusy(true);
     setUpdateBlocker('composer-submit', true);
     setError('');
