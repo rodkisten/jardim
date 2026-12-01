@@ -11,3 +11,7 @@ Radix tabs now use a decorative measured sliding indicator for the default varia
 ## Feedback
 
 Herbarium draft favorite uses a pressed button with a semantic heart pop. Save feedback follows the successful mutation, not the click. Shared skeletons use a reduced-motion-aware pulse. Full content crossfade remains pending.
+
+## Module profiles
+
+Path-derived motion profiles vary entry duration and distance only. Astro 350ms/12px, Faith 350ms/4px, Diary and memory detail 250ms/8px, Herbarium 250ms/4px, Insights 150ms/6px, default 250ms/8px. Insights is intentionally shared across its tabs; search changes never trigger route motion. No additional router state. Reduced motion remains authoritative.

@@ -77,3 +77,11 @@
   .jardim-favorite[aria-pressed="true"] .jardim-favorite-icon, .jardim-skeleton, [data-slot="skeleton"] { animation: none; }
   .jardim-favorite-icon svg { transition: none; }
 }
+
+/* All profiles share the same easing and remain within a short navigation budget. */
+.jardim-route-motion { --j-route-duration: 250ms; --j-route-distance: 8px; }
+.jardim-route-motion[data-motion-profile="celestial"] { --j-route-duration: 350ms; --j-route-distance: 12px; }
+.jardim-route-motion[data-motion-profile="contemplative"] { --j-route-duration: 350ms; --j-route-distance: 4px; }
+.jardim-route-motion[data-motion-profile="organic"] { --j-route-duration: 250ms; --j-route-distance: 8px; }
+.jardim-route-motion[data-motion-profile="delicate"] { --j-route-duration: 250ms; --j-route-distance: 4px; }
+.jardim-route-motion[data-motion-profile="rhythmic"] { --j-route-duration: 150ms; --j-route-distance: 6px; }
