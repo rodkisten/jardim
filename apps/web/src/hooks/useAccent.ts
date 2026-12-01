@@ -8,7 +8,7 @@ export function validAccent(value: unknown): value is string {
 }
 export function contrastInk(color: string) {
   const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
-  const linear = rgb.map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const linear = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
   return luminance > 0.179 ? '#000000' : '#ffffff';
 }
@@ -39,12 +39,18 @@ export function initializeAccent() {
 export function setAccent(value: string) {
   if (!validAccent(value)) return;
   accent = value.toLowerCase();
-  try { localStorage.setItem(key, accent); } catch { /* Session only. */ }
+  try {
+    localStorage.setItem(key, accent);
+  } catch {
+    /* Session only. */
+  }
   apply();
 }
 function subscribe(fn: () => void) {
   listeners.add(fn);
-  return () => { listeners.delete(fn); };
+  return () => {
+    listeners.delete(fn);
+  };
 }
 export function useAccent() {
   return { accent: useSyncExternalStore(subscribe, () => accent), setAccent };

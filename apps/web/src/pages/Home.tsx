@@ -251,7 +251,11 @@ export function Home() {
       </section>
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
-        <Link to="/settings" search={{ section: "organization" }} className="text-xs text-muted-foreground underline">
+        <Link
+          to="/settings"
+          search={{ section: 'organization' }}
+          className="text-xs text-muted-foreground underline"
+        >
           Personalizar dashboard
         </Link>
       </div>

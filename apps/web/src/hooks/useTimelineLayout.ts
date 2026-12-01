@@ -28,9 +28,15 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
       const first = next.entries().next().value;
       anchor.current = first ? { id: first[0], top: first[1].top } : null;
     };
-    const queue = () => { if (!frame) frame = requestAnimationFrame(capture); };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(capture);
+    };
     schedule.current = queue;
-    const cancel = () => { pending.current = null; settling.current = null; queue(); };
+    const cancel = () => {
+      pending.current = null;
+      settling.current = null;
+      queue();
+    };
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
     window.addEventListener('wheel', cancel, { passive: true });
@@ -59,11 +65,14 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
       animations.current.clear();
     }
     if (!root.current) return;
-    if (!changed && !pending.current) { schedule.current(); return; }
+    if (!changed && !pending.current) {
+      schedule.current();
+      return;
+    }
     const cards = Array.from(root.current.querySelectorAll<HTMLElement>('[data-timeline-id]'));
     if (pending.current) {
       const saved = pending.current;
-      const card = cards.find(item => item.dataset.timelineId === saved.id);
+      const card = cards.find((item) => item.dataset.timelineId === saved.id);
       if (card) {
         const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
         if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
@@ -73,19 +82,28 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
     }
     if (changed && !pending.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // Batch all reads before starting animations; limit work to surviving visible cards.
-      const moves = cards.flatMap(card => {
-        const before = previous.current.get(card.dataset.timelineId!);
-        if (!before) return [];
-        const after = card.getBoundingClientRect();
-        if (!visible(after)) return [];
-        const x = before.left - after.left, y = before.top - after.top;
-        return Math.abs(x) + Math.abs(y) >= 2 ? [{ card, x, y }] : [];
-      }).slice(0, 30);
+      const moves = cards
+        .flatMap((card) => {
+          const before = previous.current.get(card.dataset.timelineId!);
+          if (!before) return [];
+          const after = card.getBoundingClientRect();
+          if (!visible(after)) return [];
+          const x = before.left - after.left,
+            y = before.top - after.top;
+          return Math.abs(x) + Math.abs(y) >= 2 ? [{ card, x, y }] : [];
+        })
+        .slice(0, 30);
       for (const { card, x, y } of moves) {
         if (typeof card.animate !== 'function') continue;
-        const animation = card.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.22,1,.36,1)' });
+        const animation = card.animate(
+          [{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }],
+          { duration: 350, easing: 'cubic-bezier(.22,1,.36,1)' },
+        );
         animations.current.add(animation);
-        const done = () => { animations.current.delete(animation); schedule.current(); };
+        const done = () => {
+          animations.current.delete(animation);
+          schedule.current();
+        };
         animation.finished.then(done, done);
       }
     }
@@ -99,15 +117,25 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
         frame = 0;
         const saved = settling.current;
         if (!saved) return;
-        const card = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? []).find(item => item.dataset.timelineId === saved.id);
+        const card = Array.from(
+          root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? [],
+        ).find((item) => item.dataset.timelineId === saved.id);
         if (!card) return;
         const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
         if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
       });
     });
     if (root.current) observer.observe(root.current);
-    const timer = setTimeout(() => { pending.current = null; settling.current = null; schedule.current(); }, 500);
-    return () => { clearTimeout(timer); cancelAnimationFrame(frame); observer.disconnect(); };
+    const timer = setTimeout(() => {
+      pending.current = null;
+      settling.current = null;
+      schedule.current();
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [mode]);
   return root;
 }

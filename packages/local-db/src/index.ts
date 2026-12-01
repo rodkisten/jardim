@@ -13,7 +13,8 @@ import {
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
 async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
-  if (bytes.byteLength !== blob.size) throw new Error('Arquivo incompleto: selecione o original novamente.');
+  if (bytes.byteLength !== blob.size)
+    throw new Error('Arquivo incompleto: selecione o original novamente.');
   return new Blob([bytes], { type: blob.type });
 }
 export class GardenDB extends Dexie {
@@ -24,7 +25,15 @@ export class GardenDB extends Dexie {
   versions!: EntityTable<Snapshot & { memoryId: string }, 'memoryId'>;
   conflicts!: EntityTable<{ memoryId: string; operation: Mutation; remote: Snapshot }, 'memoryId'>;
   attachments!: EntityTable<
-    { id: string; blob: Blob; name: string; uploaded: number; duration?: number; original?: Blob; originalName?: string },
+    {
+      id: string;
+      blob: Blob;
+      name: string;
+      uploaded: number;
+      duration?: number;
+      original?: Blob;
+      originalName?: string;
+    },
     'id'
   >;
   capsules!: EntityTable<{ id: string; payload: Capsule; uploaded: number }, 'id'>;
@@ -41,7 +50,14 @@ export class GardenDB extends Dexie {
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
-    files: { blob: Blob; name: string; duration?: number; id?: string; original?: Blob; originalName?: string }[] = [],
+    files: {
+      blob: Blob;
+      name: string;
+      duration?: number;
+      id?: string;
+      original?: Blob;
+      originalName?: string;
+    }[] = [],
   ) {
     if (
       files.length > 5 ||
@@ -49,20 +65,28 @@ export class GardenDB extends Dexie {
         (file) =>
           (file.duration !== undefined &&
             (!Number.isFinite(file.duration) || file.duration <= 0 || file.duration > 86400)) ||
-          (file.original !== undefined && (!file.original.type.startsWith('image/') || !file.original.size || file.original.size > 24 * 1024 * 1024)) ||
+          (file.original !== undefined &&
+            (!file.original.type.startsWith('image/') ||
+              !file.original.size ||
+              file.original.size > 24 * 1024 * 1024)) ||
           file.blob.size > 12 * 1024 * 1024 ||
           !file.blob.size ||
           !(mediaTypes as readonly string[]).includes(file.blob.type.split(';')[0].toLowerCase()),
       )
     )
       throw Error('Use até 5 arquivos de no máximo 12 MiB.');
-    const attachments = await Promise.all(files.map(async (file) => ({
-      ...file,
-      blob: await detachedBlob(file.blob),
-      original: file.original && file.original !== file.blob ? await detachedBlob(file.original) : undefined,
-      id: file.id ?? crypto.randomUUID(),
-      uploaded: 0,
-    })));
+    const attachments = await Promise.all(
+      files.map(async (file) => ({
+        ...file,
+        blob: await detachedBlob(file.blob),
+        original:
+          file.original && file.original !== file.blob
+            ? await detachedBlob(file.original)
+            : undefined,
+        id: file.id ?? crypto.randomUUID(),
+        uploaded: 0,
+      })),
+    );
     const memory = Memory.parse({
       ...input,
       body: input.body + attachments.map((file) => `\n\n[anexo:${file.id}]`).join(''),

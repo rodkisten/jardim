@@ -1,44 +1,140 @@
 import { createRoute, lazyRouteComponent, type AnyRootRoute } from '@tanstack/react-router';
-export function cultureRoutes<T extends AnyRootRoute>(parent:T) {
-const faith = createRoute({
-  getParentRoute: () => parent,
-  path: '/faith',
-  validateSearch: (search: Record<string, unknown>): { view?: string; date?: string; reading?: number } => ({
-    view: typeof search.view === 'string' ? search.view : undefined,
-    date: typeof search.date === 'string' ? search.date : undefined,
-    reading: typeof search.reading === 'number' && Number.isInteger(search.reading) && search.reading >= 0 ? search.reading : undefined,
-  }),
-  component: lazyRouteComponent(() => import('../../pages/Faith'), 'Faith'),
-});
-const acervo = createRoute({
-  getParentRoute: () => parent,
-  path: '/acervo',
-  component: lazyRouteComponent(() => import('../../pages/Acervo'), 'Acervo'),
-});
-const astro = createRoute({
-  getParentRoute: () => parent,
-  path: '/astro',
-  validateSearch: (search: Record<string, unknown>): { date?: string; time?: string; profile?: string; view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile'; chart?: string; oracleEpoch?: 'selected' } => ({ oracleEpoch: search.oracleEpoch === 'selected' ? 'selected' : undefined, view: search.view === 'sky' || search.view === 'maps' || search.view === 'lunar' || search.view === 'compare' || search.view === 'oracle' || search.view === 'profile' ? search.view : undefined, chart: typeof search.chart === 'string' ? search.chart.slice(0, 100) : undefined, profile: typeof search.profile === 'string' ? search.profile : undefined, date: typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : undefined, time: typeof search.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(search.time) ? search.time : undefined }),
-  component: lazyRouteComponent(() => import('../../pages/Astro'), 'Astro'),
-});
-const herbarium = createRoute({
-  getParentRoute: () => parent,
-  path: '/herbarium',
-  validateSearch: (search: Record<string, unknown>): { q?: string; kind?: string; favorites?: boolean } => ({ q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined, kind: typeof search.kind === 'string' ? search.kind : undefined, favorites: search.favorites === true ? true : undefined }),
-  component: lazyRouteComponent(() => import('../../pages/Herbarium'), 'Herbarium'),
-});
-const mood = createRoute({
-  getParentRoute: () => parent,
-  path: '/mood',
-  validateSearch: (search: Record<string, unknown>): { month?: string; day?: string } => ({ month: typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month) ? search.month : undefined, day: typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day) ? search.day : undefined }),
-  component: lazyRouteComponent(() => import('../../pages/Mood'), 'Mood'),
-});
-const insights = createRoute({
-  getParentRoute: () => parent,
-  path: '/insights',
-  validateSearch: (search: Record<string, unknown>): { tab?: 'music'; provider?: 'spotify' | 'lastfm' | 'musicbrainz' | 'essentia'; mq?: string; artist?: string; track?: string; from?: string; to?: string; bpm?: string; mood?: string; weather?: string; season?: string; moonSign?: string; dimension?: string; limit?: number } => ({ tab: search.tab === 'music' ? 'music' : undefined, provider: search.provider === 'spotify' || search.provider === 'lastfm' || search.provider === 'musicbrainz' || search.provider === 'essentia' ? search.provider : undefined, mq: typeof search.mq === 'string' ? search.mq.slice(0, 500) : undefined, artist: typeof search.artist === 'string' ? search.artist.slice(0, 500) : undefined, track: typeof search.track === 'string' ? search.track.slice(0, 500) : undefined, from: typeof search.from === 'string' ? search.from.slice(0, 500) : undefined, to: typeof search.to === 'string' ? search.to.slice(0, 500) : undefined, bpm: typeof search.bpm === 'string' ? search.bpm.slice(0, 500) : undefined, mood: typeof search.mood === 'string' ? search.mood.slice(0, 500) : undefined, weather: typeof search.weather === 'string' ? search.weather.slice(0, 500) : undefined, season: typeof search.season === 'string' ? search.season.slice(0, 500) : undefined, moonSign: typeof search.moonSign === 'string' ? search.moonSign.slice(0, 500) : undefined, dimension: typeof search.dimension === 'string' ? search.dimension.slice(0, 500) : undefined, limit: typeof search.limit === 'number' && Number.isInteger(search.limit) && search.limit >= 30 && search.limit <= 3000 ? search.limit : undefined }),
-  component: lazyRouteComponent(() => import('../../pages/Insights'), 'Insights'),
-});
+export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
+  const faith = createRoute({
+    getParentRoute: () => parent,
+    path: '/faith',
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { view?: string; date?: string; reading?: number } => ({
+      view: typeof search.view === 'string' ? search.view : undefined,
+      date: typeof search.date === 'string' ? search.date : undefined,
+      reading:
+        typeof search.reading === 'number' &&
+        Number.isInteger(search.reading) &&
+        search.reading >= 0
+          ? search.reading
+          : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Faith'), 'Faith'),
+  });
+  const acervo = createRoute({
+    getParentRoute: () => parent,
+    path: '/acervo',
+    component: lazyRouteComponent(() => import('../../pages/Acervo'), 'Acervo'),
+  });
+  const astro = createRoute({
+    getParentRoute: () => parent,
+    path: '/astro',
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): {
+      date?: string;
+      time?: string;
+      profile?: string;
+      view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile';
+      chart?: string;
+      oracleEpoch?: 'selected';
+    } => ({
+      oracleEpoch: search.oracleEpoch === 'selected' ? 'selected' : undefined,
+      view:
+        search.view === 'sky' ||
+        search.view === 'maps' ||
+        search.view === 'lunar' ||
+        search.view === 'compare' ||
+        search.view === 'oracle' ||
+        search.view === 'profile'
+          ? search.view
+          : undefined,
+      chart: typeof search.chart === 'string' ? search.chart.slice(0, 100) : undefined,
+      profile: typeof search.profile === 'string' ? search.profile : undefined,
+      date:
+        typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date)
+          ? search.date
+          : undefined,
+      time:
+        typeof search.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(search.time)
+          ? search.time
+          : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Astro'), 'Astro'),
+  });
+  const herbarium = createRoute({
+    getParentRoute: () => parent,
+    path: '/herbarium',
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { q?: string; kind?: string; favorites?: boolean } => ({
+      q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
+      kind: typeof search.kind === 'string' ? search.kind : undefined,
+      favorites: search.favorites === true ? true : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Herbarium'), 'Herbarium'),
+  });
+  const mood = createRoute({
+    getParentRoute: () => parent,
+    path: '/mood',
+    validateSearch: (search: Record<string, unknown>): { month?: string; day?: string } => ({
+      month:
+        typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month)
+          ? search.month
+          : undefined,
+      day:
+        typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day)
+          ? search.day
+          : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Mood'), 'Mood'),
+  });
+  const insights = createRoute({
+    getParentRoute: () => parent,
+    path: '/insights',
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): {
+      tab?: 'music';
+      provider?: 'spotify' | 'lastfm' | 'musicbrainz' | 'essentia';
+      mq?: string;
+      artist?: string;
+      track?: string;
+      from?: string;
+      to?: string;
+      bpm?: string;
+      mood?: string;
+      weather?: string;
+      season?: string;
+      moonSign?: string;
+      dimension?: string;
+      limit?: number;
+    } => ({
+      tab: search.tab === 'music' ? 'music' : undefined,
+      provider:
+        search.provider === 'spotify' ||
+        search.provider === 'lastfm' ||
+        search.provider === 'musicbrainz' ||
+        search.provider === 'essentia'
+          ? search.provider
+          : undefined,
+      mq: typeof search.mq === 'string' ? search.mq.slice(0, 500) : undefined,
+      artist: typeof search.artist === 'string' ? search.artist.slice(0, 500) : undefined,
+      track: typeof search.track === 'string' ? search.track.slice(0, 500) : undefined,
+      from: typeof search.from === 'string' ? search.from.slice(0, 500) : undefined,
+      to: typeof search.to === 'string' ? search.to.slice(0, 500) : undefined,
+      bpm: typeof search.bpm === 'string' ? search.bpm.slice(0, 500) : undefined,
+      mood: typeof search.mood === 'string' ? search.mood.slice(0, 500) : undefined,
+      weather: typeof search.weather === 'string' ? search.weather.slice(0, 500) : undefined,
+      season: typeof search.season === 'string' ? search.season.slice(0, 500) : undefined,
+      moonSign: typeof search.moonSign === 'string' ? search.moonSign.slice(0, 500) : undefined,
+      dimension: typeof search.dimension === 'string' ? search.dimension.slice(0, 500) : undefined,
+      limit:
+        typeof search.limit === 'number' &&
+        Number.isInteger(search.limit) &&
+        search.limit >= 30 &&
+        search.limit <= 3000
+          ? search.limit
+          : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Insights'), 'Insights'),
+  });
 
-return [faith,acervo,astro,herbarium,mood,insights] as const;
+  return [faith, acervo, astro, herbarium, mood, insights] as const;
 }

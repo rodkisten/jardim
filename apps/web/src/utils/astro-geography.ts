@@ -25,12 +25,19 @@ export type AstroCity = {
 export async function searchCities(query: string, signal: AbortSignal): Promise<AstroCity[]> {
   let data: unknown;
   try {
-    data = await integrationRequest('/v2/discovery/cities?q=' + encodeURIComponent(query), { signal });
+    data = await integrationRequest('/v2/discovery/cities?q=' + encodeURIComponent(query), {
+      signal,
+    });
     response.parse(data);
   } catch (error) {
     if (signal.aborted) throw error;
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    url.search = new URLSearchParams({ name: query, count: '15', language: 'pt', format: 'json' }).toString();
+    url.search = new URLSearchParams({
+      name: query,
+      count: '15',
+      language: 'pt',
+      format: 'json',
+    }).toString();
     const result = await fetch(url, { signal });
     if (!result.ok) throw new Error('Busca de cidades indisponível', { cause: error });
     data = await result.json();

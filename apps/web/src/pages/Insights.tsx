@@ -10,7 +10,8 @@ export function Insights() {
   const rows = useLiveQuery(() => musicDB.listening.toArray(), []);
   const { tab = 'overview' } = useSearch({ from: '/insights' });
   const navigate = useNavigate({ from: '/insights' });
-  const setTab = (value: 'overview' | 'music') => void navigate({ search: { tab: value === 'music' ? value : undefined } });
+  const setTab = (value: 'overview' | 'music') =>
+    void navigate({ search: { tab: value === 'music' ? value : undefined } });
   const summary = useMemo(() => {
     const events = filterListening(rows ?? []);
     const tracks = new Map<string, { name: string; count: number }>(),

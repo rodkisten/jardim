@@ -41,7 +41,8 @@ export function IntegrationsPage() {
   const configure = useMutation({
     mutationFn: async () => {
       const value = id.trim() || status.data?.spotify.clientId || '';
-      if (!/^[a-fA-F0-9]{32}$/.test(value)) throw Error('Informe um Client ID hexadecimal de 32 caracteres.');
+      if (!/^[a-fA-F0-9]{32}$/.test(value))
+        throw Error('Informe um Client ID hexadecimal de 32 caracteres.');
       await integrationRequest('/v2/preferences', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -50,11 +51,13 @@ export function IntegrationsPage() {
       posthog.capture('jardim_spotify_connect', { stage: 'preferences_saved' });
       const current = Status.parse(await integrationRequest('/v2/integrations'));
       client.setQueryData(['integrations'], current);
-      if (!current.spotify.configured) throw Error('Spotify indisponível: verifique INTEGRATION_KEY no servidor.');
+      if (!current.spotify.configured)
+        throw Error('Spotify indisponível: verifique INTEGRATION_KEY no servidor.');
       posthog.capture('jardim_spotify_connect', { stage: 'configured' });
       const data = await integrationRequest('/v2/spotify/start', { method: 'POST' });
       const url = z.string().url().parse(data.url);
-      if (new URL(url).origin !== 'https://accounts.spotify.com') throw Error('Destino OAuth inválido.');
+      if (new URL(url).origin !== 'https://accounts.spotify.com')
+        throw Error('Destino OAuth inválido.');
       posthog.capture('jardim_spotify_connect', { stage: 'redirect' });
       location.assign(url);
     },
@@ -94,71 +97,86 @@ export function IntegrationsPage() {
           <h2 className="font-semibold">Spotify</h2>
           {isPreview && (
             <p role="status" className="rounded-lg border border-border p-3 text-sm">
-              Este preview usa armazenamento local e não possui API de autenticação. Para conectar sua conta, abra o <a className="text-primary underline" href="https://jardim.migos.club">Jardim em produção</a>. A importação JSON continua disponível aqui.
+              Este preview usa armazenamento local e não possui API de autenticação. Para conectar
+              sua conta, abra o{' '}
+              <a className="text-primary underline" href="https://jardim.migos.club">
+                Jardim em produção
+              </a>
+              . A importação JSON continua disponível aqui.
             </p>
           )}
-          {!isPreview && <>
-          <p>
-            {status.data?.spotify.connected
-              ? 'Conectado'
-              : status.data?.spotify.configured
-                ? 'Pronto para conectar'
-                : 'Configuração pendente'}
-          </p>
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setMessage('');
-              configure.mutate();
-            }}
-          >
-            <Input
-              aria-label="Client ID"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              placeholder={status.data?.spotify.clientId || 'Client ID'}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            <Button type="submit" disabled={configure.isPending || action.isPending}>
-              {configure.isPending ? 'Conectando…' : 'Salvar e conectar ao Spotify'}
-            </Button>
-            {configure.error && <p role="alert" className="text-sm text-destructive">{configure.error.message}</p>}
-          </form>
-          {status.data?.spotify.missing === 'encryption_key' && (
-            <p role="alert" className="text-sm text-destructive">Falta configurar INTEGRATION_KEY no servidor.</p>
-          )}
-          {message && <p role="status">{message}</p>}
-          {[status.error, configure.error, action.error].filter(Boolean).map((error, i) => (
-            <p key={i} role="alert" className="text-sm text-destructive">{error?.message}</p>
-          ))}
-          <p className="break-all text-xs">
-            {status.data?.spotify.redirectUri || location.origin + '/v2/spotify/callback'}
-          </p>
-          {status.data?.spotify.connected ? (
+          {!isPreview && (
             <>
-              <Button disabled={action.isPending} onClick={() => action.mutate('sync')}>
-                Importar recentes
-              </Button>
-              <Button
-                variant="outline"
-                disabled={action.isPending}
-                onClick={() => action.mutate('disconnect')}
+              <p>
+                {status.data?.spotify.connected
+                  ? 'Conectado'
+                  : status.data?.spotify.configured
+                    ? 'Pronto para conectar'
+                    : 'Configuração pendente'}
+              </p>
+              <form
+                className="space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setMessage('');
+                  configure.mutate();
+                }}
               >
-                Desconectar
-              </Button>
+                <Input
+                  aria-label="Client ID"
+                  value={id}
+                  onChange={(e) => setId(e.target.value)}
+                  placeholder={status.data?.spotify.clientId || 'Client ID'}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+                <Button type="submit" disabled={configure.isPending || action.isPending}>
+                  {configure.isPending ? 'Conectando…' : 'Salvar e conectar ao Spotify'}
+                </Button>
+                {configure.error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {configure.error.message}
+                  </p>
+                )}
+              </form>
+              {status.data?.spotify.missing === 'encryption_key' && (
+                <p role="alert" className="text-sm text-destructive">
+                  Falta configurar INTEGRATION_KEY no servidor.
+                </p>
+              )}
+              {message && <p role="status">{message}</p>}
+              {[status.error, configure.error, action.error].filter(Boolean).map((error, i) => (
+                <p key={i} role="alert" className="text-sm text-destructive">
+                  {error?.message}
+                </p>
+              ))}
+              <p className="break-all text-xs">
+                {status.data?.spotify.redirectUri || location.origin + '/v2/spotify/callback'}
+              </p>
+              {status.data?.spotify.connected ? (
+                <>
+                  <Button disabled={action.isPending} onClick={() => action.mutate('sync')}>
+                    Importar recentes
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={action.isPending}
+                    onClick={() => action.mutate('disconnect')}
+                  >
+                    Desconectar
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  disabled={action.isPending || !status.data?.spotify.configured}
+                  onClick={() => action.mutate('start')}
+                >
+                  Conectar Spotify
+                </Button>
+              )}
             </>
-          ) : (
-            <Button
-              disabled={action.isPending || !status.data?.spotify.configured}
-              onClick={() => action.mutate('start')}
-            >
-              Conectar Spotify
-            </Button>
           )}
-          </>}
           <label className="block text-sm">
             Importar histórico JSON
             <input
@@ -247,13 +265,11 @@ export function IntegrationsPage() {
           </p>
         </CardContent>
       </Card>
-      {[search.error, history.error, culture.error]
-        .filter(Boolean)
-        .map((error, i) => (
-          <p key={i} role="alert">
-            {error?.message}
-          </p>
-        ))}
+      {[search.error, history.error, culture.error].filter(Boolean).map((error, i) => (
+        <p key={i} role="alert">
+          {error?.message}
+        </p>
+      ))}
     </section>
   );
 }

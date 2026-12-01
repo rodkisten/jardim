@@ -45,7 +45,10 @@ function TabsList({
     if (!element || variant !== 'default') return;
     const update = () => {
       const active = element.querySelector<HTMLElement>(':scope > [data-state="active"]');
-      if (!active) { element.removeAttribute('data-motion-ready'); return; }
+      if (!active) {
+        element.removeAttribute('data-motion-ready');
+        return;
+      }
       element.style.setProperty('--j-tab-x', `${active.offsetLeft}px`);
       element.style.setProperty('--j-tab-y', `${active.offsetTop}px`);
       element.style.setProperty('--j-tab-w', `${active.offsetWidth}px`);
@@ -54,10 +57,19 @@ function TabsList({
     };
     update();
     const observer = new MutationObserver(update);
-    observer.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+    observer.observe(element, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-state'],
+    });
     const resize = new ResizeObserver(update);
     resize.observe(element);
-    return () => { observer.disconnect(); resize.disconnect(); element.removeAttribute('data-motion-ready'); };
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      element.removeAttribute('data-motion-ready');
+    };
   }, [variant]);
   return (
     <TabsPrimitive.List

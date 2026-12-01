@@ -8,16 +8,26 @@ import { DiaryEditor } from './DiaryEditor';
 import { db } from '../utils/db';
 import { attachmentIds } from '../utils/attachments';
 import type { Draft } from '../utils/draft';
-export function MemoryActions({ memory, children }: { memory: Memory; children?: import('react').ReactNode }) {
+export function MemoryActions({
+  memory,
+  children,
+}: {
+  memory: Memory;
+  children?: import('react').ReactNode;
+}) {
   const [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const navigate = useNavigate({ from: '/memories/$id' });
   const { mode = 'idle' } = useSearch({ from: '/memories/$id' });
-  const setMode = (value: 'idle' | 'edit' | 'delete') => void navigate({ search: old => ({ ...old, mode: value === 'idle' ? undefined : value }) });
+  const setMode = (value: 'idle' | 'edit' | 'delete') =>
+    void navigate({ search: (old) => ({ ...old, mode: value === 'idle' ? undefined : value }) });
   const keyboardInset = useKeyboardInset(mode === 'edit');
   useEffect(() => {
-    if (mode !== 'edit') { setDraft(null); return; }
+    if (mode !== 'edit') {
+      setDraft(null);
+      return;
+    }
     setDraft({
       title: memory.title,
       body: memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim(),
@@ -25,7 +35,9 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
       document: memory.richDocument ?? null,
     });
   }, [mode, memory.id]);
-  function edit() { setMode('edit'); }
+  function edit() {
+    setMode('edit');
+  }
   async function apply() {
     if (busy) return;
     setBusy(true);
@@ -70,7 +82,13 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
           </Button>
         </div>
       ) : (
-        <div className={mode === 'edit' ? 'min-w-0 space-y-3 pb-24 sm:rounded-xl sm:border sm:border-border sm:p-3' : 'space-y-3 rounded-xl border border-border p-3'}>
+        <div
+          className={
+            mode === 'edit'
+              ? 'min-w-0 space-y-3 pb-24 sm:rounded-xl sm:border sm:border-border sm:p-3'
+              : 'space-y-3 rounded-xl border border-border p-3'
+          }
+        >
           {mode === 'edit' && draft ? (
             <>
               <Input
@@ -85,13 +103,29 @@ export function MemoryActions({ memory, children }: { memory: Memory; children?:
                   setDraft((previous) => (previous ? { ...previous, body, document } : previous))
                 }
               />
-              <TagInput value={draft.tags} onChange={(tags) => setDraft((previous) => previous ? { ...previous, tags } : previous)} />
+              <TagInput
+                value={draft.tags}
+                onChange={(tags) =>
+                  setDraft((previous) => (previous ? { ...previous, tags } : previous))
+                }
+              />
             </>
           ) : (
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
-          <div style={mode === 'edit' && keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className={mode === 'edit' ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3' : 'flex gap-2'}>
-            <Button className="flex-1 sm:flex-none" disabled={busy || (mode === 'edit' && !draft)} onClick={() => void apply()}>
+          <div
+            style={mode === 'edit' && keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
+            className={
+              mode === 'edit'
+                ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3'
+                : 'flex gap-2'
+            }
+          >
+            <Button
+              className="flex-1 sm:flex-none"
+              disabled={busy || (mode === 'edit' && !draft)}
+              onClick={() => void apply()}
+            >
               {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>

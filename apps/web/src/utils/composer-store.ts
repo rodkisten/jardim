@@ -66,56 +66,74 @@ const savedAttachments = new WeakMap<ComposerDB, ComposerAttachment[]>();
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
 async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
-  if (bytes.byteLength !== blob.size) throw new Error('Arquivo incompleto: selecione o original novamente.');
+  if (bytes.byteLength !== blob.size)
+    throw new Error('Arquivo incompleto: selecione o original novamente.');
   return new Blob([bytes], { type: blob.type });
 }
 export class ComposerConflictError extends Error {
-  constructor() { super('O rascunho mudou em outra aba. Preserve suas alterações antes de recarregar.'); this.name = 'ComposerConflictError'; }
+  constructor() {
+    super('O rascunho mudou em outra aba. Preserve suas alterações antes de recarregar.');
+    this.name = 'ComposerConflictError';
+  }
 }
-export async function saveComposer(snapshot: ComposerSnapshot, db = composer, expectedRevision = snapshot.revision) {
-    const revision = crypto.randomUUID();
-    const previous = savedAttachments.get(db);
-    const attachments = snapshot.attachments.map((a) => ({
-      ...a,
-      id: a.id ?? crypto.randomUUID(),
-    }));
-    const ids = attachments.map((a) => a.id);
-    const changed = attachments.filter((a, index) => {
-      const old = previous?.find((item) => item.id === a.id);
-      return !old || old !== snapshot.attachments[index];
-    });
-    const detached = await Promise.all(changed.map(async (attachment) => ({
+export async function saveComposer(
+  snapshot: ComposerSnapshot,
+  db = composer,
+  expectedRevision = snapshot.revision,
+) {
+  const revision = crypto.randomUUID();
+  const previous = savedAttachments.get(db);
+  const attachments = snapshot.attachments.map((a) => ({
+    ...a,
+    id: a.id ?? crypto.randomUUID(),
+  }));
+  const ids = attachments.map((a) => a.id);
+  const changed = attachments.filter((a, index) => {
+    const old = previous?.find((item) => item.id === a.id);
+    return !old || old !== snapshot.attachments[index];
+  });
+  const detached = await Promise.all(
+    changed.map(async (attachment) => ({
       ...attachment,
       blob: await detachedBlob(attachment.blob),
       original: attachment.original ? await detachedBlob(attachment.original) : undefined,
-    })));
-    return db.transaction('rw', db.drafts, db.attachments, async () => {
-    const row = await db.drafts.get('current');
-    if (row?.revision !== expectedRevision) throw new ComposerConflictError();
-    if (detached.length) await db.attachments.bulkPut(detached);
-    const existing = await db.attachments.toCollection().primaryKeys();
-    const removed = existing.filter((id) => !ids.includes(id));
-    if (removed.length) await db.attachments.bulkDelete(removed);
-    await db.drafts.put({
-      id: snapshot.id,
-      revision,
-      draft: snapshot.draft,
-      notes: snapshot.notes,
-      attachmentIds: ids,
+    })),
+  );
+  return db
+    .transaction('rw', db.drafts, db.attachments, async () => {
+      const row = await db.drafts.get('current');
+      if (row?.revision !== expectedRevision) throw new ComposerConflictError();
+      if (detached.length) await db.attachments.bulkPut(detached);
+      const existing = await db.attachments.toCollection().primaryKeys();
+      const removed = existing.filter((id) => !ids.includes(id));
+      if (removed.length) await db.attachments.bulkDelete(removed);
+      await db.drafts.put({
+        id: snapshot.id,
+        revision,
+        draft: snapshot.draft,
+        notes: snapshot.notes,
+        attachmentIds: ids,
+      });
+    })
+    .then(() => {
+      savedAttachments.set(db, snapshot.attachments);
+      return revision;
     });
-  }).then(() => {
-    savedAttachments.set(db, snapshot.attachments);
-    return revision;
-  });
 }
 export function clearComposer(db = composer, expectedRevision?: string) {
-  return db.transaction('rw', db.drafts, db.attachments, async () => {
-    if (expectedRevision !== undefined && (await db.drafts.get('current'))?.revision !== expectedRevision) throw new ComposerConflictError();
-    await db.drafts.delete('current');
-    await db.attachments.clear();
-  }).then(() => {
-    savedAttachments.delete(db);
-  });
+  return db
+    .transaction('rw', db.drafts, db.attachments, async () => {
+      if (
+        expectedRevision !== undefined &&
+        (await db.drafts.get('current'))?.revision !== expectedRevision
+      )
+        throw new ComposerConflictError();
+      await db.drafts.delete('current');
+      await db.attachments.clear();
+    })
+    .then(() => {
+      savedAttachments.delete(db);
+    });
 }
 export function appendAttachments(
   current: ComposerAttachment[],

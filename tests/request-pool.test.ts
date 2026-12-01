@@ -10,7 +10,11 @@ test('coalesces concurrent requests and releases completed entries', async () =>
 });
 test('releases rejected entries and checks expiration boundaries', async () => {
   const pool = new RequestPool<number>();
-  await expect(pool.run('a', async () => { throw Error('failed'); })).rejects.toThrow();
+  await expect(
+    pool.run('a', async () => {
+      throw Error('failed');
+    }),
+  ).rejects.toThrow();
   expect(await pool.run('a', async () => 1)).toBe(1);
   expect(isFresh(100, 50, 149)).toBe(true);
   expect(isFresh(100, 50, 150)).toBe(false);

@@ -3,7 +3,9 @@ export class RequestPool<T> {
   run(key: string, task: () => Promise<T>): Promise<T> {
     const existing = this.pending.get(key);
     if (existing) return existing;
-    const request = Promise.resolve().then(task).finally(() => this.pending.delete(key));
+    const request = Promise.resolve()
+      .then(task)
+      .finally(() => this.pending.delete(key));
     this.pending.set(key, request);
     return request;
   }

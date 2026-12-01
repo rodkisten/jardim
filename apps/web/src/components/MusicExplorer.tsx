@@ -20,11 +20,22 @@ const selectClass = 'block w-full rounded-lg border border-border bg-background 
 export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
   const search = useSearch({ from: '/insights' });
   const navigate = useNavigate({ from: '/insights' });
-  const { mq: query = '', artist = '', track = '', from = '', to = '', bpm = '', limit = 30 } = search;
-  const dimension = dimensions.find(item => item.key === search.dimension)?.key ?? 'mood';
+  const {
+    mq: query = '',
+    artist = '',
+    track = '',
+    from = '',
+    to = '',
+    bpm = '',
+    limit = 30,
+  } = search;
+  const dimension = dimensions.find((item) => item.key === search.dimension)?.key ?? 'mood';
   const context: Partial<Record<InsightDimension, string>> = {};
-  for (const { key } of dimensions) { if (search[key]) context[key] = search[key]; }
-  const update = (patch: Partial<typeof search>, replace = false) => void navigate({ search: old => ({ ...old, ...patch, tab: 'music' as const }), replace });
+  for (const { key } of dimensions) {
+    if (search[key]) context[key] = search[key];
+  }
+  const update = (patch: Partial<typeof search>, replace = false) =>
+    void navigate({ search: (old) => ({ ...old, ...patch, tab: 'music' as const }), replace });
   const setQuery = (mq: string) => update({ mq: mq || undefined, limit: undefined }, true);
   const setTrack = (track: string) => update({ track: track || undefined, limit: undefined });
   const setFrom = (from: string) => update({ from: from || undefined, limit: undefined });
@@ -71,7 +82,19 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
   const totalMs = matches.reduce((sum, row) => sum + (row.playedMs ?? 0), 0);
   const knownDuration = matches.filter((row) => row.playedMs !== undefined).length;
   function reset() {
-    update({ mq: undefined, artist: undefined, track: undefined, from: undefined, to: undefined, bpm: undefined, mood: undefined, weather: undefined, season: undefined, moonSign: undefined, limit: undefined });
+    update({
+      mq: undefined,
+      artist: undefined,
+      track: undefined,
+      from: undefined,
+      to: undefined,
+      bpm: undefined,
+      mood: undefined,
+      weather: undefined,
+      season: undefined,
+      moonSign: undefined,
+      limit: undefined,
+    });
   }
   return (
     <section className="space-y-4 border-t border-border pt-4">
@@ -260,7 +283,11 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
             ))}
           </div>
           {matches.length > limit && limit < 3000 && (
-            <Button type="button" variant="outline" onClick={() => update({ limit: Math.min(3000, limit + 30) })}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => update({ limit: Math.min(3000, limit + 30) })}
+            >
               Mostrar mais
             </Button>
           )}

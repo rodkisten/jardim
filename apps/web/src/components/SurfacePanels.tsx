@@ -23,16 +23,30 @@ export function SurfacePanels({
         {panels.title}
         {panels.notes}
         <details className="rounded-xl border border-border/70 bg-card/30 p-3">
-          <summary className="cursor-pointer select-none text-sm font-medium">Publicação · tags</summary>
-          <div className="mt-3 space-y-4">{panels.tags}{panels.previews}</div>
+          <summary className="cursor-pointer select-none text-sm font-medium">
+            Publicação · tags
+          </summary>
+          <div className="mt-3 space-y-4">
+            {panels.tags}
+            {panels.previews}
+          </div>
         </details>
         <details className="rounded-xl border border-border/70 bg-card/30 p-3">
-          <summary className="cursor-pointer select-none text-sm font-medium">Mídia e ajustes de imagem</summary>
-          <div className="mt-3 space-y-4">{panels.attachments}{panels.compression}</div>
+          <summary className="cursor-pointer select-none text-sm font-medium">
+            Mídia e ajustes de imagem
+          </summary>
+          <div className="mt-3 space-y-4">
+            {panels.attachments}
+            {panels.compression}
+          </div>
         </details>
         <details className="px-2">
-          <summary className="cursor-pointer select-none text-xs text-muted-foreground">Personalizar disposição</summary>
-          <div className="mt-2"><LayoutEditToggle /></div>
+          <summary className="cursor-pointer select-none text-xs text-muted-foreground">
+            Personalizar disposição
+          </summary>
+          <div className="mt-2">
+            <LayoutEditToggle />
+          </div>
         </details>
       </div>
     );

@@ -8,17 +8,23 @@ test('rejects private hosts, credentials and unsupported protocols', () => {
     'https://localhost',
     'https://github.com@evil.test',
     'ftp://github.com',
-  ]) expect(normalizeUrl(url)).toBeNull();
+  ])
+    expect(normalizeUrl(url)).toBeNull();
 });
 
 test('prefers Open Graph metadata over Twitter and HTML fallbacks', () => {
-  expect(resolveMetadata({
-    'og:title': '  Open   Graph ',
-    'twitter:title': 'Twitter',
-    'og:description': 'Description',
-    'og:image:secure_url': 'https://example.com/secure.png',
-    'og:image': 'https://example.com/image.png',
-  }, 'HTML')).toEqual({
+  expect(
+    resolveMetadata(
+      {
+        'og:title': '  Open   Graph ',
+        'twitter:title': 'Twitter',
+        'og:description': 'Description',
+        'og:image:secure_url': 'https://example.com/secure.png',
+        'og:image': 'https://example.com/image.png',
+      },
+      'HTML',
+    ),
+  ).toEqual({
     title: 'Open Graph',
     description: 'Description',
     image: 'https://example.com/secure.png',
@@ -26,7 +32,9 @@ test('prefers Open Graph metadata over Twitter and HTML fallbacks', () => {
 });
 
 test('uses Twitter and HTML fallbacks and bounds metadata lengths', () => {
-  expect(resolveMetadata({ 'twitter:title': 'Twitter', description: 'a'.repeat(600) }).title).toBe('Twitter');
+  expect(resolveMetadata({ 'twitter:title': 'Twitter', description: 'a'.repeat(600) }).title).toBe(
+    'Twitter',
+  );
   expect(resolveMetadata({ description: 'a'.repeat(600) }).description).toHaveLength(500);
   expect(resolveMetadata({}, ' HTML title ').title).toBe('HTML title');
 });

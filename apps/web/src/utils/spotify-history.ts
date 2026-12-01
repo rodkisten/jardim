@@ -78,7 +78,10 @@ export async function importSpotify(raw: unknown) {
       };
       works.push({
         identity,
-        title: { value: row.title, provenance: { provider: 'spotify-export', retrievedAt: new Date().toISOString() } },
+        title: {
+          value: row.title,
+          provenance: { provider: 'spotify-export', retrievedAt: new Date().toISOString() },
+        },
       });
       interactions.push({
         id: row.id,

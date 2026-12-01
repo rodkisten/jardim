@@ -8,19 +8,29 @@ import { syncStatus, reconcilePageSet } from './cloud-sync-orchestrator';
 const key = 'jardim-cloud-auto-v2';
 const event = 'jardim-cloud-consent';
 export function autoSyncEnabled() {
-  try { return localStorage.getItem(key) === 'yes'; } catch { return false; }
+  try {
+    return localStorage.getItem(key) === 'yes';
+  } catch {
+    return false;
+  }
 }
 export function setAutoSyncEnabled(enabled: boolean) {
   localStorage.removeItem('jardim-cloud-auto-v1');
-  if (enabled) localStorage.setItem(key,'yes'); else localStorage.removeItem(key);
+  if (enabled) localStorage.setItem(key, 'yes');
+  else localStorage.removeItem(key);
   window.dispatchEvent(new Event(event));
 }
 function subscribe(callback: () => void) {
-  window.addEventListener(event,callback);
-  window.addEventListener('storage',callback);
-  return () => { window.removeEventListener(event,callback); window.removeEventListener('storage',callback); };
+  window.addEventListener(event, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(event, callback);
+    window.removeEventListener('storage', callback);
+  };
 }
-export function useAutoSyncConsent() { return useSyncExternalStore(subscribe,autoSyncEnabled,()=>false); }
+export function useAutoSyncConsent() {
+  return useSyncExternalStore(subscribe, autoSyncEnabled, () => false);
+}
 export function useCloudAutoSync() {
   const enabled = useAutoSyncConsent();
   const client = useQueryClient();
@@ -28,34 +38,51 @@ export function useCloudAutoSync() {
     if (!enabled || !navigator.locks) return;
     let stopped = false;
     let running = false;
-    const allowed = () => !stopped && autoSyncEnabled() && navigator.onLine && document.visibilityState === 'visible';
+    const allowed = () =>
+      !stopped && autoSyncEnabled() && navigator.onLine && document.visibilityState === 'visible';
     async function run() {
       if (running || !allowed()) return;
       running = true;
       try {
-        await navigator.locks.request('jardim-cloud-auto-cycle',{ifAvailable:true},async lock => {
-          if (!lock || !allowed() || !(await syncStatus()).ready || !allowed()) return;
-          const astroComplete = await reconcilePageSet('astro_profiles',allowed);
-          const promptsComplete = allowed() && await reconcilePageSet('oracle_prompts',allowed);
-          if (!astroComplete || !promptsComplete) return;
-          if (allowed()) await hydrateCloudRecords(allowed);
-          if (!allowed()) return;
-          await captureLocalChanges();
-          if (!allowed()) return;
-          await flushSync(allowed);
-          if (!allowed()) return;
-          await reconcilePageSet('astro_profiles',allowed);
-          if (allowed()) await reconcilePageSet('oracle_prompts',allowed);
-          if (allowed()) await hydrateCloudRecords(allowed);
-        });
-      } catch { /* Preserve queue and retry on next foreground cycle. */ }
-      finally { running = false; void client.invalidateQueries({queryKey:['cloud-sync','status']}); }
+        await navigator.locks.request(
+          'jardim-cloud-auto-cycle',
+          { ifAvailable: true },
+          async (lock) => {
+            if (!lock || !allowed() || !(await syncStatus()).ready || !allowed()) return;
+            const astroComplete = await reconcilePageSet('astro_profiles', allowed);
+            const promptsComplete =
+              allowed() && (await reconcilePageSet('oracle_prompts', allowed));
+            if (!astroComplete || !promptsComplete) return;
+            if (allowed()) await hydrateCloudRecords(allowed);
+            if (!allowed()) return;
+            await captureLocalChanges();
+            if (!allowed()) return;
+            await flushSync(allowed);
+            if (!allowed()) return;
+            await reconcilePageSet('astro_profiles', allowed);
+            if (allowed()) await reconcilePageSet('oracle_prompts', allowed);
+            if (allowed()) await hydrateCloudRecords(allowed);
+          },
+        );
+      } catch {
+        /* Preserve queue and retry on next foreground cycle. */
+      } finally {
+        running = false;
+        void client.invalidateQueries({ queryKey: ['cloud-sync', 'status'] });
+      }
     }
-    const trigger = () => { void run(); };
-    const timer = window.setInterval(trigger,60000);
-    window.addEventListener('online',trigger);
-    document.addEventListener('visibilitychange',trigger);
+    const trigger = () => {
+      void run();
+    };
+    const timer = window.setInterval(trigger, 60000);
+    window.addEventListener('online', trigger);
+    document.addEventListener('visibilitychange', trigger);
     trigger();
-    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online',trigger); document.removeEventListener('visibilitychange',trigger); };
-  },[enabled,client]);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener('online', trigger);
+      document.removeEventListener('visibilitychange', trigger);
+    };
+  }, [enabled, client]);
 }

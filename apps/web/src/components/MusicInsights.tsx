@@ -32,7 +32,10 @@ import {
 export function MusicInsights() {
   const settings = useInsightSettings();
   const editing = useLayoutEditing();
-  const rawRows = useLiveQuery(() => musicDB.listening.orderBy('occurredAt').reverse().toArray(), []);
+  const rawRows = useLiveQuery(
+    () => musicDB.listening.orderBy('occurredAt').reverse().toArray(),
+    [],
+  );
   const rows = useMemo(() => rawRows && reconcileSpotifyPlayback(rawRows), [rawRows]);
   const [title, setTitle] = useState(''),
     [artist, setArtist] = useState(''),
@@ -68,15 +71,22 @@ export function MusicInsights() {
     () => applyAtmosphere(baseRows, settings.sections.atmosphere ? atmosphere : null),
     [baseRows, atmosphere, settings.sections.atmosphere],
   );
-  async function syncRecent(provider: 'spotify' | 'lastfm' = 'spotify', mode: 'recent' | 'backfill' = 'recent') {
+  async function syncRecent(
+    provider: 'spotify' | 'lastfm' = 'spotify',
+    mode: 'recent' | 'backfill' = 'recent',
+  ) {
     setBusy(true);
     setStatus('');
     try {
       const result = await syncMusicHistory(provider, mode);
       setStatus(result.added + ' novas escutas · ' + result.duplicates + ' já registradas');
     } catch {
-      setStatus('Não foi possível sincronizar. Confira a configuração do provider nas integrações.');
-    } finally { setBusy(false); }
+      setStatus(
+        'Não foi possível sincronizar. Confira a configuração do provider nas integrações.',
+      );
+    } finally {
+      setBusy(false);
+    }
   }
   async function capture() {
     setBusy(true);
@@ -173,7 +183,9 @@ export function MusicInsights() {
                 const controller = new AbortController();
                 archiveAbort.current = controller;
                 const result = await importSpotifyArchive(file, setStatus, controller.signal);
-                setStatus(`${result.added} novas escutas · ${result.duplicates} duplicadas · ${result.skipped} ignoradas.`);
+                setStatus(
+                  `${result.added} novas escutas · ${result.duplicates} duplicadas · ${result.skipped} ignoradas.`,
+                );
                 return;
               }
               if (file.size > 10_000_000) throw Error();
@@ -196,7 +208,13 @@ export function MusicInsights() {
                 setStatus(count + ' registros processados.');
               }
             } catch (error) {
-              setStatus(archiveAbort.current?.signal.aborted ? 'Importação interrompida. Os lotes concluídos foram preservados.' : error instanceof Error ? error.message : 'Arquivo inválido.');
+              setStatus(
+                archiveAbort.current?.signal.aborted
+                  ? 'Importação interrompida. Os lotes concluídos foram preservados.'
+                  : error instanceof Error
+                    ? error.message
+                    : 'Arquivo inválido.',
+              );
             } finally {
               archiveAbort.current = null;
               setBusy(false);

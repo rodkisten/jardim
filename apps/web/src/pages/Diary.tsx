@@ -69,7 +69,9 @@ export function Diary() {
           revision.current = restored.revision;
           current.current = restored;
           setSnapshot(restored);
-          const interrupted = restored.attachments.filter(a => a.optimizing && a.blob.type.startsWith('image/'));
+          const interrupted = restored.attachments.filter(
+            (a) => a.optimizing && a.blob.type.startsWith('image/'),
+          );
           if (interrupted.length) void queueImages(interrupted);
         }
       })
@@ -88,11 +90,22 @@ export function Diary() {
     if (conflicted.current) return Promise.reject(new ComposerConflictError());
     if (!value || !dirty.current) return queue.current;
     dirty.current = false;
-    const write = queue.current.catch(() => undefined).then(async () => {
-      if (conflicted.current) throw new ComposerConflictError();
-      try { revision.current = await measureAsync('dexie.save', () => saveComposer(value, undefined, revision.current)); }
-      catch (cause) { if (cause instanceof ComposerConflictError) { conflicted.current = true; setConflict(true); } throw cause; }
-    });
+    const write = queue.current
+      .catch(() => undefined)
+      .then(async () => {
+        if (conflicted.current) throw new ComposerConflictError();
+        try {
+          revision.current = await measureAsync('dexie.save', () =>
+            saveComposer(value, undefined, revision.current),
+          );
+        } catch (cause) {
+          if (cause instanceof ComposerConflictError) {
+            conflicted.current = true;
+            setConflict(true);
+          }
+          throw cause;
+        }
+      });
     queue.current = write;
     void write
       .then(() => {
@@ -103,11 +116,17 @@ export function Diary() {
         }
       })
       .catch((cause) => {
-        if (cause instanceof ComposerConflictError) { setStorageError(cause.message); setPending(false); dirty.current = true; }
+        if (cause instanceof ComposerConflictError) {
+          setStorageError(cause.message);
+          setPending(false);
+          dirty.current = true;
+        }
         if (current.current === value) {
           setPending(false);
           dirty.current = true;
-          setStorageError(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause));
+          setStorageError(
+            cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause),
+          );
         }
       });
     return write;
@@ -124,10 +143,13 @@ export function Diary() {
       void flushDraft().catch(() => undefined);
     }, 900);
   }, []);
-  const changeNotes = useCallback((notes: Note[]) => {
-    const latest = current.current;
-    if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
-  }, [change]);
+  const changeNotes = useCallback(
+    (notes: Note[]) => {
+      const latest = current.current;
+      if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+    },
+    [change],
+  );
   useEffect(() => {
     const flush = () => {
       void flushDraft().catch(() => undefined);
@@ -145,69 +167,106 @@ export function Diary() {
   }, []);
   async function importFiles(files: File[], targetNoteId?: string) {
     if (busy || !current.current || !files.length) return;
-    if (compressionLock.current) { setError('Aguarde a substituição ou recompressão atual.'); return; }
+    if (compressionLock.current) {
+      setError('Aguarde a substituição ou recompressão atual.');
+      return;
+    }
     try {
       const latest = current.current;
       // Reserve stable IDs and insert the original immediately, before optimization.
       const attachments = appendAttachments(latest.attachments, files, mediaTypes, true);
-      const added = attachments.filter(a => !latest.attachments.some(old => old.id === a.id));
+      const added = attachments.filter((a) => !latest.attachments.some((old) => old.id === a.id));
       if (!added.length) return;
-      const ids = added.map(a => a.id!);
-      const staged = attachments.map(a => ids.includes(a.id!) && a.blob.type.startsWith('image/') ? {...a, optimizing: true} : a);
-      change({...latest, attachments: staged});
-      if (targetNoteId) window.dispatchEvent(new CustomEvent('jardim:insert-attachments', {detail:{noteId:targetNoteId,ids}}));
+      const ids = added.map((a) => a.id!);
+      const staged = attachments.map((a) =>
+        ids.includes(a.id!) && a.blob.type.startsWith('image/') ? { ...a, optimizing: true } : a,
+      );
+      change({ ...latest, attachments: staged });
+      if (targetNoteId)
+        window.dispatchEvent(
+          new CustomEvent('jardim:insert-attachments', { detail: { noteId: targetNoteId, ids } }),
+        );
       void flushDraft().catch(() => undefined);
-      const images = added.filter(a => a.blob.type.startsWith('image/'));
+      const images = added.filter((a) => a.blob.type.startsWith('image/'));
       if (!images.length) return;
       await queueImages(images);
-    } catch (cause) { setError(String(cause)); }
+    } catch (cause) {
+      setError(String(cause));
+    }
   }
   async function queueImages(images: ComposerAttachment[]) {
-      pendingImports.current++;
-      setProcessing(true);
-      setUpdateBlocker('image-compression', true);
-      const task = imageQueue.current.catch(() => undefined).then(async () => {
+    pendingImports.current++;
+    setProcessing(true);
+    setUpdateBlocker('image-compression', true);
+    const task = imageQueue.current
+      .catch(() => undefined)
+      .then(async () => {
         const batch: CompressionResult[] = [];
         for (const item of images) {
           if (!mounted.current) break;
-          if (!current.current?.attachments.some(a => a.id === item.id)) continue;
+          if (!current.current?.attachments.some((a) => a.id === item.id)) continue;
           try {
             setProgress('Otimizando ' + item.name);
-            const result = await optimizeImage(new File([item.blob], item.name, {type:item.blob.type,lastModified:item.lastModified}), options);
+            const result = await optimizeImage(
+              new File([item.blob], item.name, {
+                type: item.blob.type,
+                lastModified: item.lastModified,
+              }),
+              options,
+            );
             if (!mounted.current) break;
             batch.push(result);
             const now = current.current;
             if (!now) continue;
-            const existing = now.attachments.find(a => a.id === item.id);
+            const existing = now.attachments.find((a) => a.id === item.id);
             if (!existing || existing.blob !== item.blob) continue;
-            const next = result.status === 'fallback' ? now.attachments : replaceAttachment(now.attachments,item.id!,result.file,mediaTypes);
-            change({...now,attachments:next.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
+            const next =
+              result.status === 'fallback'
+                ? now.attachments
+                : replaceAttachment(now.attachments, item.id!, result.file, mediaTypes);
+            change({
+              ...now,
+              attachments: next.map((a) => (a.id === item.id ? { ...a, optimizing: false } : a)),
+            });
             if (result.status === 'fallback') setError(result.reason);
           } catch (cause) {
             if (!mounted.current) break;
             const now = current.current;
-            if (now) change({...now,attachments:now.attachments.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
+            if (now)
+              change({
+                ...now,
+                attachments: now.attachments.map((a) =>
+                  a.id === item.id ? { ...a, optimizing: false } : a,
+                ),
+              });
             setError(String(cause));
           }
         }
-        if (mounted.current) setResults(old => [...old,...batch].slice(-20));
-      }).finally(() => {
+        if (mounted.current) setResults((old) => [...old, ...batch].slice(-20));
+      })
+      .finally(() => {
         pendingImports.current--;
         if (!mounted.current) return;
         if (!pendingImports.current) {
           setProcessing(false);
           setProgress('');
-          setUpdateBlocker('image-compression',false);
+          setUpdateBlocker('image-compression', false);
         }
         void flushDraft().catch(() => undefined);
       });
-      imageQueue.current = task;
-      await task;
+    imageQueue.current = task;
+    await task;
   }
   async function replaceMedia(id: string, file: File) {
-    if (busy || compressionLock.current || pendingImports.current) { setError('Aguarde a otimização atual.'); return; }
-    const previous = current.current?.attachments.find(a => a.id === id);
-    if (!previous || !file.type.startsWith('image/') || file.size > 24 * 1024 * 1024) { setError('Selecione uma imagem de até 24 MB.'); return; }
+    if (busy || compressionLock.current || pendingImports.current) {
+      setError('Aguarde a otimização atual.');
+      return;
+    }
+    const previous = current.current?.attachments.find((a) => a.id === id);
+    if (!previous || !file.type.startsWith('image/') || file.size > 24 * 1024 * 1024) {
+      setError('Selecione uma imagem de até 24 MB.');
+      return;
+    }
     compressionLock.current = true;
     setProcessing(true);
     setUpdateBlocker('image-compression', true);
@@ -215,15 +274,23 @@ export function Diary() {
       const result = await optimizeImage(file, options);
       if (!mounted.current) return;
       const latest = current.current;
-      if (!latest || latest.attachments.find(a => a.id === id) !== previous) return;
+      if (!latest || latest.attachments.find((a) => a.id === id) !== previous) return;
       // Validate the replacement before discarding the previous original.
-      const replacement = replaceAttachment(latest.attachments,id,result.file,mediaTypes).map(a => a.id === id ? {...a,original:file,originalName:file.name,optimizing:false} : a);
-      change({...latest,attachments:replacement});
+      const replacement = replaceAttachment(latest.attachments, id, result.file, mediaTypes).map(
+        (a) =>
+          a.id === id ? { ...a, original: file, originalName: file.name, optimizing: false } : a,
+      );
+      change({ ...latest, attachments: replacement });
       setResults([result]);
       setError(result.status === 'fallback' ? result.reason : '');
       await flushDraft();
-    } catch (cause) { setError(String(cause)); }
-    finally { compressionLock.current=false;setProcessing(false);setUpdateBlocker('image-compression',false); }
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      compressionLock.current = false;
+      setProcessing(false);
+      setUpdateBlocker('image-compression', false);
+    }
   }
   async function recompress(id: string) {
     if (compressionLock.current || pendingImports.current || busy) return;
@@ -279,12 +346,18 @@ export function Diary() {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (cause) { setError('Não foi possível exportar: ' + String(cause)); }
-    finally { setExporting(false); }
+    } catch (cause) {
+      setError('Não foi possível exportar: ' + String(cause));
+    } finally {
+      setExporting(false);
+    }
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (conflicted.current) { setError('Exporte o rascunho conflitante antes de continuar.'); return; }
+    if (conflicted.current) {
+      setError('Exporte o rascunho conflitante antes de continuar.');
+      return;
+    }
     if (hasMarkdownBlockers()) {
       setError('Corrija o Markdown antes de publicar.');
       return;
@@ -301,7 +374,11 @@ export function Diary() {
         if (cause instanceof ComposerConflictError) throw cause;
         // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
       }
-      const invalid = value.attachments.find(a => a.blob.size > 12 * 1024 * 1024 || !mediaTypes.includes(a.blob.type as (typeof mediaTypes)[number]));
+      const invalid = value.attachments.find(
+        (a) =>
+          a.blob.size > 12 * 1024 * 1024 ||
+          !mediaTypes.includes(a.blob.type as (typeof mediaTypes)[number]),
+      );
       if (invalid) throw Error('Otimize ou substitua o anexo antes de publicar: ' + invalid.name);
       const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
       const ids = inlineMediaIds(draft.document);
@@ -323,7 +400,13 @@ export function Diary() {
       Memory.parse({ ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
       await db.plant(
         input,
-        value.attachments.map(({ blob, name, id, original, originalName }) => ({ blob, name, id, original, originalName })),
+        value.attachments.map(({ blob, name, id, original, originalName }) => ({
+          blob,
+          name,
+          id,
+          original,
+          originalName,
+        })),
       );
       await clearComposer(undefined, revision.current);
       dirty.current = false;
@@ -366,9 +449,19 @@ export function Diary() {
         }
       }}
     >
-      <header className="space-y-1"><p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p><h1 className="jardim-editorial text-4xl">Nova memória</h1><p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p></header>
-      <p role="status" className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-        <span aria-hidden="true" className={`size-2 rounded-full ${storageError ? "bg-destructive" : pending ? "bg-muted-foreground" : "bg-primary"}`} />
+      <header className="space-y-1">
+        <p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p>
+        <h1 className="jardim-editorial text-4xl">Nova memória</h1>
+        <p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p>
+      </header>
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+      >
+        <span
+          aria-hidden="true"
+          className={`size-2 rounded-full ${storageError ? 'bg-destructive' : pending ? 'bg-muted-foreground' : 'bg-primary'}`}
+        />
         {storageError
           ? 'Rascunho não persistido'
           : pending
@@ -404,18 +497,25 @@ export function Diary() {
               </label>
             ),
             notes: (
-              <MediaReplaceContext.Provider value={replaceMedia}><MediaContext.Provider value={attachments}>
-                <PublicationNotes
-                  notes={snapshot.notes ?? []}
-                  onChange={changeNotes}
-                  onFiles={importFiles}
-                />
-              </MediaContext.Provider></MediaReplaceContext.Provider>
+              <MediaReplaceContext.Provider value={replaceMedia}>
+                <MediaContext.Provider value={attachments}>
+                  <PublicationNotes
+                    notes={snapshot.notes ?? []}
+                    onChange={changeNotes}
+                    onFiles={importFiles}
+                  />
+                </MediaContext.Provider>
+              </MediaReplaceContext.Provider>
             ),
-            tags: <TagInput value={draft.tags} onChange={(tags) => {
-              const latest = current.current;
-              if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
-            }} />,
+            tags: (
+              <TagInput
+                value={draft.tags}
+                onChange={(tags) => {
+                  const latest = current.current;
+                  if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+                }}
+              />
+            ),
             previews: null,
             compression: (
               <div>
@@ -459,14 +559,40 @@ export function Diary() {
         />
       </fieldset>
       {storageError && (
-        <p role="alert" className="break-words text-sm text-destructive">Falha no rascunho: {storageError}</p>
+        <p role="alert" className="break-words text-sm text-destructive">
+          Falha no rascunho: {storageError}
+        </p>
       )}
       {conflict && (
         <section className="space-y-2 rounded-xl border border-border bg-card p-3" role="alert">
           <h2 className="font-medium">Rascunho alterado em outra aba</h2>
-          <p className="text-sm text-muted-foreground">Suas alterações estão nesta aba. Exporte uma cópia com os anexos antes de recarregar. A importação automática desse arquivo ainda não está disponível.</p>
-          <Button type="button" variant="outline" disabled={exporting || processing} onClick={() => void exportRecovery()}>{exporting ? 'Preparando cópia…' : 'Exportar rascunho e anexos'}</Button>
-          <Button type="button" variant="ghost" disabled={exporting || processing} onClick={() => { if (window.confirm('Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.')) window.location.reload(); }}>Carregar versão mais recente</Button>
+          <p className="text-sm text-muted-foreground">
+            Suas alterações estão nesta aba. Exporte uma cópia com os anexos antes de recarregar. A
+            importação automática desse arquivo ainda não está disponível.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exporting || processing}
+            onClick={() => void exportRecovery()}
+          >
+            {exporting ? 'Preparando cópia…' : 'Exportar rascunho e anexos'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={exporting || processing}
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.',
+                )
+              )
+                window.location.reload();
+            }}
+          >
+            Carregar versão mais recente
+          </Button>
         </section>
       )}
       {storageError && !conflict && (
@@ -479,7 +605,10 @@ export function Diary() {
           {error}
         </p>
       )}
-      <div style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3">
+      <div
+        style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
+        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
+      >
         <Button type="submit" disabled={busy || processing || conflict} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}
         </Button>

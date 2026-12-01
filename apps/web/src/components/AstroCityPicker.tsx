@@ -33,7 +33,10 @@ export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => v
       <button
         type="button"
         disabled={text.trim().length < 3}
-        onClick={() => { if (query === text.trim()) void result.refetch(); else setQuery(text.trim()); }}
+        onClick={() => {
+          if (query === text.trim()) void result.refetch();
+          else setQuery(text.trim());
+        }}
         className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm"
       >
         Buscar no Open-Meteo

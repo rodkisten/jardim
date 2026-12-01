@@ -38,6 +38,9 @@ export function movableDates(year: number): string[][] {
   const advent = new Date(Date.UTC(year, 10, 27));
   advent.setUTCDate(advent.getUTCDate() + ((7 - advent.getUTCDay()) % 7));
   result.push([advent.toISOString().slice(5, 10), 'Primeiro Domingo do Advento']);
-  result.push([new Date(advent.getTime() - 7 * 86400000).toISOString().slice(5, 10), 'Cristo Rei do Universo']);
+  result.push([
+    new Date(advent.getTime() - 7 * 86400000).toISOString().slice(5, 10),
+    'Cristo Rei do Universo',
+  ]);
   return result;
 }

@@ -23,7 +23,9 @@ export async function measureAsync<T>(name: string, run: () => Promise<T>): Prom
 
 export function subscribePerformance(listener: () => void) {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function getPerformanceSamples() {

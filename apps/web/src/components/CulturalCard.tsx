@@ -82,9 +82,7 @@ export function CulturalCard({ value }: { value: string }) {
               <iframe
                 title={'Player ' + link.provider}
                 src={embed}
-                className={
-                  'aspect-video w-full rounded-lg'
-                }
+                className={'aspect-video w-full rounded-lg'}
                 allow="encrypted-media; fullscreen; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"

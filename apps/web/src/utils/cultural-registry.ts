@@ -1,5 +1,10 @@
 import Dexie, { type Table } from 'dexie';
-import { culturalIdentityKey, type CulturalWork, type CulturalInteraction, type NoteEmotions } from './cultural-insights';
+import {
+  culturalIdentityKey,
+  type CulturalWork,
+  type CulturalInteraction,
+  type NoteEmotions,
+} from './cultural-insights';
 
 type StoredWork = CulturalWork & { key: string };
 type StoredInteraction = CulturalInteraction & { workKey: string };
@@ -37,7 +42,8 @@ export async function ingestCulturalBatch(
   interactions: CulturalInteraction[],
   checkpoint?: ImportCheckpoint,
 ) {
-  if (works.length > 1000 || interactions.length > 1000) throw new Error('Batch exceeds 1000 records');
+  if (works.length > 1000 || interactions.length > 1000)
+    throw new Error('Batch exceeds 1000 records');
   const db = culturalRegistry;
   await db.transaction('rw', [db.works, db.interactions, db.enrichment, db.imports], async () => {
     for (const work of works) {
@@ -51,7 +57,12 @@ export async function ingestCulturalBatch(
         identifiers: { ...previous?.identifiers, ...work.identifiers },
       });
       if (!(await db.enrichment.get(key))) {
-        await db.enrichment.add({ workKey: key, status: 'pending', attempts: 0, nextAttemptAt: Date.now() });
+        await db.enrichment.add({
+          workKey: key,
+          status: 'pending',
+          attempts: 0,
+          nextAttemptAt: Date.now(),
+        });
       }
     }
     for (const interaction of interactions) {
@@ -65,7 +76,10 @@ export async function ingestCulturalBatch(
   });
 }
 
-export async function saveEmotionSuggestions(memoryId: string, suggestions: NoteEmotions['suggestions']) {
+export async function saveEmotionSuggestions(
+  memoryId: string,
+  suggestions: NoteEmotions['suggestions'],
+) {
   const db = culturalRegistry;
   await db.transaction('rw', db.emotions, async () => {
     const previous = await db.emotions.get(memoryId);
@@ -77,6 +91,10 @@ export async function confirmEmotions(memoryId: string, confirmed: string[]) {
   const db = culturalRegistry;
   await db.transaction('rw', db.emotions, async () => {
     const previous = await db.emotions.get(memoryId);
-    await db.emotions.put({ memoryId, suggestions: previous?.suggestions ?? [], confirmed: [...new Set(confirmed)] });
+    await db.emotions.put({
+      memoryId,
+      suggestions: previous?.suggestions ?? [],
+      confirmed: [...new Set(confirmed)],
+    });
   });
 }

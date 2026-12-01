@@ -35,7 +35,8 @@ export async function lectio(
   method: string,
   instructions = '',
 ): Promise<Response> {
-  if (instructions.length > 3000) return Response.json({ error: 'Prompt muito longo' }, { status: 400 });
+  if (instructions.length > 3000)
+    return Response.json({ error: 'Prompt muito longo' }, { status: 400 });
   const custom = instructions.trim();
   const date = url.searchParams.get('date') || '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
@@ -62,7 +63,12 @@ export async function lectio(
   if (!content || content.length > 40000 || content.length < 100)
     return Response.json({ error: 'Leituras incompletas ou inválidas' }, { status: 422 });
   const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(custom ? JSON.stringify([content, custom]) : content))),
+    new Uint8Array(
+      await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(custom ? JSON.stringify([content, custom]) : content),
+      ),
+    ),
     (b) => b.toString(16).padStart(2, '0'),
   ).join('');
   const key = date + ':' + LECTIO_MODEL + ':1:' + digest;
@@ -83,7 +89,11 @@ export async function lectio(
   });
   const result = streamText({
     model: provider(LECTIO_MODEL),
-    system: SYSTEM + (custom ? '\nPreferências adicionais (subordinadas às diretrizes anteriores):\n' + custom : ''),
+    system:
+      SYSTEM +
+      (custom
+        ? '\nPreferências adicionais (subordinadas às diretrizes anteriores):\n' + custom
+        : ''),
     prompt: JSON.stringify({ date, readings: data.readings.items }),
     maxOutputTokens: 4000,
     temperature: 0.3,

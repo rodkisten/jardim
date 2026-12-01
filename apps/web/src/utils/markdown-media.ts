@@ -5,14 +5,19 @@ export type MediaPlacement = {
   size?: 'small' | 'medium' | 'full';
 };
 export function mediaWidth(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 20 && value <= 100 ? Math.round(value) : undefined;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 20 && value <= 100
+    ? Math.round(value)
+    : undefined;
 }
 export function resizeMediaWidth(start: number, delta: number, available: number): number {
   if (!Number.isFinite(available) || available <= 0) return 100;
-  return Math.max(20, Math.min(100, Math.round((start + delta) / available * 100)));
+  return Math.max(20, Math.min(100, Math.round(((start + delta) / available) * 100)));
 }
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const markerRegex = new RegExp('^!\\[Anexo\\]\\(jardim-media:(' + uuid + ')(?:\\?([^)]*))?\\)$', 'i');
+const markerRegex = new RegExp(
+  '^!\\[Anexo\\]\\(jardim-media:(' + uuid + ')(?:\\?([^)]*))?\\)$',
+  'i',
+);
 
 export function mediaMarker(id: string, placement: MediaPlacement = {}) {
   const query = new URLSearchParams();
@@ -35,7 +40,9 @@ export function mediaMarkerPlacement(line: string): MediaPlacement {
   const size = search.get('size');
   return {
     ...(search.has('caption') ? { caption: (search.get('caption') ?? '').slice(0, 500) } : {}),
-    ...(search.has('width') && mediaWidth(Number(search.get('width'))) !== undefined ? { widthPercent: mediaWidth(Number(search.get('width'))) } : {}),
+    ...(search.has('width') && mediaWidth(Number(search.get('width'))) !== undefined
+      ? { widthPercent: mediaWidth(Number(search.get('width'))) }
+      : {}),
     align: align === 'left' || align === 'right' ? align : 'center',
     size: size === 'small' || size === 'medium' ? size : 'full',
   };

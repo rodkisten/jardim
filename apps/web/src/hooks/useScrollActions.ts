@@ -17,7 +17,7 @@ export function useScrollActions(pathname: string) {
         const next = Math.max(0, window.scrollY);
         if (next < 80 || next < last - 6) setHidden(false);
         else if (next > last + 6) setHidden(true);
-        if (Math.abs(next-last)>6 || next<80) last = next;
+        if (Math.abs(next - last) > 6 || next < 80) last = next;
       });
     };
     window.addEventListener('scroll', scroll, { passive: true });
