@@ -98,3 +98,8 @@
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   }
 }
+
+/* Shared titles are isolated from media and editor snapshots. */
+@media (prefers-reduced-motion: reduce) {
+  .jardim-memory-transition-title { view-transition-name: none !important; }
+}

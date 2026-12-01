@@ -1,3 +1,4 @@
+import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { useState } from 'react';
 import { LinkPreviews } from './LinkPreviews';
 import { extractLinks } from '../utils/link-preview';
@@ -36,8 +37,8 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
           </details>
         </div>
         <h3 className="jardim-editorial break-words text-xl">
-          <Link className="flex items-start justify-between gap-2" to="/memories/$id" params={{ id: memory.id }}>
-            <span>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
+          <Link viewTransition={memoryTransitionEnabled()} className="flex items-start justify-between gap-2" to="/memories/$id" params={{ id: memory.id }}>
+            <span className="jardim-memory-transition-title" style={{ viewTransitionName: memoryTransitionName(memory.id) }}>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
         {!compact && excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}

@@ -1,3 +1,5 @@
+import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
+import { SurfaceLoading } from '../components/SurfaceState';
 import { SentioPanel } from '../components/SentioPanel';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MemoryActions } from '../components/MemoryActions';
@@ -12,13 +14,13 @@ export function MemoryDetail({ id }: { id: string }) {
   const memory = memories.find((item) => item.id === id);
   return (
     <article className="mx-auto min-w-0 max-w-2xl space-y-5">
-      <Link to="/timeline" className="text-sm text-primary">
+      <Link viewTransition={memoryTransitionEnabled()} to="/timeline" className="text-sm text-primary">
         Voltar à timeline
       </Link>
       {error ? (
         <p role="alert">{error}</p>
       ) : loading ? (
-        <p role="status">Carregando…</p>
+        <SurfaceLoading label="Carregando memória" />
       ) : !memory ? (
         <p>Memória indisponível neste dispositivo.</p>
       ) : (
@@ -26,7 +28,7 @@ export function MemoryDetail({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">
             {new Date(memory.createdAt).toLocaleString('pt-BR')}
           </p>
-          <h1 className="jardim-editorial break-words text-4xl">{memory.title}</h1>
+          <h1 style={{ viewTransitionName: memoryTransitionName(memory.id) }} className="jardim-memory-transition-title jardim-editorial break-words text-4xl">{memory.title}</h1>
           <MemoryActions key={memory.id} memory={memory}>
           <RichMemory memory={memory} />
           <SentioPanel key={memory.id} memory={memory} />

@@ -19,3 +19,7 @@ Path-derived motion profiles vary entry duration and distance only. Astro 350ms/
 ## Native navigation
 
 Primary navigation links opt into TanStack Router viewTransition only for different pathnames, supported browsers and normal motion preferences. The shell snapshot is static and the route snapshot crossfades. WAAPI skips when an active native transition is detected. Other links and history navigation retain the existing fallback. Shared element naming and browser validation remain pending.
+
+## Memory title continuity
+
+Card title links and the explicit timeline return opt into native transitions. Encoded memory IDs identify shared titles. Duplicate visible instances of the same memory can cause the browser to skip the native transition; no navigation depends on its success. Loading details use SurfaceLoading. Browser verification remains pending.
