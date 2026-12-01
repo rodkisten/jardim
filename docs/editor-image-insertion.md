@@ -13,3 +13,7 @@ Optional widthPercent (20–100) is persisted in rich nodes and Markdown markers
 ## Contextual controls
 
 Selected media nodes expose a sticky contextual alignment toolbar, caption focus and full-width reset. Preset controls and empty caption inputs are hidden when not selected. Existing menu remains available. Browser selection, keyboard and mobile layout validation pending.
+
+## Replacement
+
+Image replacement uses the same attachment ID and validates the optimized file before replacing the previous attachment. The new original is retained in the draft, and all blocks referencing that ID update together. Input limit 24 MB; optimized result must meet existing attachment limits. Failed validation leaves the previous attachment untouched. Browser tests pending.

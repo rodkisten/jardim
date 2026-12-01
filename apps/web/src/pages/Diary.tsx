@@ -4,7 +4,7 @@ import { measureAsync } from '../utils/editor-performance';
 import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
 import { SurfacePanels } from '../components/SurfacePanels';
 import { inlineMediaIds } from '../utils/inline-media';
-import { MediaContext } from '../components/MediaNode';
+import { MediaContext, MediaReplaceContext } from '../components/MediaNode';
 import { optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
 import { CompressionPanel } from '../components/CompressionPanel';
@@ -176,6 +176,26 @@ export function Diary() {
       await task;
     } catch (cause) { setError(String(cause)); }
   }
+  async function replaceMedia(id: string, file: File) {
+    if (busy || compressionLock.current || pendingImports.current) { setError('Aguarde a otimização atual.'); return; }
+    const previous = current.current?.attachments.find(a => a.id === id);
+    if (!previous || !file.type.startsWith('image/') || file.size > 24 * 1024 * 1024) { setError('Selecione uma imagem de até 24 MB.'); return; }
+    compressionLock.current = true;
+    setProcessing(true);
+    setUpdateBlocker('image-compression', true);
+    try {
+      const result = await optimizeImage(file, options);
+      const latest = current.current;
+      if (!latest || latest.attachments.find(a => a.id === id) !== previous) return;
+      // Validate the replacement before discarding the previous original.
+      const replacement = replaceAttachment(latest.attachments,id,result.file,mediaTypes).map(a => a.id === id ? {...a,original:file,originalName:file.name,optimizing:false} : a);
+      change({...latest,attachments:replacement});
+      setResults([result]);
+      setError(result.status === 'fallback' ? result.reason : '');
+      await flushDraft();
+    } catch (cause) { setError(String(cause)); }
+    finally { compressionLock.current=false;setProcessing(false);setUpdateBlocker('image-compression',false); }
+  }
   async function recompress(id: string) {
     if (compressionLock.current || pendingImports.current || busy) return;
     const attachment = current.current?.attachments.find((a) => a.id === id);
@@ -333,13 +353,13 @@ export function Diary() {
               </label>
             ),
             notes: (
-              <MediaContext.Provider value={attachments}>
+              <MediaReplaceContext.Provider value={replaceMedia}><MediaContext.Provider value={attachments}>
                 <PublicationNotes
                   notes={snapshot.notes ?? []}
                   onChange={changeNotes}
                   onFiles={importFiles}
                 />
-              </MediaContext.Provider>
+              </MediaContext.Provider></MediaReplaceContext.Provider>
             ),
             tags: <TagInput value={draft.tags} onChange={(tags) => {
               const latest = current.current;
