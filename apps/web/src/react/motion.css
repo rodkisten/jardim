@@ -33,3 +33,34 @@
     scale: none;
   }
 }
+
+/* Radix retains selection and keyboard semantics; the pill is decorative. */
+.jardim-motion-tabs { position: relative; isolation: isolate; }
+.jardim-motion-tabs[data-motion-ready][data-variant="default"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--j-tab-w);
+  height: var(--j-tab-h);
+  transform: translate(var(--j-tab-x), var(--j-tab-y));
+  border-radius: var(--radius-md, 6px);
+  background: var(--background);
+  pointer-events: none;
+  transition: transform var(--j-motion-fast) var(--j-motion-ease),
+    width var(--j-motion-fast) var(--j-motion-ease),
+    height var(--j-motion-fast) var(--j-motion-ease);
+}
+.jardim-motion-tabs[data-motion-ready][data-variant="default"] > [data-slot="tabs-trigger"] {
+  z-index: 1;
+  background: transparent;
+  box-shadow: none;
+}
+.jardim-motion-chevron { transition: transform var(--j-motion-fast) var(--j-motion-ease); }
+.jardim-motion-accordion[data-state="open"] { animation: jardim-expand var(--j-motion-fast) var(--j-motion-ease); }
+.jardim-motion-accordion[data-state="closed"] { animation: jardim-collapse var(--j-motion-fast) var(--j-motion-ease); }
+@keyframes jardim-expand { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
+@keyframes jardim-collapse { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .jardim-motion-tabs::before, .jardim-motion-chevron { transition: none !important; }
+  .jardim-motion-accordion[data-state] { animation: none; }
+}
