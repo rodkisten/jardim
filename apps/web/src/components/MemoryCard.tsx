@@ -14,7 +14,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 import { memorySource, sources } from '../utils/timeline';
 
 const icons = { diary: BookOpen, youtube: Video, spotify: Music2, culture: Image, weather: CloudSun };
-export function MemoryCard({ memory, compact = false }: { memory: Memory; compact?: boolean }) {
+export function MemoryCard({ memory, compact = false, album = false }: { memory: Memory; compact?: boolean; album?: boolean }) {
   const [index, setIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const source = memorySource(memory);
@@ -27,8 +27,8 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
   const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
-    <Card className="min-w-0 gap-2 py-3">
-      <CardContent className="space-y-3">
+    <Card className={compact?'min-w-0 gap-0 rounded-none border-0 bg-transparent py-2 shadow-none':album?'min-w-0 gap-1 py-2':'min-w-0 gap-2 py-3'}>
+      <CardContent className={compact?'space-y-1 px-1':album?'space-y-2 px-2':'space-y-3'}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10"><Icon className="size-4 text-primary" /></span>
           <span className="font-medium">{sources[source]}</span>
@@ -41,7 +41,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
             </div>
           </details>
         </div>
-        <h3 className="jardim-editorial break-words text-xl">
+        <h3 className={compact?'break-words text-sm font-medium':album?'jardim-editorial break-words text-base':'jardim-editorial break-words text-xl'}>
           <Link viewTransition={memoryTransitionEnabled()} className="flex items-start justify-between gap-2" to="/memories/$id" params={{ id: memory.id }}>
             <span className="jardim-memory-transition-title" style={{ viewTransitionName: memoryTransitionName(memory.id) }}>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
@@ -62,7 +62,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
           {attachments.length > 0 && <span className="flex items-center gap-1"><Paperclip className="size-3" />{attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}</span>}
           {links.length > 0 && <span className="flex items-center gap-1"><Link2 className="size-3" />{links.length} {links.length === 1 ? 'link' : 'links'}</span>}
         </Link>}
-        {!!memory.tags.length && <div className="flex flex-wrap items-center gap-1">
+        {!compact && !!memory.tags.length && <div className="flex flex-wrap items-center gap-1">
           {memory.tags.slice(0, 5).map((tag, i) => <Badge key={i} variant="secondary">{tag}</Badge>)}
           {memory.tags.length > 5 && <Link to="/memories/$id" params={{ id: memory.id }} className="px-1 text-xs text-muted-foreground">+{memory.tags.length - 5}</Link>}
         </div>}
