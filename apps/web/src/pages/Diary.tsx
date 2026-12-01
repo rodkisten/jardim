@@ -37,6 +37,7 @@ export function Diary() {
     [error, setError] = useState(''),
     [storageError, setStorageError] = useState(''),
     [pending, setPending] = useState(false);
+  const mounted = useRef(false);
   const compressionLock = useRef(false);
   const imageQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingImports = useRef(0);
@@ -48,6 +49,7 @@ export function Diary() {
   const keyboardInset = useKeyboardInset();
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     loadComposer()
       .then((value) => {
         if (active) {
@@ -69,6 +71,7 @@ export function Diary() {
       });
     return () => {
       active = false;
+      mounted.current = false;
     };
   }, []);
   function flushDraft() {
@@ -97,6 +100,7 @@ export function Diary() {
     return write;
   }
   const change = useCallback((value: ComposerSnapshot) => {
+    if (!mounted.current) return;
     current.current = value;
     setSnapshot(value);
     dirty.current = true;
@@ -152,10 +156,12 @@ export function Diary() {
       const task = imageQueue.current.catch(() => undefined).then(async () => {
         const batch: CompressionResult[] = [];
         for (const item of images) {
+          if (!mounted.current) break;
           if (!current.current?.attachments.some(a => a.id === item.id)) continue;
           try {
             setProgress('Otimizando ' + item.name);
             const result = await optimizeImage(new File([item.blob], item.name, {type:item.blob.type,lastModified:item.lastModified}), options);
+            if (!mounted.current) break;
             batch.push(result);
             const now = current.current;
             if (!now) continue;
@@ -165,14 +171,16 @@ export function Diary() {
             change({...now,attachments:next.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
             if (result.status === 'fallback') setError(result.reason);
           } catch (cause) {
+            if (!mounted.current) break;
             const now = current.current;
             if (now) change({...now,attachments:now.attachments.map(a => a.id === item.id ? {...a,optimizing:false} : a)});
             setError(String(cause));
           }
         }
-        setResults(old => [...old,...batch].slice(-20));
+        if (mounted.current) setResults(old => [...old,...batch].slice(-20));
       }).finally(() => {
         pendingImports.current--;
+        if (!mounted.current) return;
         if (!pendingImports.current) {
           setProcessing(false);
           setProgress('');
@@ -192,6 +200,7 @@ export function Diary() {
     setUpdateBlocker('image-compression', true);
     try {
       const result = await optimizeImage(file, options);
+      if (!mounted.current) return;
       const latest = current.current;
       if (!latest || latest.attachments.find(a => a.id === id) !== previous) return;
       // Validate the replacement before discarding the previous original.
@@ -221,13 +230,14 @@ export function Diary() {
         },
       );
       const result = await optimizeImage(source, options);
+      if (!mounted.current) return;
       setResults([result]);
       if (result.status === 'fallback') {
         setError(result.reason);
         return;
       }
       const latest = current.current;
-      if (latest?.attachments.some((a) => a.id === id))
+      if (latest?.attachments.some((a) => a.id === id && a === attachment))
         change({
           ...latest,
           attachments: replaceAttachment(latest.attachments, id, result.file, mediaTypes),

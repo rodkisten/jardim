@@ -25,3 +25,7 @@ Initial image staging now accepts supported images up to 24 MB; other attachment
 ## Published originals (local device)
 
 GardenDB.plant validates optional originals up to 24 MB and materializes them alongside the optimized attachment in the same transaction as the memory and outbox. Existing IndexedDB rows remain compatible (no index change). Attachment downloads prefer the retained local original; remote or legacy attachments are labeled as file downloads, not originals. Originals are local-only; remote transport, backup/export, deletion lifecycle and cross-device restoration require separate verification. No tests executed.
+
+## Job lifecycle guard
+
+Mounted-state checks prevent completed compression jobs from changing a disposed editor snapshot. Manual recompression additionally checks attachment identity before replacement. Pending flags remain persisted for recovery on remount. This is a lifecycle guard, not a cross-tab compare-and-swap protocol; queued draft writes and React Strict Mode remounts still require dedicated tests and stronger generation fencing.
