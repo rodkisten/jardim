@@ -122,7 +122,7 @@ export function Diary() {
     };
   }, []);
   async function importFiles(files: File[], targetNoteId?: string) {
-    if (compressionLock.current || busy) return;
+    if (compressionLock.current || busy) { setError('Aguarde o processamento atual antes de adicionar mais arquivos.'); return; }
     compressionLock.current = true;
     setProcessing(true);
     setUpdateBlocker('image-compression', true);

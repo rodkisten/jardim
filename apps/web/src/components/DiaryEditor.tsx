@@ -1,3 +1,4 @@
+import { transferFiles } from '../utils/transfer-files';
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
@@ -46,6 +47,7 @@ import {
   Minus,
   Type,
   ChevronDown,
+  ImagePlus,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
@@ -101,6 +103,8 @@ export function DiaryEditor({
       window.removeEventListener('keydown', escape);
     };
   }, [immersive]);
+  const filesCallback = useRef(onFiles);
+  filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
@@ -155,23 +159,23 @@ export function DiaryEditor({
         },
     editorProps: {
       handlePaste: (_view, event) => {
-        const files = Array.from(event.clipboardData?.files ?? []);
-        if (files.length && onFiles) {
+        const files = transferFiles(event.clipboardData);
+        if (files.length && filesCallback.current) {
           event.preventDefault();
           event.stopPropagation();
           insertionPosition.current = _view.state.selection.from;
-          onFiles(files);
+          filesCallback.current?.(files);
           return true;
         }
         return false;
       },
       handleDrop: (view, event) => {
-        const files = Array.from(event.dataTransfer?.files ?? []);
-        if (!files.length || !onFiles) return false;
+        const files = transferFiles(event.dataTransfer);
+        if (!files.length || !filesCallback.current) return false;
         event.preventDefault();
         event.stopPropagation();
         insertionPosition.current = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
-        onFiles(files);
+        filesCallback.current?.(files);
         return true;
       },
       attributes: {
@@ -372,8 +376,8 @@ export function DiaryEditor({
           </DropdownMenu.Root>
             </>
           )}
-          {markdown !== null && onFiles && (
-            <Button type="button" variant="ghost" size="sm" onClick={choosePhoto}>+ Foto aqui</Button>
+          {onFiles && (
+            <Button type="button" variant="outline" size="sm" aria-label="Adicionar imagem" onMouseDown={event => event.preventDefault()} onClick={choosePhoto}><ImagePlus className="size-4" /> Imagem</Button>
           )}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>

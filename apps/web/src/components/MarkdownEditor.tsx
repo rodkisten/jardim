@@ -1,3 +1,4 @@
+import { transferFiles } from '../utils/transfer-files';
 import { DropdownMenu } from 'radix-ui';
 import { ChevronDown } from 'lucide-react';
 import { culturalLink } from '../utils/cultural-link';
@@ -123,7 +124,8 @@ export function MarkdownEditor({
           EditorView.lineWrapping,
           EditorView.domEventHandlers({
             paste: (event, currentView) => {
-              const files = Array.from(event.clipboardData?.files ?? []);
+              if (currentView.state.readOnly) return false;
+              const files = transferFiles(event.clipboardData);
               if (files.length && filesCallback.current) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -139,7 +141,7 @@ export function MarkdownEditor({
               return true;
             },
             drop: (event, currentView) => {
-              const files = Array.from(event.dataTransfer?.files ?? []);
+              const files = transferFiles(event.dataTransfer);
               if (!files.length || !filesCallback.current) return false;
               event.preventDefault();
               event.stopPropagation();
