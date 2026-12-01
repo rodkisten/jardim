@@ -42,3 +42,7 @@ Track links use 32px artwork and a single title link, using the existing same-or
 ## Screenshot follow-up
 
 Tagged Spotify track records render directly as compact rows even when imported listening metadata is present in the body. This also applies to tagged rich notes containing tracks; their full content remains stored but is not shown in the timeline. Removed duplicate timeline creation links in favor of the existing global FAB. Reduced editorial row spacing. Build verification pending.
+
+## Compact mobile header
+
+Reduced title and calendar spacing, combined search/filter toolbar, moved period selection and reset into the existing filter dialog, removed redundant month strip (floating month navigator remains), preserved density when resetting filters. Today shortcut only appears when browsing another date. Build and device verification pending.
