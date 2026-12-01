@@ -16,7 +16,10 @@ export function useTimelineLayout(mode: string | undefined) {
         if (!before || !after || after.bottom<0 || after.top>innerHeight) continue;
         const x=before.left-after.left,y=before.top-after.top;
         if (Math.abs(x)+Math.abs(y)<2) continue;
-        card.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],{duration:350,easing:'cubic-bezier(.22,1,.36,1)'});
+        if (typeof card.animate !== 'function') continue;
+        card.getAnimations().filter(animation => animation.id === 'timeline-flip').forEach(animation => animation.cancel());
+        const animation = card.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],{duration:350,easing:'cubic-bezier(.22,1,.36,1)'});
+        animation.id = 'timeline-flip';
       }
     }
     previous.current=next;

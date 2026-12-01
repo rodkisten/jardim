@@ -1,5 +1,5 @@
 import './timeline-motion.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TimelineCalendar } from '../components/TimelineCalendar';
 import { Search, LayoutList, Rows3, Grid2X2, SlidersHorizontal, Plus, X } from 'lucide-react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -32,7 +32,7 @@ export function Timeline() {
     return true;
   });
   if (search.sort === 'oldest') memories.reverse();
-  const filterKey = JSON.stringify(search);
+  const filterKey = JSON.stringify([search.date,search.period,search.source,search.q,search.media,search.sort]);
   useEffect(()=>setLimit(30),[filterKey]);
   const months = [...new Set(memories.map(memory=>localDay(memory.createdAt,zone).slice(0,7)))];
   const activeFilters = Number(source!=='all')+Number(media!=='all')+Number(search.sort==='oldest');
@@ -49,7 +49,7 @@ export function Timeline() {
         <label className="text-xs text-muted-foreground">Conteúdo<select className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground" value={media} onChange={(event) => update({ media: event.target.value })}><option value="all">Tudo</option><option value="attachments">Com anexos</option><option value="links">Com links</option></select></label>
         <label className="text-xs text-muted-foreground">Ordenação<select className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground" value={search.sort ?? 'newest'} onChange={(event) => update({ sort: event.target.value })}><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option></select></label>
       </div><button type="button" onClick={()=>filters.current?.close()} className="w-full rounded-lg bg-primary p-3 text-sm font-medium text-primary-foreground">Ver memórias</button></dialog>
-      <div role="group" aria-label="Visualização" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">{([{id:'editorial',label:'Editorial',Icon:Rows3},{id:'compact',label:'Compacta',Icon:LayoutList},{id:'album',label:'Álbum',Icon:Grid2X2}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>update({density:id==='editorial'?undefined:id})} className={`timeline-mode flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium ${mode===id?'bg-card text-foreground shadow-sm':'text-muted-foreground'}`}><Icon className="size-4"/>{label}</button>)}</div>
+      <div role="group" aria-label="Visualização" style={{"--timeline-mode":mode==="editorial"?0:mode==="compact"?1:2} as CSSProperties} className="timeline-modes relative isolate grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">{([{id:'editorial',label:'Editorial',Icon:Rows3},{id:'compact',label:'Compacta',Icon:LayoutList},{id:'album',label:'Álbum',Icon:Grid2X2}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>update({density:id==='editorial'?undefined:id})} className={`timeline-mode relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium ${mode===id?'text-foreground':'text-muted-foreground'}`}><Icon className="size-4"/>{label}</button>)}</div>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{state.loading ? 'Carregando…' : memories.length + (memories.length === 1 ? ' memória' : ' memórias')}</p><button type="button" className="text-xs text-muted-foreground" onClick={() => void navigate({ search: {} })}>Limpar filtros</button><Link to="/diary" className="text-sm font-medium text-primary">Nova memória</Link></div>
       {months.length>1 && <nav aria-label="Navegar por mês" className="flex gap-2 overflow-x-auto py-1">{months.map(month=><button key={month} type="button" className="jardim-filter shrink-0" onClick={()=>update({date:month+'-01',period:'month'})}>{new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'))}</button>)}</nav>}
       <MemoryList {...state} memories={memories.slice(0,limit)} compact={mode==='compact'} mode={mode} />

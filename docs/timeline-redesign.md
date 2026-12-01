@@ -22,3 +22,7 @@ Content classification uses stored tags, links and attachment markers; album spa
 ## Motion pass
 
 Scoped CSS entry stagger (40ms, capped at five), 350ms card reveal, 250ms week reveal, press feedback, and native dialog discrete transitions. FLIP uses previous card rectangles to animate surviving visible cards on layout changes without remounting media. Reduced motion disables both CSS and FLIP. Native dialog exit depends on browser support; no browser or build verification yet. FLIP is positional only, not a width morph.
+
+## Motion continuity
+
+Sliding mode indicator, directional week reveal, visible keyboard focus, cancellation of overlapping FLIP animations, and preservation of loaded batches across density changes. CSS-only indicator honors reduced motion. Browser/build verification pending.
