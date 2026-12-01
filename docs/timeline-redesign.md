@@ -46,3 +46,7 @@ Tagged Spotify track records render directly as compact rows even when imported 
 ## Compact mobile header
 
 Reduced title and calendar spacing, combined search/filter toolbar, moved period selection and reset into the existing filter dialog, removed redundant month strip (floating month navigator remains), preserved density when resetting filters. Today shortcut only appears when browsing another date. Build and device verification pending.
+
+## Global shell density
+
+Reduced global header padding, navigation padding and height (44px link minimum), adjusted FAB offsets and bottom content clearance. Healthy sync becomes a compact manual-sync control; pending, offline, conflict and error statuses remain visible. Reduced-motion spinner support. Build and device verification pending.

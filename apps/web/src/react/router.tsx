@@ -70,8 +70,8 @@ function Shell() {
     });
   return (
     <div className="jardim-shell mx-auto min-h-dvh max-w-3xl">
-      <header className="jardim-header flex items-center gap-2 px-4 pb-3">
-        <Link to="/" aria-label="Jardim, início" className="flex items-center gap-2"><Flower2 className="size-6 text-primary" /><span className="jardim-editorial text-2xl">jardim.</span></Link>
+      <header className="jardim-header flex items-center gap-1 px-4 pb-1">
+        <Link to="/" aria-label="Jardim, início" className="flex items-center gap-1.5"><Flower2 className="size-5 text-primary" /><span className="jardim-editorial text-2xl">jardim.</span></Link>
         <JardimCommand />
         {preferences.modules.insights && (
           <Link to="/insights" aria-label="Insights" className="p-2 text-muted-foreground">
@@ -85,7 +85,7 @@ function Shell() {
           <Settings className="size-5" />
         </Link>
       </header>
-      <main className="jardim-main px-4 py-4 sm:px-8">
+      <main className="jardim-main px-4 pt-1 sm:px-8">
         <SyncStatus />
         {editing && (
           <div className="mb-3 flex justify-end">
@@ -136,7 +136,7 @@ function Shell() {
                 activeOptions={{ exact: to === "/", includeSearch: false }}
                 activeProps={{ className: 'jardim-nav-active' }}
                 inactiveProps={{ className: 'text-muted-foreground' }}
-                className="jardim-nav-link flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px]"
+                className="jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px]"
               >
                 <Icon className="size-5" />
                 {label}
