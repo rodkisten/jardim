@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useTimelineLayout } from '../hooks/useTimelineLayout';
+import type { TimelineSearch } from '../utils/timeline-context';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { groupMemories } from '../utils/timeline';
 import { timelineSummary, timelineKind } from '../utils/timeline-presentation';
@@ -13,12 +14,14 @@ export function MemoryList({
   memories,
   loading,
   error,
+  context,
   compact = false,
   mode,
 }: {
   memories: Memory[];
   loading: boolean;
   error: string | null;
+  context?: TimelineSearch;
   compact?: boolean;
   mode?: 'editorial' | 'compact' | 'album';
 }) {
@@ -208,6 +211,7 @@ export function MemoryList({
                   ))
                 ) : (
                   <MemoryCard
+                    context={context}
                     memory={memory}
                     compact={compact}
                     album={mode === 'album'}

@@ -5,14 +5,18 @@ import { SentioPanel } from '../components/SentioPanel';
 import { inlineMediaIds } from '../utils/inline-media';
 import { MemoryActions } from '../components/MemoryActions';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { selectTimelineContext } from '../utils/timeline-context';
+import { Link, useSearch } from '@tanstack/react-router';
 import { Badge } from '@rodkisten/girassol/react';
 import { useMemories } from '../hooks/useMemories';
 import { RichMemory } from '../components/RichMemory';
 import { Attachment } from '../components/Attachment';
 import { attachmentIds } from '../utils/attachments';
 export function MemoryDetail({ id }: { id: string }) {
-  const { memories, loading, error } = useMemories();
+  const { memories: all, loading, error } = useMemories();
+  const { context } = useSearch({ from: '/memories/$id' });
+  const filtered = selectTimelineContext(all, context ?? {}, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const memories = filtered.some(item => item.id === id) ? filtered : all;
   const index = memories.findIndex((item) => item.id === id);
   const memory = memories[index];
   const newer = index > 0 ? memories[index - 1] : undefined;
@@ -22,6 +26,7 @@ export function MemoryDetail({ id }: { id: string }) {
       <Link
         viewTransition={memoryTransitionEnabled()}
         to="/timeline"
+        search={context ?? {}}
         className="inline-flex min-h-11 items-center gap-2 text-sm text-primary"
       >
         <CalendarDays className="size-4" aria-hidden="true" /> Voltar à timeline
@@ -67,15 +72,15 @@ export function MemoryDetail({ id }: { id: string }) {
               className="grid grid-cols-2 gap-2 border-t border-border pt-4"
             >
               {[
-                { item: newer, label: 'Mais recente', Icon: ChevronLeft },
-                { item: older, label: 'Mais antiga', Icon: ChevronRight },
+                { item: newer, label: context?.sort === 'oldest' ? 'Mais antiga' : 'Mais recente', Icon: ChevronLeft },
+                { item: older, label: context?.sort === 'oldest' ? 'Mais recente' : 'Mais antiga', Icon: ChevronRight },
               ].map(({ item, label, Icon }) =>
                 item ? (
                   <Link
                     key={label}
                     to="/memories/$id"
                     params={{ id: item.id }}
-                    search={{}}
+                    search={{ context }}
                     viewTransition={memoryTransitionEnabled()}
                     resetScroll
                     className="min-w-0 rounded-xl border border-border bg-card p-3 focus-visible:outline-primary"
@@ -94,7 +99,7 @@ export function MemoryDetail({ id }: { id: string }) {
                     key={label}
                     className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground"
                   >
-                    {label === 'Mais recente' ? 'Início dos registros' : 'Fim dos registros'}
+                    {Icon === ChevronLeft ? 'Início dos registros' : 'Fim dos registros'}
                   </div>
                 ),
               )}

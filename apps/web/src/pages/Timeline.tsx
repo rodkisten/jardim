@@ -4,9 +4,8 @@ import { TimelineRuler } from '../components/TimelineRuler';
 import { TimelineCalendar } from '../components/TimelineCalendar';
 import { Search, LayoutList, Rows3, Grid2X2, SlidersHorizontal, X } from 'lucide-react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { localDay, selectMemories, sources, type Period, type Source } from '../utils/timeline';
-import { attachmentIds } from '../utils/attachments';
-import { extractLinks } from '../utils/link-preview';
+import { localDay, sources, type Period, type Source } from '../utils/timeline';
+import { selectTimelineContext } from '../utils/timeline-context';
 import { useMemories } from '../hooks/useMemories';
 import { MemoryList } from '../components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -41,18 +40,7 @@ export function Timeline() {
     const day = localDay(memory.createdAt, zone);
     counts.set(day, (counts.get(day) ?? 0) + 1);
   }
-  const memories = selectMemories(state.memories, {
-    period,
-    source,
-    anchor,
-    query,
-    timeZone: zone,
-  }).filter((memory) => {
-    if (media === 'attachments') return attachmentIds(memory.body).length > 0;
-    if (media === 'links') return extractLinks(memory.body).length > 0;
-    return true;
-  });
-  if (search.sort === 'oldest') memories.reverse();
+  const memories = selectTimelineContext(state.memories, search, zone);
   const months = [
     ...new Set(memories.map((memory) => localDay(memory.createdAt, zone).slice(0, 7))),
   ];
@@ -231,7 +219,7 @@ export function Timeline() {
         months={months}
         onJump={(month) => update({ date: month + '-01', period: 'month' })}
       />
-      <MemoryList {...state} memories={memories} compact={mode === 'compact'} mode={mode} />
+      <MemoryList context={{ ...search, date: anchor }} {...state} memories={memories} compact={mode === 'compact'} mode={mode} />
     </div>
   );
 }

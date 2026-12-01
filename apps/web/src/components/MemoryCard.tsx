@@ -1,3 +1,4 @@
+import type { TimelineSearch } from '../utils/timeline-context';
 import { timelineKind } from '../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { RichMemory } from './RichMemory';
@@ -37,11 +38,13 @@ const icons = {
 };
 export function MemoryCard({
   memory,
+  context,
   compact = false,
   album = false,
   timeline = false,
 }: {
   memory: Memory;
+  context?: TimelineSearch;
   compact?: boolean;
   album?: boolean;
   timeline?: boolean;
@@ -104,6 +107,7 @@ export function MemoryCard({
                 viewTransition={memoryTransitionEnabled()}
                 to="/memories/$id"
                 params={{ id: memory.id }}
+                search={{ context }}
                 className="block rounded-md p-2 hover:bg-muted"
               >
                 Abrir memória
@@ -134,6 +138,7 @@ export function MemoryCard({
             className="flex items-start justify-between gap-2"
             to="/memories/$id"
             params={{ id: memory.id }}
+                search={{ context }}
           >
             <span
               className="jardim-memory-transition-title"
@@ -198,6 +203,7 @@ export function MemoryCard({
           <Link
             to="/memories/$id"
             params={{ id: memory.id }}
+                search={{ context }}
             className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
           >
             {attachments.length > 0 && (
@@ -225,6 +231,7 @@ export function MemoryCard({
               <Link
                 to="/memories/$id"
                 params={{ id: memory.id }}
+                search={{ context }}
                 className="px-1 text-xs text-muted-foreground"
               >
                 +{memory.tags.length - 5}

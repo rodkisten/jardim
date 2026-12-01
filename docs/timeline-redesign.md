@@ -98,3 +98,7 @@ Extract viewport and correction math into unit-tested helpers. Observe list size
 ## Memory reading navigation
 
 Memory detail exposes newer/older links using typed TanStack Router params and resets scroll and edit/delete search state. Neighbors follow the local chronological collection, not the originating timeline filters. Direct links work without navigation history. Build and browser verification pending.
+
+## URL reading context
+
+Timeline and detail share a validated filter selector. Cards pass a date-pinned context through typed search parameters; neighbors preserve the context and return links restore filters. If a record no longer matches, detail falls back to the full collection. Spotify-only rows remain external links. Scroll restoration on explicit return is not guaranteed. Verification pending.

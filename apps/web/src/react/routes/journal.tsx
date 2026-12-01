@@ -4,33 +4,14 @@ import {
   useParams,
   type AnyRootRoute,
 } from '@tanstack/react-router';
-import { validTimelineDay } from '../../utils/timeline';
+import { parseTimelineSearch, type TimelineSearch } from '../../utils/timeline-context';
 import { Home } from '../../pages/Home';
 export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const home = createRoute({ getParentRoute: () => parent, path: '/', component: Home });
   const timeline = createRoute({
     getParentRoute: () => parent,
     path: '/timeline',
-    validateSearch: (
-      search: Record<string, unknown>,
-    ): {
-      period?: string;
-      source?: string;
-      q?: string;
-      media?: string;
-      sort?: string;
-      density?: string;
-      date?: string;
-    } => ({
-      date: validTimelineDay(search.date),
-      period: typeof search.period === 'string' ? search.period : undefined,
-      source: typeof search.source === 'string' ? search.source : undefined,
-      q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
-      media: search.media === 'attachments' || search.media === 'links' ? search.media : undefined,
-      sort: search.sort === 'oldest' ? 'oldest' : undefined,
-      density:
-        search.density === 'compact' || search.density === 'album' ? search.density : undefined,
-    }),
+    validateSearch: parseTimelineSearch,
     component: lazyRouteComponent(() => import('../../pages/Timeline'), 'Timeline'),
   });
   const diary = createRoute({
@@ -65,7 +46,8 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const detail = createRoute({
     getParentRoute: () => parent,
     path: '/memories/$id',
-    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete' } => ({
+    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete'; context?: TimelineSearch } => ({
+      context: search.context && typeof search.context === 'object' && !Array.isArray(search.context) ? parseTimelineSearch(search.context as Record<string, unknown>) : undefined,
       mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined,
     }),
     component: () => <LazyMemoryDetail id={useParams({ from: '/memories/$id' }).id} />,
