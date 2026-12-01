@@ -94,3 +94,7 @@ Coalesce scroll, resize and ordinary renders into a single animation-frame captu
 ## Bounded media settling
 
 Extract viewport and correction math into unit-tested helpers. Observe list size during the existing 500ms mode recovery window, compensate the mounted anchor after resize when no FLIP animation is active, and cancel on user input. Root-size observation does not detect all internal redistributions; browser integration and test execution pending.
+
+## Memory reading navigation
+
+Memory detail exposes newer/older links using typed TanStack Router params and resets scroll and edit/delete search state. Neighbors follow the local chronological collection, not the originating timeline filters. Direct links work without navigation history. Build and browser verification pending.
