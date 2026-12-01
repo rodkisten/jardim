@@ -24,3 +24,7 @@ Dexie v4 persists per-collection cursors atomically with page data. Per-collecti
 ## Server idempotency migration
 
 004_sync_receipts.sql introduces owner-scoped receipts, RLS and transaction advisory locks. Successful CAS writes and receipts commit together. Reusing an ID with a different request returns conflict; replay returns the original record. API accepts optional mutationId for compatibility. Client activation is intentionally deferred until migration and authenticated runtime checks pass. Receipts contain historical payloads: retention/privacy policy must be established before activation. Migration not applied by this commit.
+
+## Migration 004 applied (2026-11-30)
+
+Applied to Neon project misty-butterfly-79726576, database jardim_insights. Synthetic sequential replay returned revision 1 twice, mismatched reuse returned zero rows, one receipt was observed, and the transaction was rolled back. Runtime role has receipt SELECT/INSERT and gateway EXECUTE grants but remains NOLOGIN; SET ROLE was denied. Client now sends the persisted outbox UUID, and rebasing a conflict creates a fresh UUID. Authenticated Worker round-trip, concurrent replay tests and receipt retention policy remain outstanding.

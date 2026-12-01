@@ -10,7 +10,9 @@ export async function resolveCloudConflict(key: string, revision: string, choice
     if (!Number.isSafeInteger(next) || next < 1) throw new Error('Invalid revision');
     await syncDB.archive.add({...item,key:crypto.randomUUID(),archivedAt:Date.now()});
     if (choice === 'local') {
-      await syncDB.outbox.update(key,{expectedRevision:next,state:'pending',attempts:0,nextAt:Date.now()});
+      // A changed expected revision is a new mutation, never reuse its receipt ID.
+      await syncDB.outbox.add({...item,key:crypto.randomUUID(),expectedRevision:next,state:'pending',attempts:0,nextAt:Date.now()});
+      await syncDB.outbox.delete(key);
     } else {
       await syncDB.outbox.update(key,{state:'paused'});
     }

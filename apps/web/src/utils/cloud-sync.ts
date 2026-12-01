@@ -50,7 +50,7 @@ export async function flushSync(allowed: () => boolean = () => true) {
       if (!allowed()) break;
       const { collection,id,expectedRevision,deleted,payload } = item;
       try {
-        const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({collection,id,expectedRevision,deleted,payload}) });
+        const response = await request('push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({mutationId:item.key,collection,id,expectedRevision,deleted,payload}) });
         let result: {record:z.infer<typeof remoteRecord>};
         if (response.status === 409) {
           // A matching previously pulled revision establishes convergence at that revision,
