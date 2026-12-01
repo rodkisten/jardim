@@ -22,6 +22,7 @@ import {
   appendAttachments,
   replaceAttachment,
   type ComposerSnapshot,
+  type ComposerAttachment,
 } from '../utils/composer-store';
 import { setUpdateBlocker, hasMarkdownBlockers } from '../utils/update-guard';
 import { Memory, mediaTypes } from '@rodkisten/jardim-contracts';
@@ -52,13 +53,15 @@ export function Diary() {
         if (active) {
           const restored = {
             ...value,
-            attachments: value.attachments.map((a) => ({ ...a, optimizing: false, id: a.id ?? crypto.randomUUID() })),
+            attachments: value.attachments.map((a) => ({ ...a, id: a.id ?? crypto.randomUUID() })),
             notes: value.notes?.length
               ? value.notes
               : [{ ...newNote(), body: value.draft.body, document: value.draft.document }],
           };
           current.current = restored;
           setSnapshot(restored);
+          const interrupted = restored.attachments.filter(a => a.optimizing && a.blob.type.startsWith('image/'));
+          if (interrupted.length) void queueImages(interrupted);
         }
       })
       .catch(() => {
@@ -124,11 +127,12 @@ export function Diary() {
     };
   }, []);
   async function importFiles(files: File[], targetNoteId?: string) {
-    if (busy || compressionLock.current || !current.current || !files.length) return;
+    if (busy || !current.current || !files.length) return;
+    if (compressionLock.current) { setError('Aguarde a substituição ou recompressão atual.'); return; }
     try {
       const latest = current.current;
       // Reserve stable IDs and insert the original immediately, before optimization.
-      const attachments = appendAttachments(latest.attachments, files, mediaTypes);
+      const attachments = appendAttachments(latest.attachments, files, mediaTypes, true);
       const added = attachments.filter(a => !latest.attachments.some(old => old.id === a.id));
       if (!added.length) return;
       const ids = added.map(a => a.id!);
@@ -138,6 +142,10 @@ export function Diary() {
       void flushDraft().catch(() => undefined);
       const images = added.filter(a => a.blob.type.startsWith('image/'));
       if (!images.length) return;
+      await queueImages(images);
+    } catch (cause) { setError(String(cause)); }
+  }
+  async function queueImages(images: ComposerAttachment[]) {
       pendingImports.current++;
       setProcessing(true);
       setUpdateBlocker('image-compression', true);
@@ -174,7 +182,6 @@ export function Diary() {
       });
       imageQueue.current = task;
       await task;
-    } catch (cause) { setError(String(cause)); }
   }
   async function replaceMedia(id: string, file: File) {
     if (busy || compressionLock.current || pendingImports.current) { setError('Aguarde a otimização atual.'); return; }
@@ -252,6 +259,8 @@ export function Diary() {
       } catch {
         // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
       }
+      const invalid = value.attachments.find(a => a.blob.size > 12 * 1024 * 1024 || !mediaTypes.includes(a.blob.type as (typeof mediaTypes)[number]));
+      if (invalid) throw Error('Otimize ou substitua o anexo antes de publicar: ' + invalid.name);
       const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
       const ids = inlineMediaIds(draft.document);
       if ([...ids].some((id) => !value.attachments.some((a) => a.id === id)))

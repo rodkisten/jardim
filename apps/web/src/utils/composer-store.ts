@@ -111,11 +111,13 @@ export function appendAttachments(
   current: ComposerAttachment[],
   incoming: File[],
   allowed: readonly string[],
+  stageImages = false,
 ) {
   const next = [...current];
   for (const file of incoming) {
     if (!allowed.includes(file.type)) throw Error('Formato de anexo não suportado: ' + file.name);
-    if (file.size > 12 * 1024 * 1024) throw Error('Anexo excede 12 MB: ' + file.name);
+    const limit = stageImages && file.type.startsWith('image/') ? 24 : 12;
+    if (file.size > limit * 1024 * 1024) throw Error('Anexo excede ' + limit + ' MB: ' + file.name);
     if (
       next.some(
         (a) =>

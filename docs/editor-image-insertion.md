@@ -17,3 +17,7 @@ Selected media nodes expose a sticky contextual alignment toolbar, caption focus
 ## Replacement
 
 Image replacement uses the same attachment ID and validates the optimized file before replacing the previous attachment. The new original is retained in the draft, and all blocks referencing that ID update together. Input limit 24 MB; optimized result must meet existing attachment limits. Failed validation leaves the previous attachment untouched. Browser tests pending.
+
+## Large originals and recovery
+
+Initial image staging now accepts supported images up to 24 MB; other attachments retain 12 MB. The publication guard rejects oversized or unsupported optimized blobs, preserving the draft for retry or replacement. Persisted optimizing flags resume serial optimization when a draft is restored. Failed optimization retains the original and clears the transient flag; manual recompression remains available. Published original retention and cross-tab concurrency are not yet implemented. Tests and browser verification pending.
