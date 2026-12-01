@@ -14,7 +14,7 @@ export function CulturalCard({ value }: { value: string }) {
   useEffect(() => {
     const controller = new AbortController();
     setMetadata(undefined);
-    if (href)
+    if (href && culturalLink(href)?.provider !== 'Spotify')
       void loadLink(href, controller.signal).then((data) => {
         if (!controller.signal.aborted) setMetadata(data);
       });

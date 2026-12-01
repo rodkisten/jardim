@@ -1,4 +1,7 @@
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
+import { RichMemory } from './RichMemory';
+import { culturalLink } from '../utils/cultural-link';
+import { SpotifyEmbed } from './SpotifyEmbed';
 import { useState } from 'react';
 import { LinkPreviews } from './LinkPreviews';
 import { extractLinks } from '../utils/link-preview';
@@ -19,6 +22,8 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
   const body = memory.body.replace(/\[anexo:[^\]]+\]/g, '').trim();
   const attachments = [...new Set(attachmentIds(memory.body))];
   const links = extractLinks(body);
+  const spotify = links.find(link => culturalLink(link)?.provider === 'Spotify');
+  const structured = !!memory.richDocument?.content?.length;
   const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
@@ -32,7 +37,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
             <summary aria-label="Ações da memória" className="cursor-pointer list-none rounded-md p-2 hover:bg-muted"><MoreHorizontal className="size-4" /></summary>
             <div className="absolute right-0 z-20 mt-1 w-40 space-y-1 rounded-xl border border-border bg-card p-2 shadow-lg">
               <Link to="/memories/$id" params={{ id: memory.id }} className="block rounded-md p-2 hover:bg-muted">Abrir memória</Link>
-              {!compact && links.length > 0 && <button type="button" className="w-full rounded-md p-2 text-left hover:bg-muted" onClick={() => setShowPreview((old) => !old)}>{showPreview ? 'Ocultar preview' : 'Mostrar preview'}</button>}
+              {!compact && !structured && links.some(link => link !== spotify) && <button type="button" className="w-full rounded-md p-2 text-left hover:bg-muted" onClick={() => setShowPreview((old) => !old)}>{showPreview ? 'Ocultar preview' : 'Mostrar preview'}</button>}
             </div>
           </details>
         </div>
@@ -41,8 +46,10 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
             <span className="jardim-memory-transition-title" style={{ viewTransitionName: memoryTransitionName(memory.id) }}>{memory.title}</span><ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
-        {!compact && excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
-        {!compact && attachments.length > 0 && <div className="space-y-2">
+        {!compact && structured && <RichMemory memory={memory} preview />}
+        {!compact && !structured && spotify && <SpotifyEmbed value={spotify} />}
+        {!compact && !structured && excerpt && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{excerpt}</p>}
+        {!compact && !structured && attachments.length > 0 && <div className="space-y-2">
           <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />
           {attachments.length > 1 && <div className="flex items-center justify-between rounded-lg bg-muted p-1">
             <button type="button" aria-label="Anexo anterior" disabled={activeAttachment === 0} onClick={() => setIndex(activeAttachment - 1)} className="rounded-md p-2 disabled:opacity-30"><ChevronLeft className="size-4" /></button>
@@ -50,7 +57,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
             <button type="button" aria-label="Próximo anexo" disabled={activeAttachment === attachments.length - 1} onClick={() => setIndex(activeAttachment + 1)} className="rounded-md p-2 disabled:opacity-30"><ChevronRight className="size-4" /></button>
           </div>}
         </div>}
-        {!compact && showPreview && links.length > 0 && <LinkPreviews text={links[0]} fallback={<p className="text-xs text-muted-foreground">Preview indisponível ou desativado nas preferências.</p>} />}
+        {!compact && !structured && showPreview && links.some(link => link !== spotify) && <LinkPreviews text={links.find(link => link !== spotify) ?? ''} fallback={<p className="text-xs text-muted-foreground">Preview indisponível ou desativado nas preferências.</p>} />}
         {(attachments.length > 0 || links.length > 0) && <Link to="/memories/$id" params={{ id: memory.id }} className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           {attachments.length > 0 && <span className="flex items-center gap-1"><Paperclip className="size-3" />{attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}</span>}
           {links.length > 0 && <span className="flex items-center gap-1"><Link2 className="size-3" />{links.length} {links.length === 1 ? 'link' : 'links'}</span>}

@@ -1,3 +1,4 @@
+import { culturalLink } from '../utils/cultural-link';
 import { SocialPreview } from './CulturalEmbedNode';
 import './rich-content.css';
 import { TechnicalContent } from './TechnicalContent';
@@ -93,7 +94,7 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       const text = parts.map((part) => typeof part.text === 'string' ? part.text : '').join('').trim();
       const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
       if (url && parts.every((part) => part.type === 'text' && !nodes(part.marks).some((mark) => mark.type === 'code')))
-        return <LinkPreviews text={url.href} fallback={<p>{children}</p>} />;
+        return culturalLink(url.href)?.provider === 'Spotify' ? <SocialPreview href={url.href} mode="embed" /> : <LinkPreviews text={url.href} fallback={<p>{children}</p>} />;
       return <p>{children}</p>;
     }
     case 'heading': {
@@ -160,11 +161,11 @@ function RichNode({ node, depth = 0 }: { node: Node; depth?: number }): ReactNod
       return <>{children}</>;
   }
 }
-export function RichMemory({ memory }: { memory: Memory }) {
+export function RichMemory({ memory, preview = false }: { memory: Memory; preview?: boolean }) {
   return (
     <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
       {memory.richDocument ? (
-        nodes(memory.richDocument.content).map((node, i) => <RichNode key={i} node={node} />)
+        (preview ? nodes(memory.richDocument.content).filter(node => node.type !== 'paragraph' || nodes(node.content).length > 0).slice(0, 3) : nodes(memory.richDocument.content)).map((node, i) => <RichNode key={i} node={node} />)
       ) : (
         <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}</p>
       )}

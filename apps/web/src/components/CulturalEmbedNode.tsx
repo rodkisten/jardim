@@ -145,7 +145,7 @@ export const CulturalEmbedNode = Node.create({
           if (!url) return false;
           return this.editor.commands.insertContent({
             type: this.name,
-            attrs: { href: url.href, mode: embedUrl(url.href) ? 'embed' : 'card', chooseMode: true },
+            attrs: { href: url.href, mode: embedUrl(url.href) ? 'embed' : 'card', chooseMode: culturalLink(url.href)?.provider !== 'Spotify' },
           });
         },
       },
