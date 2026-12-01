@@ -38,3 +38,7 @@ Image previews fade on actual load, expose an error state, use asynchronous deco
 ## Compact Spotify timeline
 
 Track links use 32px artwork and a single title link, using the existing same-origin metadata cache. Consecutive standalone tagged Spotify URL memories use compact rows; mixed notes retain their text and rich block order. Editor and detail retain full embeds. Missing artwork uses a music icon. Metadata availability and build remain unverified.
+
+## Screenshot follow-up
+
+Tagged Spotify track records render directly as compact rows even when imported listening metadata is present in the body. This also applies to tagged rich notes containing tracks; their full content remains stored but is not shown in the timeline. Removed duplicate timeline creation links in favor of the existing global FAB. Reduced editorial row spacing. Build verification pending.
