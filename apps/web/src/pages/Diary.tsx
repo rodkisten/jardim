@@ -1,3 +1,4 @@
+import { exportComposerRecovery } from '../utils/composer-recovery';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { TagInput } from '../components/TagInput';
 import { measureAsync } from '../utils/editor-performance';
@@ -40,6 +41,8 @@ export function Diary() {
     [pending, setPending] = useState(false);
   const revision = useRef<string | undefined>(undefined);
   const conflicted = useRef(false);
+  const [conflict, setConflict] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const mounted = useRef(false);
   const compressionLock = useRef(false);
   const imageQueue = useRef<Promise<void>>(Promise.resolve());
@@ -88,7 +91,7 @@ export function Diary() {
     const write = queue.current.catch(() => undefined).then(async () => {
       if (conflicted.current) throw new ComposerConflictError();
       try { revision.current = await measureAsync('dexie.save', () => saveComposer(value, undefined, revision.current)); }
-      catch (cause) { if (cause instanceof ComposerConflictError) conflicted.current = true; throw cause; }
+      catch (cause) { if (cause instanceof ComposerConflictError) { conflicted.current = true; setConflict(true); } throw cause; }
     });
     queue.current = write;
     void write
@@ -262,8 +265,26 @@ export function Diary() {
       setUpdateBlocker('image-compression', false);
     }
   }
+  async function exportRecovery() {
+    const value = current.current;
+    if (!value || exporting) return;
+    setExporting(true);
+    try {
+      const blob = await exportComposerRecovery(value);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'jardim-rascunho-' + Date.now() + '.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (cause) { setError('Não foi possível exportar: ' + String(cause)); }
+    finally { setExporting(false); }
+  }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (conflicted.current) { setError('Exporte o rascunho conflitante antes de continuar.'); return; }
     if (hasMarkdownBlockers()) {
       setError('Corrija o Markdown antes de publicar.');
       return;
@@ -440,7 +461,15 @@ export function Diary() {
       {storageError && (
         <p role="alert" className="break-words text-sm text-destructive">Falha no rascunho: {storageError}</p>
       )}
-      {storageError && (
+      {conflict && (
+        <section className="space-y-2 rounded-xl border border-border bg-card p-3" role="alert">
+          <h2 className="font-medium">Rascunho alterado em outra aba</h2>
+          <p className="text-sm text-muted-foreground">Suas alterações estão nesta aba. Exporte uma cópia com os anexos antes de recarregar. A importação automática desse arquivo ainda não está disponível.</p>
+          <Button type="button" variant="outline" disabled={exporting || processing} onClick={() => void exportRecovery()}>{exporting ? 'Preparando cópia…' : 'Exportar rascunho e anexos'}</Button>
+          <Button type="button" variant="ghost" disabled={exporting || processing} onClick={() => { if (window.confirm('Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.')) window.location.reload(); }}>Carregar versão mais recente</Button>
+        </section>
+      )}
+      {storageError && !conflict && (
         <Button type="button" variant="outline" onClick={() => change(snapshot)}>
           Tentar salvar rascunho novamente
         </Button>
@@ -451,7 +480,7 @@ export function Diary() {
         </p>
       )}
       <div style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined} className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3">
-        <Button type="submit" disabled={busy || processing} className="w-full">
+        <Button type="submit" disabled={busy || processing || conflict} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}
         </Button>
       </div>

@@ -33,3 +33,7 @@ Mounted-state checks prevent completed compression jobs from changing a disposed
 ## Draft revision fencing
 
 Each successful draft write generates a UUID revision. The expected revision is checked in the same Dexie transaction before any attachment mutation. The editor serializes writes and advances its revision only after commit; a conflict stops subsequent writes and surfaces an error without discarding the in-memory snapshot. Publication refuses known revision conflicts and cleanup checks the expected revision. Publication spans two databases, so a race between plant and cleanup can still leave a published memory and a conflicting draft; atomic cross-database publication and conflict export/recovery UI remain pending. Legacy rows without revision are supported on first save. Tests pending.
+
+## Conflict recovery export
+
+Conflicting drafts expose an explicit recovery panel, disable publication and futile save retries, and export versioned JSON containing rich notes, metadata, optimized blobs and originals encoded in base64. Reload requires explicit confirmation; download initiation is not proof of persistence. Import is not yet implemented. Large exports may consume substantial memory on mobile. No browser tests executed.
