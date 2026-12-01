@@ -62,3 +62,7 @@ A CSS selection surface follows the active route in the configured module order.
 ## Window virtualization
 
 Use existing TanStack Virtual dependency to virtualize day groups above 12 groups, with measured dynamic heights, three-group overscan and 28px gaps. Small lists retain normal layout. Remove manual 30-entry paging. Enable router scroll restoration. A single very large day is not virtualized internally; sticky headers and restoration after asynchronous data loading require browser validation. No build or tests run in this pass.
+
+## Image geometry cache
+
+Cache intrinsic image dimensions by attachment ID in a separate Dexie database, avoiding a migration of the journal database. Image load updates cached geometry; failures are nonfatal. Width/height and aspect ratio are supplied to the preview on repeat visits. Initial uncached loads and the attachment lookup placeholder still may shift; remote replacement under the same ID refreshes dimensions on load. Build and Safari validation pending.

@@ -2,7 +2,7 @@ import './media-motion.css';
 import { useRef, useState } from 'react';
 import { X, Maximize2 } from 'lucide-react';
 import { Button } from '@rodkisten/girassol/react';
-export function ImageViewer({ url, name }: { url: string; name: string }) {
+export function ImageViewer({ url, name, dimensions, onDimensions }: { url: string; name: string; dimensions?: {width:number;height:number}; onDimensions?: (width:number,height:number)=>void }) {
   const [loaded,setLoaded] = useState(false);
   const [failed,setFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -10,12 +10,15 @@ export function ImageViewer({ url, name }: { url: string; name: string }) {
     <>
       <button
         type="button"
-        className="jardim-image-stage relative block w-full overflow-hidden rounded-lg" aria-busy={!loaded&&!failed} disabled={failed}
+        className="jardim-image-stage relative block w-full overflow-hidden rounded-lg" aria-busy={!loaded&&!failed} disabled={failed||!loaded}
         aria-label={'Ampliar ' + name}
         onClick={() => dialog.current?.showModal()}
       >
         <img
-          className={"jardim-image-preview max-h-80 w-full rounded-lg object-contain "+(loaded?"is-loaded":"")} onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)} decoding="async"
+          className={"jardim-image-preview max-h-80 w-full rounded-lg object-contain "+(loaded?"is-loaded":"")} onLoad={event=>{setLoaded(true);onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight);}} onError={()=>setFailed(true)} decoding="async"
+          width={dimensions?.width}
+          height={dimensions?.height}
+          style={{aspectRatio:dimensions?dimensions.width+'/'+dimensions.height:undefined,height:'auto'}}
           src={url}
           alt={name}
           loading="lazy"
