@@ -14,7 +14,7 @@ declare function GM_xmlhttpRequest(input: {
   onerror: () => void;
   ontimeout: () => void;
 }): void;
-type Capture = { id: string; title: string; url: string; observedAt: string };
+type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity'; product?: string; detail?: string };
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
 let sending = false;
 let retryAt = 0;
@@ -48,7 +48,7 @@ GM_registerMenuCommand('Jardim · ativar/pausar captura', () => {
   GM_setValue('jardim.enabled', enabled);
   alert(
     enabled
-      ? 'Captura ativada apenas para vídeos abertos no YouTube.'
+      ? 'Captura ativada no YouTube e Google My Activity.'
       : 'Captura pausada. A fila foi preservada.',
   );
   if (enabled) {
@@ -57,12 +57,77 @@ GM_registerMenuCommand('Jardim · ativar/pausar captura', () => {
   }
 });
 GM_registerMenuCommand('Jardim · fila e reenviar', () => {
-  alert(`${queue().length} vídeo(s) na fila. ${GM_getValue('jardim.status', '')}`);
+  alert(`${queue().length} atividade(s) na fila. ${GM_getValue('jardim.status', '')}`);
   retryAt = 0;
   void flush();
 });
+
+// Google My Activity uses Wiz cards and recycles DOM nodes during scrolling.
+// Do not inspect hidden Google requests or scrape account credentials.
+const activityFallback = 'https://myactivity.google.com/myactivity';
+function activityUrl(raw: string) {
+  try {
+    let url = new URL(raw, location.href);
+    if (url.hostname === 'www.google.com' && url.pathname === '/url')
+      url = new URL(url.searchParams.get('q') || '');
+    if (url.protocol !== 'https:' || url.username || url.password) return activityFallback;
+    url.search = '';
+    url.hash = '';
+    const clean = url.origin + url.pathname;
+    return clean.length <= 256 ? clean : activityFallback;
+  } catch { return activityFallback; }
+}
+async function activityId(parts: string[]) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts))));
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+let activityScanning = false;
+let activityRescan = false;
+async function scanMyActivity() {
+  if (location.hostname !== 'myactivity.google.com' || !GM_getValue('jardim.enabled', false)) return;
+  if (activityScanning) { activityRescan = true; return; }
+  activityScanning = true;
+  try {
+    do {
+      activityRescan = false;
+      for (const card of document.querySelectorAll<HTMLElement>('[jsname="MFYZYe"][role="listitem"]')) {
+        if (!GM_getValue('jardim.enabled', false)) break;
+        if (queue().length >= 1000) { status('Fila cheia; sincronize para continuar.'); break; }
+        const day = card.closest<HTMLElement>('[data-date]')?.dataset.date || '';
+        const time = card.querySelector('[jsname="vjl09e"]')?.textContent?.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        const product = card.querySelector('[jsname="eo0svb"]')?.textContent?.trim().slice(0, 80) || '';
+        const detail = card.querySelector('[jsname="r4nke"]')?.textContent?.replace(/\s+/g,' ').trim().slice(0,500) || '';
+        if (!/^\d{8}$/.test(day) || !time || !product || !detail) continue;
+        const year = Number(day.slice(0,4)), month = Number(day.slice(4,6)), date = Number(day.slice(6,8));
+        const observed = new Date(year, month-1, date, Number(time[1]), Number(time[2]));
+        if (observed.getFullYear() !== year || observed.getMonth() !== month-1 ||
+          observed.getDate() !== date || observed.getTime() > Date.now() + 300000) continue;
+        const link = card.querySelector<HTMLAnchorElement>('[jsname="eLJrl"][href]');
+        const url = link ? activityUrl(link.href) : activityFallback;
+        const id = await activityId([day,time[0],product,detail,url]);
+        const seenKey = 'jardim.activity.seen.' + day;
+        const seen = GM_getValue<string[]>(seenKey, []);
+        if (seen.includes(id) || GM_getValue<Capture | null>('jardim.event.'+id,null)) continue;
+        const event: Capture = {id,title:detail.slice(0,160),observedAt:observed.toISOString(),
+          url,source:'google_my_activity',product,detail};
+        GM_setValue('jardim.event.'+id,event);
+        GM_setValue(seenKey,[...seen,id].slice(-20000));
+      }
+    } while (activityRescan && GM_getValue('jardim.enabled', false));
+  } catch(error) {
+    status(error instanceof Error ? error.message : 'Falha ao capturar atividade');
+  } finally {
+    activityScanning = false;
+    void flush();
+  }
+}
+
 function observe() {
   if (!GM_getValue('jardim.enabled', false)) return;
+  if (location.hostname === 'myactivity.google.com') { void scanMyActivity(); return; }
   const video = youtubeVideo(location.href);
   if (!video) {
     lastPage = '';
@@ -156,5 +221,12 @@ setInterval(() => {
   observe();
   void flush();
 }, 30000);
+if (location.hostname === 'myactivity.google.com') {
+  const connect = () => {
+    new MutationObserver(() => { void scanMyActivity(); }).observe(document.body,{childList:true,subtree:true});
+  };
+  if (document.body) connect();
+  else document.addEventListener('DOMContentLoaded',connect,{once:true});
+}
 setTimeout(observe, 1500);
 void flush();
