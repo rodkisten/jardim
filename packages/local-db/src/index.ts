@@ -34,6 +34,7 @@ export class GardenDB extends Dexie {
       duration?: number;
       original?: Blob;
       originalName?: string;
+      originalUploaded?: number;
     },
     'id'
   >;
@@ -49,6 +50,8 @@ export class GardenDB extends Dexie {
     this.version(3).stores({ attachments: 'id,uploaded' });
     this.version(4).stores({ capsules: 'id,uploaded' });
     this.version(5).stores({publications:'key'});
+    // Retain existing optimized upload receipts and index originals for resumable R2 transfer.
+    this.version(6).stores({attachments:'id,uploaded,originalUploaded'});
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },

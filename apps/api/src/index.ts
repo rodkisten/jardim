@@ -269,6 +269,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return capsuleCard(env, card[1], url.searchParams.get('format') || 'og');
   const capsule = path.match(/^\/v2\/capsules\/([a-f0-9-]{36})$/);
   if (capsule && request.method === 'GET') return readCapsule(env, capsule[1]);
+  const originalMedia = path.match(/^\/v2\/media\/([a-f0-9-]{36})\/original$/);
+  if (originalMedia) return media(request, env, originalMedia[1], true);
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
   if (artifact) return media(request, env, artifact[1]);
   if (path === '/v2/mutations' && request.method === 'POST') {

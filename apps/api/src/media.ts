@@ -1,11 +1,15 @@
 import { z, mediaTypes } from '@rodkisten/jardim-contracts';
 const MAX = 12 * 1024 * 1024;
+const ORIGINAL_MAX = 24 * 1024 * 1024;
 const allowed = new Set<string>(mediaTypes);
 function hex(buffer: ArrayBuffer) {
   return Array.from(new Uint8Array(buffer), (v) => v.toString(16).padStart(2, '0')).join('');
 }
-export async function media(request: Request, env: Env, id: string) {
+export async function media(request: Request, env: Env, id: string, original = false) {
   if (!z.uuid().safeParse(id).success) return new Response('ID inválido', { status: 400 });
+  // Keep originals in a distinct immutable namespace, separate from optimized media IDs.
+  const storageKey = original ? `original/${id}` : id;
+  const maxSize = original ? ORIGINAL_MAX : MAX;
   if (request.method === 'PUT') {
     const type = (request.headers.get('Content-Type') || '').split(';')[0].toLowerCase();
     const duration = request.headers.has('X-Media-Duration')
@@ -13,9 +17,9 @@ export async function media(request: Request, env: Env, id: string) {
       : undefined;
     if (duration !== undefined && (!Number.isFinite(duration) || duration <= 0 || duration > 86400))
       return Response.json({ error: 'Duração inválida' }, { status: 400 });
-    if (!allowed.has(type))
+    if (original ? !type.startsWith('image/') || type === 'image/svg+xml' : !allowed.has(type))
       return Response.json({ error: 'Formato não permitido' }, { status: 415 });
-    if (Number(request.headers.get('Content-Length') || 0) > MAX)
+    if (Number(request.headers.get('Content-Length') || 0) > maxSize)
       return Response.json({ error: 'Limite de 12 MiB por arquivo' }, { status: 413 });
     const reader = request.body?.getReader();
     if (!reader) return new Response('Arquivo vazio', { status: 400 });
@@ -26,7 +30,7 @@ export async function media(request: Request, env: Env, id: string) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX) {
+      if (size > maxSize) {
         await reader.cancel();
         return new Response('Arquivo muito grande', { status: 413 });
       }
@@ -41,19 +45,22 @@ export async function media(request: Request, env: Env, id: string) {
     }
     const digest = hex(await crypto.subtle.digest('SHA-256', bytes));
     // Conditional put protects an immutable artifact ID when two retries arrive concurrently.
-    const existing = await env.MEDIA.head(id);
+    const existing = await env.MEDIA.head(storageKey);
     if (existing)
       return existing.customMetadata?.sha256 === digest &&
         existing.httpMetadata?.contentType === type
         ? Response.json({ id, size, type })
         : new Response('ID de arquivo já utilizado', { status: 409 });
-    const stored = await env.MEDIA.put(id, bytes, {
+    const encodedName = original ? request.headers.get('X-Media-Original-Name') : null;
+    if (encodedName && (encodedName.length > 1536 || !/^([^%]|%[0-9a-fA-F]{2})+$/.test(encodedName)))
+      return Response.json({ error: 'Nome inválido' }, { status: 400 });
+    const stored = await env.MEDIA.put(storageKey, bytes, {
       onlyIf: { etagDoesNotMatch: '*' },
       httpMetadata: { contentType: type },
-      customMetadata: { sha256: digest, ...(duration ? { duration: String(duration) } : {}) },
+      customMetadata: { sha256: digest, ...(duration ? { duration: String(duration) } : {}), ...(original && encodedName ? { originalName: encodedName } : {}) },
     });
     if (!stored) {
-      const winner = await env.MEDIA.head(id);
+      const winner = await env.MEDIA.head(storageKey);
       return winner?.customMetadata?.sha256 === digest
         ? Response.json({ id, size, type })
         : new Response('Arquivo conflitante', { status: 409 });
@@ -61,13 +68,18 @@ export async function media(request: Request, env: Env, id: string) {
     return Response.json({ id, size, type }, { status: 201 });
   }
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const head = await env.MEDIA.head(id);
+    const head = await env.MEDIA.head(storageKey);
     if (!head) return new Response('Não encontrado', { status: 404 });
     const headers = new Headers({
       'Content-Type': head.httpMetadata?.contentType || 'application/octet-stream',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...(original ? { 'Content-Disposition': 'attachment' } : {}),
       'Accept-Ranges': 'bytes',
       ETag: head.httpEtag,
     });
+    if (original && head.customMetadata?.originalName)
+      headers.set('X-Media-Original-Name', head.customMetadata.originalName);
     // Recorder WebM may omit duration. Preserve the bounded recording hint without altering original bytes.
     const duration = Number(head.customMetadata?.duration);
     if (Number.isFinite(duration) && duration > 0 && duration <= 86400)
@@ -105,7 +117,7 @@ export async function media(request: Request, env: Env, id: string) {
     if (request.method === 'HEAD')
       return new Response(null, { headers, status: range ? 206 : 200 });
     const object = await env.MEDIA.get(
-      id,
+      storageKey,
       range ? { range: { offset: start, length: end - start + 1 } } : undefined,
     );
     return new Response(object?.body || null, { status: range ? 206 : 200, headers });

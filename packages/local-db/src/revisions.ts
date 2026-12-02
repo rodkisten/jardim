@@ -41,6 +41,31 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
       throw Error('Confirmação de anexo inválida.');
     await db.attachments.update(file.id, { uploaded: 1 });
   }
+  // Originals survive compression locally; upload them independently of the optimized
+  // file's receipt. An interrupted upload stays eligible on the next sync cycle.
+  const originals = await db.attachments.filter((item) => !!item.original && item.originalUploaded !== 1).toArray();
+  for (const file of originals) {
+    if (!file.original) continue;
+    const response = await fetcher(`/v2/media/${file.id}/original`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': file.original.type,
+        'X-Media-Original-Name': encodeURIComponent(
+          Array.from(file.originalName ?? file.name).slice(0, 200).join(''),
+        ),
+      },
+      body: file.original,
+    });
+    if (!response.ok) throw Error('Original preservado neste dispositivo. Envio será retomado.');
+    const receipt = (await response.json()) as { id?: unknown; size?: unknown; type?: unknown };
+    if (
+      receipt.id !== file.id ||
+      receipt.size !== file.original.size ||
+      receipt.type !== file.original.type.split(';')[0]
+    )
+      throw Error('Confirmação do arquivo original inválida.');
+    await db.attachments.update(file.id, { originalUploaded: 1 });
+  }
   await sendCreations(db, fetcher);
   while (true) {
     const operation = await db.mutations.toCollection().first();
