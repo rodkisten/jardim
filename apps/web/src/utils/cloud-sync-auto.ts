@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { hydrateCloudRecords } from './cloud-sync-hydration';
 import { captureLocalChanges } from './cloud-sync-capture';
+import { syncReadings } from './cloud-sync-readings';
 import { flushSync } from './cloud-sync';
 import { syncStatus, reconcilePageSet, stageLocalRecords } from './cloud-sync-orchestrator';
 // v1 did not explicitly authorize applying remote records to local data.
@@ -59,6 +60,8 @@ export function useCloudAutoSync() {
             await stageLocalRecords('astro_profiles', allowed);
             if (!allowed()) return;
             await stageLocalRecords('oracle_prompts', allowed);
+            if (!allowed()) return;
+            if (await reconcilePageSet('oracle_history',allowed)) await syncReadings(allowed);
             if (!allowed()) return;
             await captureLocalChanges();
             if (!allowed()) return;
