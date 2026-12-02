@@ -1,0 +1,14 @@
+[data-element="0"] {--element:#e28a64}
+[data-element="1"] {--element:#a0bd82}
+[data-element="2"] {--element:#bca4e9}
+[data-element="3"] {--element:#83b5e8}
+.alchemy-spectrum {display:flex;gap:3px;height:8px;overflow:hidden;border-radius:99px}
+.alchemy-spectrum span {background:var(--element);flex-basis:0}
+.alchemy-card,.alchemy-mode {display:flex;flex-direction:column;gap:8px;text-align:left;min-width:0;min-height:44px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--foreground)}
+.alchemy-card {background:color-mix(in srgb,var(--element) 9%,var(--card))}
+.alchemy-card[aria-pressed="true"],.alchemy-mode[aria-pressed="true"] {border-color:var(--jardim-brand-readable);box-shadow:inset 0 0 0 1px var(--jardim-brand-readable)}
+.alchemy-icon {color:var(--jardim-brand-readable)}
+.alchemy-track {display:block;height:5px;border-radius:99px;background:var(--muted);overflow:hidden}
+.alchemy-track span {display:block;height:100%;background:var(--element,var(--primary));border-radius:inherit}
+.alchemy-mode {width:100%;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.alchemy-card,.alchemy-mode{transition:background-color 150ms,border-color 150ms}}

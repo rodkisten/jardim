@@ -1,3 +1,7 @@
 # Operação Cosmos
 
 Phase 1: natal context includes approximate axes, equal/whole houses, five major aspects, unweighted counts of ten bodies by element and modality. API accepts a bounded optional focus descriptor; no raw birth coordinates or identity transmitted. Existing consent remains mandatory. Focus UI and prompt specialization pending. No Placidus, nodes or Chiron yet. Validate calculations and request limits before release.
+
+## Alquimia
+
+Element spectrum and accessible cards display unweighted counts, percentages and associated bodies. Modalities show counts and members. Each card selects the existing focused interpretation. No new dependencies. Runtime verification pending.

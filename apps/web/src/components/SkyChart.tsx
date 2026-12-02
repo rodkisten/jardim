@@ -2,7 +2,7 @@ import { AstroIcon, planetIcon, aspectIcon } from './AstroIcon';
 import { natalAxes, type HouseSystem } from '../utils/astro-houses';
 import './sky-chart.css';
 import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
-import { elements, modalities } from '../utils/astro-context';
+import { AstroAlchemy } from './AstroAlchemy';
 import { useMemo, useState } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
@@ -125,7 +125,7 @@ export function SkyChart({
       </svg>
       {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => setSelected("")}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
       {target && <AtlasInterpretation key={JSON.stringify([target,instant,latitude,longitude,system])} target={target} instant={instant} latitude={latitude} longitude={longitude} system={system}/>}
-      <section className="space-y-2"><h3 className="jardim-editorial text-lg">Atlas zodiacal</h3><div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton("sign",sign))}</div><h3 className="jardim-editorial text-lg">Elementos</h3><div className="grid grid-cols-2 gap-2">{elements.map((element,i)=>atlasButton("element",element,positions.filter(p=>signs.indexOf(p.sign)%4===i).length+" corpos"))}</div><h3 className="jardim-editorial text-lg">Modalidades</h3><div className="grid grid-cols-3 gap-2">{modalities.map((mode,i)=>atlasButton("modality",mode,positions.filter(p=>signs.indexOf(p.sign)%3===i).length+" corpos"))}</div>{axes&&<><h3 className="jardim-editorial text-lg">Casas</h3><div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton("house","Casa "+(i+1),signs[Math.floor(deg/30)]))}</div></>}</section>
+      <section className="space-y-2"><h3 className="jardim-editorial text-lg">Atlas zodiacal</h3><div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton("sign",sign))}</div><AstroAlchemy positions={positions} target={target} onChoose={choose}/>{axes&&<><h3 className="jardim-editorial text-lg">Casas</h3><div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton("house","Casa "+(i+1),signs[Math.floor(deg/30)]))}</div></>}</section>
       {latitude != null && longitude != null && (
         <div className="space-y-2">
           <label className="block text-sm">
