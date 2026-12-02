@@ -60,6 +60,30 @@ test('publicação automática exige serviço, grava na timeline, é idempotente
   }
 });
 
+test('manhã e noite têm IDs separados e datas corretas em Brasília', async () => {
+  const { binding: DB, sqlite } = createTestDatabase();
+  const origin = 'https://jardim.migos.club';
+  const env = { DB, JARDIM_PASSWORD: 'test-password', JARDIM_AUTOMATION_TOKEN: 'example-service-token' } as Env;
+  try {
+    const post = async (period: 'morning' | 'evening') =>
+      worker.fetch(new Request(origin + '/v2/diary/automated/2026-12-02/' + period, {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer example-service-token' },
+        body: JSON.stringify({ title: period, markdown: 'Registro confirmado.' }),
+      }), env);
+    expect((await post('morning')).status).toBe(201);
+    expect((await post('evening')).status).toBe(201);
+    expect((await post('morning')).status).toBe(200);
+    const rows = sqlite.prepare('SELECT created_at FROM memories ORDER BY created_at').all();
+    expect(rows).toEqual([
+      { created_at: '2026-12-02T11:00:00.000Z' },
+      { created_at: '2026-12-03T02:30:00.000Z' },
+    ]);
+  } finally {
+    sqlite.close();
+  }
+});
+
 test('publicação automática falha fechada sem secret no Worker', async () => {
   const { binding: DB, sqlite } = createTestDatabase();
   try {
