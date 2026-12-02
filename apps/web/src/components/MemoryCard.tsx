@@ -1,3 +1,5 @@
+import { MemoryAttachments } from './memory-card/MemoryAttachments';
+import { MemoryCardFooter } from './memory-card/MemoryCardFooter';
 import type { TimelineSearch } from '../utils/timeline-context';
 import { timelineKind } from '../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
@@ -10,7 +12,6 @@ import { useState } from 'react';
 import { LinkPreviews } from './LinkPreviews';
 import { extractLinks } from '../utils/link-preview';
 import { Link } from '@tanstack/react-router';
-import { Attachment } from './Attachment';
 import { attachmentIds } from '../utils/attachments';
 import {
   BookOpen,
@@ -19,13 +20,9 @@ import {
   CloudSun,
   Image,
   ArrowUpRight,
-  Paperclip,
-  Link2,
-  ChevronLeft,
-  ChevronRight,
   MoreHorizontal,
 } from 'lucide-react';
-import { Badge, Card, CardContent } from '@rodkisten/girassol/react';
+import { Card, CardContent } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { memorySource, sources } from '../utils/timeline';
 
@@ -49,7 +46,6 @@ export function MemoryCard({
   album?: boolean;
   timeline?: boolean;
 }) {
-  const [index, setIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const source = memorySource(memory);
   const kind = timelineKind(memory);
@@ -59,7 +55,6 @@ export function MemoryCard({
   const links = extractLinks(body);
   const spotify = links.find((link) => culturalLink(link)?.provider === 'Spotify');
   const structured = !!memory.richDocument?.content?.length;
-  const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
     <Card
@@ -159,36 +154,7 @@ export function MemoryCard({
             {excerpt}
           </p>
         )}
-        {!compact && !structured && attachments.length > 0 && (
-          <div className="space-y-2">
-            <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />
-            {attachments.length > 1 && (
-              <div className="flex items-center justify-between rounded-lg bg-muted p-1">
-                <button
-                  type="button"
-                  aria-label="Anexo anterior"
-                  disabled={activeAttachment === 0}
-                  onClick={() => setIndex(activeAttachment - 1)}
-                  className="rounded-md p-2 disabled:opacity-30"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {activeAttachment + 1} / {attachments.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Próximo anexo"
-                  disabled={activeAttachment === attachments.length - 1}
-                  onClick={() => setIndex(activeAttachment + 1)}
-                  className="rounded-md p-2 disabled:opacity-30"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        {!compact && !structured && attachments.length > 0 && <MemoryAttachments attachments={attachments} />}
         {!compact && !structured && showPreview && links.some((link) => link !== spotify) && (
           <LinkPreviews
             text={links.find((link) => link !== spotify) ?? ''}
@@ -199,46 +165,7 @@ export function MemoryCard({
             }
           />
         )}
-        {(attachments.length > 0 || links.length > 0) && (
-          <Link
-            to="/memories/$id"
-            params={{ id: memory.id }}
-                search={{ context }}
-            className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
-          >
-            {attachments.length > 0 && (
-              <span className="flex items-center gap-1">
-                <Paperclip className="size-3" />
-                {attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}
-              </span>
-            )}
-            {links.length > 0 && (
-              <span className="flex items-center gap-1">
-                <Link2 className="size-3" />
-                {links.length} {links.length === 1 ? 'link' : 'links'}
-              </span>
-            )}
-          </Link>
-        )}
-        {!compact && !!memory.tags.length && (
-          <div className="flex flex-wrap items-center gap-1">
-            {memory.tags.slice(0, 5).map((tag, i) => (
-              <Badge key={i} variant="secondary">
-                {tag}
-              </Badge>
-            ))}
-            {memory.tags.length > 5 && (
-              <Link
-                to="/memories/$id"
-                params={{ id: memory.id }}
-                search={{ context }}
-                className="px-1 text-xs text-muted-foreground"
-              >
-                +{memory.tags.length - 5}
-              </Link>
-            )}
-          </div>
-        )}
+        <MemoryCardFooter memory={memory} context={context} compact={compact} attachments={attachments} links={links} />
       </CardContent>
     </Card>
   );
