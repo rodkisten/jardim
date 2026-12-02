@@ -11,7 +11,8 @@ import { historicalOffsets } from '../utils/astro-geography';
 import { SkyChart } from '../components/SkyChart';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Sun, Users, Orbit } from 'lucide-react';
+import './astro-observatory.css';
+import { Sun, Users, Orbit, MoonStar, GitCompare, Sparkles, UserRound } from 'lucide-react';
 import { astroDB, useAstroProfiles, type AstroProfile } from '../utils/astro-db';
 const empty = {
   name: '',
@@ -108,7 +109,7 @@ export function Astro() {
   }
   const offsets = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
   const input = 'w-full rounded-lg border p-3 text-base';
-  const button = 'rounded-lg border border-violet-400/40 px-3 py-2 text-sm';
+  const button = 'min-h-11 rounded-lg border border-border px-3 py-2 text-sm';
   const layoutEditing = useLayoutEditing();
   const order = useSurfaceLayout('astro');
   const [layoutError, setLayoutError] = useState('');
@@ -117,7 +118,7 @@ export function Astro() {
       <section className="astro-panel space-y-3 rounded-3xl border p-5">
         <AstroIcon name="mystical/triple-moon" size={72} fallback="☾" />
         <p className="jardim-eyebrow">Astro</p>
-        <h1 className="jardim-editorial text-3xl">Entre o céu e a terra.</h1>
+        <h2 className="jardim-editorial text-2xl">Entre o céu e a terra.</h2>
         <p className="text-sm">Seu espaço de contemplação celeste.</p>
         <SkyChart instant={date + 'T' + skyTime + ':00Z'} />
       </section>
@@ -142,8 +143,7 @@ export function Astro() {
           onChange={(e) => setSkyTime(e.target.value)}
         />
         <p className="text-sm">
-          Posições geocêntricas tropicais no horário UTC selecionado. APIs externas ainda não
-          conectadas.
+          Posições geocêntricas tropicais no horário UTC selecionado. Calculadas localmente.
         </p>
       </section>
     ),
@@ -357,41 +357,30 @@ export function Astro() {
   };
   return (
     <div className="space-y-4" data-tone="astro">
-      <header className="astro-panel space-y-3 rounded-3xl border p-5">
-        <p className="jardim-eyebrow">Jardim Astro · Observatório</p>
-        <h1 className="jardim-editorial text-3xl">Seu universo, em ciclos.</h1>
-        <p className="text-sm text-muted-foreground">
-          Explore o céu, seus mapas e tradições simbólicas.
-        </p>
-        <nav aria-label="Seções do Astro" className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: undefined, label: 'Visão geral' },
-              { id: 'sky', label: 'Céu' },
-              { id: 'maps', label: 'Mapas' },
-              { id: 'lunar', label: 'Lua' },
-              { id: 'compare', label: 'Comparar' },
-              { id: 'oracle', label: 'Oráculo' },
-              { id: 'profile', label: 'Perfis' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              aria-pressed={view === item.id}
-              className={
-                'rounded-full border px-3 py-2 text-sm ' +
-                (view === item.id
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card text-card-foreground')
-              }
-              onClick={() => void navigate({ search: (old) => ({ ...old, view: item.id }) })}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+      <header className="astro-observatory">
+        <div className="astro-orbits" aria-hidden="true"><span/><span/><span/><span/></div>
+        <div className="relative space-y-2">
+          <p className="jardim-eyebrow text-primary">Jardim Astro · Observatório</p>
+          <h1 className="jardim-editorial text-3xl sm:text-4xl">O céu dentro de você.</h1>
+          <p className="max-w-xs text-sm text-muted-foreground">Mapas, ciclos e tradições simbólicas para explorar seu universo interior.</p>
+          {profiles.some(p => p.self) && <button type="button" className="astro-quick-link" onClick={() => void navigate({search: old => ({...old, view: 'maps', chart: profiles.find(p => p.self)?.id})})}><Sun aria-hidden="true" className="size-4"/> Meu mapa natal</button>}
+        </div>
       </header>
+      <nav aria-label="Seções do Astro" className="astro-section-nav">
+        {([
+          {id: undefined, label: 'Visão geral', icon: Orbit},
+          {id: 'sky', label: 'Céu', icon: Sun},
+          {id: 'maps', label: 'Mapas', icon: Users},
+          {id: 'lunar', label: 'Lua', icon: MoonStar},
+          {id: 'compare', label: 'Comparar', icon: GitCompare},
+          {id: 'oracle', label: 'Oráculo', icon: Sparkles},
+          {id: 'profile', label: 'Perfis', icon: UserRound},
+        ] as const).map(({id,label,icon: Icon}) => (
+          <button key={label} type="button" aria-pressed={view === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id})})}>
+            <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
+          </button>
+        ))}
+      </nav>
       <LayoutEditToggle />
       {layoutError && <p role="alert">{layoutError}</p>}
       <LayoutSortable
@@ -407,7 +396,7 @@ export function Astro() {
       >
         {order
           .filter(
-            (id) => layoutEditing || !view || id === view || (view === 'sky' && id === 'date'),
+            (id) => layoutEditing || (!view && ['sky', 'date', 'maps', 'lunar'].includes(id)) || id === view || (view === 'sky' && id === 'date'),
           )
           .map((id) => (
             <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>

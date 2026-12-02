@@ -1,0 +1,19 @@
+.astro-observatory {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 190px; padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--border); border-radius: 26px;
+  background: radial-gradient(ellipse at 95% 5%, var(--jardim-brand-soft), transparent 70%), var(--card);
+}
+.astro-orbits { position:absolute; z-index:-1; pointer-events:none; width:240px; height:240px; right:-60px; top:-45px; opacity:.35; }
+.astro-orbits span { position:absolute; inset:var(--orbit-inset, 0); border:1px solid var(--jardim-brand-readable); border-radius:50%; }
+.astro-orbits span:nth-child(2) { --orbit-inset:24px; }
+.astro-orbits span:nth-child(3) { --orbit-inset:48px; }
+.astro-orbits span:nth-child(4) { --orbit-inset:72px; }
+.astro-quick-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--jardim-brand-readable); }
+.astro-section-nav { display:flex; gap:6px; overflow-x:auto; padding:4px; scroll-padding-inline:4px; }
+.astro-section-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; flex:1 0 auto; min-width:64px; min-height:58px; padding:8px; border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--foreground); font-size:11px; }
+.astro-section-link[aria-pressed="true"] { background:var(--primary); color:var(--primary-foreground); border-color:transparent; font-weight:600; }
+@media(prefers-reduced-motion:no-preference) {
+  .astro-section-link { transition:background-color var(--duration-fast,250ms),color var(--duration-fast,250ms),transform var(--duration-quick,150ms) var(--ease-smooth-out,cubic-bezier(.22,1,.36,1)); }
+  .astro-section-link:active { transform:scale(.96); }
+}
