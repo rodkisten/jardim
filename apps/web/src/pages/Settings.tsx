@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ChevronRight,
 } from 'lucide-react';
+import { IntegrityCenter } from '../components/IntegrityCenter';
 import { CloudSyncCenter } from '../components/CloudSyncCenter';
 import { OraclePromptSettings } from '../components/OraclePromptSettings';
 import { CulturalEnrichmentPanel } from '../components/CulturalEnrichmentPanel';
@@ -139,6 +140,7 @@ export function SettingsPage() {
       )}
       {active?.id === 'device' && (
         <div className="space-y-4">
+          <IntegrityCenter />
           <OfflineSettings />
           <Devices />
         </div>

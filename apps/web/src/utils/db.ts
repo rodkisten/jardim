@@ -12,10 +12,13 @@ if (typeof window !== 'undefined') {
   const indexedContent = new Map<string, string>();
   const analyzedContent = new Map<string, string>();
   let pending = Promise.resolve();
+  let generation = 0;
   const subscription = liveQuery(() => db.memories.toArray()).subscribe({
     next(memories) {
+      const current = ++generation;
       pending = pending
         .then(async () => {
+          if (current !== generation) return;
           const ids = new Set(memories.map((memory) => memory.id));
           const indexed = await culturalRegistry.interactions.where('memoryId').above('').toArray();
           const emotions = await culturalRegistry.emotions.toCollection().primaryKeys();
@@ -31,6 +34,7 @@ if (typeof window !== 'undefined') {
           for (const id of indexedContent.keys()) if (!ids.has(id)) indexedContent.delete(id);
           for (const id of analyzedContent.keys()) if (!ids.has(id)) analyzedContent.delete(id);
           for (const memory of memories) {
+            if (current !== generation) return;
             const fingerprint = JSON.stringify([
               memory.title,
               memory.body,
