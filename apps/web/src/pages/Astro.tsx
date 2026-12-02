@@ -41,7 +41,7 @@ export function Astro() {
   const self = profiles.find(p=>p.self);
   const personal = self?.birthTime && self.utcOffset ? self : undefined;
   const currentView = view ?? (personal ? 'maps' : 'sky');
-  const currentChart = chart ?? (!view ? personal?.id : undefined);
+  const currentChart = chart && profiles.some(p=>p.id===chart) ? chart : (!view ? personal?.id : undefined);
   const setDate = (value: string) =>
     void navigate({ search: (old) => ({ ...old, date: value || undefined }) });
   const setSkyTime = (value: string) =>
@@ -49,7 +49,7 @@ export function Astro() {
   const selectedProfile = profiles.find((p) => p.id === editing);
   const setEditing = (id: string | null) =>
     void navigate({
-      search: (old) => ({ ...old, profile: id ?? undefined, view: id ? 'profile' : 'maps' }),
+      search: (old) => ({ ...old, profile: id ?? undefined, view: id ? 'profile' : 'maps', atlasKind:undefined, atlasLabel:undefined }),
     });
   useEffect(() => {
     if (!editing) {
@@ -422,7 +422,7 @@ export function Astro() {
           {id: 'library', label: 'Biblioteca', icon: Library},
           {id: 'profile', label: 'Perfis', icon: UserRound},
         ] as const).map(({id,label,icon: Icon}) => (
-          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
+          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasSection:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
             <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
           </button>
         ))}
