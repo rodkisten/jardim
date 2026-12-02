@@ -26,6 +26,8 @@ export const profileSchema = z
 export const promptSchema = z.object({
   feature: z.enum(['astro', 'faith']),
   text: z.string().max(3000),
+  tone: z.enum(['reflexivo', 'poetico', 'tecnico', 'acolhedor', 'direto']).optional(),
+  maxOutputTokens: z.number().int().min(256).max(8192).optional(),
 });
 export async function hydrateCloudRecords(allowed: () => boolean = () => true) {
   if (!navigator.locks) throw new Error('Lock unavailable');
