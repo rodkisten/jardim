@@ -44,6 +44,11 @@ function LegacyMarkdown({ text }: { text: string }) {
     </div>
   );
 }
+function Markdown({ text }: { text: string }) {
+  const html = useMemo(() => renderMarkdown(text), [text]);
+  return <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 export function OracleResponse({
   data,
   error,
