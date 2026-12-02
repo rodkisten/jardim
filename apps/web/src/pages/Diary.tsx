@@ -1,7 +1,7 @@
 import { createComposerCloudScheduler, syncComposerGeneration } from '../utils/composer-cloud-cycle';
 import { autoSyncEnabled } from '../utils/cloud-sync-auto';
 import { recoverDiaryDraft } from '../features/diary/lib/recover-diary-draft';
-import { exportComposerRecovery } from '../utils/composer-recovery';
+import { useDiaryPublication } from '../features/diary/hooks/useDiaryPublication';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { useDiaryDraftPersistence } from '../features/diary/hooks/useDiaryDraftPersistence';
 import { inlineMediaIds } from '../utils/inline-media';
@@ -12,18 +12,9 @@ import { Button } from '@rodkisten/girassol/react';
 import { combineNotes, newNote, type Note } from '../utils/notes';
 import { DiaryComposerPanels } from '../features/diary/components/DiaryComposerPanels';
 import { DiaryDraftStatus } from '../features/diary/components/DiaryDraftStatus';
-import { prepareMemoryInput } from '../features/diary/lib/prepare-memory-input';
-import { db } from '../utils/db';
-import { DRAFT_KEY } from '../utils/draft';
-import {
-  saveComposer,
-  clearComposer,
-} from '../utils/composer-store';
-import { setUpdateBlocker, hasMarkdownBlockers } from '../utils/update-guard';
 export function Diary() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const [exporting, setExporting] = useState(false);
   const mounted = useRef(false);
   const [cloudStatus, setCloudStatus] = useState('');
   const publishing = useRef(false);
@@ -85,77 +76,12 @@ export function Diary() {
     },
     [change],
   );
-  async function exportRecovery() {
-    const value = current.current;
-    if (!value || exporting) return;
-    setExporting(true);
-    try {
-      const blob = await exportComposerRecovery(value);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'jardim-rascunho-' + Date.now() + '.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (cause) {
-      setError('Não foi possível exportar: ' + String(cause));
-    } finally {
-      setExporting(false);
-    }
-  }
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (conflicted.current) {
-      setError('Exporte o rascunho conflitante antes de continuar.');
-      return;
-    }
-    if (hasMarkdownBlockers()) {
-      setError('Corrija o Markdown antes de publicar.');
-      return;
-    }
-    if (busy || compressionLock.current || pendingImports.current || !current.current) return;
-    publishing.current = true;
-    cloudScheduler.current.cancel();
-    setBusy(true);
-    setUpdateBlocker('composer-submit', true);
-    setError('');
-    const value = current.current;
-    try {
-      // A durable revision is required before publishing so interrupted retries share an identity.
-      await flushDraft();
-      if (!revision.current) revision.current = await saveComposer(value, undefined, revision.current);
-      const input = prepareMemoryInput(value);
-      await db.plant(
-        input,
-        value.attachments.map(({ blob, name, id, original, originalName }) => ({
-          blob,
-          name,
-          id,
-          original,
-          originalName,
-        })),
-        revision.current,
-      );
-      await clearComposer(undefined, revision.current);
-      dirty.current = false;
-      current.current = null;
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        /* Legacy draft cleanup is best effort. */
-      }
-      setUpdateBlocker('composer', false);
-      await navigate({ to: '/timeline' });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível salvar.');
-    } finally {
-      publishing.current = false;
-      setBusy(false);
-      setUpdateBlocker('composer-submit', false);
-    }
-  }
+  const { exporting, exportRecovery, submit } = useDiaryPublication({
+    busy, setBusy, setError, current, revision, conflicted, dirty, publishing,
+    compressionLock, pendingImports, flushDraft,
+    cancelCloud: () => cloudScheduler.current.cancel(),
+    onPublished: () => navigate({ to: '/timeline' }),
+  });
   if (!snapshot) return <p role="status">{error || 'Recuperando rascunho…'}</p>;
   const { draft } = snapshot;
   return (
