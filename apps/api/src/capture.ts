@@ -7,11 +7,14 @@ const Event = z
     title: z.string().trim().min(1).max(160),
     observedAt: z.iso.datetime(),
     url: z.string().max(256),
+    source: z.enum(['google_my_activity', 'youtube_history']).optional(),
+    product: z.string().trim().min(1).max(80).optional(),
+    detail: z.string().trim().min(1).max(500).optional(),
   })
   .strict();
 const Batch = z.object({ events: z.array(Event).min(1).max(25) }).strict();
 
-/** Device credentials authorize append-only YouTube capture, never reading the private diary. */
+/** Device credentials authorize append-only capture, never reading the private diary. */
 export async function ingest(request: Request, env: Env, text: string) {
   const token = request.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
   if (!token) return Response.json({ error: 'Dispositivo não autorizado' }, { status: 401 });
@@ -29,9 +32,20 @@ export async function ingest(request: Request, env: Env, text: string) {
   }
   const parsed = Batch.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Eventos inválidos' }, { status: 400 });
-  const events = parsed.data.events.map((event) => ({ ...event, video: youtubeVideo(event.url) }));
-  if (events.some((event) => !event.video || Date.parse(event.observedAt) > Date.now() + 300000))
-    return Response.json({ error: 'Vídeo ou instante inválido' }, { status: 400 });
+  const events = parsed.data.events.map(event => ({
+    ...event, video: event.source === 'google_my_activity' ? null : youtubeVideo(event.url),
+  }));
+  if (events.some(event => {
+    if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
+    if (event.source === 'youtube_history') return !event.product || !event.detail ||
+      (event.url !== 'https://myactivity.google.com/myactivity' && !event.video);
+    if (event.source !== 'google_my_activity') return !event.video || Boolean(event.product || event.detail);
+    if (!event.product || !event.detail) return true;
+    try {
+      const url = new URL(event.url);
+      return url.protocol !== 'https:' || Boolean(url.username || url.password || url.search || url.hash);
+    } catch { return true; }
+  })) return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
   const statements: D1PreparedStatement[] = [];
   for (const event of events) {
     // A stable event UUID is also the memory/operation ID. Atomic inserts make lost receipts safe to retry.
@@ -44,9 +58,17 @@ export async function ingest(request: Request, env: Env, text: string) {
         event.id,
         event.observedAt,
         new Date().toISOString(),
-        event.video!.url,
+        event.video?.url ?? event.url,
       ),
     );
+    if (event.source === 'google_my_activity' || event.source === 'youtube_history') {
+      statements.push(
+        env.DB.prepare(
+          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+        ).bind(event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,new Date().toISOString(),event.video?.url ?? event.url),
+      );
+      continue;
+    }
     statements.push(
       env.DB.prepare(
         'INSERT INTO memories(id,operation_id,title,body,tags,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING',
@@ -54,8 +76,10 @@ export async function ingest(request: Request, env: Env, text: string) {
         event.id,
         event.id,
         event.title,
-        `Vídeo observado no YouTube\n${event.video!.url}`,
-        JSON.stringify(['youtube', 'captura']),
+        event.source === 'google_my_activity'
+          ? `Google My Activity · ${event.product}\n${event.detail}\n${event.url}`
+          : `Vídeo observado no YouTube\n${event.video!.url}`,
+        JSON.stringify(event.source === 'google_my_activity' ? ['google-my-activity', 'captura', event.product!] : ['youtube', 'captura']),
         event.observedAt,
         event.id,
         device.id,

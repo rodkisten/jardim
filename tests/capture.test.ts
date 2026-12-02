@@ -83,3 +83,31 @@ test('device append-only scope, atomic retry, provenance, second-device pull and
     close();
   }
 });
+
+
+test('Google My Activity capture is idempotent and rejects unsafe metadata', async () => {
+  const {binding:DB,sqlite,close}=createTestDatabase();
+  const origin='https://jardim.migos.club';
+  const env={DB,JARDIM_PASSWORD:'test-password',APP_ORIGIN:origin} as Env;
+  const request=(path:string,init:RequestInit={})=>worker.fetch(new Request(origin+path,init),env);
+  try {
+    const login=await request('/auth/login',{method:'POST',headers:{origin},body:'password=test-password'});
+    const cookie=login.headers.get('set-cookie')!.split(';')[0];
+    const device=await request('/v1/devices',{method:'POST',headers:{origin,cookie},body:JSON.stringify({name:'Browser'})});
+    expect(device.status).toBe(201);
+    const {token}=await device.json() as {token:string};
+    const event={id:crypto.randomUUID(),source:'google_my_activity',product:'Chrome',detail:'Visitou guia de documentação',title:'Visitou guia de documentação',url:'https://docs.example.org/guide/',observedAt:new Date().toISOString()};
+    const send=(value:unknown)=>request('/v1/events/batch',{method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({events:[value]})});
+    expect((await send(event)).status).toBe(200);
+    expect((await send(event)).status).toBe(200);
+    expect(sqlite.prepare('SELECT count(*) AS n FROM memories').get()!.n).toBe(0);
+    expect(sqlite.prepare('SELECT count(*) AS n FROM activity_records').get()!.n).toBe(1);
+    expect(sqlite.prepare('SELECT detail FROM activity_records').get()!.detail).toContain('guia');
+    for(const invalid of [
+      {...event,id:crypto.randomUUID(),url:'http://docs.example.org/'},
+      {...event,id:crypto.randomUUID(),url:'https://docs.example.org/?private=1'},
+      {...event,id:crypto.randomUUID(),product:''},
+      {...event,id:crypto.randomUUID(),detail:''}
+    ]) expect((await send(invalid)).status).toBe(400);
+  } finally {close();}
+});

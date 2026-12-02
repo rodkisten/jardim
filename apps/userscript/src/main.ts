@@ -1,4 +1,4 @@
-import { youtubeVideo } from '@rodkisten/jardim-capture';
+import { youtubeVideo, myActivityCard, parseTakeoutJson } from '@rodkisten/jardim-capture';
 declare function GM_getValue<T>(key: string, fallback: T): T;
 declare function GM_setValue(key: string, value: unknown): void;
 declare function GM_listValues(): string[];
@@ -14,7 +14,7 @@ declare function GM_xmlhttpRequest(input: {
   onerror: () => void;
   ontimeout: () => void;
 }): void;
-type Capture = { id: string; title: string; url: string; observedAt: string };
+type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity' | 'youtube_history'; product?: string; detail?: string };
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
 let sending = false;
 let retryAt = 0;
@@ -48,21 +48,205 @@ GM_registerMenuCommand('Jardim · ativar/pausar captura', () => {
   GM_setValue('jardim.enabled', enabled);
   alert(
     enabled
-      ? 'Captura ativada apenas para vídeos abertos no YouTube.'
+      ? 'Captura ativada no YouTube e Google My Activity.'
       : 'Captura pausada. A fila foi preservada.',
   );
+  if (!enabled) stopHistoricalImport('Captura pausada.');
   if (enabled) {
     observe();
     void flush();
   }
 });
 GM_registerMenuCommand('Jardim · fila e reenviar', () => {
-  alert(`${queue().length} vídeo(s) na fila. ${GM_getValue('jardim.status', '')}`);
+  alert(`${queue().length} atividade(s) na fila. ${GM_getValue('jardim.status', '')}`);
   retryAt = 0;
   void flush();
 });
+
+let takeoutImporting = false;
+GM_registerMenuCommand('Jardim · importar Google Takeout (JSON)', () => {
+  if (!GM_getValue('jardim.enabled', false) || !GM_getValue('jardim.token', '')) {
+    alert('Conecte e ative a captura primeiro.');
+    return;
+  }
+  if (takeoutImporting) return;
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.multiple = true;
+  picker.addEventListener('change', () => {
+    const files = Array.from(picker.files || []);
+    void importTakeoutFiles(files);
+  }, { once: true });
+  picker.click();
+});
+async function importTakeoutFiles(files: File[]) {
+  if (takeoutImporting) return;
+  takeoutImporting = true;
+  let added = 0;
+  let skipped = 0;
+  try {
+    for (const file of files) {
+      if (file.size > 32 * 1024 * 1024) throw new Error('Arquivo acima de 32 MiB.');
+      const result = parseTakeoutJson(await file.text());
+      skipped += result.skipped;
+      for (const event of result.events) {
+        if (!GM_getValue('jardim.enabled', false)) throw new Error('Importação pausada.');
+        const id = await activityId([event.observedAt,event.product,event.detail,event.url]);
+        const key = 'jardim.event.' + id;
+        if (GM_getValue<Capture | null>(key,null)) { skipped++; continue; }
+        if (queue().length >= 900) {
+          await flush();
+          if (queue().length >= 900) throw new Error('Fila cheia. Reconecte e selecione novamente os arquivos.');
+        }
+        GM_setValue(key,{...event,id});
+        added++;
+        if (added % 100 === 0) await flush();
+      }
+    }
+    await flush();
+    status('Takeout: '+added+' registros enfileirados; '+skipped+' ignorados.');
+  } catch (error) {
+    status('Takeout: '+added+' registros preservados. '+(error instanceof Error ? error.message : 'Falha'));
+  } finally {
+    takeoutImporting = false;
+    alert(GM_getValue('jardim.status',''));
+  }
+}
+
+type ImportState = {
+  running: boolean;
+  scanned: number;
+  queued: number;
+  samePosition: number;
+  lastHeight: number;
+  startedAt: number;
+};
+const importStateKey = 'jardim.myactivity.import';
+function importState(): ImportState {
+  return GM_getValue<ImportState>(importStateKey, {
+    running: false, scanned: 0, queued: 0, samePosition: 0,
+    lastHeight: 0, startedAt: 0,
+  });
+}
+function importStatus() {
+  const state = importState();
+  return `Importação ${state.running ? 'em execução' : 'pausada'}: ${state.scanned} cards observados, ${state.queued} novos na fila, ${queue().length} pendentes. ${GM_getValue('jardim.status', '')}`;
+}
+let importTimer: ReturnType<typeof setTimeout> | null = null;
+function stopHistoricalImport(reason = 'Importação pausada') {
+  if (importTimer) clearTimeout(importTimer);
+  importTimer = null;
+  GM_setValue(importStateKey, {...importState(), running:false});
+  status(reason);
+}
+function scheduleHistoricalImport() {
+  if (importTimer) clearTimeout(importTimer);
+  importTimer = setTimeout(() => { void importNextPage(); }, 1100);
+}
+async function importNextPage() {
+  if (location.hostname !== 'myactivity.google.com' ||
+    !GM_getValue('jardim.enabled',false) || !importState().running) return;
+  if (document.visibilityState !== 'visible') {
+    scheduleHistoricalImport();
+    return;
+  }
+  await scanMyActivity();
+  await flush();
+  if (!importState().running) return;
+  if (queue().length >= 900) {
+    stopHistoricalImport('Fila próxima do limite. Sincronize e retome a importação.');
+    return;
+  }
+  const root = document.scrollingElement || document.documentElement;
+  const previous = importState();
+  const position = root.scrollTop;
+  const before = root.scrollHeight;
+  root.scrollTo({top:before,behavior:'instant'});
+  const stuck = position >= before - root.clientHeight - 8 && previous.lastHeight === before;
+  const samePosition = stuck ? previous.samePosition + 1 : 0;
+  GM_setValue(importStateKey, {...previous, lastHeight:before, samePosition});
+  if (samePosition >= 12) {
+    stopHistoricalImport('Fim do conteúdo carregável. Verifique se há mais páginas ou filtros.');
+    return;
+  }
+  scheduleHistoricalImport();
+}
+GM_registerMenuCommand('Jardim · importar histórico visível + rolagem', () => {
+  if (location.hostname !== 'myactivity.google.com') {
+    alert('Abra https://myactivity.google.com/myactivity para importar o histórico.');
+    return;
+  }
+  if (!GM_getValue('jardim.enabled',false)) {
+    alert('Ative a captura e conecte um dispositivo antes de importar.');
+    return;
+  }
+  GM_setValue(importStateKey,{...importState(),running:true,samePosition:0,startedAt:Date.now()});
+  scheduleHistoricalImport();
+});
+GM_registerMenuCommand('Jardim · pausar importação', () => {
+  stopHistoricalImport();
+});
+GM_registerMenuCommand('Jardim · progresso da importação', () => {
+  alert(importStatus());
+});
+
+
+// Google My Activity uses Wiz cards and recycles DOM nodes during scrolling.
+// Do not inspect hidden Google requests or scrape account credentials.
+async function activityId(parts: string[]) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts))));
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+let activityScanning = false;
+let activityRescan = false;
+async function scanMyActivity() {
+  if (location.hostname !== 'myactivity.google.com' || !GM_getValue('jardim.enabled', false)) return;
+  if (activityScanning) { activityRescan = true; return; }
+  activityScanning = true;
+  try {
+    do {
+      activityRescan = false;
+      let queued = queue().length;
+      let scanned = 0;
+      let newlyQueued = 0;
+      for (const card of document.querySelectorAll<HTMLElement>('[jsname="MFYZYe"][role="listitem"]')) {
+        if (!GM_getValue('jardim.enabled', false)) break;
+        if (queued >= 1000) { status('Fila cheia; sincronize para continuar.'); break; }
+        const parsed = myActivityCard(card);
+        if (!parsed) continue;
+        scanned++;
+        const {day,time,product,detail,url,observedAt} = parsed;
+        const id = await activityId([day,time,product,detail,url]);
+        const seenKey = 'jardim.activity.seen.' + day;
+        const seen = GM_getValue<string[]>(seenKey, []);
+        if (seen.includes(id) || GM_getValue<Capture | null>('jardim.event.'+id,null)) continue;
+        const event: Capture = {id,title:detail.slice(0,160),observedAt,
+          url,source:'google_my_activity',product,detail};
+        GM_setValue('jardim.event.'+id,event);
+        queued++;
+        newlyQueued++;
+        GM_setValue(seenKey,[...seen,id].slice(-20000));
+      }
+      if (importState().running) {
+        const current = importState();
+        GM_setValue(importStateKey, {...current,scanned:current.scanned+scanned,queued:current.queued+newlyQueued});
+      }
+    } while (activityRescan && GM_getValue('jardim.enabled', false));
+  } catch(error) {
+    status(error instanceof Error ? error.message : 'Falha ao capturar atividade');
+  } finally {
+    activityScanning = false;
+    void flush();
+  }
+}
+
 function observe() {
   if (!GM_getValue('jardim.enabled', false)) return;
+  if (location.hostname === 'myactivity.google.com') { void scanMyActivity(); return; }
   const video = youtubeVideo(location.href);
   if (!video) {
     lastPage = '';
@@ -156,5 +340,13 @@ setInterval(() => {
   observe();
   void flush();
 }, 30000);
+if (location.hostname === 'myactivity.google.com') {
+  const connect = () => {
+    new MutationObserver(() => { void scanMyActivity(); }).observe(document.body,{childList:true,subtree:true});
+  };
+  if (document.body) connect();
+  else document.addEventListener('DOMContentLoaded',connect,{once:true});
+}
 setTimeout(observe, 1500);
+if (location.hostname === 'myactivity.google.com' && importState().running) scheduleHistoricalImport();
 void flush();
