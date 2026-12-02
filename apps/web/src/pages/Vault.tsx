@@ -1,3 +1,5 @@
+import { exportDraft,importDraft,restoreDraft } from '../utils/vault-draft';
+import { loadComposer,type ComposerSnapshot } from '../utils/composer-store';
 import { HistoryPreview } from '../components/HistoryPreview';
 import { inventory } from '../utils/vault-inventory';
 import { useState } from 'react';
@@ -15,6 +17,8 @@ export function Vault() {
     [error, setError] = useState(''),
     [progress, setProgress] = useState(0),
     [audit, setAudit] = useState<ReturnType<typeof inventory>>();
+  const [draftFile,setDraftFile]=useState<File>();
+  const [draftPreview,setDraftPreview]=useState<ComposerSnapshot>();
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setProgress(0);
@@ -35,7 +39,7 @@ export function Vault() {
       </h1>
       <p className="text-sm text-muted-foreground">
         Backup criptografado das memórias disponíveis neste dispositivo. Inclui anexos locais.
-        Inclui cápsulas, imagens originais disponíveis e snapshots de revisões locais. Rascunhos ainda não são incluídos.
+        Inclui cápsulas, imagens originais disponíveis e snapshots de revisões locais. Rascunhos possuem um arquivo criptografado separado.
       </p>
       <Card>
         <CardContent className="space-y-3">
@@ -175,6 +179,18 @@ export function Vault() {
           )}
         </CardContent>
       </Card>
+      <Card><CardContent className="space-y-3">
+        <h2 className="font-semibold">Rascunhos protegidos</h2>
+        <p className="text-sm text-muted-foreground">Exporta o último rascunho salvo, incluindo notas e anexos. Usa a senha acima.</p>
+        <Button disabled={busy||password.length<12||password!==confirmation} onClick={()=>void run(async()=>{
+          const blob=await exportDraft(await loadComposer(),password);
+          const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rascunho.jardimdraft';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+          setMessage('Rascunho criptografado preparado.');
+        })}>Exportar rascunho</Button>
+        <input type="file" accept=".jardimdraft" disabled={busy} onChange={e=>{setDraftFile(e.target.files?.[0]);setDraftPreview(undefined);}}/>
+        <Button variant="outline" disabled={busy||!draftFile||password.length<12} onClick={()=>void run(async()=>{if(draftFile)setDraftPreview(await importDraft(draftFile,password));})}>Verificar rascunho</Button>
+        {draftPreview&&<div className="space-y-2"><p>{draftPreview.notes?.length??0} notas · {draftPreview.attachments.length} anexos</p><Button disabled={busy} onClick={()=>void run(async()=>{await restoreDraft(draftPreview);setDraftPreview(undefined);setDraftFile(undefined);setMessage('Rascunho restaurado. Abra o diário.');})}>Restaurar se editor vazio</Button></div>}
+      </CardContent></Card>
       {busy && <progress className="w-full" max={100} value={progress} />}
       {error && (
         <p role="alert" className="text-destructive">
