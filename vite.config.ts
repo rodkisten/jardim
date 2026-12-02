@@ -15,7 +15,7 @@ export default defineConfig({
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}'],
-        globIgnores: ['**/downloads/**', 'legacy.html'],
+        globIgnores: ['**/downloads/**'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },
       manifest: {

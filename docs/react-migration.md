@@ -19,4 +19,4 @@ Preserve IndexedDB schema, draft key, D1 migrations, API contracts, authenticati
 
 ## Status
 
-React is the default production entrypoint (`apps/web/index.html` and `vite.config.ts`). The temporary React preview configuration, duplicate HTML entrypoint, obsolete branch-specific migration workflow, and excluded Solid bundle UI test were retired after the React cutover. The separate Solid `build:legacy` target and source files remain available until a dedicated dependency and compatibility audit confirms they can be safely removed.
+React is the default production entrypoint (`apps/web/index.html` and `vite.config.ts`). The temporary React preview configuration, duplicate HTML entrypoint, obsolete branch-specific migration workflow, and excluded Solid bundle UI test were retired after the React cutover. The separate Solid web entrypoint, its components and styles, and legacy build target have also been retired. Shared utilities and package-level compatibility remain pending dependency cleanup.

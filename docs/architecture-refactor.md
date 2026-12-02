@@ -2,7 +2,7 @@
 
 ## Baseline
 
-Production entrypoint: `apps/web/index.html` → `src/react/main.tsx` (React + TanStack Router). The root `src/main.tsx` is a separate Solid legacy application, still exposed by explicit legacy build scripts. Do not delete it until its imports, tests and build contracts are audited.
+Production entrypoint: `apps/web/index.html` → `src/react/main.tsx` (React + TanStack Router). The obsolete Solid web entrypoint and its dedicated build target have been retired. Shared pure utilities and Girassol package compatibility remain pending a separate dependency audit.
 
 ## Target
 
