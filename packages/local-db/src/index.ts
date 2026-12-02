@@ -329,9 +329,10 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
     if (data.cursor < cursor || (data.hasMore && (data.cursor === cursor || !data.memories.length)))
       throw new Error('Resposta de sincronização inválida');
     await db.transaction('rw', db.memories, db.meta, async () => {
-      await db.memories.bulkPut(data.memories);
-      // Another tab may have advanced while this response was in flight. Never rewind it.
+      // Discard stale pages, not just stale cursor updates.
       const current = (await db.meta.get('cursor'))?.value || 0;
+      if (current !== cursor) return;
+      await db.memories.bulkPut(data.memories);
       await db.meta.put({ key: 'cursor', value: Math.max(current, data.cursor) });
     });
     more = data.hasMore;

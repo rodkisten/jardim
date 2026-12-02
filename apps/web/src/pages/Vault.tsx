@@ -44,7 +44,7 @@ export function Vault() {
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                setAudit(inventory(await db.memories.toArray(), await db.attachments.toArray()));
+                setAudit(await db.transaction('r',db.memories,db.attachments,db.capsules,db.versions,async()=>inventory([...(await db.memories.toArray()),...(await db.capsules.toArray()).flatMap(c=>c.payload.memories),...(await db.versions.toArray()).map(v=>v.memory)],await db.attachments.toArray())));
               })
             }
           >

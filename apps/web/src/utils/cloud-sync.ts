@@ -122,7 +122,7 @@ export async function flushSync(allowed: () => boolean = () => true) {
           if (!response.ok) throw new Error('Sync unavailable');
           result = z.object({ record: remoteRecord }).parse(await response.json());
         }
-        if (result.record.id !== id) throw new Error('Unexpected record');
+        if (result.record.id !== id || !matchesAcknowledgement(item,result.record)) throw new Error('Unexpected acknowledgement');
         await syncDB.transaction('rw', syncDB.outbox, syncDB.remote, syncDB.baseline, async () => {
           const remote = await syncDB.remote.get([collection, id]);
           const baseline = await syncDB.baseline.get([collection, id]);

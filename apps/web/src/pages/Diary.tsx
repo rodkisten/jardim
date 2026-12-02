@@ -57,7 +57,12 @@ export function Diary() {
     let active = true;
     mounted.current = true;
     loadComposer()
-      .then((value) => {
+      .then(async (value) => {
+        // Recover a publication committed before the previous tab could clear its draft.
+        if (value.revision && await db.publications.get(value.revision)) {
+          await clearComposer(undefined,value.revision);
+          value = await loadComposer();
+        }
         if (active) {
           const restored = {
             ...value,

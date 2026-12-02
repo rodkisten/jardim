@@ -210,7 +210,9 @@ export async function restoreMedia(db: GardenDB, preview: VaultPreview) {
       const result = await db.restore(preview.backup);
       const refs = referencedMedia([
         ...(await db.memories.toArray()),
+        ...(await db.capsules.toArray()).flatMap(c=>c.payload.memories),
         ...(preview.capsules ?? []).flatMap((c) => c.payload.memories),
+        ...(await db.versions.toArray()).map(v=>v.memory),
       ]);
       let mediaAdded = 0,
         capsulesAdded = 0;
