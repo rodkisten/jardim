@@ -11,3 +11,7 @@ Derived Unicode hashtags from title/body and existing single-token tags, exact n
 ## 03 — Shared hashtag index
 
 Memoize a tag-to-memory index per collection, use it for all reader triggers, and distinguish repeated triggers with React useId in URL state. Instance identifiers are mount-scoped, not durable deep links. Add normalization and URL-fragment regression tests. Editor integration and legacy multiword compatibility remain pending.
+
+## 03 · Reactive hashtag suggestions
+
+Uses persisted Dexie memories as the only source of truth via useMemories/liveQuery. Tag field and Tiptap visual editor suggest existing normalized hashtags sorted by prefix, occurrence count and recency. Arrow keys, Enter/Tab and Escape work with editor suggestions; popover excludes code and link marks. No schema migration or alteration of existing memories. Tests cover Unicode, URI fragments, ranking, deduplication and cursor boundaries. CodeMirror integration, user-facing mobile validation and durable independent search materialization remain future work.

@@ -1,3 +1,4 @@
+import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
 import { transferFiles } from '../utils/transfer-files';
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
@@ -598,6 +599,7 @@ export function DiaryEditor({
                   editor={editor}
                 />
                 <SelectionToolbar editor={editor} />
+                <HashtagEditorSuggestions editor={editor} />
               </>
             )}
           </div>
