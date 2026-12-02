@@ -9,3 +9,7 @@ Element spectrum and accessible cards display unweighted counts, percentages and
 ## Biblioteca Celestial
 
 Explicit local save of completed streams only, grouped by chart inputs, house system and target. Read and delete saved entries per target. Local chart key includes birth instant and coordinates; no cloud sync. Violet accent #7c3aed with separate readable foreground. Global library, cross-tab reactivity and runtime verification pending.
+
+## Constelações
+
+Derived relationships connect planets, signs, houses, aspects, elements, modalities and axes without AI inference. Zodiac and house SVG labels support keyboard and pointer selection. Local state retained; URL and runtime verification pending.
