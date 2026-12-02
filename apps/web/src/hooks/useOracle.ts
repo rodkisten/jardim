@@ -1,4 +1,4 @@
-import { oraclePrompt } from '../utils/oracle-prompts';
+import { oraclePreferences } from '../utils/oracle-prompts';
 import { useEffect, useRef, useState } from 'react';
 export function useOracle<T>(feature: 'astro', context: (value: T) => Record<string, unknown>) {
   const [complete, setComplete] = useState(false);
@@ -38,6 +38,7 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
     setData(undefined);
     const timer = setTimeout(() => controller.abort(), 90000);
     try {
+      const preferences = await oraclePreferences(feature);
       const response = await fetch('/v2/oracle/' + feature, {
         method: 'POST',
         credentials: 'same-origin',
@@ -45,7 +46,9 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...context(value),
-          instructions: await oraclePrompt('astro'),
+          instructions: preferences.text,
+          tone: preferences.tone,
+          maxOutputTokens: preferences.maxOutputTokens,
           consent: true,
         }),
         signal: controller.signal,

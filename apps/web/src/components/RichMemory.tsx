@@ -1,4 +1,6 @@
 import { HashtagText } from './Hashtag';
+import { useMemo } from 'react';
+import { renderMarkdown } from '../utils/markdown-engine';
 import { mediaWidth } from '../utils/markdown-media';
 import { culturalLink } from '../utils/cultural-link';
 import { SpotifyTimelineRow } from './SpotifyTimelineRow';
@@ -252,9 +254,11 @@ export function RichMemory({
   preview?: boolean;
   compactSpotify?: boolean;
 }) {
+  const oracleMarkdown = !memory.richDocument && memory.tags.includes('oráculo') && memory.tags.includes('ia');
+  const safeHtml = useMemo(() => oracleMarkdown ? renderMarkdown(memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()) : '', [oracleMarkdown, memory.body]);
   return (
     <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
-      {memory.richDocument ? (
+      {oracleMarkdown ? <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: safeHtml }} /> : memory.richDocument ? (
         (preview
           ? nodes(memory.richDocument.content)
               .filter((node) => node.type !== 'paragraph' || nodes(node.content).length > 0)

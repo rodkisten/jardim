@@ -9,7 +9,6 @@ import type { HouseSystem } from '../utils/astro-houses';
 export type AtlasTarget = {kind:'planet'|'sign'|'house'|'aspect'|'element'|'modality'|'axis'|'overview';label:string};
 export function AtlasInterpretation({target,instant,latitude,longitude,system,natal=true}:{target:AtlasTarget;instant:string;latitude?:number|null;longitude?:number|null;system:HouseSystem;natal?:boolean}) {
  const preferences=useModules();
- const [consent,setConsent]=useState(false);
  const result=useOracle<AtlasTarget>('astro',focus=>({model:preferences.oracleModel,...astroContext(natal?new Date().toISOString():new Date(instant).toISOString(),natal?instant:undefined,latitude,longitude,system),focus}));
  const chart=JSON.stringify([instant,latitude??null,longitude??null,system,natal?'natal':'sky']);
  const [saved,setSaved]=useState<CelestialReading[]>([]);
@@ -30,8 +29,8 @@ export function AtlasInterpretation({target,instant,latitude,longitude,system,na
  return <section className="oracle-atlas">
  <h3 className="jardim-editorial text-xl">{target.label}</h3>
  <p className="text-sm text-muted-foreground">{natal?'Interpretação simbólica do mapa natal.':'Interpretação simbólica do céu selecionado, sem mapa natal.'}</p>
- {enabled?<div className="oracle-consent"><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Autorizo enviar as posições calculadas, casas, aspectos, elementos, modalidades e instruções à IA da Cloudflare, sem nome ou coordenadas de nascimento.</label>
- <button type="button" className="min-h-11 w-full rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-50" disabled={!consent||result.isPending} onClick={()=>{result.mutate(target);setConsent(false);}}>Interpretar com o Oráculo</button></div>:<p className="text-sm text-muted-foreground">Ative o Oráculo Astro nas configurações para gerar novas interpretações.</p>}
+ {enabled?<div className="oracle-consent"><p className="text-xs text-muted-foreground">A geração envia à IA da Cloudflare os dados astrológicos calculados e suas instruções, sem nome ou coordenadas de nascimento.</p>
+ <button type="button" className="min-h-11 w-full rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-50" disabled={result.isPending} onClick={()=>result.mutate(target)}>Interpretar com o Oráculo</button></div>:<p className="text-sm text-muted-foreground">Ative o Oráculo Astro nas configurações para gerar novas interpretações.</p>}
  {result.isPending&&<button type="button" className="min-h-11" onClick={result.cancel}>Parar geração</button>}
  <OracleResponse complete={result.complete} pending={result.isPending} data={result.data} error={result.isError} errorMessage={result.errorMessage} onClear={result.reset}/>
  {result.complete&&result.data&&<button type="button" disabled={saving||saved.some(row=>row.text===result.data?.text&&row.model===result.data?.model)} onClick={()=>void save()} className="min-h-11 rounded-xl border border-border px-3">Guardar na Biblioteca Celestial</button>}
