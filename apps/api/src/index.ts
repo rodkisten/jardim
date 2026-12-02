@@ -1,4 +1,5 @@
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
+import { publishAutomatedDiary, downloadAutomatedDiary } from './automated-diary';
 import { sophiaPlan } from './sophia';
 import { semanticSearch } from './intelligence';
 import { oracleUsage } from './oracle-usage';
@@ -45,6 +46,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/inbox/events' && request.method === 'POST') {
     const text = await limitedBody(request, 8192);
     return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
+  }
+  // Service-authenticated publication is independent from browser sessions and CORS origins.
+  const automation = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)$/);
+  if (automation) {
+    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    const body = await limitedBody(request, 131072);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
   }
   // Same-origin writes protect the password session against cross-site form submissions.
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
@@ -124,6 +139,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
+  const automatedTxt = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/);
+  if (automatedTxt && request.method === 'GET')
+    return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
   if (path === '/v2/inbox' && request.method === 'GET') return listInbox(env);
   const inboxDecision = path.match(/^\/v2\/inbox\/([a-f0-9-]{36})$/);
   if (inboxDecision && request.method === 'POST') {
