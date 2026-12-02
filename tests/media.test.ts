@@ -94,6 +94,35 @@ test('private immutable media uploads validate size/type and serve Safari byte r
     );
     expect((await request(path, { headers: { cookie, Range: 'bytes=90-' } })).status).toBe(416);
     expect((await request(path, { headers: { cookie, Range: 'bytes=0-1,3-4' } })).status).toBe(416);
+    const originalPath = path + '/original';
+    expect((await request(originalPath)).status).toBe(401);
+    const originalPut = (body: string, type = 'image/heic') =>
+      request(originalPath, {
+        method: 'PUT',
+        headers: {
+          origin,
+          cookie,
+          'Content-Type': type,
+          'X-Media-Original-Name': encodeURIComponent('foto original.heic'),
+        },
+        body,
+      });
+    expect((await originalPut('RAW PHOTO')).status).toBe(201);
+    expect((await originalPut('RAW PHOTO')).status).toBe(200);
+    expect((await originalPut('OTHER PHOTO')).status).toBe(409);
+    expect((await originalPut('<svg/>', 'image/svg+xml')).status).toBe(415);
+    expect(
+      (await request(originalPath, {
+        method: 'PUT',
+        headers: { origin, cookie, 'Content-Type': 'image/png', 'Content-Length': String(24 * 1024 * 1024 + 1) },
+        body: 'x',
+      })).status,
+    ).toBe(413);
+    const originalHead = await request(originalPath, { method: 'HEAD', headers: { cookie } });
+    expect(originalHead.headers.get('Content-Disposition')).toBe('attachment');
+    expect(originalHead.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(await (await request(originalPath, { headers: { cookie } })).text()).toBe('RAW PHOTO');
+    expect((await request(path, { headers: { cookie } })).status).toBe(200);
     const head = await request(path, { method: 'HEAD', headers: { cookie } });
     expect(head.headers.get('Content-Length')).toBe('6');
     expect(head.headers.get('X-Media-Duration')).toBe('3.5');

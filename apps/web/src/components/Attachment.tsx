@@ -34,6 +34,7 @@ export function Attachment({ id }: { id: string }) {
         const [local, size] = await Promise.all([db.attachments.get(id), readImageDimensions(id)]);
         if (disposed) return;
         setDimensions(size);
+        const originalEndpoint = '/v2/media/' + encodeURIComponent(id) + '/original';
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
           if (local.original) originalUrl = URL.createObjectURL(local.original);
@@ -44,13 +45,49 @@ export function Attachment({ id }: { id: string }) {
             originalUrl: originalUrl || undefined,
             originalName: local.originalName,
           });
+          // An optimized local image can still retrieve its original from another device.
+          if (!local.original) {
+            const response = await fetch(originalEndpoint, { method: 'HEAD', signal: controller.signal });
+            if (!disposed && response.ok) {
+              const encodedName = response.headers.get('X-Media-Original-Name');
+              let name = local.originalName ?? local.name;
+              if (encodedName) {
+                try { name = decodeURIComponent(encodedName); } catch { /* Untrusted metadata. */ }
+              }
+              setMedia((previous) =>
+                previous?.url === objectUrl
+                  ? { ...previous, originalUrl: originalEndpoint, originalName: name }
+                  : previous,
+              );
+            }
+          }
           return;
         }
         const url = '/v2/media/' + encodeURIComponent(id);
         const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
         if (!response.ok) throw new Error('Anexo ainda não recebido.');
-        if (!disposed)
-          setMedia({ url, type: response.headers.get('Content-Type') || '', name: 'anexo' });
+        if (!disposed) {
+          const type = response.headers.get('Content-Type') || '';
+          setMedia({ url, type, name: 'anexo' });
+          if (type.startsWith('image/')) {
+            const originalResponse = await fetch(originalEndpoint, {
+              method: 'HEAD',
+              signal: controller.signal,
+            });
+            if (!disposed && originalResponse.ok) {
+              let name = 'original';
+              const encodedName = originalResponse.headers.get('X-Media-Original-Name');
+              if (encodedName) {
+                try { name = decodeURIComponent(encodedName); } catch { /* Untrusted metadata. */ }
+              }
+              setMedia((previous) =>
+                previous?.url === url
+                  ? { ...previous, originalUrl: originalEndpoint, originalName: name }
+                  : previous,
+              );
+            }
+          }
+        }
       } catch (error) {
         if (!disposed)
           setError(error instanceof Error ? error.message : 'Não foi possível abrir o anexo.');
