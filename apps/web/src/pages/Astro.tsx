@@ -38,6 +38,10 @@ export function Astro() {
     chart,
   } = useSearch({ from: '/astro' });
   const navigate = useNavigate({ from: '/astro' });
+  const self = profiles.find(p=>p.self);
+  const personal = self?.birthTime && self.utcOffset ? self : undefined;
+  const currentView = view ?? (personal ? 'maps' : 'sky');
+  const currentChart = chart ?? (!view ? personal?.id : undefined);
   const setDate = (value: string) =>
     void navigate({ search: (old) => ({ ...old, date: value || undefined }) });
   const setSkyTime = (value: string) =>
@@ -298,19 +302,20 @@ export function Astro() {
                   <button
                     type="button"
                     className={button}
-                    aria-expanded={chart === p.id}
+                    aria-expanded={currentChart === p.id}
                     onClick={() =>
                       void navigate({
-                        search: (old) => ({ ...old, chart: chart === p.id ? undefined : p.id, atlasKind:undefined, atlasLabel:undefined }),
+                        search: (old) => ({ ...old, view:'maps', chart: currentChart === p.id ? undefined : p.id, atlasKind:undefined, atlasLabel:undefined }),
                       })
                     }
                   >
                     Posições natais
                   </button>
-                  {chart === p.id && (
+                  {currentChart === p.id && (
                     <SkyChart
                       instant={p.birthDate + 'T' + p.birthTime + ':00' + p.utcOffset}
                       natal
+                      chartId={p.id}
                       latitude={p.latitude}
                       longitude={p.longitude}
                     />
@@ -361,21 +366,20 @@ export function Astro() {
           <p className="jardim-eyebrow text-primary">Seu universo interior</p>
           <h1 className="jardim-editorial text-3xl sm:text-4xl">Observatório</h1>
           <p className="max-w-xs text-sm text-muted-foreground">O céu, seus ciclos e suas conexões.</p>
-          {profiles.some(p => p.self) && <button type="button" className="astro-quick-link" onClick={() => void navigate({search: old => ({...old, view: 'maps', chart: profiles.find(p => p.self)?.id})})}><Sun aria-hidden="true" className="size-4"/> Meu mapa natal</button>}
+          {!personal && <button type="button" className="astro-quick-link" onClick={() => void navigate({search: old => ({...old, view: 'profile', profile: self?.id, chart: undefined})})}><Sun aria-hidden="true" className="size-4"/> Completar meu perfil natal</button>}
         </div>
       </header>
       <nav aria-label="Seções do Astro" className="astro-section-nav">
         {([
-          {id: undefined, label: 'Visão geral', icon: Orbit},
+          {id: 'maps', label: 'Meu mapa', icon: Orbit},
           {id: 'sky', label: 'Céu', icon: Sun},
-          {id: 'maps', label: 'Mapas', icon: Users},
           {id: 'lunar', label: 'Lua', icon: MoonStar},
           {id: 'compare', label: 'Comparar', icon: GitCompare},
           {id: 'oracle', label: 'Oráculo', icon: Sparkles},
           {id: 'library', label: 'Biblioteca', icon: Library},
           {id: 'profile', label: 'Perfis', icon: UserRound},
         ] as const).map(({id,label,icon: Icon}) => (
-          <button key={label} type="button" aria-pressed={view === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,atlasKind:undefined,atlasLabel:undefined})})}>
+          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
             <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
           </button>
         ))}
@@ -396,7 +400,7 @@ export function Astro() {
       >
         {order
           .filter(
-            (id) => layoutEditing || (!view && id === 'sky') || id === view || (view === 'sky' && id === 'date'),
+            (id) => layoutEditing || id === currentView || (currentView === 'sky' && id === 'date'),
           )
           .map((id) => (
             <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>

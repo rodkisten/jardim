@@ -32,3 +32,8 @@
 .eclipse-sheet[open]{margin:0 auto;width:min(100%,580px);max-width:none;}
 .sky-explorer>svg{max-width:420px;}
 .sky-explorer .sky-disc{fill:var(--card);stroke:var(--border);}
+
+.astro-section-nav{position:sticky;top:0;z-index:10;scroll-snap-type:x proximity;}
+.astro-section-link{scroll-snap-align:center;min-width:64px;}
+.eclipse-sheet:focus-visible,.eclipse-atlas-nav button:focus-visible,.astro-section-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px;}
+@media(prefers-reduced-motion:no-preference){.eclipse-sheet[open]{animation:eclipse-enter 250ms cubic-bezier(.22,1,.36,1) both;}@keyframes eclipse-enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}}
