@@ -109,7 +109,7 @@ jobs:
       - name: Verify full-stack preview
         if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         run: |
-          code="$(curl -sS -o /dev/null -w '%{http_code}' "https://pr${PR}.jardim.migos.club/v2/integrations")"
+          code="$(curl --retry 12 --retry-all-errors --retry-delay 10 -sS -o /dev/null -w '%{http_code}' "https://pr${PR}.jardim.migos.club/v2/integrations")"
           test "$code" = 401
       - name: Update preview comment
         env:
