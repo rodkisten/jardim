@@ -27,7 +27,7 @@ import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
 import { Push } from '@rodkisten/jardim-contracts';
 import { findReceipts, findSession } from '@rodkisten/jardim-database';
-import { cookie, equalSecret, hash, sessionToken } from './auth';
+import { cookie, equalSecret, hash, sessionToken, SESSION_AGE_SECONDS } from './auth';
 import { loginPage } from './login';
 import { assets } from './assets.generated';
 const json = (data: unknown, status = 200) => Response.json(data, { status });
@@ -81,7 +81,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO sessions(token_hash,expires_at) VALUES(?,?)').bind(
         await hash(token),
-        now + 604800000,
+        now + SESSION_AGE_SECONDS * 1000,
       ),
       env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
     ]);
@@ -403,6 +403,22 @@ export default {
       response = json({ error: 'Não foi possível concluir. Tente novamente.' }, 500);
     }
     const result = new Response(response.body, response);
+    // Renew only authenticated HTML navigations, never failed requests or logout.
+    if (request.method === 'GET' && result.ok && result.headers.has('X-Jardim-Shell')) {
+      const token = sessionToken(request);
+      if (token) {
+        try {
+          const now = Date.now();
+          const renewal = await env.DB.prepare(
+            'UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?',
+          ).bind(now + SESSION_AGE_SECONDS * 1000, await hash(token), now, now + (SESSION_AGE_SECONDS - 86400) * 1000).run();
+          if (renewal.meta.changes > 0) result.headers.set('Set-Cookie', cookie(token));
+        } catch {
+          // A temporary renewal failure must not invalidate an authenticated response.
+          console.warn('session.renewal_failed');
+        }
+      }
+    }
     result.headers.set('Cache-Control', 'no-store');
     result.headers.set('X-Content-Type-Options', 'nosniff');
     result.headers.set('Referrer-Policy', 'same-origin');

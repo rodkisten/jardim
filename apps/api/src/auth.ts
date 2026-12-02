@@ -20,5 +20,6 @@ export async function equalSecret(a: string, b: string) {
 export function sessionToken(request: Request) {
   return request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-jardim=([a-f0-9]{64})(?:;|$)/)?.[1];
 }
-export const cookie = (token: string, age = 604800) =>
-  `__Host-jardim=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
+export const SESSION_AGE_SECONDS = 604800;
+export const cookie = (token: string, age = SESSION_AGE_SECONDS) =>
+  `__Host-jardim=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`;
