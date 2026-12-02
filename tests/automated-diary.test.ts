@@ -10,7 +10,7 @@ test('publicação automática exige serviço, grava na timeline, é idempotente
     JARDIM_PASSWORD: 'test-password',
     JARDIM_AUTOMATION_TOKEN: 'example-service-token',
     APP_ORIGIN: origin,
-  } as Env;
+  } as unknown as Env;
   const path = '/v2/diary/automated/2026-12-02/evening';
   const entry = {
     title: 'Colheita do dia',
@@ -63,7 +63,7 @@ test('publicação automática exige serviço, grava na timeline, é idempotente
 test('manhã e noite têm IDs separados e datas corretas em Brasília', async () => {
   const { binding: DB, sqlite } = createTestDatabase();
   const origin = 'https://jardim.migos.club';
-  const env = { DB, JARDIM_PASSWORD: 'test-password', JARDIM_AUTOMATION_TOKEN: 'example-service-token' } as Env;
+  const env = { DB, JARDIM_PASSWORD: 'test-password', JARDIM_AUTOMATION_TOKEN: 'example-service-token' } as unknown as Env;
   try {
     const post = async (period: 'morning' | 'evening') =>
       worker.fetch(new Request(origin + '/v2/diary/automated/2026-12-02/' + period, {
@@ -92,7 +92,7 @@ test('publicação automática falha fechada sem secret no Worker', async () => 
         method: 'PUT',
         body: JSON.stringify({ title: 'Sementes do dia', markdown: 'Planejamento' }),
       }),
-      { DB, JARDIM_PASSWORD: 'test-password' } as Env,
+      { DB, JARDIM_PASSWORD: 'test-password' } as unknown as Env,
     );
     expect(response.status).toBe(503);
   } finally {
