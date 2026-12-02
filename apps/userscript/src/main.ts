@@ -409,9 +409,9 @@ function mountCaptureDock() {
   button('payload').onclick=()=>{const debug=shadow.querySelector<HTMLElement>('#debug')!;debug.hidden=!debug.hidden;render();};
   button('copy').onclick=()=>{if(lastRequestBody)void navigator.clipboard.writeText(lastRequestBody).then(()=>{button('copy').textContent='Copiado';},()=>{button('copy').textContent='Falha ao copiar';});};
   button('retry').onclick=()=>{retryAt=0;void flush();};
-  document.documentElement.append(host);
+  document.documentElement.appendChild(host);
   render();
-  setInterval(()=>{if(!host.isConnected)document.documentElement.append(host);render();},1500);
+  setInterval(()=>{if(!host.isConnected)document.documentElement.appendChild(host);render();},1500);
 }
 mountCaptureDock();
 setTimeout(observe, 1500);
