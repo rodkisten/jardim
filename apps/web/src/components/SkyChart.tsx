@@ -4,20 +4,28 @@ import './sky-chart.css';
 import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
 import { relatedTargets } from '../utils/astro-connections';
 import { AstroAlchemy } from './AstroAlchemy';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
   instant,
   latitude,
   longitude,
+  natal=false,
 }: {
   instant: string;
   latitude?: number | null;
   longitude?: number | null;
+  natal?: boolean;
 }) {
-  const [target, setTarget] = useState<AtlasTarget>();
-  const [system, setSystem] = useState<HouseSystem>('equal');
-  const [selected, setSelected] = useState('');
+  const search=useSearch({from:'/astro'});
+  const navigate=useNavigate({from:'/astro'});
+  const ownsTarget=natal ? !!search.chart : !search.chart || search.view==='sky';
+  const target:AtlasTarget|undefined=ownsTarget&&search.atlasKind&&search.atlasLabel?{kind:search.atlasKind,label:search.atlasLabel}:undefined;
+  const system:HouseSystem=search.houseSystem??'equal';
+  const selected=target?.kind==='planet'?target.label:'';
+  const setTarget=(next?:AtlasTarget)=>void navigate({search:old=>({...old,view:natal?'maps':'sky',chart:natal?old.chart:undefined,atlasKind:next?.kind,atlasLabel:next?.label})});
+  const setSystem=(next:HouseSystem)=>void navigate({search:old=>({...old,houseSystem:next==='whole'?'whole':undefined})});
   const [showAspects, setShowAspects] = useState(true);
   const result = useMemo(() => {
     try {
@@ -35,8 +43,8 @@ export function SkyChart({
     y: 150 + r * Math.sin(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
   });
   const active = positions.find(p => p.name === selected);
-  const toggle = (name: string) => { setSelected(old => old === name ? '' : name); setTarget({kind:'planet',label:name}); };
-  const choose = (kind:AtlasTarget['kind'],label:string) => { setTarget({kind,label}); setSelected(kind==='planet'?label:''); };
+  const toggle = (name: string) => { setTarget(selected===name?undefined:{kind:'planet',label:name}); };
+  const choose = (kind:AtlasTarget['kind'],label:string) => { setTarget({kind,label}); };
   const atlasButton = (kind:AtlasTarget['kind'],label:string,detail?:string) => <button key={kind+label} type="button" aria-pressed={target?.kind===kind&&target.label===label} className="min-h-11 rounded-xl border border-border p-2 text-left text-sm aria-pressed:border-primary aria-pressed:bg-muted" onClick={()=>choose(kind,label)}>{label}{detail&&<span className="block text-xs text-muted-foreground">{detail}</span>}</button>;
   return (
     <div className="sky-explorer space-y-3">
@@ -124,9 +132,9 @@ export function SkyChart({
           );
         })}
       </svg>
-      {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => {setSelected("");setTarget(undefined);}}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
-      {target && <section className="space-y-2 rounded-2xl border border-border bg-card p-3"><div className="flex items-center justify-between"><h3 className="jardim-editorial text-lg">Constelações · {target.label}</h3><button type="button" className="min-h-11 px-2" onClick={()=>{setTarget(undefined);setSelected("");}}>Fechar</button></div><div className="flex flex-wrap gap-2">{relatedTargets(target,positions,aspects,axes).map(item=>atlasButton(item.kind,item.label))}</div></section>}
-      {target && <AtlasInterpretation key={JSON.stringify([target,instant,latitude,longitude,system])} target={target} instant={instant} latitude={latitude} longitude={longitude} system={system}/>}
+      {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => {setTarget(undefined);}}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
+      {target && <section className="space-y-2 rounded-2xl border border-border bg-card p-3"><div className="flex items-center justify-between"><h3 className="jardim-editorial text-lg">Constelações · {target.label}</h3><button type="button" className="min-h-11 px-2" onClick={()=>{setTarget(undefined);}}>Fechar</button></div><div className="flex flex-wrap gap-2">{relatedTargets(target,positions,aspects,axes).map(item=>atlasButton(item.kind,item.label))}</div></section>}
+      {target && <AtlasInterpretation key={JSON.stringify([target,instant,latitude,longitude,system])} target={target} instant={instant} latitude={latitude} longitude={longitude} system={system} natal={natal}/>}
       <section className="space-y-2"><h3 className="jardim-editorial text-lg">Atlas zodiacal</h3><div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton("sign",sign))}</div><AstroAlchemy positions={positions} target={target} onChoose={choose}/>{axes&&<><h3 className="jardim-editorial text-lg">Casas</h3><div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton("house","Casa "+(i+1),signs[Math.floor(deg/30)]))}</div></>}</section>
       {latitude != null && longitude != null && (
         <div className="space-y-2">

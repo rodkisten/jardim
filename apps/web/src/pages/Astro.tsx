@@ -8,11 +8,12 @@ import { LunarCalendar } from '../components/LunarCalendar';
 import { AstroCompare } from '../components/AstroCompare';
 import { AstroCityPicker } from '../components/AstroCityPicker';
 import { historicalOffsets } from '../utils/astro-geography';
+import { CelestialLibrary } from '../components/CelestialLibrary';
 import { SkyChart } from '../components/SkyChart';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import './astro-observatory.css';
-import { Sun, Users, Orbit, MoonStar, GitCompare, Sparkles, UserRound } from 'lucide-react';
+import { Sun, Users, Orbit, MoonStar, GitCompare, Sparkles, UserRound, Library } from 'lucide-react';
 import { astroDB, useAstroProfiles, type AstroProfile } from '../utils/astro-db';
 const empty = {
   name: '',
@@ -304,7 +305,7 @@ export function Astro() {
                     aria-expanded={chart === p.id}
                     onClick={() =>
                       void navigate({
-                        search: (old) => ({ ...old, chart: chart === p.id ? undefined : p.id }),
+                        search: (old) => ({ ...old, chart: chart === p.id ? undefined : p.id, atlasKind:undefined, atlasLabel:undefined }),
                       })
                     }
                   >
@@ -313,6 +314,7 @@ export function Astro() {
                   {chart === p.id && (
                     <SkyChart
                       instant={p.birthDate + 'T' + p.birthTime + ':00' + p.utcOffset}
+                      natal
                       latitude={p.latitude}
                       longitude={p.longitude}
                     />
@@ -374,15 +376,17 @@ export function Astro() {
           {id: 'lunar', label: 'Lua', icon: MoonStar},
           {id: 'compare', label: 'Comparar', icon: GitCompare},
           {id: 'oracle', label: 'Oráculo', icon: Sparkles},
+          {id: 'library', label: 'Biblioteca', icon: Library},
           {id: 'profile', label: 'Perfis', icon: UserRound},
         ] as const).map(({id,label,icon: Icon}) => (
-          <button key={label} type="button" aria-pressed={view === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id})})}>
+          <button key={label} type="button" aria-pressed={view === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,atlasKind:undefined,atlasLabel:undefined})})}>
             <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
           </button>
         ))}
       </nav>
       <LayoutEditToggle />
       {layoutError && <p role="alert">{layoutError}</p>}
+      {view==='library'&&!layoutEditing&&<CelestialLibrary/>}
       <LayoutSortable
         order={order}
         onChange={(next) => {

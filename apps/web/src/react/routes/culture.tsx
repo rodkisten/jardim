@@ -31,10 +31,18 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       date?: string;
       time?: string;
       profile?: string;
-      view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile';
+      view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile' | 'library';
+      atlasKind?: 'planet'|'sign'|'house'|'aspect'|'element'|'modality'|'axis'|'overview';
+      atlasLabel?: string;
+      houseSystem?: 'whole';
+      libraryQ?: string;
       chart?: string;
       oracleEpoch?: 'selected';
     } => ({
+      atlasKind: search.atlasKind==='planet'||search.atlasKind==='sign'||search.atlasKind==='house'||search.atlasKind==='aspect'||search.atlasKind==='element'||search.atlasKind==='modality'||search.atlasKind==='axis'||search.atlasKind==='overview'?search.atlasKind:undefined,
+      atlasLabel: typeof search.atlasLabel==='string'?search.atlasLabel.slice(0,100):undefined,
+      houseSystem: search.houseSystem==='whole'?'whole':undefined,
+      libraryQ: typeof search.libraryQ==='string'?search.libraryQ.slice(0,200):undefined,
       oracleEpoch: search.oracleEpoch === 'selected' ? 'selected' : undefined,
       view:
         search.view === 'sky' ||
@@ -42,7 +50,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
         search.view === 'lunar' ||
         search.view === 'compare' ||
         search.view === 'oracle' ||
-        search.view === 'profile'
+        (search.view === 'profile' || search.view === 'library')
           ? search.view
           : undefined,
       chart: typeof search.chart === 'string' ? search.chart.slice(0, 100) : undefined,

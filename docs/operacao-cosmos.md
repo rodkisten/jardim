@@ -13,3 +13,7 @@ Explicit local save of completed streams only, grouped by chart inputs, house sy
 ## Constelações
 
 Derived relationships connect planets, signs, houses, aspects, elements, modalities and axes without AI inference. Zodiac and house SVG labels support keyboard and pointer selection. Local state retained; URL and runtime verification pending.
+
+## Consolidação
+
+URL-driven atlas target and house system; searchable local library with Dexie liveQuery. Sky and natal requests distinguished. Expansion of ephemerides deferred pending reliable reference data. Build verification required.
