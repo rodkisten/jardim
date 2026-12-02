@@ -37,11 +37,11 @@ async function memoryId(date: string, period: Period) {
 function compose(entry: z.infer<typeof Entry>) {
   const parts = [entry.markdown];
   if (entry.music) {
-    const name = (entry.music.title + ' · ' + entry.music.artist).replace(/[\[\]\\]/g, '\\$&');
+    const name = (entry.music.title + ' · ' + entry.music.artist).replaceAll('\\', '\\\\').replaceAll('[', '\\[').replaceAll(']', '\\]');
     parts.push('### Música do dia\n' + (entry.music.url ? '[' + name + '](' + entry.music.url + ')' : name));
   }
   if (entry.image) {
-    const alt = entry.image.alt.replace(/[\[\]\\]/g, '\\$&');
+    const alt = entry.image.alt.replaceAll('\\', '\\\\').replaceAll('[', '\\[').replaceAll(']', '\\]');
     parts.push('### Imagem do dia\n' + (
       entry.image.mediaId ? '[anexo:' + entry.image.mediaId + ']' : '![' + alt + '](' + entry.image.url + ')'
     ));

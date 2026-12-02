@@ -5,6 +5,7 @@ export default ts.config(
   {
     ignores: [
       'node_modules/**',
+      '.agents/skills/**',
       '**/node_modules/**',
       'dist/**',
       '.wrangler/**',
