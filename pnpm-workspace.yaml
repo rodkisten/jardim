@@ -11,14 +11,10 @@ allowBuilds:
   workerd: true
 
 permissions:
-  '@solidjs/web':
-    skills: true
   '@tanstack/react-router':
     skills: [migrate-from-react-router, react-router, router-query]
   ai:
     skills: true
-  solid-js:
-    skills: [reactivity-diagnostics, solid-2.0, solid-2.0-cheatsheet]
 
 skills:
   dirs:
