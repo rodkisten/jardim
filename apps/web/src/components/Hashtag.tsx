@@ -31,6 +31,7 @@ export function Hashtag({ tag, label, index }: { tag: string; label: string; ind
     <Popover.Portal><Popover.Content align="start" sideOffset={8} collisionPadding={12} className="z-50 w-[min(320px,calc(100vw-24px))] rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl">
       <div className="flex items-center justify-between gap-2"><h2 className="jardim-editorial truncate text-lg">#{tag}</h2><span className="shrink-0 text-xs text-muted-foreground">{related.length} memórias</span></div>
       <div className="my-2 max-h-[40dvh] overflow-y-auto">{related.slice(0,8).map(memory => <Link key={memory.id} to="/memories/$id" params={{id:memory.id}} search={{}} className="block min-h-11 rounded-lg p-2 hover:bg-muted"><span className="block truncate text-sm font-medium">{memory.title}</span><time className="text-xs text-muted-foreground">{new Date(memory.createdAt).toLocaleDateString('pt-BR')}</time></Link>)}</div>
+      <Link to="/search" search={{tag,view:'constellation'}} className="mb-2 flex min-h-11 items-center justify-center rounded-lg border border-border px-2 text-sm font-medium">Ver constelação</Link>
       <Link to="/search" search={{tag}} className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-2 text-sm font-medium text-primary-foreground">Explorar todas</Link>
     </Popover.Content></Popover.Portal>
   </Popover.Root>;

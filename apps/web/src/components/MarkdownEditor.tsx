@@ -1,3 +1,6 @@
+import { useHashtagCatalog } from '../hooks/useHashtagCatalog';
+import { inlineHashtagAtCursor, suggestHashtags } from '../utils/hashtag-suggestions';
+import { syntaxTree } from '@codemirror/language';
 import { transferFiles } from '../utils/transfer-files';
 import { DropdownMenu } from 'radix-ui';
 import { ChevronDown } from 'lucide-react';
@@ -109,6 +112,9 @@ export function MarkdownEditor({
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const { candidates } = useHashtagCatalog();
+  const [hashtag, setHashtag] = useState<{from:number;to:number;query:string}|null>(null);
+  const suggestions = language === 'markdown' && !readOnly && hashtag ? suggestHashtags(candidates, hashtag.query) : [];
   callback.current = onChange;
   filesCallback.current = onFiles;
   useEffect(() => {
@@ -170,6 +176,20 @@ export function MarkdownEditor({
           compartment.current.of(themeExtension(initialTheme())),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callback.current(update.state.doc.toString());
+            if (update.docChanged || update.selectionSet || update.focusChanged) {
+              const state = update.state;
+              const cursor = state.selection.main;
+              if (!update.view.hasFocus || state.readOnly || !cursor.empty) { setHashtag(null); return; }
+              let node = syntaxTree(state).resolveInner(cursor.head, -1);
+              while (node) {
+                if (/Code|Link|URL|Autolink/.test(node.name)) { setHashtag(null); return; }
+                if (!node.parent) break;
+                node = node.parent;
+              }
+              const line = state.doc.lineAt(cursor.head);
+              const match = inlineHashtagAtCursor(state.sliceDoc(line.from, cursor.head));
+              setHashtag(match ? {from:cursor.head-match.length,to:cursor.head,query:match.query} : null);
+            }
           }),
         ],
       }),
@@ -342,6 +362,15 @@ export function MarkdownEditor({
         </div>
       )}
       <div ref={host} className="min-w-0 max-w-full overflow-hidden rounded-b-xl" />
+      {hashtag && suggestions.length > 0 && <div className="flex flex-wrap gap-2 border-t border-border p-2" aria-label="Sugestões de hashtags">
+        {suggestions.map(item=><button key={item.tag} type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-muted" onPointerDown={event=>event.preventDefault()} onClick={()=>{
+          const editor=view.current;
+          if(!editor || editor.state.readOnly || editor.state.sliceDoc(hashtag.from,hashtag.to)!=='#'+hashtag.query) return;
+          const insert='#'+item.tag+' ';
+          editor.dispatch({changes:{from:hashtag.from,to:hashtag.to,insert},selection:{anchor:hashtag.from+insert.length}});
+          setHashtag(null);editor.focus();
+        }}>#{item.tag} <span className="text-xs text-muted-foreground">{item.count}</span></button>)}
+      </div>}
       {language === 'markdown' && (
         <section className="border-t border-border p-2 text-xs">
           <button
