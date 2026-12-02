@@ -1,14 +1,13 @@
+import { useDiaryMarkdownState, useDiaryMarkdownConversion } from '@/features/diary/hooks/useDiaryMarkdown';
+import { useDiaryActiveSnippet } from '@/features/diary/hooks/useDiaryActiveSnippet';
 import { useEditorSerialization } from '@/features/diary/hooks/useEditorSerialization';
 import { createDiaryExtensions, createDiaryContent } from '@/features/diary/lib/diary-editor-config';
 import { createDiaryFormattingTools } from '@/features/diary/lib/diary-formatting-tools';
 import { useWritingPreferences } from '@/features/diary/hooks/useWritingPreferences';
 import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
 import { transferFiles } from '../utils/transfer-files';
-import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
-import { markdownRoundTripMatches } from '../utils/markdown-engine';
-import { renderInWorker } from '../utils/markdown-worker-client';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableTools } from './TableTools';
 import { TechnicalContent } from './TechnicalContent';
@@ -21,11 +20,11 @@ import { MediaContext } from './MediaNode';
 import { useContext } from 'react';
 import { languages, Snippet } from './Snippet';
 import { useState } from 'react';
-import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
+import { useEditor, EditorContent } from '@tiptap/react';
 import { Type, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
-import { RichDocument } from '@rodkisten/jardim-contracts';
+import type { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
 export function DiaryEditor({
   draft,
@@ -45,28 +44,8 @@ export function DiaryEditor({
   filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
-  const [markdown, setMarkdown] = useState<string | null>(null);
-  const [split, setSplit] = useState(false),
-    [markdownError, setMarkdownError] = useState('');
-  const blocker = useId(),
-    applying = useRef(false);
-  const [conversionPending, setConversionPending] = useState(false);
-  const [previewSource, setPreviewSource] = useState('');
-  const [previewHtml, setPreviewHtml] = useState('');
-  useEffect(() => {
-    if (!split) return;
-    let active = true;
-    void renderInWorker(previewSource)
-      .then((html) => {
-        if (active) setPreviewHtml(html);
-      })
-      .catch(() => {
-        if (active) setPreviewHtml('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [split, previewSource]);
+  const markdownState = useDiaryMarkdownState();
+  const { markdown, setMarkdown, split, setSplit, markdownError, blocker, applying, conversionPending, setConversionPending, previewHtml } = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
@@ -110,54 +89,7 @@ export function DiaryEditor({
     },
     onBlur: () => publishLatest(),
   });
-  useEffect(() => {
-    return () => setUpdateBlocker('markdown:' + blocker, false);
-  }, [blocker]);
-  useEffect(() => {
-    if (!editor || markdown === null) return;
-    setConversionPending(true);
-    setUpdateBlocker('markdown:' + blocker, true);
-    const timer = setTimeout(() => {
-      setPreviewSource(markdown);
-      const started = performance.now();
-      const previous = editor.getJSON();
-      try {
-        applying.current = true;
-        const applied = editor.commands.setContent(markdown, {
-          contentType: 'markdown',
-          emitUpdate: false,
-          errorOnInvalidContent: true,
-        });
-        if (!applied) throw new Error('Não foi possível converter o documento.');
-        if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
-          throw new Error(
-            'A conversão visual alterou a estrutura do Markdown. O original foi mantido; revise os blocos incompatíveis antes de publicar.',
-          );
-        }
-        const parsed = RichDocument.safeParse(editor.getJSON());
-        if (!parsed.success) {
-          throw new Error(
-            parsed.error.issues.map((issue) => issue.message).join('; ') +
-              ' (JSON: ' +
-              JSON.stringify(editor.getJSON()).length +
-              ' caracteres)',
-          );
-        }
-        setMarkdownError('');
-        setUpdateBlocker('markdown:' + blocker, false);
-        onChange(editor.getText(), parsed.data);
-      } catch (error) {
-        editor.commands.setContent(previous, { emitUpdate: false });
-        setMarkdownError(error instanceof Error ? error.message : String(error));
-        setUpdateBlocker('markdown:' + blocker, true);
-      } finally {
-        applying.current = false;
-        setConversionPending(false);
-        recordPerformance('tiptap.conversion', started);
-      }
-    }, 450);
-    return () => clearTimeout(timer);
-  }, [markdown, editor, blocker]);
+  useDiaryMarkdownConversion(editor, markdownState, onChange);
   useEffect(() => {
     if (!noteId || !editor) return;
     const listener = (event: Event) => {
@@ -190,19 +122,7 @@ export function DiaryEditor({
     insertionPosition.current = editor?.state.selection.from ?? null;
     photoInput.current?.click();
   };
-  const activeSnippet = useEditorState({
-    editor,
-    selector: ({ editor: instance }) => {
-      if (!instance?.isActive('codeBlock')) return null;
-      const from = instance.state.selection.$from;
-      return {
-        code: from.parent.textContent,
-        language: String(from.parent.attrs.language ?? 'plaintext'),
-        start: from.start(),
-        end: from.end(),
-      };
-    },
-  });
+  const activeSnippet = useDiaryActiveSnippet(editor);
   if (!editor) return null;
   const tools = createDiaryFormattingTools(editor, language);
   return (
