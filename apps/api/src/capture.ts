@@ -46,6 +46,11 @@ export async function ingest(request: Request, env: Env, text: string) {
       return url.protocol !== 'https:' || Boolean(url.username || url.password || url.search || url.hash);
     } catch { return true; }
   })) return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
+  const alreadyStored = new Set<string>();
+  for (const event of events) {
+    if (event.source && await env.DB.prepare('SELECT id FROM activity_records WHERE id=?')
+      .bind(event.id).first()) alreadyStored.add(event.id);
+  }
   const statements: D1PreparedStatement[] = [];
   const receivedAt = new Date().toISOString();
   for (const event of events) {
@@ -94,6 +99,7 @@ export async function ingest(request: Request, env: Env, text: string) {
   await env.DB.batch(statements);
   const acknowledged: string[] = [];
   const logStatements: D1PreparedStatement[] = [];
+  const seenAccepted = new Set<string>();
   let accepted = 0;
   let duplicate = 0;
   for (const event of events) {
@@ -107,7 +113,9 @@ export async function ingest(request: Request, env: Env, text: string) {
     if (!record) continue;
     acknowledged.push(event.id);
     if (event.source) {
-      const status = record.id === event.id ? 'accepted' : 'duplicate';
+      const status = record.id === event.id && !alreadyStored.has(event.id) && !seenAccepted.has(event.id)
+        ? 'accepted' : 'duplicate';
+      seenAccepted.add(event.id);
       if (status === 'accepted') accepted++;
       else duplicate++;
       logStatements.push(env.DB.prepare(

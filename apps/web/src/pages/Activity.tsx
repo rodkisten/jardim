@@ -158,7 +158,7 @@ export function ActivityPage() {
   const items = useMemo(() => archive.data?.pages.flatMap(page => page.items) ?? [], [archive.data]);
   const virtualizer = useVirtualizer({
     count: items.length, getScrollElement: () => scrollRef.current,
-    estimateSize: () => 154, overscan: 5,
+    estimateSize: () => 170, overscan: 5,
   });
   const trend = useMemo(() => {
     const dates = Array.from({ length: 7 }, (_, index) => {
@@ -274,8 +274,9 @@ export function ActivityPage() {
               <div className="relative w-full" style={{height: virtualizer.getTotalSize()}}>
                 {virtualizer.getVirtualItems().map(virtual => {
                   const item=items[virtual.index];
-                  return <div key={item.id} className="absolute left-0 top-0 w-full pb-2"
-                    style={{height:virtual.size,transform:`translateY(${virtual.start}px)`}}>
+                  return <div key={item.id} data-index={virtual.index} ref={virtualizer.measureElement}
+                    className="absolute left-0 top-0 w-full pb-2"
+                    style={{transform:`translateY(${virtual.start}px)`}}>
                     <ActivityEntry item={item} />
                   </div>;
                 })}

@@ -9,3 +9,4 @@ CREATE TABLE IF NOT EXISTS capture_ingest_log (
   received_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS capture_ingest_log_recent ON capture_ingest_log(received_at DESC,id);
+CREATE INDEX IF NOT EXISTS activity_records_identity_lookup ON activity_records(source,product,detail,observed_at,url);
