@@ -47,6 +47,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     } catch { return true; }
   })) return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
   const statements: D1PreparedStatement[] = [];
+  const receivedAt = new Date().toISOString();
   for (const event of events) {
     // A stable event UUID is also the memory/operation ID. Atomic inserts make lost receipts safe to retry.
     statements.push(
@@ -57,15 +58,19 @@ export async function ingest(request: Request, env: Env, text: string) {
         device.id,
         event.id,
         event.observedAt,
-        new Date().toISOString(),
+        receivedAt,
         event.video?.url ?? event.url,
       ),
     );
     if (event.source === 'google_my_activity' || event.source === 'youtube_history') {
       statements.push(
         env.DB.prepare(
-          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING',
-        ).bind(event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,new Date().toISOString(),event.video?.url ?? event.url,event.id,device.id),
+          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) AND NOT EXISTS(SELECT 1 FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=?) ON CONFLICT DO NOTHING',
+        ).bind(
+          event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,receivedAt,
+          event.video?.url ?? event.url,event.id,device.id,
+          event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url,
+        ),
       );
       continue;
     }
@@ -88,13 +93,32 @@ export async function ingest(request: Request, env: Env, text: string) {
   }
   await env.DB.batch(statements);
   const acknowledged: string[] = [];
+  const logStatements: D1PreparedStatement[] = [];
+  let accepted = 0;
+  let duplicate = 0;
   for (const event of events) {
-    const receipt = event.source
-      ? await env.DB.prepare('SELECT id FROM activity_records WHERE id=? AND source=? AND product=? AND detail=? AND observed_at=? AND url=?').bind(event.id,event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url).first()
-      : await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?').bind(event.id,device.id).first();
-    if (receipt) acknowledged.push(event.id);
+    const record = event.source
+      ? await env.DB.prepare(
+          'SELECT id FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? LIMIT 1',
+        ).bind(event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url)
+          .first<{ id: string }>()
+      : await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?')
+          .bind(event.id,device.id).first<{ id: string }>();
+    if (!record) continue;
+    acknowledged.push(event.id);
+    if (event.source) {
+      const status = record.id === event.id ? 'accepted' : 'duplicate';
+      if (status === 'accepted') accepted++;
+      else duplicate++;
+      logStatements.push(env.DB.prepare(
+        'INSERT INTO capture_ingest_log(id,device_id,event_id,activity_id,source,status,received_at) VALUES(?,?,?,?,?,?,?)',
+      ).bind(crypto.randomUUID(),device.id,event.id,record.id,event.source,status,receivedAt));
+    }
   }
-  return Response.json({ acknowledged });
+  if (logStatements.length) await env.DB.batch(logStatements);
+  return Response.json(events.some(event => event.source)
+    ? { acknowledged, accepted, duplicate }
+    : { acknowledged });
 }
 
 export async function devices(request: Request, env: Env, text = '') {
