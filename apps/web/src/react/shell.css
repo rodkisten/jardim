@@ -9,10 +9,26 @@
 .jardim-header {
   padding-top: max(8px, env(safe-area-inset-top));
 }
+/* Jardim owns its typography independently of the shared Girassol theme. */
+:root {
+  --jardim-font-editorial: 'Fraunces Variable', Georgia, serif;
+  --jardim-font-interface: 'Inter Variable', system-ui, sans-serif;
+  --jardim-heading-weight: 600;
+  --jardim-display-weight: 700;
+}
+.jardim-shell {
+  font-family: var(--jardim-font-interface);
+  --font-sans: var(--jardim-font-interface);
+  --font-serif: var(--jardim-font-editorial);
+}
 .jardim-editorial {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-weight: 500;
+  font-family: var(--jardim-font-editorial);
+  font-weight: var(--jardim-heading-weight);
   letter-spacing: -0.035em;
+}
+h1.jardim-editorial,
+.jardim-header .jardim-editorial {
+  font-weight: var(--jardim-display-weight);
 }
 .jardim-eyebrow {
   font-size: 10px;
