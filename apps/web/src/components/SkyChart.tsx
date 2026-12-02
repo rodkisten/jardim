@@ -1,5 +1,6 @@
 import { AstroIcon, planetIcon, aspectIcon } from './AstroIcon';
 import { natalAxes, type HouseSystem } from '../utils/astro-houses';
+import './sky-chart.css';
 import { useMemo, useState } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
@@ -29,16 +30,18 @@ export function SkyChart({
     x: 150 + r * Math.cos(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
     y: 150 + r * Math.sin(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
   });
+  const active = positions.find(p => p.name === selected);
+  const toggle = (name: string) => setSelected(old => old === name ? '' : name);
   return (
-    <div className="space-y-3">
+    <div className="sky-explorer space-y-3">
       <svg
         viewBox="0 0 300 300"
         className="mx-auto w-full max-w-sm"
-        role="img"
+        role="group"
         aria-label="Posições planetárias geocêntricas"
       >
-        <circle cx="150" cy="150" r="140" fill="#171320" stroke="#8b5cf6" />
-        <circle cx="150" cy="150" r="112" fill="none" stroke="#8b5cf6" />
+        <circle cx="150" cy="150" r="140" className="sky-disc" />
+        <circle cx="150" cy="150" r="112" fill="none" stroke="var(--border)" />
         {glyphs.map((g, i) => {
           const a = point(i * 30, 112),
             b = point(i * 30, 140),
@@ -46,7 +49,7 @@ export function SkyChart({
           return (
             <g key={g}>
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#8b5cf6" />
-              <text x={c.x} y={c.y + 5} textAnchor="middle" fill="#c4a5f5" fontSize="16">
+              <text x={c.x} y={c.y + 5} textAnchor="middle" fill="var(--jardim-brand-readable)" fontSize="16">
                 {g}
               </text>
             </g>
@@ -59,7 +62,7 @@ export function SkyChart({
               m = point(c + 15, 97);
             return (
               <g key={i}>
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#c4a5f5" />
+                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--jardim-brand-readable)" />
                 <text x={m.x} y={m.y + 3} fill="#c4a5f5" textAnchor="middle" fontSize="9">
                   {i + 1}
                 </text>
@@ -77,7 +80,7 @@ export function SkyChart({
           ).map(([label, deg]) => {
             const p = point(deg, 105);
             return (
-              <text key={label} x={p.x} y={p.y} fill="#e6d7fa" fontSize="10" textAnchor="middle">
+              <text key={label} x={p.x} y={p.y} fill="var(--foreground)" fontSize="10" textAnchor="middle">
                 {label}
               </text>
             );
@@ -104,16 +107,18 @@ export function SkyChart({
           const a = point(p.longitude, 110),
             b = point(p.longitude, 38 + i * 7);
           return (
-            <g key={p.name}>
+            <g key={p.name} role="button" tabIndex={0} aria-label={p.name + " · " + p.sign} aria-pressed={selected === p.name} className="sky-planet" onClick={() => toggle(p.name)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(p.name); } }}>
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#a78bfa" opacity=".5" />
-              <circle cx={b.x} cy={b.y} r="10" fill={selected === p.name ? '#8b5cf6' : '#302143'} />
-              <text x={b.x} y={b.y + 5} fill="#e6d7fa" textAnchor="middle" fontSize="15">
+              <circle cx={b.x} cy={b.y} r="15" fill="transparent" />
+              <circle className="sky-planet-disc" cx={b.x} cy={b.y} r="10" />
+              <text x={b.x} y={b.y + 5} fill="var(--foreground)" textAnchor="middle" fontSize="15">
                 {p.glyph}
               </text>
             </g>
           );
         })}
       </svg>
+      {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => setSelected("")}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
       {latitude != null && longitude != null && (
         <div className="space-y-2">
           <label className="block text-sm">
@@ -170,9 +175,9 @@ export function SkyChart({
           <button
             type="button"
             aria-pressed={selected === p.name}
-            onClick={() => setSelected((old) => (old === p.name ? '' : p.name))}
+            onClick={() => toggle(p.name)}
             key={p.name}
-            className="rounded-lg border border-violet-400/30 p-2 text-left text-xs aria-pressed:bg-violet-500/30"
+            className="min-h-11 rounded-xl border border-border p-3 text-left text-xs aria-pressed:border-primary aria-pressed:bg-muted"
           >
             <AstroIcon name={planetIcon(p.name)} fallback={p.glyph} size={36} /> {p.name}
             <div>
@@ -197,7 +202,7 @@ export function SkyChart({
             .filter((a) => !selected || a.a === selected || a.b === selected)
             .map((a) => (
               <div key={a.a + a.b + a.name} className="flex justify-between gap-2 text-xs">
-                <span style={{ color: a.color }}>
+                <span className="text-foreground">
                   <AstroIcon name={aspectIcon(a.name)} fallback={a.glyph} size={24} /> {a.a} · {a.b}
                 </span>
                 <span>

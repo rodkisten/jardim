@@ -1,0 +1,9 @@
+.sky-disc { fill:var(--card); stroke:var(--border); }
+.sky-planet { cursor:pointer; outline:none; }
+.sky-planet-disc { fill:var(--muted); stroke:var(--jardim-brand-readable); }
+.sky-planet[aria-pressed="true"] .sky-planet-disc { fill:var(--jardim-brand-soft); stroke:var(--jardim-brand-readable); stroke-width:2.5; }
+.sky-planet:focus-visible .sky-planet-disc { stroke:var(--ring); stroke-width:3; }
+.sky-planet text { pointer-events:none; }
+@media(prefers-reduced-motion:no-preference) {
+ .sky-planet-disc { transition:fill var(--duration-quick,150ms),stroke var(--duration-quick,150ms); }
+}
