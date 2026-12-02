@@ -1,3 +1,4 @@
+import './oracle-reader.css';
 import { useState } from 'react';
 import { db } from '../utils/db';
 import { Button } from '@rodkisten/girassol/react';
@@ -18,7 +19,7 @@ function Inline({ value }: { value: string }) {
 }
 function Markdown({ text }: { text: string }) {
   return (
-    <div className="space-y-2 break-words text-sm">
+    <div className="oracle-prose">
       {text.split('\n').map((line, i) => {
         const heading = line.match(/^#{1,6}\s+(.+)$/);
         if (heading)
@@ -47,12 +48,16 @@ export function OracleResponse({
   errorMessage,
   onClear,
   pending = false,
+  archived = false,
+  complete = true,
 }: {
   data?: { text: string; model: string };
   error: boolean;
   errorMessage?: string;
   onClear: () => void;
   pending?: boolean;
+  archived?: boolean;
+  complete?: boolean;
 }) {
   const [notice, setNotice] = useState(''),
     [saving, setSaving] = useState(false),
@@ -66,7 +71,7 @@ export function OracleResponse({
     }
   }
   async function save() {
-    if (!data || saving || pending || saved === data.text) return;
+    if (!data || saving || pending || !complete || saved === data.text) return;
     setSaving(true);
     try {
       await db.plant({
@@ -86,21 +91,21 @@ export function OracleResponse({
     <div className="space-y-3">
       {error && <p role="alert">{errorMessage || 'IA indisponível. Tente novamente.'}</p>}
       {data && (
-        <div className="space-y-3">
+        <div className="oracle-reader">
           <Markdown text={data.text} />
           <p className="text-xs opacity-70">{data.model} · Conteúdo gerado por IA</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="oracle-actions">
             <Button type="button" disabled={pending} onClick={() => void copy()}>
               Copiar
             </Button>
             <Button
               type="button"
-              disabled={pending || saving || saved === data.text}
+              disabled={pending || !complete || saving || saved === data.text}
               onClick={() => void save()}
             >
               {saving ? 'Guardando…' : saved === data.text ? 'Guardado' : 'Guardar memória'}
             </Button>
-            <Button
+            {!archived && <Button
               type="button"
               onClick={() => {
                 setNotice('');
@@ -108,12 +113,12 @@ export function OracleResponse({
               }}
             >
               Limpar
-            </Button>
+            </Button>}
           </div>
         </div>
       )}
       <p role="status" className="text-xs">
-        {pending ? 'Gerando reflexão…' : notice}
+        {pending ? 'Gerando reflexão…' : data && !complete ? 'Leitura incompleta.' : notice}
       </p>
     </div>
   );
