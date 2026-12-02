@@ -35,7 +35,7 @@ export function Vault() {
       </h1>
       <p className="text-sm text-muted-foreground">
         Backup criptografado das memórias disponíveis neste dispositivo. Inclui anexos locais.
-        Inclui cápsulas. Inclui snapshots de revisões locais. Rascunhos ainda não são incluídos.
+        Inclui cápsulas, imagens originais disponíveis e snapshots de revisões locais. Rascunhos ainda não são incluídos.
       </p>
       <Card>
         <CardContent className="space-y-3">
