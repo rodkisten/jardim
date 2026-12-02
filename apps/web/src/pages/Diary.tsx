@@ -56,7 +56,8 @@ export function Diary() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
   const [cloudStatus, setCloudStatus] = useState('');
-  const cloudAllowed = () => mounted.current && autoSyncEnabled() && navigator.onLine;
+  const publishing = useRef(false);
+  const cloudAllowed = () => mounted.current && !publishing.current && autoSyncEnabled() && navigator.onLine;
   const cloudScheduler = useRef(createComposerCloudScheduler(async value => {
     if (!cloudAllowed()) return;
     setCloudStatus('Sincronizando rascunho…');
@@ -137,7 +138,7 @@ export function Diary() {
       .then(() => {
         if (current.current === value) {
           setPending(false);
-          if (mounted.current && autoSyncEnabled()) cloudScheduler.current.schedule({...value, revision: revision.current});
+          if (cloudAllowed()) cloudScheduler.current.schedule({...value, revision: revision.current});
           setStorageError('');
           setUpdateBlocker('composer', false);
         }
@@ -390,6 +391,7 @@ export function Diary() {
       return;
     }
     if (busy || compressionLock.current || pendingImports.current || !current.current) return;
+    publishing.current = true;
     cloudScheduler.current.cancel();
     setBusy(true);
     setUpdateBlocker('composer-submit', true);
@@ -447,6 +449,7 @@ export function Diary() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível salvar.');
     } finally {
+      publishing.current = false;
       setBusy(false);
       setUpdateBlocker('composer-submit', false);
     }

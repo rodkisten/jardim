@@ -5,7 +5,7 @@ import { planDraftStage } from './composer-cloud-plan';
 import { uploadDraftAttachments } from './composer-cloud-media';
 
 // Call only after a complete remote pull and explicit synchronization authorization.
-export async function stageComposerDraft(snapshot: ComposerSnapshot | null, allowed: () => boolean) {
+export async function stageComposerDraft(snapshot: ComposerSnapshot | null, allowed: () => boolean, stillCurrent: () => Promise<boolean> = async () => true) {
   if (!allowed() || !navigator.locks) return 'unavailable' as const;
   return navigator.locks.request('jardim-cloud-sync', async () => {
     if (!allowed()) return 'unavailable' as const;
@@ -33,7 +33,7 @@ export async function stageComposerDraft(snapshot: ComposerSnapshot | null, allo
       unchanged: Boolean(baseline && baseline.deleted === mutation.deleted && canonical(baseline.payload) === canonical(payload)),
     });
     if (decision !== 'stage') return decision;
-    if (!allowed()) return 'unavailable' as const;
+    if (!allowed() || !await stillCurrent() || !allowed()) return 'unavailable' as const;
     await enqueueSync(mutation);
     return decision;
   });

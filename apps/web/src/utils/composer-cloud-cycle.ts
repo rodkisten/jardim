@@ -12,7 +12,7 @@ export async function syncComposerGeneration(snapshot: ComposerSnapshot, allowed
   // Publication must explicitly stage deletion; never infer it from empty text.
   if (!snapshot.draft.title && !snapshot.draft.body && !snapshot.draft.tags &&
       !snapshot.draft.document && !snapshot.notes?.length && !snapshot.attachments.length) return 'empty' as const;
-  const decision = await stageComposerDraft(snapshot, allowed);
+  const decision = await stageComposerDraft(snapshot, allowed, current);
   if (allowed() && (decision === 'stage' || decision === 'wait')) await flushSync(allowed);
   return decision;
 }
