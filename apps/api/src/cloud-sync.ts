@@ -5,6 +5,7 @@ export const SyncCollection = z.enum([
   'oracle_history',
   'music_listening',
   'music_checkpoints',
+  'composer_drafts',
 ]);
 export const SyncMutation = z
   .object({
