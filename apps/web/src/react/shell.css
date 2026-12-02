@@ -309,3 +309,32 @@ h1.jardim-editorial,
 :root[data-area='astro'] .jardim-nav {background:var(--card);border-color:var(--border);}
 :root[data-area='astro'] .jardim-create {background:var(--primary);color:var(--primary-foreground);}
 :root[data-area='astro'] .astro-panel {background:transparent;border-color:transparent;box-shadow:none;}
+/* Use graphite surfaces in the diary and faith sections, without changing Astro. */
+:root[data-area='faith'], :root[data-area='diary'] {
+  --jardim-brand: #f6d45e;
+  --jardim-brand-ink: #161616;
+  --primary: var(--jardim-brand);
+  --primary-foreground: var(--jardim-brand-ink);
+}
+:root[data-theme='dark']:is([data-area='faith'],[data-area='diary']) {
+  --background: #15171a;
+  --card: #1e2024;
+  --muted: #292b30;
+  --border: #393c42;
+  --foreground: #f1f2f4;
+  --muted-foreground: #a8abb1;
+  --jardim-brand-readable: #f6d45e;
+}
+:root[data-theme='light']:is([data-area='faith'],[data-area='diary']) {
+  --background: #fafaf9;
+  --card: #ffffff;
+  --muted: #f0f0ee;
+  --border: #dededa;
+  --foreground: #222325;
+  --muted-foreground: #6c7075;
+}
+:root[data-area='diary'] .jardim-create,
+:root[data-area='diary'] .jardim-explore { display: none; }
+.jardim-editor-toolbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.jardim-editor-toolbar::-webkit-scrollbar { display: none; }
+

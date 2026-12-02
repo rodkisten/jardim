@@ -6,7 +6,7 @@ import { markdownRoundTripMatches } from '../utils/markdown-engine';
 import { embedUrl } from '../utils/cultural-link';
 import { safeWebUrl } from '../utils/link-preview';
 import { renderInWorker } from '../utils/markdown-worker-client';
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
@@ -48,7 +48,6 @@ import {
   Minus,
   Type,
   ChevronDown,
-  ImagePlus,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
@@ -90,6 +89,19 @@ export function DiaryEditor({
   onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const serializationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingEditor = useRef<import('@tiptap/core').Editor | null>(null);
+  const publishLatest = useCallback(() => {
+    if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+    serializationTimer.current = null;
+    const instance = pendingEditor.current;
+    if (!instance || instance.isDestroyed) return;
+    pendingEditor.current = null;
+    const parsed = RichDocument.safeParse(instance.getJSON());
+    if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
+  }, []);
   const [immersive, setImmersive] = useState(false);
   const [writingFont, setWritingFont] = useState(() => {
     try {
@@ -216,10 +228,25 @@ export function DiaryEditor({
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
-      const parsed = RichDocument.safeParse(editor.getJSON());
-      if (parsed.success) onChange(editor.getText(), parsed.data);
+      pendingEditor.current = editor;
+      if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+      // Keep ProseMirror responsive: serialize only once after the typing burst.
+      serializationTimer.current = setTimeout(publishLatest, 160);
     },
+    onBlur: () => publishLatest(),
   });
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') publishLatest();
+    };
+    document.addEventListener('visibilitychange', onHidden, true);
+    window.addEventListener('pagehide', publishLatest, true);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden, true);
+      window.removeEventListener('pagehide', publishLatest, true);
+      publishLatest();
+    };
+  }, [publishLatest]);
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
@@ -378,7 +405,7 @@ export function DiaryEditor({
       className={
         immersive
           ? 'fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-          : 'min-w-0 max-w-full rounded-xl bg-card/30'
+          : 'min-w-0 max-w-full rounded-xl border border-border/60 bg-card/40'
       }
     >
       <input
@@ -400,7 +427,7 @@ export function DiaryEditor({
             : 'border-b border-border/50 p-1'
         }
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
+        <div className="jardim-editor-toolbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
@@ -446,8 +473,7 @@ export function DiaryEditor({
                 attachments={attachments}
                 onPhoto={onFiles ? choosePhoto : undefined}
               />
-              <BlockOutline editor={editor} />
-              <TableTools editor={editor} />
+              <span className="hidden sm:contents"><BlockOutline editor={editor} /><TableTools editor={editor} /></span>
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
                   <Button type="button" variant="ghost" size="sm" aria-label="Formatar texto">
@@ -474,18 +500,6 @@ export function DiaryEditor({
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
             </>
-          )}
-          {onFiles && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="Adicionar imagem"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={choosePhoto}
-            >
-              <ImagePlus className="size-4" /> Imagem
-            </Button>
           )}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>

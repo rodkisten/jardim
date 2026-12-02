@@ -169,7 +169,7 @@ export function Diary() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void flushDraft().catch(() => undefined);
-    }, 900);
+    }, 400);
   }, []);
   const changeNotes = useCallback(
     (notes: Note[]) => {
@@ -458,7 +458,7 @@ export function Diary() {
   const { draft, attachments } = snapshot;
   return (
     <form
-      className="min-w-0 max-w-full space-y-4 pb-24"
+      className="jardim-compose min-w-0 max-w-full space-y-5 pb-28"
       onSubmit={submit}
       onPaste={(e) => {
         const files = Array.from(e.clipboardData.files);
@@ -478,9 +478,9 @@ export function Diary() {
         }
       }}
     >
-      <header className="space-y-1">
+      <header className="space-y-1 pb-1">
         <p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p>
-        <h1 className="jardim-editorial text-4xl">Nova memória</h1>
+        <h1 className="jardim-editorial text-3xl sm:text-4xl">Nova memória</h1>
         <p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p>
       </header>
       <p
@@ -497,6 +497,8 @@ export function Diary() {
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
+      {import.meta.env.DEV && <EditorPerformancePanel />}
+      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-5">
       {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
       <EditorPerformancePanel />
       <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
@@ -637,7 +639,7 @@ export function Diary() {
       )}
       <div
         style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
-        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
+        className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
       >
         <Button type="submit" disabled={busy || processing || conflict} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}
