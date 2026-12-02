@@ -1,14 +1,15 @@
+import { useEditorSerialization } from '@/features/diary/hooks/useEditorSerialization';
+import { createDiaryExtensions, createDiaryContent } from '@/features/diary/lib/diary-editor-config';
+import { createDiaryFormattingTools } from '@/features/diary/lib/diary-formatting-tools';
 import { useWritingPreferences } from '@/features/diary/hooks/useWritingPreferences';
-import { normalizeSocialBlocks } from '@/features/diary/lib/normalize-social-blocks';
 import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
 import { transferFiles } from '../utils/transfer-files';
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
 import { renderInWorker } from '../utils/markdown-worker-client';
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
-import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
 import { TechnicalContent } from './TechnicalContent';
 import { BlockOutline } from './BlockOutline';
@@ -16,41 +17,12 @@ import { BlockMenu } from './BlockMenu';
 import { SelectionToolbar } from './SelectionToolbar';
 import { MarkdownEditor } from './MarkdownEditor';
 import { mediaMarker } from '../utils/markdown-media';
-import { CulturalEmbedNode } from './CulturalEmbedNode';
-import { MediaContext, MediaNode } from './MediaNode';
+import { MediaContext } from './MediaNode';
 import { useContext } from 'react';
 import { languages, Snippet } from './Snippet';
 import { useState } from 'react';
-import { Markdown } from '@tiptap/markdown';
-import Highlight from '@tiptap/extension-highlight';
-import TaskList from '@tiptap/extension-task-list';
-import TaskItem from '@tiptap/extension-task-item';
-import TextAlign from '@tiptap/extension-text-align';
-import Typography from '@tiptap/extension-typography';
 import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Placeholder from '@tiptap/extension-placeholder';
-import {
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Undo,
-  Redo,
-  Heading2,
-  Quote,
-  Code2,
-  Highlighter,
-  ListChecks,
-  Underline,
-  Strikethrough,
-  AlignCenter,
-  Minus,
-  Type,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-} from 'lucide-react';
+import { Type, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { RichDocument } from '@rodkisten/jardim-contracts';
@@ -67,19 +39,7 @@ export function DiaryEditor({
   onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const serializationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingEditor = useRef<import('@tiptap/core').Editor | null>(null);
-  const publishLatest = useCallback(() => {
-    if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
-    serializationTimer.current = null;
-    const instance = pendingEditor.current;
-    if (!instance || instance.isDestroyed) return;
-    pendingEditor.current = null;
-    const parsed = RichDocument.safeParse(instance.getJSON());
-    if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
-  }, []);
+  const { pendingEditor, serializationTimer, publishLatest } = useEditorSerialization(onChange);
   const { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton } = useWritingPreferences();
   const filesCallback = useRef(onFiles);
   filesCallback.current = onFiles;
@@ -110,35 +70,8 @@ export function DiaryEditor({
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
-    extensions: [
-      TableKit.configure({ table: { resizable: false } }),
-      MediaNode,
-      CulturalEmbedNode,
-      Markdown,
-      Highlight,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Typography,
-      StarterKit.configure({ link: { autolink: true, linkOnPaste: true, openOnClick: false } }),
-      Placeholder.configure({ placeholder: 'O que você quer lembrar de hoje?' }),
-    ],
-    content: draft.document
-      ? {
-          type: 'doc',
-          content: normalizeSocialBlocks(
-            draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
-          ),
-        }
-      : {
-          type: 'doc',
-          content: normalizeSocialBlocks(
-            draft.body.split('\n').map((line) => ({
-              type: 'paragraph',
-              content: line ? [{ type: 'text', text: line }] : [],
-            })),
-          ),
-        },
+    extensions: createDiaryExtensions(),
+    content: createDiaryContent(draft),
     editorProps: {
       handlePaste: (_view, event) => {
         const files = transferFiles(event.clipboardData);
@@ -177,18 +110,6 @@ export function DiaryEditor({
     },
     onBlur: () => publishLatest(),
   });
-  useEffect(() => {
-    const onHidden = () => {
-      if (document.visibilityState === 'hidden') publishLatest();
-    };
-    document.addEventListener('visibilitychange', onHidden, true);
-    window.addEventListener('pagehide', publishLatest, true);
-    return () => {
-      document.removeEventListener('visibilitychange', onHidden, true);
-      window.removeEventListener('pagehide', publishLatest, true);
-      publishLatest();
-    };
-  }, [publishLatest]);
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
@@ -283,59 +204,7 @@ export function DiaryEditor({
     },
   });
   if (!editor) return null;
-  const tools = [
-    {
-      label: 'Título',
-      Icon: Heading2,
-      run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-    },
-    { label: 'Citação', Icon: Quote, run: () => editor.chain().focus().toggleBlockquote().run() },
-    {
-      label: 'Snippet',
-      Icon: Code2,
-      run: () => editor.chain().focus().toggleCodeBlock({ language }).run(),
-    },
-    {
-      label: 'Realce',
-      Icon: Highlighter,
-      run: () => editor.chain().focus().toggleHighlight().run(),
-    },
-    {
-      label: 'Checklist',
-      Icon: ListChecks,
-      run: () => editor.chain().focus().toggleTaskList().run(),
-    },
-    {
-      label: 'Sublinhado',
-      Icon: Underline,
-      run: () => editor.chain().focus().toggleUnderline().run(),
-    },
-    {
-      label: 'Riscado',
-      Icon: Strikethrough,
-      run: () => editor.chain().focus().toggleStrike().run(),
-    },
-    {
-      label: 'Centralizar',
-      Icon: AlignCenter,
-      run: () => editor.chain().focus().setTextAlign('center').run(),
-    },
-    {
-      label: 'Nova nota / separador',
-      Icon: Minus,
-      run: () => editor.chain().focus().setHorizontalRule().run(),
-    },
-    { label: 'Negrito', Icon: Bold, run: () => editor.chain().focus().toggleBold().run() },
-    { label: 'Itálico', Icon: Italic, run: () => editor.chain().focus().toggleItalic().run() },
-    { label: 'Lista', Icon: List, run: () => editor.chain().focus().toggleBulletList().run() },
-    {
-      label: 'Lista numerada',
-      Icon: ListOrdered,
-      run: () => editor.chain().focus().toggleOrderedList().run(),
-    },
-    { label: 'Desfazer', Icon: Undo, run: () => editor.chain().focus().undo().run() },
-    { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
-  ];
+  const tools = createDiaryFormattingTools(editor, language);
   return (
     <div
       data-writing-font={writingFont}
