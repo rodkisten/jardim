@@ -1,4 +1,5 @@
 import '../components/media-motion.css';
+import { PetalasReader } from '../components/PetalasReader';
 import { memoryTransitionName, memoryTransitionEnabled } from '../utils/memory-transition';
 import { SurfaceReveal } from '../components/SurfaceState';
 import { SentioPanel } from '../components/SentioPanel';
@@ -14,7 +15,7 @@ import { Attachment } from '../components/Attachment';
 import { attachmentIds } from '../utils/attachments';
 export function MemoryDetail({ id }: { id: string }) {
   const { memories: all, loading, error } = useMemories();
-  const { context } = useSearch({ from: '/memories/$id' });
+  const { context, reader } = useSearch({ from: '/memories/$id' });
   const filtered = selectTimelineContext(all, context ?? {}, Intl.DateTimeFormat().resolvedOptions().timeZone);
   const memories = filtered.some(item => item.id === id) ? filtered : all;
   const index = memories.findIndex((item) => item.id === id);
@@ -49,7 +50,8 @@ export function MemoryDetail({ id }: { id: string }) {
             </h1>
             <div className="jardim-memory-body">
               <MemoryActions key={memory.id} memory={memory}>
-                <RichMemory memory={memory} />
+                <PetalasReader><RichMemory memory={memory} /></PetalasReader>
+                <div className="petalas-extras space-y-3">
                 <SentioPanel key={memory.id} memory={memory} />
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {attachmentIds(memory.body)
@@ -65,7 +67,7 @@ export function MemoryDetail({ id }: { id: string }) {
                     </Badge>
                   ))}
                 </div>
-              </MemoryActions>
+              </div></MemoryActions>
             </div>
             <nav
               aria-label="Memórias vizinhas"
@@ -80,7 +82,7 @@ export function MemoryDetail({ id }: { id: string }) {
                     key={label}
                     to="/memories/$id"
                     params={{ id: item.id }}
-                    search={{ context }}
+                    search={{ context, reader: reader === 'focus' ? reader : undefined }}
                     viewTransition={memoryTransitionEnabled()}
                     resetScroll
                     className="min-w-0 rounded-xl border border-border bg-card p-3 focus-visible:outline-primary"
