@@ -4,25 +4,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.tsx",
-    "./tokens.css": "./src/tokens.css",
+    ".": "./src/react/index.ts",
     "./react": "./src/react/index.ts",
-    "./react/theme.css": "./src/react/theme.css"
+    "./react/theme.css": "./src/react/theme.css",
+    "./tokens.css": "./src/tokens.css"
   },
   "peerDependencies": {
-    "solid-js": "2.0.0-rc.21",
-    "@solidjs/web": "2.0.0-rc.21",
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "solid-js": "2.0.0-rc.21",
-    "@solidjs/web": "2.0.0-rc.21",
     "react": "^19.0.0",
     "@types/react": "^19.0.0",
     "tailwindcss": "^4.1.0"
   },
   "scripts": {
-    "build": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.react.json"
+    "build": "tsc --noEmit -p tsconfig.react.json"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.0",

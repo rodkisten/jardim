@@ -8,9 +8,9 @@
     "dev:api": "wrangler dev --local-protocol https",
     "build": "turbo run build",
     "typecheck": "tsc --noEmit && pnpm typecheck:react",
-    "test": "vitest run --exclude tests/ui.test.ts",
+    "test": "vitest run",
     "lint": "eslint .",
-    "verify": "wrangler types && turbo run build && pnpm typecheck && vitest run --exclude tests/ui.test.ts",
+    "verify": "wrangler types && turbo run build && pnpm typecheck && vitest run",
     "check": "eslint . && turbo run build && wrangler types && pnpm typecheck && pnpm test",
     "deploy": "turbo run build && wrangler deploy",
     "format": "prettier --write . --ignore-unknown",
@@ -25,11 +25,8 @@
     "typecheck:react": "tsc -p tsconfig.react.json"
   },
   "devDependencies": {
-    "@babel/core": "7.29.13",
     "@cloudflare/workers-types": "5.20261112.1",
-    "@types/babel__core": "7.20.5",
     "@types/node": "26.6.6",
-    "babel-preset-solid": "2.0.0-rc.2",
     "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.8",
     "happy-dom": "21.0.4",
