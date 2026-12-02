@@ -1,5 +1,5 @@
-import { createComposerCloudScheduler, syncComposerGeneration } from '../utils/composer-cloud-cycle';
-import { autoSyncEnabled } from '../utils/cloud-sync-auto';
+import { useDiaryCloudSync } from '../features/diary/hooks/useDiaryCloudSync';
+import { DiaryRecoveryAlerts } from '../features/diary/components/DiaryRecoveryAlerts';
 import { recoverDiaryDraft } from '../features/diary/lib/recover-diary-draft';
 import { useDiaryPublication } from '../features/diary/hooks/useDiaryPublication';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
@@ -16,15 +16,7 @@ export function Diary() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const mounted = useRef(false);
-  const [cloudStatus, setCloudStatus] = useState('');
-  const publishing = useRef(false);
-  const cloudAllowed = () => mounted.current && !publishing.current && autoSyncEnabled() && navigator.onLine;
-  const cloudScheduler = useRef(createComposerCloudScheduler(async value => {
-    if (!cloudAllowed()) return;
-    setCloudStatus('Sincronizando rascunho…');
-    const result = await syncComposerGeneration(value, cloudAllowed);
-    if (mounted.current) setCloudStatus(result === 'conflict' ? 'Conflito na nuvem; cópia local preservada' : 'Rascunho local preservado');
-  }, () => { if (mounted.current) setCloudStatus('Nuvem indisponível; cópia local preservada'); }));
+  const { cloudStatus, setCloudStatus, publishing, cloudAllowed, cloudScheduler } = useDiaryCloudSync(mounted);
   const { snapshot, setSnapshot, storageError, pending, conflict, revision, conflicted, current, dirty, flushDraft, change } = useDiaryDraftPersistence({
     mounted,
     onSaved: (value) => {
@@ -145,53 +137,15 @@ export function Diary() {
           });
         }}
       />
-      {storageError && (
-        <p role="alert" className="break-words text-sm text-destructive">
-          Falha no rascunho: {storageError}
-        </p>
-      )}
-      {conflict && (
-        <section className="space-y-2 rounded-xl border border-border bg-card p-3" role="alert">
-          <h2 className="font-medium">Rascunho alterado em outra aba</h2>
-          <p className="text-sm text-muted-foreground">
-            Suas alterações estão nesta aba. Exporte uma cópia com os anexos antes de recarregar. A
-            importação automática desse arquivo ainda não está disponível.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={exporting || processing}
-            onClick={() => void exportRecovery()}
-          >
-            {exporting ? 'Preparando cópia…' : 'Exportar rascunho e anexos'}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={exporting || processing}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.',
-                )
-              )
-                window.location.reload();
-            }}
-          >
-            Carregar versão mais recente
-          </Button>
-        </section>
-      )}
-      {storageError && !conflict && (
-        <Button type="button" variant="outline" onClick={() => change(snapshot)}>
-          Tentar salvar rascunho novamente
-        </Button>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <DiaryRecoveryAlerts
+        storageError={storageError}
+        conflict={conflict}
+        exporting={exporting}
+        processing={processing}
+        error={error}
+        exportRecovery={exportRecovery}
+        retry={() => change(snapshot)}
+      />
       <div
         style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
         className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
