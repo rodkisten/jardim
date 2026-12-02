@@ -1,6 +1,8 @@
 import { AstroIcon, planetIcon, aspectIcon } from './AstroIcon';
 import { natalAxes, type HouseSystem } from '../utils/astro-houses';
 import './sky-chart.css';
+import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
+import { elements, modalities } from '../utils/astro-context';
 import { useMemo, useState } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
@@ -12,6 +14,7 @@ export function SkyChart({
   latitude?: number | null;
   longitude?: number | null;
 }) {
+  const [target, setTarget] = useState<AtlasTarget>();
   const [system, setSystem] = useState<HouseSystem>('equal');
   const [selected, setSelected] = useState('');
   const [showAspects, setShowAspects] = useState(true);
@@ -31,7 +34,9 @@ export function SkyChart({
     y: 150 + r * Math.sin(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
   });
   const active = positions.find(p => p.name === selected);
-  const toggle = (name: string) => setSelected(old => old === name ? '' : name);
+  const toggle = (name: string) => { setSelected(old => old === name ? '' : name); setTarget({kind:'planet',label:name}); };
+  const choose = (kind:AtlasTarget['kind'],label:string) => setTarget({kind,label});
+  const atlasButton = (kind:AtlasTarget['kind'],label:string,detail?:string) => <button key={kind+label} type="button" aria-pressed={target?.kind===kind&&target.label===label} className="min-h-11 rounded-xl border border-border p-2 text-left text-sm aria-pressed:border-primary aria-pressed:bg-muted" onClick={()=>choose(kind,label)}>{label}{detail&&<span className="block text-xs text-muted-foreground">{detail}</span>}</button>;
   return (
     <div className="sky-explorer space-y-3">
       <svg
@@ -119,6 +124,8 @@ export function SkyChart({
         })}
       </svg>
       {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => setSelected("")}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
+      {target && <AtlasInterpretation key={JSON.stringify([target,instant,latitude,longitude,system])} target={target} instant={instant} latitude={latitude} longitude={longitude} system={system}/>}
+      <section className="space-y-2"><h3 className="jardim-editorial text-lg">Atlas zodiacal</h3><div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton("sign",sign))}</div><h3 className="jardim-editorial text-lg">Elementos</h3><div className="grid grid-cols-2 gap-2">{elements.map((element,i)=>atlasButton("element",element,positions.filter(p=>signs.indexOf(p.sign)%4===i).length+" corpos"))}</div><h3 className="jardim-editorial text-lg">Modalidades</h3><div className="grid grid-cols-3 gap-2">{modalities.map((mode,i)=>atlasButton("modality",mode,positions.filter(p=>signs.indexOf(p.sign)%3===i).length+" corpos"))}</div>{axes&&<><h3 className="jardim-editorial text-lg">Casas</h3><div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton("house","Casa "+(i+1),signs[Math.floor(deg/30)]))}</div></>}</section>
       {latitude != null && longitude != null && (
         <div className="space-y-2">
           <label className="block text-sm">
@@ -142,12 +149,12 @@ export function SkyChart({
                   ['Fundo do Céu', axes.ic],
                 ] as const
               ).map(([label, deg]) => (
-                <div key={label} className="rounded-lg border border-violet-400/30 p-2 text-xs">
+                <button type="button" onClick={()=>choose("axis",label)} key={label} className="min-h-11 rounded-lg border border-border p-2 text-left text-xs">
                   {label}
                   <div>
                     {signs[Math.floor(deg / 30)]} · {(deg % 30).toFixed(1)}°
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -201,14 +208,14 @@ export function SkyChart({
           {aspects
             .filter((a) => !selected || a.a === selected || a.b === selected)
             .map((a) => (
-              <div key={a.a + a.b + a.name} className="flex justify-between gap-2 text-xs">
+              <button type="button" onClick={()=>choose("aspect",a.a+" · "+a.name+" · "+a.b)} key={a.a + a.b + a.name} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border px-2 text-left text-xs">
                 <span className="text-foreground">
                   <AstroIcon name={aspectIcon(a.name)} fallback={a.glyph} size={24} /> {a.a} · {a.b}
                 </span>
                 <span>
                   {a.name} · {a.deviation.toFixed(1)}°
                 </span>
-              </div>
+              </button>
             ))}
         </div>
       )}
