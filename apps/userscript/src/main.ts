@@ -1,4 +1,4 @@
-import { youtubeVideo } from '@rodkisten/jardim-capture';
+import { youtubeVideo, myActivityCard } from '@rodkisten/jardim-capture';
 declare function GM_getValue<T>(key: string, fallback: T): T;
 declare function GM_setValue(key: string, value: unknown): void;
 declare function GM_listValues(): string[];
@@ -64,19 +64,6 @@ GM_registerMenuCommand('Jardim · fila e reenviar', () => {
 
 // Google My Activity uses Wiz cards and recycles DOM nodes during scrolling.
 // Do not inspect hidden Google requests or scrape account credentials.
-const activityFallback = 'https://myactivity.google.com/myactivity';
-function activityUrl(raw: string) {
-  try {
-    let url = new URL(raw, location.href);
-    if (url.hostname === 'www.google.com' && url.pathname === '/url')
-      url = new URL(url.searchParams.get('q') || '');
-    if (url.protocol !== 'https:' || url.username || url.password) return activityFallback;
-    url.search = '';
-    url.hash = '';
-    const clean = url.origin + url.pathname;
-    return clean.length <= 256 ? clean : activityFallback;
-  } catch { return activityFallback; }
-}
 async function activityId(parts: string[]) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts))));
   bytes[6] = (bytes[6] & 15) | 128;
@@ -93,27 +80,21 @@ async function scanMyActivity() {
   try {
     do {
       activityRescan = false;
+      let queued = queue().length;
       for (const card of document.querySelectorAll<HTMLElement>('[jsname="MFYZYe"][role="listitem"]')) {
         if (!GM_getValue('jardim.enabled', false)) break;
-        if (queue().length >= 1000) { status('Fila cheia; sincronize para continuar.'); break; }
-        const day = card.closest<HTMLElement>('[data-date]')?.dataset.date || '';
-        const time = card.querySelector('[jsname="vjl09e"]')?.textContent?.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-        const product = card.querySelector('[jsname="eo0svb"]')?.textContent?.trim().slice(0, 80) || '';
-        const detail = card.querySelector('[jsname="r4nke"]')?.textContent?.replace(/\s+/g,' ').trim().slice(0,500) || '';
-        if (!/^\d{8}$/.test(day) || !time || !product || !detail) continue;
-        const year = Number(day.slice(0,4)), month = Number(day.slice(4,6)), date = Number(day.slice(6,8));
-        const observed = new Date(year, month-1, date, Number(time[1]), Number(time[2]));
-        if (observed.getFullYear() !== year || observed.getMonth() !== month-1 ||
-          observed.getDate() !== date || observed.getTime() > Date.now() + 300000) continue;
-        const link = card.querySelector<HTMLAnchorElement>('[jsname="eLJrl"][href]');
-        const url = link ? activityUrl(link.href) : activityFallback;
-        const id = await activityId([day,time[0],product,detail,url]);
+        if (queued >= 1000) { status('Fila cheia; sincronize para continuar.'); break; }
+        const parsed = myActivityCard(card);
+        if (!parsed) continue;
+        const {day,time,product,detail,url,observedAt} = parsed;
+        const id = await activityId([day,time,product,detail,url]);
         const seenKey = 'jardim.activity.seen.' + day;
         const seen = GM_getValue<string[]>(seenKey, []);
         if (seen.includes(id) || GM_getValue<Capture | null>('jardim.event.'+id,null)) continue;
-        const event: Capture = {id,title:detail.slice(0,160),observedAt:observed.toISOString(),
+        const event: Capture = {id,title:detail.slice(0,160),observedAt,
           url,source:'google_my_activity',product,detail};
         GM_setValue('jardim.event.'+id,event);
+        queued++;
         GM_setValue(seenKey,[...seen,id].slice(-20000));
       }
     } while (activityRescan && GM_getValue('jardim.enabled', false));
