@@ -1,29 +1,19 @@
+import { DiaryEditorToolbar } from '@/features/diary/components/DiaryEditorToolbar';
+import { DiaryEditorPanels } from '@/features/diary/components/DiaryEditorPanels';
+import { DiaryEditorExtras } from '@/features/diary/components/DiaryEditorExtras';
 import { useDiaryMarkdownState, useDiaryMarkdownConversion } from '@/features/diary/hooks/useDiaryMarkdown';
 import { useDiaryActiveSnippet } from '@/features/diary/hooks/useDiaryActiveSnippet';
 import { useEditorSerialization } from '@/features/diary/hooks/useEditorSerialization';
 import { createDiaryExtensions, createDiaryContent } from '@/features/diary/lib/diary-editor-config';
-import { createDiaryFormattingTools } from '@/features/diary/lib/diary-formatting-tools';
 import { useWritingPreferences } from '@/features/diary/hooks/useWritingPreferences';
-import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
 import { transferFiles } from '../utils/transfer-files';
 import './rich-content.css';
 import { useEffect, useRef } from 'react';
-import { setUpdateBlocker } from '../utils/update-guard';
-import { TableTools } from './TableTools';
-import { TechnicalContent } from './TechnicalContent';
-import { BlockOutline } from './BlockOutline';
-import { BlockMenu } from './BlockMenu';
-import { SelectionToolbar } from './SelectionToolbar';
-import { MarkdownEditor } from './MarkdownEditor';
 import { mediaMarker } from '../utils/markdown-media';
 import { MediaContext } from './MediaNode';
 import { useContext } from 'react';
-import { languages, Snippet } from './Snippet';
 import { useState } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import { Type, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
-import { DropdownMenu } from 'radix-ui';
-import { Button } from '@rodkisten/girassol/react';
+import { useEditor } from '@tiptap/react';
 import type { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
 export function DiaryEditor({
@@ -39,13 +29,14 @@ export function DiaryEditor({
 }) {
   const attachments = useContext(MediaContext);
   const { pendingEditor, serializationTimer, publishLatest } = useEditorSerialization(onChange);
-  const { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton } = useWritingPreferences();
+  const preferences = useWritingPreferences();
+  const { immersive, writingFont, writingSize } = preferences;
   const filesCallback = useRef(onFiles);
   filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
   const markdownState = useDiaryMarkdownState();
-  const { markdown, setMarkdown, split, setSplit, markdownError, blocker, applying, conversionPending, setConversionPending, previewHtml } = markdownState;
+  const { markdown, applying } = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
@@ -124,7 +115,6 @@ export function DiaryEditor({
   };
   const activeSnippet = useDiaryActiveSnippet(editor);
   if (!editor) return null;
-  const tools = createDiaryFormattingTools(editor, language);
   return (
     <div
       data-writing-font={writingFont}
@@ -151,273 +141,9 @@ export function DiaryEditor({
           if (files.length) onFiles?.(files);
         }}
       />
-      <div
-        className={
-          immersive
-            ? 'sticky top-0 z-10 border-b border-border/50 bg-background p-2'
-            : 'border-b border-border/50 p-1'
-        }
-      >
-        <div className="jardim-editor-toolbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
-                {markdown === null ? 'Visual' : split ? 'Split' : 'Markdown'}{' '}
-                <ChevronDown className="size-3" />
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                collisionPadding={12}
-                className="z-[100] min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl"
-              >
-                {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
-                  <DropdownMenu.Item
-                    key={mode}
-                    disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
-                    className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40"
-                    onSelect={() => {
-                      if (mode === 'Visual') {
-                        editor.setEditable(true);
-                        setMarkdown(null);
-                        setSplit(false);
-                        return;
-                      }
-                      if (markdown === null) {
-                        setInsert(undefined);
-                        setMarkdown(editor.getMarkdown());
-                      }
-                      editor.setEditable(false);
-                      setSplit(mode === 'Split');
-                    }}
-                  >
-                    {mode}
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-          {markdown === null && (
-            <>
-              <BlockMenu
-                editor={editor}
-                attachments={attachments}
-                onPhoto={onFiles ? choosePhoto : undefined}
-              />
-              <span className="hidden sm:contents"><BlockOutline editor={editor} /><TableTools editor={editor} /></span>
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild>
-                  <Button type="button" variant="ghost" size="sm" aria-label="Formatar texto">
-                    <Type className="size-4" /> <span className="hidden sm:inline">Formatar</span>{' '}
-                    <ChevronDown className="size-3" />
-                  </Button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="start"
-                    sideOffset={5}
-                    className="z-[100] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl"
-                  >
-                    {tools.map(({ label, Icon, run }) => (
-                      <DropdownMenu.Item
-                        key={label}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
-                        onSelect={run}
-                      >
-                        <Icon className="size-4" /> {label}
-                      </DropdownMenu.Item>
-                    ))}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
-            </>
-          )}
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="ghost" size="sm" aria-label="Tipografia">
-                <Type className="size-4" /> Aa
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                collisionPadding={12}
-                className="z-[100] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl"
-              >
-                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
-                  Fonte de escrita
-                </DropdownMenu.Label>
-                <DropdownMenu.RadioGroup value={writingFont} onValueChange={setWritingFont}>
-                  {Object.entries({
-                    editorial: 'Editorial · serif',
-                    sans: 'Sans-serif',
-                    mono: 'Monoespaçada',
-                  }).map(([value, label]) => (
-                    <DropdownMenu.RadioItem
-                      key={value}
-                      value={value}
-                      className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
-                    >
-                      {label}
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-                <DropdownMenu.Separator className="my-1 h-px bg-border" />
-                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
-                  Tamanho
-                </DropdownMenu.Label>
-                <DropdownMenu.RadioGroup
-                  value={String(writingSize)}
-                  onValueChange={(value) => setWritingSize(Number(value))}
-                >
-                  {[16, 18, 20, 22, 24].map((size) => (
-                    <DropdownMenu.RadioItem
-                      key={size}
-                      value={String(size)}
-                      className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
-                    >
-                      {size} px
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-          <button
-            ref={immersiveButton}
-            type="button"
-            className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"
-            aria-label={immersive ? 'Sair do modo de escrita' : 'Expandir editor'}
-            aria-pressed={immersive}
-            onClick={() => setImmersive((value) => !value)}
-          >
-            {immersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-          </button>
-        </div>
-      </div>
-      {conversionPending && (
-        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
-          Atualizando prévia…
-        </p>
-      )}
-      {markdownError && (
-        <p
-          role="alert"
-          className="m-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          {markdownError}
-        </p>
-      )}
-      <div
-        className={
-          split && markdown !== null
-            ? 'grid min-w-0 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0'
-            : immersive
-              ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6'
-              : ''
-        }
-      >
-        {markdown !== null && (
-          <div className="min-w-0">
-            <MarkdownEditor
-              value={markdown}
-              onChange={(source) => {
-                setConversionPending(true);
-                setUpdateBlocker('markdown:' + blocker, true);
-                setMarkdown(source);
-              }}
-              insert={insert}
-              onFiles={onFiles}
-            />
-          </div>
-        )}
-        {(markdown === null || split) && (
-          <div className="min-w-0">
-            {split && markdown !== null ? (
-              <div
-                className="jardim-rich-content prose max-w-none p-3"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
-              />
-            ) : (
-              <>
-                <EditorContent
-                  className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
-                  editor={editor}
-                />
-                <SelectionToolbar editor={editor} />
-                <HashtagEditorSuggestions editor={editor} />
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      <details className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none">
-          Mais opções · snippets e anexos existentes
-        </summary>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {attachments
-            .filter((attachment) => attachment.id)
-            .map((attachment) => (
-              <Button
-                key={attachment.id}
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (markdown !== null)
-                    setInsert({ text: mediaMarker(attachment.id!), nonce: Date.now() });
-                  else
-                    editor
-                      .chain()
-                      .focus()
-                      .insertContent({ type: 'jardimMedia', attrs: { id: attachment.id } })
-                      .run();
-                }}
-              >
-                Inserir {attachment.name}
-              </Button>
-            ))}
-        </div>
-        <label className="mt-3 flex items-center gap-2">
-          Linguagem do snippet
-          <select
-            className="min-w-0 rounded border border-border bg-card p-2 text-base"
-            value={language}
-            onChange={(event) => {
-              setLanguage(event.target.value);
-              if (editor.isActive('codeBlock'))
-                editor
-                  .chain()
-                  .focus()
-                  .updateAttributes('codeBlock', { language: event.target.value })
-                  .run();
-            }}
-          >
-            {[...new Set([...languages, 'mermaid', 'math'])].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        </label>
-      </details>
-      {markdown === null &&
-        activeSnippet &&
-        ['mermaid', 'math', 'latex'].includes(activeSnippet.language) && (
-          <TechnicalContent language={activeSnippet.language} source={activeSnippet.code} />
-        )}
-      {markdown === null && activeSnippet && (
-        <Snippet
-          code={activeSnippet.code}
-          language={activeSnippet.language}
-          onChange={(value) => {
-            const { start, end } = activeSnippet;
-            const tr = editor.state.tr;
-            if (value) tr.replaceWith(start, end, editor.schema.text(value));
-            else tr.delete(start, end);
-            editor.view.dispatch(tr);
-          }}
-        />
-      )}
+      <DiaryEditorToolbar editor={editor} attachments={attachments} preferences={preferences} markdownState={markdownState} setInsert={setInsert} language={language} onFiles={onFiles} choosePhoto={choosePhoto} />
+      <DiaryEditorPanels editor={editor} immersive={immersive} markdownState={markdownState} insert={insert} onFiles={onFiles} />
+      <DiaryEditorExtras editor={editor} attachments={attachments} markdown={markdown} setInsert={setInsert} language={language} setLanguage={setLanguage} activeSnippet={activeSnippet} />
     </div>
   );
 }
