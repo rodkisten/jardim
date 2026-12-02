@@ -1,3 +1,5 @@
+export { parseTakeoutJson } from './takeout';
+
 /** Keep only the canonical video ID; URLs may contain private search, account or playlist data. */
 export function youtubeVideo(url: string) {
   let parsed: URL;

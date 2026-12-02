@@ -1,4 +1,4 @@
-import { youtubeVideo, myActivityCard } from '@rodkisten/jardim-capture';
+import { youtubeVideo, myActivityCard, parseTakeoutJson } from '@rodkisten/jardim-capture';
 declare function GM_getValue<T>(key: string, fallback: T): T;
 declare function GM_setValue(key: string, value: unknown): void;
 declare function GM_listValues(): string[];
@@ -14,7 +14,7 @@ declare function GM_xmlhttpRequest(input: {
   onerror: () => void;
   ontimeout: () => void;
 }): void;
-type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity'; product?: string; detail?: string };
+type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity' | 'youtube_history'; product?: string; detail?: string };
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
 let sending = false;
 let retryAt = 0;
@@ -62,6 +62,57 @@ GM_registerMenuCommand('Jardim · fila e reenviar', () => {
   retryAt = 0;
   void flush();
 });
+
+let takeoutImporting = false;
+GM_registerMenuCommand('Jardim · importar Google Takeout (JSON)', () => {
+  if (!GM_getValue('jardim.enabled', false) || !GM_getValue('jardim.token', '')) {
+    alert('Conecte e ative a captura primeiro.');
+    return;
+  }
+  if (takeoutImporting) return;
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.multiple = true;
+  picker.addEventListener('change', () => {
+    const files = Array.from(picker.files || []);
+    void importTakeoutFiles(files);
+  }, { once: true });
+  picker.click();
+});
+async function importTakeoutFiles(files: File[]) {
+  if (takeoutImporting) return;
+  takeoutImporting = true;
+  let added = 0;
+  let skipped = 0;
+  try {
+    for (const file of files) {
+      if (file.size > 32 * 1024 * 1024) throw new Error('Arquivo acima de 32 MiB.');
+      const result = parseTakeoutJson(await file.text());
+      skipped += result.skipped;
+      for (const event of result.events) {
+        if (!GM_getValue('jardim.enabled', false)) throw new Error('Importação pausada.');
+        const id = await activityId([event.observedAt,event.product,event.detail,event.url]);
+        const key = 'jardim.event.' + id;
+        if (GM_getValue<Capture | null>(key,null)) { skipped++; continue; }
+        if (queue().length >= 900) {
+          await flush();
+          if (queue().length >= 900) throw new Error('Fila cheia. Reconecte e selecione novamente os arquivos.');
+        }
+        GM_setValue(key,{...event,id});
+        added++;
+        if (added % 100 === 0) await flush();
+      }
+    }
+    await flush();
+    status('Takeout: '+added+' registros enfileirados; '+skipped+' ignorados.');
+  } catch (error) {
+    status('Takeout: '+added+' registros preservados. '+(error instanceof Error ? error.message : 'Falha'));
+  } finally {
+    takeoutImporting = false;
+    alert(GM_getValue('jardim.status',''));
+  }
+}
 
 type ImportState = {
   running: boolean;
