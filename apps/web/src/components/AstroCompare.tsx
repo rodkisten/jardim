@@ -1,13 +1,18 @@
 import { AstroIcon, aspectIcon } from './AstroIcon';
 import { DualSkyChart } from './DualSkyChart';
-import { useState } from 'react';
+import { useNavigate,useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { type AstroProfile } from '../utils/astro-db';
 import { crossAspects, localProvider } from '../utils/astro-providers';
 export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; instant: string }) {
-  const [mode, setMode] = useState<'synastry' | 'transit'>('synastry'),
-    [first, setFirst] = useState(''),
-    [second, setSecond] = useState('');
+  const search=useSearch({from:'/astro'});
+  const navigate=useNavigate({from:'/astro'});
+  const mode=search.compareMode??'synastry';
+  const first=search.compareFirst??'';
+  const second=search.compareSecond??'';
+  const setMode=(m:'synastry'|'transit')=>void navigate({search:old=>({...old,compareMode:m==='transit'?'transit':undefined})});
+  const setFirst=(id:string)=>void navigate({search:old=>({...old,compareFirst:id||undefined,compareSecond:old.compareSecond===id?undefined:old.compareSecond})});
+  const setSecond=(id:string)=>void navigate({search:old=>({...old,compareSecond:id||undefined})});
   const eligible = profiles.filter((p) => p.birthTime && p.utcOffset);
   const a = eligible.find((p) => p.id === first),
     b = eligible.find((p) => p.id === second);

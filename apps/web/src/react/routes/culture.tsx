@@ -38,8 +38,16 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       libraryQ?: string;
       atlasSection?: 'planets'|'houses'|'aspects'|'elements'|'signs'|'axes';
       chart?: string;
+      compareMode?: 'transit';
+      compareFirst?: string;
+      compareSecond?: string;
+      hideAspects?: true;
       oracleEpoch?: 'selected';
     } => ({
+      compareMode: search.compareMode==='transit'?'transit':undefined,
+      compareFirst: typeof search.compareFirst==='string'?search.compareFirst.slice(0,100):undefined,
+      compareSecond: typeof search.compareSecond==='string'?search.compareSecond.slice(0,100):undefined,
+      hideAspects: search.hideAspects===true?true:undefined,
       atlasSection: search.atlasSection==='planets'||search.atlasSection==='houses'||search.atlasSection==='aspects'||search.atlasSection==='elements'||search.atlasSection==='signs'||search.atlasSection==='axes'?search.atlasSection:undefined,
       atlasKind: search.atlasKind==='planet'||search.atlasKind==='sign'||search.atlasKind==='house'||search.atlasKind==='aspect'||search.atlasKind==='element'||search.atlasKind==='modality'||search.atlasKind==='axis'||search.atlasKind==='overview'?search.atlasKind:undefined,
       atlasLabel: typeof search.atlasLabel==='string'?search.atlasLabel.slice(0,100):undefined,

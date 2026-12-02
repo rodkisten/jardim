@@ -7,7 +7,7 @@ import { Orbit, House, Network, Flame, Compass, Sparkles } from 'lucide-react';
 import { planetRadii } from '../utils/planet-layout';
 import { AstroAlchemy } from './AstroAlchemy';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
   instant,
@@ -30,10 +30,11 @@ export function SkyChart({
   const selected=target?.kind==='planet'?target.label:'';
   const setTarget=(next?:AtlasTarget)=>void navigate({search:old=>({...old,view:natal?'maps':'sky',chart:natal?chartId:undefined,atlasKind:next?.kind,atlasLabel:next?.label})});
   const setSystem=(next:HouseSystem)=>void navigate({search:old=>({...old,houseSystem:next==='whole'?'whole':undefined})});
-  const [showAspects, setShowAspects] = useState(true);
+  const showAspects=!search.hideAspects;
+  const setShowAspects=(show:boolean)=>void navigate({search:old=>({...old,hideAspects:show?undefined:true})});
   const tab=search.atlasSection??'planets';
   const sheet=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const el=sheet.current;if(!el)return;if(target&&!el.open)el.showModal();else if(!target&&el.open)el.close();},[!!target]);
+  useEffect(()=>{const el=sheet.current;if(!el)return;if(target&&!el.open)el.showModal();else if(!target&&el.open)el.close();},[!!target,instant]);
   const result = useMemo(() => {
     try {
       return { sky: calculateSky(instant), error: '' };
@@ -76,7 +77,7 @@ export function SkyChart({
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#8b5cf6" />
               <circle cx={c.x} cy={c.y} r="15" className="sky-sign-hit"/>
               <text x={c.x} y={c.y + 5} textAnchor="middle" fill="var(--jardim-brand-readable)" fontSize="16">
-                {g}
+                {g+'\uFE0E'}
               </text>
             </g>
           );
@@ -141,7 +142,7 @@ export function SkyChart({
               <circle cx={b.x} cy={b.y} r="15" fill="transparent" />
               <circle className="sky-planet-disc" cx={b.x} cy={b.y} r="12" />
               <text x={b.x} y={b.y + 5} fill="var(--foreground)" textAnchor="middle" fontSize="17">
-                {p.glyph}
+                {p.glyph+'\uFE0E'}
               </text>
             </g>
           );
