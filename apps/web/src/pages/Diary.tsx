@@ -368,12 +368,9 @@ export function Diary() {
     setError('');
     const value = current.current;
     try {
-      try {
-        await flushDraft();
-      } catch (cause) {
-        if (cause instanceof ComposerConflictError) throw cause;
-        // Publishing uses the in-memory snapshot; a failed draft write must not prevent recovery.
-      }
+      // A durable revision is required before publishing so interrupted retries share an identity.
+      await flushDraft();
+      if (!revision.current) revision.current = await saveComposer(value, undefined, revision.current);
       const invalid = value.attachments.find(
         (a) =>
           a.blob.size > 12 * 1024 * 1024 ||
@@ -407,6 +404,7 @@ export function Diary() {
           original,
           originalName,
         })),
+        revision.current,
       );
       await clearComposer(undefined, revision.current);
       dirty.current = false;
