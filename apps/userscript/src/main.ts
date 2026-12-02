@@ -80,7 +80,7 @@ function importState(): ImportState {
 }
 function importStatus() {
   const state = importState();
-  return \`Importação \${state.running ? 'em execução' : 'pausada'}: \${state.scanned} cards observados, \${state.queued} novos na fila, \${queue().length} pendentes. \${GM_getValue('jardim.status', '')}\`;
+  return `Importação ${state.running ? 'em execução' : 'pausada'}: ${state.scanned} cards observados, ${state.queued} novos na fila, ${queue().length} pendentes. ${GM_getValue('jardim.status', '')}`;
 }
 let importTimer: ReturnType<typeof setTimeout> | null = null;
 function stopHistoricalImport(reason = 'Importação pausada') {
