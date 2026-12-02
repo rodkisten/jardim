@@ -30,7 +30,7 @@ function queue(): Capture[] {
 function status(message: string) {
   GM_setValue('jardim.status', message);
 }
-GM_registerMenuCommand('Jardim · conectar dispositivo', () => {
+function connectDevice() {
   const token = prompt('Crie um dispositivo no Jardim e cole o token de captura aqui:');
   if (token === null) return;
   if (!/^[a-f0-9]{64}$/.test(token.trim())) {
@@ -42,8 +42,9 @@ GM_registerMenuCommand('Jardim · conectar dispositivo', () => {
   retryAt = 0;
   observe();
   void flush();
-});
-GM_registerMenuCommand('Jardim · ativar/pausar captura', () => {
+}
+GM_registerMenuCommand('Jardim · conectar dispositivo', connectDevice);
+function toggleCapture() {
   const enabled = !GM_getValue('jardim.enabled', false);
   GM_setValue('jardim.enabled', enabled);
   alert(
@@ -56,7 +57,8 @@ GM_registerMenuCommand('Jardim · ativar/pausar captura', () => {
     observe();
     void flush();
   }
-});
+}
+GM_registerMenuCommand('Jardim · ativar/pausar captura', toggleCapture);
 GM_registerMenuCommand('Jardim · fila e reenviar', () => {
   alert(`${queue().length} atividade(s) na fila. ${GM_getValue('jardim.status', '')}`);
   retryAt = 0;
@@ -64,7 +66,7 @@ GM_registerMenuCommand('Jardim · fila e reenviar', () => {
 });
 
 let takeoutImporting = false;
-GM_registerMenuCommand('Jardim · importar Google Takeout (JSON)', () => {
+function pickTakeout() {
   if (!GM_getValue('jardim.enabled', false) || !GM_getValue('jardim.token', '')) {
     alert('Conecte e ative a captura primeiro.');
     return;
@@ -79,7 +81,8 @@ GM_registerMenuCommand('Jardim · importar Google Takeout (JSON)', () => {
     void importTakeoutFiles(files);
   }, { once: true });
   picker.click();
-});
+}
+GM_registerMenuCommand('Jardim · importar Google Takeout (JSON)', pickTakeout);
 async function importTakeoutFiles(files: File[]) {
   if (takeoutImporting) return;
   takeoutImporting = true;
@@ -172,7 +175,7 @@ async function importNextPage() {
   }
   scheduleHistoricalImport();
 }
-GM_registerMenuCommand('Jardim · importar histórico visível + rolagem', () => {
+function startHistoricalImport() {
   if (location.hostname !== 'myactivity.google.com') {
     alert('Abra https://myactivity.google.com/myactivity para importar o histórico.');
     return;
@@ -183,7 +186,8 @@ GM_registerMenuCommand('Jardim · importar histórico visível + rolagem', () =>
   }
   GM_setValue(importStateKey,{...importState(),running:true,samePosition:0,startedAt:Date.now()});
   scheduleHistoricalImport();
-});
+}
+GM_registerMenuCommand('Jardim · importar histórico visível + rolagem', startHistoricalImport);
 GM_registerMenuCommand('Jardim · pausar importação', () => {
   stopHistoricalImport();
 });
@@ -314,6 +318,8 @@ async function flush() {
       const accepted = new Set(result.acknowledged);
       // Each event has its own immutable key so concurrent tabs cannot overwrite each other's queue.
       for (const id of accepted) GM_deleteValue('jardim.event.' + id);
+      GM_setValue('jardim.ackCount', GM_getValue('jardim.ackCount', 0) + accepted.size);
+      GM_setValue('jardim.lastSync', new Date().toISOString());
     }
     attempts = 0;
     retryAt = 0;
@@ -347,6 +353,50 @@ if (location.hostname === 'myactivity.google.com') {
   if (document.body) connect();
   else document.addEventListener('DOMContentLoaded',connect,{once:true});
 }
+function mountCaptureDock() {
+  const host = document.createElement('div');
+  host.id = 'jardim-capture-dock';
+  host.style.cssText = 'all:initial!important;position:fixed!important;left:12px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;display:block!important;';
+  const shadow = host.attachShadow({mode:'closed'});
+  shadow.innerHTML = `<style>
+  *{box-sizing:border-box} button{font:inherit;color:inherit;background:#262623;border:1px solid #41413d;border-radius:8px;padding:10px;cursor:pointer} button:disabled{opacity:.45}
+  .fab{background:#f4ce54;color:#171711;font:600 13px system-ui;border:0;border-radius:24px;padding:12px 16px}
+  section{width:min(340px,calc(100vw - 24px));max-height:65dvh;overflow:auto;background:#191918;color:#f4f4ef;border:1px solid #42423d;border-radius:14px;padding:14px;margin-bottom:8px;box-shadow:0 8px 32px #0009;font:13px/1.5 system-ui}
+  [hidden]{display:none!important} small{color:#aaa} .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px} p{overflow-wrap:anywhere} .status{color:#f4ce54}
+  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.0</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
+  const panel=shadow.querySelector('section')!;
+  const fab=shadow.querySelector<HTMLButtonElement>('.fab')!;
+  const button=(id:string)=>shadow.querySelector<HTMLButtonElement>('#'+id)!;
+  const set=(id:string,value:string)=>{const node=shadow.querySelector(id)!;if(node.textContent!==value)node.textContent=value;};
+  function render(){
+    const connected=Boolean(GM_getValue('jardim.token',''));
+    const enabled=GM_getValue('jardim.enabled',false);
+    const state=importState();
+    const pending=GM_listValues().filter(key=>key.startsWith('jardim.event.')).length;
+    set('.status',!connected?'Dispositivo não conectado':!enabled?'Captura pausada':sending?'Enviando atividades':state.running?'Importando histórico':takeoutImporting?'Importando JSON':'Captura ativa');
+    set('.fab','Jardim'+(pending?' · '+pending:''));
+    set('#metrics',pending+' na fila · '+GM_getValue('jardim.ackCount',0)+' confirmados desde v0.4.0 · '+state.scanned+' observações de cards · '+state.queued+' novos na importação');
+    const last=GM_getValue('jardim.lastSync','');
+    set('#sync',last?'Última confirmação: '+new Date(last).toLocaleString():'Nenhum envio confirmado nesta versão.');
+    set('#message',GM_getValue('jardim.status',''));
+    button('toggle').textContent=enabled?'Pausar captura':'Ativar captura';
+    button('start').disabled=!connected||!enabled||state.running||location.hostname!=='myactivity.google.com';
+    button('stop').disabled=!state.running;
+    button('takeout').disabled=!connected||!enabled||takeoutImporting;
+    button('retry').disabled=!connected||!enabled||sending;
+  }
+  fab.onclick=()=>{panel.hidden=!panel.hidden;fab.setAttribute('aria-expanded',String(!panel.hidden));render();};
+  button('connect').onclick=connectDevice;
+  button('toggle').onclick=toggleCapture;
+  button('start').onclick=startHistoricalImport;
+  button('stop').onclick=()=>stopHistoricalImport();
+  button('takeout').onclick=pickTakeout;
+  button('retry').onclick=()=>{retryAt=0;void flush();};
+  document.documentElement.append(host);
+  render();
+  setInterval(()=>{if(!host.isConnected)document.documentElement.append(host);render();},1500);
+}
+mountCaptureDock();
 setTimeout(observe, 1500);
 if (location.hostname === 'myactivity.google.com' && importState().running) scheduleHistoricalImport();
 void flush();
