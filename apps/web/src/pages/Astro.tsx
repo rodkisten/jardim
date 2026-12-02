@@ -2,7 +2,6 @@ import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
-import { AstroIcon } from '../components/AstroIcon';
 import { AstroOracle } from '../components/AstroOracle';
 import { LunarCalendar } from '../components/LunarCalendar';
 import { AstroCompare } from '../components/AstroCompare';
@@ -116,11 +115,8 @@ export function Astro() {
   const [layoutError, setLayoutError] = useState('');
   const panels = {
     sky: (
-      <section className="astro-panel space-y-3 rounded-3xl border p-5">
-        <AstroIcon name="mystical/triple-moon" size={72} fallback="☾" />
-        <p className="jardim-eyebrow">Astro</p>
-        <h2 className="jardim-editorial text-2xl">Entre o céu e a terra.</h2>
-        <p className="text-sm">Seu espaço de contemplação celeste.</p>
+      <section className="astro-panel space-y-3">
+        <h2 className="jardim-editorial text-xl">Céu selecionado</h2>
         <SkyChart instant={date + 'T' + skyTime + ':00Z'} />
       </section>
     ),
@@ -362,9 +358,9 @@ export function Astro() {
       <header className="astro-observatory">
         <div className="astro-orbits" aria-hidden="true"><span/><span/><span/><span/></div>
         <div className="relative space-y-2">
-          <p className="jardim-eyebrow text-primary">Jardim Astro · Observatório</p>
-          <h1 className="jardim-editorial text-3xl sm:text-4xl">O céu dentro de você.</h1>
-          <p className="max-w-xs text-sm text-muted-foreground">Mapas, ciclos e tradições simbólicas para explorar seu universo interior.</p>
+          <p className="jardim-eyebrow text-primary">Seu universo interior</p>
+          <h1 className="jardim-editorial text-3xl sm:text-4xl">Observatório</h1>
+          <p className="max-w-xs text-sm text-muted-foreground">O céu, seus ciclos e suas conexões.</p>
           {profiles.some(p => p.self) && <button type="button" className="astro-quick-link" onClick={() => void navigate({search: old => ({...old, view: 'maps', chart: profiles.find(p => p.self)?.id})})}><Sun aria-hidden="true" className="size-4"/> Meu mapa natal</button>}
         </div>
       </header>
@@ -400,7 +396,7 @@ export function Astro() {
       >
         {order
           .filter(
-            (id) => layoutEditing || (!view && ['sky', 'date', 'maps', 'lunar'].includes(id)) || id === view || (view === 'sky' && id === 'date'),
+            (id) => layoutEditing || (!view && id === 'sky') || id === view || (view === 'sky' && id === 'date'),
           )
           .map((id) => (
             <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>

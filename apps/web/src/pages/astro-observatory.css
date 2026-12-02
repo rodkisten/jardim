@@ -17,3 +17,18 @@
   .astro-section-link { transition:background-color var(--duration-fast,250ms),color var(--duration-fast,250ms),transform var(--duration-quick,150ms) var(--ease-smooth-out,cubic-bezier(.22,1,.36,1)); }
   .astro-section-link:active { transform:scale(.96); }
 }
+
+.astro-observatory{min-height:0;padding:20px 4px 8px;border:0;border-radius:0;background:none;}
+.astro-orbits{opacity:.12;}
+.astro-section-nav{gap:4px;background:var(--card);border-radius:14px;scrollbar-width:none;}
+.astro-section-link{min-width:58px;min-height:48px;border:0;background:transparent;color:var(--muted-foreground);border-radius:10px;}
+.astro-quick-link{border:0;background:var(--muted);}
+.eclipse-atlas-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.eclipse-atlas-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;border-radius:14px;background:var(--card);color:var(--foreground);font-size:12px;}
+.eclipse-atlas-nav button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);}
+.eclipse-atlas-nav svg{width:20px;height:20px;}
+.eclipse-sheet{position:fixed;inset:auto 0 0;z-index:60;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--background);color:var(--foreground);box-shadow:0 -12px 70px #0006;}
+.eclipse-sheet::backdrop{background:#0009;}
+.eclipse-sheet[open]{margin:0 auto;width:min(100%,580px);max-width:none;}
+.sky-explorer>svg{max-width:420px;}
+.sky-explorer .sky-disc{fill:var(--card);stroke:var(--border);}

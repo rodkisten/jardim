@@ -300,3 +300,12 @@ h1.jardim-editorial,
 :root[data-area='astro'] { --primary:#7c3aed; --primary-foreground:#fff; --ring:#8b5cf6; }
 :root[data-area='astro'][data-theme='dark'] { --background:#130b23; --card:#211331; --muted:#302043; --border:#493364; --jardim-brand-readable:#b99aff; }
 :root[data-area='astro'][data-theme='light'] { --jardim-brand-readable:#5b21b6; }
+
+/* Eclipse: keep route chrome neutral, reserve violet for actions. */
+:root[data-area='astro'] {--jardim-brand:#6d28d9;--jardim-brand-ink:#fff;--primary:#6d28d9;--primary-foreground:#fff;--sidebar-primary:#6d28d9;--sidebar-primary-foreground:#fff;--g-accent:var(--jardim-brand-readable);--ring:#8b5cf6;}
+:root[data-area='astro'][data-theme='dark'] {--background:#09070f;--card:#15101f;--muted:#20172e;--border:#30253e;--foreground:#f7f3ff;--muted-foreground:#aaa0b9;--jardim-brand-readable:#b59ae9;--popover:#15101f;--popover-foreground:#f7f3ff;}
+:root[data-area='astro'] .jardim-shell {background-image:none;background-color:var(--background);color:var(--foreground);}
+:root[data-area='astro'] .jardim-header {background:var(--background)!important;color:var(--foreground)!important;border-color:var(--border);}
+:root[data-area='astro'] .jardim-nav {background:var(--card);border-color:var(--border);}
+:root[data-area='astro'] .jardim-create {background:var(--primary);color:var(--primary-foreground);}
+:root[data-area='astro'] .astro-panel {background:transparent;border-color:transparent;box-shadow:none;}

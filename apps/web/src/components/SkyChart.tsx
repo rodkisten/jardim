@@ -3,9 +3,10 @@ import { natalAxes, type HouseSystem } from '../utils/astro-houses';
 import './sky-chart.css';
 import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
 import { relatedTargets } from '../utils/astro-connections';
+import { Orbit, House, Network, Flame, Compass, Sparkles } from 'lucide-react';
 import { AstroAlchemy } from './AstroAlchemy';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo, useState } from 'react';
 import { calculateSky, glyphs, signs } from '../utils/astro-engine';
 export function SkyChart({
   instant,
@@ -27,6 +28,9 @@ export function SkyChart({
   const setTarget=(next?:AtlasTarget)=>void navigate({search:old=>({...old,view:natal?'maps':'sky',chart:natal?old.chart:undefined,atlasKind:next?.kind,atlasLabel:next?.label})});
   const setSystem=(next:HouseSystem)=>void navigate({search:old=>({...old,houseSystem:next==='whole'?'whole':undefined})});
   const [showAspects, setShowAspects] = useState(true);
+  const tab=search.atlasSection??'planets';
+  const sheet=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const el=sheet.current;if(!el)return;if(target&&!el.open)el.showModal();else if(!target&&el.open)el.close();},[!!target]);
   const result = useMemo(() => {
     try {
       return { sky: calculateSky(instant), error: '' };
@@ -132,11 +136,16 @@ export function SkyChart({
           );
         })}
       </svg>
-      {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => {setTarget(undefined);}}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
+      <div className="grid grid-cols-3 gap-2 text-center">{positions.filter(p=>p.name==='Sol'||p.name==='Lua').map(p=><button key={p.name} type="button" className="min-h-14" onClick={()=>choose('planet',p.name)}><span className="block text-2xl text-primary">{p.glyph}</span><span className="text-xs">{p.name} · {p.sign}</span></button>)}<button type="button" disabled={!axes} className="min-h-14 disabled:opacity-50" onClick={()=>choose('axis','Ascendente')}><span className="block text-2xl text-primary">↑</span><span className="text-xs">{axes?signs[Math.floor(axes.asc/30)]:'Sem ascendente'}</span></button></div>
+      <nav className="eclipse-atlas-nav" aria-label="Explorar mapa">{([{id:'planets',label:'Planetas',Icon:Orbit},{id:'houses',label:'Casas',Icon:House},{id:'aspects',label:'Aspectos',Icon:Network},{id:'elements',label:'Elementos',Icon:Flame},{id:'signs',label:'Signos',Icon:Sparkles},{id:'axes',label:'Eixos',Icon:Compass}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>void navigate({search:old=>({...old,atlasSection:id})})}><Icon aria-hidden="true"/>{label}</button>)}</nav>
+      <dialog ref={sheet} className="eclipse-sheet" aria-label="Interpretação astrológica" onCancel={e=>{e.preventDefault();setTarget(undefined);}} onClick={e=>{if(e.target===e.currentTarget)setTarget(undefined);}}>{target&&<><div className="flex justify-between items-center"><span className="text-xs text-muted-foreground">ATLAS CELESTIAL</span><button type="button" className="min-h-11 px-3" onClick={()=>setTarget(undefined)}>Fechar</button></div>      {active && <section aria-live="polite" className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center justify-between gap-2"><h3 className="jardim-editorial text-lg">{active.glyph} {active.name}</h3><button type="button" className="min-h-11 px-3 text-sm" onClick={() => {setTarget(undefined);}}>Limpar</button></div><p className="text-sm">{active.sign} · {active.degree.toFixed(2)}° {active.retrograde ? "· Retrógrado" : ""}{axes ? " · Casa " + axes.houseOf(active.longitude) : ""}</p><p className="text-xs text-muted-foreground">{aspects.filter(a => a.a === active.name || a.b === active.name).length} aspectos calculados</p></section>}
       {target && <section className="space-y-2 rounded-2xl border border-border bg-card p-3"><div className="flex items-center justify-between"><h3 className="jardim-editorial text-lg">Constelações · {target.label}</h3><button type="button" className="min-h-11 px-2" onClick={()=>{setTarget(undefined);}}>Fechar</button></div><div className="flex flex-wrap gap-2">{relatedTargets(target,positions,aspects,axes).map(item=>atlasButton(item.kind,item.label))}</div></section>}
       {target && <AtlasInterpretation key={JSON.stringify([target,instant,latitude,longitude,system])} target={target} instant={instant} latitude={latitude} longitude={longitude} system={system} natal={natal}/>}
-      <section className="space-y-2"><h3 className="jardim-editorial text-lg">Atlas zodiacal</h3><div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton("sign",sign))}</div><AstroAlchemy positions={positions} target={target} onChoose={choose}/>{axes&&<><h3 className="jardim-editorial text-lg">Casas</h3><div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton("house","Casa "+(i+1),signs[Math.floor(deg/30)]))}</div></>}</section>
-      {latitude != null && longitude != null && (
+</>}</dialog>
+      {tab==='signs'&&<div className="grid grid-cols-3 gap-2">{signs.map(sign=>atlasButton('sign',sign))}</div>}
+      {tab==='elements'&&<AstroAlchemy positions={positions} target={target} onChoose={choose}/>}
+      {tab==='houses'&&(axes?<div className="grid grid-cols-3 gap-2">{axes.cusps.map((deg,i)=>atlasButton('house','Casa '+(i+1),signs[Math.floor(deg/30)]))}</div>:<p className="text-sm text-muted-foreground">Abra um mapa natal com coordenadas para calcular casas.</p>)}
+      {tab==='axes' && latitude != null && longitude != null && (
         <div className="space-y-2">
           <label className="block text-sm">
             Sistema de casas
@@ -187,7 +196,7 @@ export function SkyChart({
           ][Math.round(phase / 45) % 8]
         }
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      {tab==='planets'&&<div className="grid grid-cols-2 gap-2">
         {positions.map((p) => (
           <button
             type="button"
@@ -203,7 +212,7 @@ export function SkyChart({
             </div>
           </button>
         ))}
-      </div>
+      </div>}
       <label className="flex gap-2 text-sm">
         <input
           type="checkbox"
@@ -212,7 +221,7 @@ export function SkyChart({
         />{' '}
         Mostrar aspectos
       </label>
-      {showAspects && (
+      {tab==='aspects' && (
         <div className="space-y-1">
           <h3 className="text-sm font-semibold">Aspectos {selected && '· ' + selected}</h3>
           {aspects
