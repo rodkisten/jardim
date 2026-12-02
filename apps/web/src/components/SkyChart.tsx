@@ -4,6 +4,7 @@ import './sky-chart.css';
 import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
 import { relatedTargets } from '../utils/astro-connections';
 import { Orbit, House, Network, Flame, Compass, Sparkles } from 'lucide-react';
+import { planetRadii } from '../utils/planet-layout';
 import { AstroAlchemy } from './AstroAlchemy';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useMemo, useState } from 'react';
@@ -48,6 +49,7 @@ export function SkyChart({
     x: 150 + r * Math.cos(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
     y: 150 + r * Math.sin(((180 - deg + (axes?.asc ?? 0)) * Math.PI) / 180),
   });
+  const radii=planetRadii(positions);
   const active = positions.find(p => p.name === selected);
   const toggle = (name: string) => { setTarget(selected===name?undefined:{kind:'planet',label:name}); };
   const choose = (kind:AtlasTarget['kind'],label:string) => { setTarget({kind,label}); };
@@ -62,6 +64,9 @@ export function SkyChart({
       >
         <circle cx="150" cy="150" r="140" className="sky-disc" />
         <circle cx="150" cy="150" r="112" fill="none" stroke="var(--border)" />
+        <circle cx="150" cy="150" r="83" className="sky-guide"/>
+        <circle cx="150" cy="150" r="56" className="sky-guide"/>
+        <circle cx="150" cy="150" r="29" className="sky-guide"/>
         {glyphs.map((g, i) => {
           const a = point(i * 30, 112),
             b = point(i * 30, 140),
@@ -69,6 +74,7 @@ export function SkyChart({
           return (
             <g key={g} role="button" tabIndex={0} aria-label={signs[i]} className="sky-planet" onClick={()=>choose("sign",signs[i])} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose("sign",signs[i]);}}}>
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#8b5cf6" />
+              <circle cx={c.x} cy={c.y} r="15" className="sky-sign-hit"/>
               <text x={c.x} y={c.y + 5} textAnchor="middle" fill="var(--jardim-brand-readable)" fontSize="16">
                 {g}
               </text>
@@ -83,7 +89,8 @@ export function SkyChart({
             return (
               <g key={i} role="button" tabIndex={0} aria-label={"Casa "+(i+1)} className="sky-planet" onClick={()=>choose("house","Casa "+(i+1))} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose("house","Casa "+(i+1));}}}>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--jardim-brand-readable)" />
-                <text x={m.x} y={m.y + 3} fill="#c4a5f5" textAnchor="middle" fontSize="9">
+                <circle cx={m.x} cy={m.y} r="12" className="sky-sign-hit"/>
+                <text x={m.x} y={m.y + 3} fill="var(--jardim-brand-readable)" textAnchor="middle" fontSize="9">
                   {i + 1}
                 </text>
               </g>
@@ -107,10 +114,10 @@ export function SkyChart({
           })}
         {showAspects &&
           aspects
-            .filter((a) => !selected || a.a === selected || a.b === selected)
             .map((a) => {
-              const p = point(a.from, 35),
-                q = point(a.to, 35);
+              const p = point(a.from, 29),
+                q = point(a.to, 29);
+              const focused=target?.kind==="aspect"?target.label===a.a+" · "+a.name+" · "+a.b:!!selected&&(a.a===selected||a.b===selected);
               return (
                 <line
                   key={a.a + a.b + a.name}
@@ -119,19 +126,21 @@ export function SkyChart({
                   x2={q.x}
                   y2={q.y}
                   stroke={a.color}
-                  opacity=".7"
+                  className="sky-aspect-line"
+                  opacity={target?(focused?1:.12):.45}
+                  strokeWidth={focused?2:0.8}
                 />
               );
             })}
         {positions.map((p, i) => {
           const a = point(p.longitude, 110),
-            b = point(p.longitude, 38 + i * 7);
+            b = point(p.longitude, radii[i]);
           return (
             <g key={p.name} role="button" tabIndex={0} aria-label={p.name + " · " + p.sign} aria-pressed={selected === p.name} className="sky-planet" onClick={() => toggle(p.name)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(p.name); } }}>
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#a78bfa" opacity=".5" />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--jardim-brand-readable)" opacity={selected === p.name ? .85 : .24} />
               <circle cx={b.x} cy={b.y} r="15" fill="transparent" />
-              <circle className="sky-planet-disc" cx={b.x} cy={b.y} r="10" />
-              <text x={b.x} y={b.y + 5} fill="var(--foreground)" textAnchor="middle" fontSize="15">
+              <circle className="sky-planet-disc" cx={b.x} cy={b.y} r="12" />
+              <text x={b.x} y={b.y + 5} fill="var(--foreground)" textAnchor="middle" fontSize="17">
                 {p.glyph}
               </text>
             </g>

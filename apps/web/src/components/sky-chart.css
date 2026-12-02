@@ -7,3 +7,11 @@
 @media(prefers-reduced-motion:no-preference) {
  .sky-planet-disc { transition:fill var(--duration-quick,150ms),stroke var(--duration-quick,150ms); }
 }
+
+.sky-guide{fill:none;stroke:var(--border);stroke-width:.6;stroke-dasharray:2 4;pointer-events:none}
+.sky-sign-hit{fill:transparent;stroke:transparent}
+.sky-planet:focus-visible .sky-sign-hit{stroke:var(--ring);stroke-width:2}
+.sky-aspect-line{pointer-events:none}
+.sky-planet[aria-pressed=true] .sky-planet-disc{fill:var(--primary);stroke:var(--jardim-brand-readable)}
+.sky-planet[aria-pressed=true] text{fill:var(--primary-foreground)}
+@media(prefers-reduced-motion:no-preference){.sky-aspect-line{transition:opacity 150ms,stroke-width 150ms}}
