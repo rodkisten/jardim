@@ -17,7 +17,7 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
   const [consent, setConsent] = useState(false);
   const result = useOracle<string>('astro', (value) => ({
     model: preferences.oracleModel,
-    ...astroContext(value, natalInstant),
+    ...astroContext(value, natalInstant, profile?.latitude, profile?.longitude),
   }));
   if (!preferences.oracle || !preferences.oracleAstro) return null;
   return (
@@ -59,7 +59,7 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         Autorizo enviar as posições planetárias natais (quando disponíveis), do momento escolhido,
-        aspectos calculados, fase lunar, instruções personalizadas e horário da consulta à IA da
+        aspectos calculados, casas e eixos aproximados, distribuição de elementos e modalidades, fase lunar, instruções personalizadas e horário da consulta à IA da
         Cloudflare. Não serão enviados nome, cidade, data de nascimento ou diário.
       </label>
       <button

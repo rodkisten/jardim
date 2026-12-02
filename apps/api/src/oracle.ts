@@ -40,6 +40,15 @@ const Input = z.object({
   model: z.enum(['advanced', 'fast']).default('advanced'),
   positions: Positions,
   natal: Positions.optional(),
+  natalDetails: z.object({
+    system: z.enum(['equal','whole']),
+    planets: z.array(z.object({name:z.string().max(20),element:z.enum(['Fogo','Terra','Ar','Água']),modality:z.enum(['Cardinal','Fixa','Mutável']),house:z.number().int().min(1).max(12).optional()})).length(10),
+    axes: z.object({asc:z.number().min(0).lt(360),mc:z.number().min(0).lt(360),desc:z.number().min(0).lt(360),ic:z.number().min(0).lt(360),cusps:z.array(z.number().min(0).lt(360)).length(12)}).optional(),
+    aspects:z.array(z.object({a:z.string().max(20),b:z.string().max(20),name:z.enum(['Conjunção','Sextil','Quadratura','Trígono','Oposição']),deviation:z.number().min(0).max(8)})).max(45),
+    elements:z.array(z.object({name:z.enum(['Fogo','Terra','Ar','Água']),count:z.number().int().min(0).max(10)})).length(4),
+    modalities:z.array(z.object({name:z.enum(['Cardinal','Fixa','Mutável']),count:z.number().int().min(0).max(10)})).length(3),
+  }).optional(),
+  focus: z.object({kind:z.enum(['planet','sign','house','aspect','element','modality','axis','overview']),label:z.string().min(1).max(100)}).optional(),
   instant: z.iso.datetime().optional(),
   instructions: z.string().max(3000).optional(),
   transits: z
@@ -85,6 +94,8 @@ export async function oracle(
       {
         current: parsed.data.positions,
         natal: parsed.data.natal,
+        natalDetails: parsed.data.natalDetails,
+        focus: parsed.data.focus,
         instant: parsed.data.instant,
         transits: parsed.data.transits,
         lunar: parsed.data.lunar,
