@@ -6,7 +6,7 @@ await mkdir(root + 'dist/web/downloads', { recursive: true });
 const metadata = `// ==UserScript==
 // @name         Jardim · YouTube + Google My Activity
 // @namespace    https://jardim.migos.club
-// @version      0.4.1
+// @version      0.4.2
 // @description  Captura consentida de YouTube e Google My Activity, com fila privada.
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*

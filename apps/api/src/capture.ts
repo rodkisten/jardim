@@ -64,8 +64,8 @@ export async function ingest(request: Request, env: Env, text: string) {
     if (event.source === 'google_my_activity' || event.source === 'youtube_history') {
       statements.push(
         env.DB.prepare(
-          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-        ).bind(event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,new Date().toISOString(),event.video?.url ?? event.url),
+          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING',
+        ).bind(event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,new Date().toISOString(),event.video?.url ?? event.url,event.id,device.id),
       );
       continue;
     }
@@ -89,9 +89,9 @@ export async function ingest(request: Request, env: Env, text: string) {
   await env.DB.batch(statements);
   const acknowledged: string[] = [];
   for (const event of events) {
-    const receipt = await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?')
-      .bind(event.id, device.id)
-      .first();
+    const receipt = event.source
+      ? await env.DB.prepare('SELECT id FROM activity_records WHERE id=? AND source=? AND product=? AND detail=? AND observed_at=? AND url=?').bind(event.id,event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url).first()
+      : await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?').bind(event.id,device.id).first();
     if (receipt) acknowledged.push(event.id);
   }
   return Response.json({ acknowledged });

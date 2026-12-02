@@ -318,8 +318,7 @@ async function flush() {
       const ids = new Set(batch.map((event) => event.id));
       if (
         !Array.isArray(result.acknowledged) ||
-        result.acknowledged.length !== batch.length ||
-        new Set(result.acknowledged).size !== batch.length ||
+        new Set(result.acknowledged).size !== result.acknowledged.length ||
         result.acknowledged.some((id) => !ids.has(id))
       )
         throw Error('Confirmação inválida.');
@@ -327,7 +326,8 @@ async function flush() {
       // Each event has its own immutable key so concurrent tabs cannot overwrite each other's queue.
       for (const id of accepted) GM_deleteValue('jardim.event.' + id);
       GM_setValue('jardim.ackCount', GM_getValue('jardim.ackCount', 0) + accepted.size);
-      GM_setValue('jardim.lastSync', new Date().toISOString());
+      if (accepted.size) GM_setValue('jardim.lastSync', new Date().toISOString());
+      if (accepted.size !== batch.length) throw Error('Confirmação parcial: '+accepted.size+'/'+batch.length+'. Pendentes preservados.');
     }
     attempts = 0;
     retryAt = 0;
@@ -371,7 +371,7 @@ function mountCaptureDock() {
   .fab{background:#f4ce54;color:#171711;font:600 13px system-ui;border:0;border-radius:24px;padding:12px 16px}
   section{width:min(340px,calc(100vw - 24px));max-height:65dvh;overflow:auto;background:#191918;color:#f4f4ef;border:1px solid #42423d;border-radius:14px;padding:14px;margin-bottom:8px;box-shadow:0 8px 32px #0009;font:13px/1.5 system-ui}
   [hidden]{display:none!important} small{color:#aaa} .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px} p{overflow-wrap:anywhere} .status{color:#f4ce54}
-  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.1</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
+  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.2</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
   const panel=shadow.querySelector('section')!;
   const fab=shadow.querySelector<HTMLButtonElement>('.fab')!;
   const button=(id:string)=>shadow.querySelector<HTMLButtonElement>('#'+id)!;
