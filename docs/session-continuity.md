@@ -1,0 +1,3 @@
+# Session continuity
+
+The password session retains a seven-day inactivity window, renewed on authenticated HTML GET navigations at most daily. Existing valid tokens are reused; expired or revoked tokens cannot be renewed. SameSite=Lax permits top-level safe navigation from external apps; HttpOnly, Secure, host-only scope and same-origin write checks remain. Global no-store already covers login. Renewal failures do not invalidate successful shell responses. Long-running SPA sessions without navigation are not renewed by this change. Validate iOS PWA and Safari separately; production cause not yet confirmed.

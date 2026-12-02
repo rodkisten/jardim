@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import {
   contextualProfile,
@@ -17,15 +18,30 @@ const dimensions: { key: InsightDimension; label: string }[] = [
 const selectClass = 'block w-full rounded-lg border border-border bg-background p-2 text-base';
 
 export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
-  const [query, setQuery] = useState(''),
-    [artist, setArtist] = useState(''),
-    [track, setTrack] = useState(''),
-    [from, setFrom] = useState(''),
-    [to, setTo] = useState(''),
-    [bpm, setBpm] = useState(''),
-    [context, setContext] = useState<Partial<Record<InsightDimension, string>>>({}),
-    [dimension, setDimension] = useState<InsightDimension>('mood'),
-    [limit, setLimit] = useState(30);
+  const search = useSearch({ from: '/insights' });
+  const navigate = useNavigate({ from: '/insights' });
+  const {
+    mq: query = '',
+    artist = '',
+    track = '',
+    from = '',
+    to = '',
+    bpm = '',
+    limit = 30,
+  } = search;
+  const dimension = dimensions.find((item) => item.key === search.dimension)?.key ?? 'mood';
+  const context: Partial<Record<InsightDimension, string>> = {};
+  for (const { key } of dimensions) {
+    if (search[key]) context[key] = search[key];
+  }
+  const update = (patch: Partial<typeof search>, replace = false) =>
+    void navigate({ search: (old) => ({ ...old, ...patch, tab: 'music' as const }), replace });
+  const setQuery = (mq: string) => update({ mq: mq || undefined, limit: undefined }, true);
+  const setTrack = (track: string) => update({ track: track || undefined, limit: undefined });
+  const setFrom = (from: string) => update({ from: from || undefined, limit: undefined });
+  const setTo = (to: string) => update({ to: to || undefined, limit: undefined });
+  const setBpm = (bpm: string) => update({ bpm: bpm || undefined, limit: undefined }, true);
+  const setDimension = (dimension: InsightDimension) => update({ dimension });
   const catalog = useMemo(() => {
     const artists = new Map<string, string>(),
       tracks = new Map<string, string>(),
@@ -66,14 +82,19 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
   const totalMs = matches.reduce((sum, row) => sum + (row.playedMs ?? 0), 0);
   const knownDuration = matches.filter((row) => row.playedMs !== undefined).length;
   function reset() {
-    setQuery('');
-    setArtist('');
-    setTrack('');
-    setFrom('');
-    setTo('');
-    setBpm('');
-    setContext({});
-    setLimit(30);
+    update({
+      mq: undefined,
+      artist: undefined,
+      track: undefined,
+      from: undefined,
+      to: undefined,
+      bpm: undefined,
+      mood: undefined,
+      weather: undefined,
+      season: undefined,
+      moonSign: undefined,
+      limit: undefined,
+    });
   }
   return (
     <section className="space-y-4 border-t border-border pt-4">
@@ -95,8 +116,7 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
           className={selectClass}
           value={artist}
           onChange={(e) => {
-            setArtist(e.target.value);
-            setTrack('');
+            update({ artist: e.target.value || undefined, track: undefined, limit: undefined });
           }}
         >
           <option value="">Todos</option>
@@ -152,12 +172,7 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
               value={context[key] ?? ''}
               onChange={(e) => {
                 const value = e.target.value;
-                setContext((old) => {
-                  const next = { ...old };
-                  if (value) next[key] = value;
-                  else delete next[key];
-                  return next;
-                });
+                update({ [key]: value || undefined, limit: undefined });
               }}
             >
               <option value="">Todos</option>
@@ -248,8 +263,7 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      setArtist('');
-                      setTrack(row.trackId);
+                      update({ artist: undefined, track: row.trackId, limit: undefined });
                     }}
                   >
                     Perfil da música
@@ -259,8 +273,7 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      setTrack('');
-                      setArtist(row.artistIds[0] ?? '');
+                      update({ track: undefined, artist: row.artistIds[0], limit: undefined });
                     }}
                   >
                     Perfil do artista
@@ -269,8 +282,12 @@ export function MusicExplorer({ rows }: { rows: readonly LocalListening[] }) {
               </article>
             ))}
           </div>
-          {matches.length > limit && (
-            <Button type="button" variant="outline" onClick={() => setLimit((n) => n + 30)}>
+          {matches.length > limit && limit < 3000 && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => update({ limit: Math.min(3000, limit + 30) })}
+            >
               Mostrar mais
             </Button>
           )}

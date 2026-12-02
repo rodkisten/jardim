@@ -1,20 +1,21 @@
 import { AstroIcon } from './AstroIcon';
 import { useModules } from '../hooks/useModules';
-import { useState } from 'react';
 import { useOracle } from '../hooks/useOracle';
 import { OracleResponse } from './OracleResponse';
-import { calculateSky } from '../utils/astro-engine';
-export function AstroOracle({ instant }: { instant: string }) {
+import { astroContext } from '../utils/astro-context';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { AstroProfile } from '../utils/astro-db';
+export function AstroOracle({ instant, profile }: { instant: string; profile?: AstroProfile }) {
+  const natalInstant =
+    profile?.birthTime && profile.utcOffset
+      ? profile.birthDate + 'T' + profile.birthTime + ':00' + profile.utcOffset
+      : undefined;
+  const { oracleEpoch } = useSearch({ from: '/astro' });
+  const navigate = useNavigate({ from: '/astro' });
   const preferences = useModules();
-  const [consent, setConsent] = useState(false);
   const result = useOracle<string>('astro', (value) => ({
     model: preferences.oracleModel,
-    positions: calculateSky(value).positions.map(({ name, sign, degree, retrograde }) => ({
-      name,
-      sign,
-      degree,
-      retrograde,
-    })),
+    ...astroContext(value, natalInstant, profile?.latitude, profile?.longitude),
   }));
   if (!preferences.oracle || !preferences.oracleAstro) return null;
   return (
@@ -23,26 +24,42 @@ export function AstroOracle({ instant }: { instant: string }) {
         <AstroIcon name="mystical/oracle-book" size={48} /> Oráculo · IA
       </h2>
       <p className="text-sm">
-        Reflexão simbólica sobre as posições do céu selecionado. Não é previsão nem análise
-        científica.
+        Reflexão simbólica sobre seu mapa natal e o céu do momento da consulta. Não é previsão nem
+        análise científica.
       </p>
       <p className="text-xs text-muted-foreground">
         Modelo selecionado: {preferences.oracleModel === 'fast' ? 'Llama 3.1 8B' : 'Llama 3.3 70B'}
       </p>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        Autorizo enviar somente as posições planetárias calculadas à IA da Cloudflare. Não serão
-        enviados nome, cidade, data de nascimento ou diário.
-      </label>
+      <p className="text-xs text-muted-foreground">
+        {natalInstant
+          ? 'Mapa natal pessoal disponível.'
+          : 'Cadastre seu perfil com horário e offset UTC para incluir o mapa natal.'}
+      </p>
+      <div className="flex flex-wrap gap-2" aria-label="Momento da consulta">
+        {(['now', 'selected'] as const).map((epoch) => (
+          <button
+            key={epoch}
+            type="button"
+            aria-pressed={(oracleEpoch ?? 'now') === epoch}
+            className="rounded-lg border border-border px-3 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            onClick={() => {
+              result.reset();
+              void navigate({
+                search: (old) => ({ ...old, oracleEpoch: epoch === 'now' ? undefined : epoch }),
+              });
+            }}
+          >
+            {epoch === 'now' ? 'Agora' : 'Céu selecionado'}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">Ao gerar, as posições e aspectos calculados são enviados à IA da Cloudflare. Nome, cidade, data de nascimento e diário não são enviados.</p>
       <button
         type="button"
-        disabled={!consent || result.isPending}
+        disabled={result.isPending}
         className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm disabled:opacity-50"
         onClick={() => {
-          if (consent) {
-            result.mutate(instant);
-            setConsent(false);
-          }
+          result.mutate(oracleEpoch === 'selected' ? instant : new Date().toISOString());
         }}
       >
         {result.isPending ? 'Gerando…' : 'Gerar reflexão'}

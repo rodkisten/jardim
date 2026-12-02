@@ -6,7 +6,7 @@ export const listeningSchema = z.object({
   id: z.string().min(1).max(200),
   trackId: z.string().min(1).max(300),
   artistIds: z.array(z.string().min(1).max(300)).max(30),
-  provider: z.literal('spotify').optional(),
+  provider: z.enum(['spotify', 'lastfm']).optional(),
   playedMs: z.number().int().nonnegative().optional(),
   album: z.string().max(300).optional(),
   timezone: z.string().max(100).optional(),
@@ -30,17 +30,31 @@ export const listeningSchema = z.object({
 export type LocalListening = ListeningEvent & {
   title: string;
   artist: string;
-  provider?: 'spotify';
+  provider?: 'spotify' | 'lastfm';
   playedMs?: number;
   album?: string;
   timezone?: string;
   timeBasis?: 'utc' | 'device';
 };
+export type MusicSyncCheckpoint = {
+  provider: 'spotify' | 'lastfm';
+  cursor?: string;
+  complete: boolean;
+  updatedAt: string;
+  lastRecentAt?: string;
+  backfillTo?: number;
+  recentWatermark?: string;
+};
 class MusicDB extends Dexie {
+  syncCheckpoints!: Table<MusicSyncCheckpoint, string>;
   listening!: Table<LocalListening, string>;
   constructor() {
     super('jardim-insights-local');
     this.version(1).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds' });
+    this.version(2).stores({
+      listening: 'id,trackId,localDate,occurredAt,*artistIds',
+      syncCheckpoints: 'provider',
+    });
   }
 }
 export const musicDB = new MusicDB();

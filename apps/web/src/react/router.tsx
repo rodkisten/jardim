@@ -2,19 +2,27 @@ import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
-import { useState } from 'react';
+import { useLayoutEffect, useState, type CSSProperties } from 'react';
+import { useScrollActions } from '../hooks/useScrollActions';
+import { areaForPath } from '../utils/area-theme';
+import { RouteMotion } from './RouteMotion';
+import { useCloudAutoSync } from '../utils/cloud-sync-auto';
 import { useModules, moduleForPath } from '../hooks/useModules';
 import { SyncStatus } from '../components/SyncStatus';
-import { Home } from '../pages/Home';
+import { journalRoutes } from './routes/journal';
+import { cultureRoutes } from './routes/culture';
+import { systemRoutes } from './routes/system';
+import { JardimCommand } from '../components/JardimCommand';
+import { SurfaceLoading } from '../components/SurfaceState';
 import {
-  createRootRoute,
-  createRoute,
+  createRootRouteWithContext,
   createRouter,
   Link,
   Outlet,
   useRouterState,
-  createHashHistory,
-  lazyRouteComponent,
+  useNavigate,
+  useSearch,
+  createBrowserHistory,
 } from '@tanstack/react-router';
 import {
   House,
@@ -22,13 +30,24 @@ import {
   CalendarDays,
   BookOpen,
   Layers,
-  Search,
   LibraryBig,
   Flower2,
   Settings,
   Cross,
   Inbox as InboxIcon,
+  Plus,
+  Compass,
+  MoonStar,
+  Heart,
 } from 'lucide-react';
+// Native snapshots are opt-in for page links, never for search-only navigation.
+function pageTransition(current: string, target: string) {
+  return (
+    current !== target &&
+    typeof document.startViewTransition === 'function' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 const items = [
   { to: '/', label: 'Hoje', icon: House },
   { to: '/timeline', label: 'Timeline', icon: CalendarDays },
@@ -38,26 +57,49 @@ const items = [
   { to: '/acervo', label: 'Acervo', icon: LibraryBig },
 ] as const;
 function Shell() {
+  useCloudAutoSync();
   const preferences = useModules();
   const editing = useLayoutEditing();
   const order = useSurfaceLayout('navigation');
   const [layoutError, setLayoutError] = useState('');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = moduleForPath(pathname);
+  const area = areaForPath(pathname);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.area = area;
+    return () => { delete document.documentElement.dataset.area; };
+  }, [area]);
+  const actionsHidden = useScrollActions(pathname);
+  const exploring = useSearch({
+    from: '__root__',
+    select: (search) => search.overlay === 'modules',
+  });
+  const navigate = useNavigate();
+  const toggleExplorer = () =>
+    void navigate({
+      to: '.',
+      search: (old) => ({ ...old, overlay: exploring ? undefined : ('modules' as const) }),
+    });
   const visible = order
     .flatMap((id) => items.filter((item) => item.to === id))
     .filter((item) => {
       const module = moduleForPath(item.to);
       return !module || preferences.modules[module.id];
     });
+  const activeIndex = visible.findIndex((item) =>
+    item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(item.to + '/'),
+  );
   return (
-    <div className="jardim-shell mx-auto min-h-dvh max-w-3xl">
-      <header className="jardim-header flex items-center gap-2 px-4 pb-3">
-        <Flower2 className="size-6 text-primary" />
-        <span className="jardim-editorial text-2xl">jardim.</span>
-        <Link to="/search" aria-label="Buscar" className="ml-auto p-2 text-muted-foreground">
-          <Search className="size-5" />
+    <div
+      data-actions-hidden={actionsHidden && !editing && !exploring ? 'true' : undefined}
+      className="jardim-shell mx-auto min-h-dvh max-w-3xl"
+    >
+      <header className="jardim-header flex items-center gap-1 px-4 pb-1">
+        <Link to="/" aria-label="Jardim, início" className="flex items-center gap-1.5">
+          <Flower2 className="size-5 text-primary" />
+          <span className="jardim-editorial text-2xl">jardim.</span>
         </Link>
+        <JardimCommand />
         {preferences.modules.insights && (
           <Link to="/insights" aria-label="Insights" className="p-2 text-muted-foreground">
             <ChartNoAxesCombined className="size-5" />
@@ -70,7 +112,7 @@ function Shell() {
           <Settings className="size-5" />
         </Link>
       </header>
-      <main className="px-4 py-4 pb-32 sm:px-8">
+      <main className="jardim-main px-4 pt-1 sm:px-8">
         <SyncStatus />
         {editing && (
           <div className="mb-3 flex justify-end">
@@ -87,7 +129,9 @@ function Shell() {
             </Link>
           </section>
         ) : (
-          <Outlet />
+          <RouteMotion pathname={pathname}>
+            <Outlet />
+          </RouteMotion>
         )}
       </main>
       <LayoutSortable
@@ -103,7 +147,14 @@ function Shell() {
       >
         <nav
           aria-label="Navegação principal"
-          style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}
+          style={
+            {
+              gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0, 1fr))`,
+              '--nav-count': Math.max(1, visible.length),
+              '--nav-index': Math.max(0, activeIndex),
+            } as CSSProperties
+          }
+          data-sliding={!editing && activeIndex >= 0 ? 'true' : undefined}
           className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
         >
           {visible.map(({ to, label, icon: Icon }) => (
@@ -117,10 +168,11 @@ function Shell() {
             >
               <Link
                 to={to}
-                activeOptions={{ exact: true }}
+                viewTransition={pageTransition(pathname, to)}
+                activeOptions={{ exact: to === '/', includeSearch: false }}
                 activeProps={{ className: 'jardim-nav-active' }}
                 inactiveProps={{ className: 'text-muted-foreground' }}
-                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px]"
+                className="jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px]"
               >
                 <Icon className="size-5" />
                 {label}
@@ -129,119 +181,106 @@ function Shell() {
           ))}
         </nav>
       </LayoutSortable>
+      {!editing && pathname !== '/diary' && preferences.modules.diary && (
+        <Link
+          to="/diary"
+          aria-label="Criar memória"
+          className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"
+        >
+          <Plus className="size-5" />
+        </Link>
+      )}
+      <div className="jardim-explore fixed">
+        <button
+          type="button"
+          aria-expanded={exploring}
+          onClick={toggleExplorer}
+          aria-label="Explorar módulos"
+          className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-lg"
+        >
+          <Compass className="size-5" />
+        </button>
+        {exploring && (
+          <div className="jardim-motion-reveal absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
+            {preferences.modules.astro && (
+              <Link
+                to="/astro"
+                className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
+              >
+                <MoonStar className="size-4 text-primary" /> Astro
+              </Link>
+            )}
+            {preferences.modules.herbarium && (
+              <Link
+                to="/herbarium"
+                className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
+              >
+                <BookOpen className="size-4 text-primary" /> Herbário
+              </Link>
+            )}
+            {preferences.modules.mood && (
+              <Link
+                to="/mood"
+                className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
+              >
+                <Heart className="size-4 text-primary" /> Clima interior
+              </Link>
+            )}
+            <Link
+              to="/settings"
+              search={{ section: 'organization' }}
+              className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
+            >
+              <Settings className="size-4 text-primary" /> Organizar módulos
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-const root = createRootRoute({ component: Shell });
-const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
-const timeline = createRoute({
-  getParentRoute: () => root,
-  path: '/timeline',
-  component: lazyRouteComponent(() => import('../pages/Timeline'), 'Timeline'),
+const root = createRootRouteWithContext<RouterContext>()({
+  component: Shell,
+  validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({
+    overlay:
+      search.overlay === 'command' || search.overlay === 'modules' ? search.overlay : undefined,
+  }),
 });
-const diary = createRoute({
-  getParentRoute: () => root,
-  path: '/diary',
-  component: lazyRouteComponent(() => import('../pages/Diary'), 'Diary'),
-});
-const capsules = createRoute({
-  getParentRoute: () => root,
-  path: '/capsules',
-  component: lazyRouteComponent(() => import('../pages/Capsules'), 'Capsules'),
-});
-const search = createRoute({
-  getParentRoute: () => root,
-  path: '/search',
-  component: lazyRouteComponent(() => import('../pages/Search'), 'SearchMemories'),
-});
-const LazyMemoryDetail = lazyRouteComponent(() => import('../pages/MemoryDetail'), 'MemoryDetail');
-const detail = createRoute({
-  getParentRoute: () => root,
-  path: '/memories/$id',
-  component: () => <LazyMemoryDetail id={detail.useParams().id} />,
-});
-const conflicts = createRoute({
-  getParentRoute: () => root,
-  path: '/conflicts',
-  component: lazyRouteComponent(() => import('../pages/Conflicts'), 'Conflicts'),
-});
-const faith = createRoute({
-  getParentRoute: () => root,
-  path: '/faith',
-  component: lazyRouteComponent(() => import('../pages/Faith'), 'Faith'),
-});
-const acervo = createRoute({
-  getParentRoute: () => root,
-  path: '/acervo',
-  component: lazyRouteComponent(() => import('../pages/Acervo'), 'Acervo'),
-});
-const astro = createRoute({
-  getParentRoute: () => root,
-  path: '/astro',
-  component: lazyRouteComponent(() => import('../pages/Astro'), 'Astro'),
-});
-const herbarium = createRoute({
-  getParentRoute: () => root,
-  path: '/herbarium',
-  component: lazyRouteComponent(() => import('../pages/Herbarium'), 'Herbarium'),
-});
-const mood = createRoute({
-  getParentRoute: () => root,
-  path: '/mood',
-  component: lazyRouteComponent(() => import('../pages/Mood'), 'Mood'),
-});
-const insights = createRoute({
-  getParentRoute: () => root,
-  path: '/insights',
-  component: lazyRouteComponent(() => import('../pages/Insights'), 'Insights'),
-});
-const settings = createRoute({
-  getParentRoute: () => root,
-  path: '/settings',
-  component: lazyRouteComponent(() => import('../pages/Settings'), 'SettingsPage'),
-});
-const integrations = createRoute({
-  getParentRoute: () => root,
-  path: '/integrations',
-  component: lazyRouteComponent(() => import('../pages/Integrations'), 'IntegrationsPage'),
-});
-const inboxRoute = createRoute({
-  getParentRoute: () => root,
-  path: '/inbox',
-  component: lazyRouteComponent(() => import('../pages/Inbox'), 'Inbox'),
-});
-const vault = createRoute({
-  getParentRoute: () => root,
-  path: '/vault',
-  component: lazyRouteComponent(() => import('../pages/Vault'), 'Vault'),
-});
+import { legacyRoute } from '../utils/spa-navigation';
+import { queryClient, type RouterContext } from './query-client';
+const legacy = legacyRoute(window.location.pathname, window.location.hash);
+if (legacy) window.history.replaceState(window.history.state, '', legacy);
 export const router = createRouter({
   routeTree: root.addChildren([
-    home,
-    astro,
-    herbarium,
-    mood,
-    timeline,
-    diary,
-    capsules,
-    search,
-    detail,
-    conflicts,
-    settings,
-    insights,
-    integrations,
-    faith,
-    acervo,
-    inboxRoute,
-    vault,
+    ...journalRoutes(root),
+    ...cultureRoutes(root),
+    ...systemRoutes(root),
   ]),
-  history: createHashHistory(),
-  defaultPendingComponent: () => (
-    <div role="status" className="py-8 text-center text-sm text-muted-foreground">
-      Carregando…
-    </div>
-  ),
+  history: createBrowserHistory(),
+  scrollRestoration: true,
+  context: { queryClient },
+  defaultPreloadStaleTime: 0,
+  defaultPendingComponent: () => <SurfaceLoading label="Carregando página" />,
   defaultPreload: 'intent',
+  defaultErrorComponent: ({ reset }) => (
+    <section role="alert" className="space-y-3 rounded-xl border border-border p-4">
+      <h1 className="text-lg font-medium">Não foi possível abrir esta página</h1>
+      <button type="button" className="text-primary underline" onClick={reset}>
+        Tentar novamente
+      </button>
+      <Link to="/" className="block text-primary">
+        Voltar ao Jardim
+      </Link>
+    </section>
+  ),
+  defaultNotFoundComponent: () => (
+    <section className="space-y-3 p-4">
+      <h1 className="text-lg font-medium">Página não encontrada</h1>
+      <Link to="/" className="text-primary">
+        Voltar ao Jardim
+      </Link>
+    </section>
+  ),
 });
 declare module '@tanstack/react-router' {
   interface Register {

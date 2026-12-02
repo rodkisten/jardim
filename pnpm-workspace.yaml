@@ -2,11 +2,29 @@ packages:
   - apps/*
   - packages/*
 
-onlyBuiltDependencies:
-  - '@prisma/engines'
-  - prisma
-  - esbuild
-  - workerd
+allowBuilds:
+  '@prisma/engines': true
+  core-js: false
+  core-js-pure: true
+  esbuild: true
+  prisma: true
+  workerd: true
 
-ignoredBuiltDependencies:
-  - core-js
+permissions:
+  '@solidjs/web':
+    skills: true
+  '@tanstack/react-router':
+    skills: [migrate-from-react-router, react-router, router-query]
+  ai:
+    skills: true
+  solid-js:
+    skills: [reactivity-diagnostics, solid-2.0, solid-2.0-cheatsheet]
+
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
+    - .claude/skills
+    - .cursor/skills
+    - .gemini/skills
+    - .github/skills

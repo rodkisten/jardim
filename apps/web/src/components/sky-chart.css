@@ -1,0 +1,22 @@
+.sky-disc { fill:var(--card); stroke:var(--border); }
+.sky-planet { cursor:pointer; outline:none; transform-box:fill-box; transform-origin:center; }
+.sky-planet-disc { fill:var(--muted); stroke:var(--jardim-brand-readable); }
+.sky-planet[aria-pressed="true"] .sky-planet-disc { fill:var(--primary); stroke:var(--jardim-brand-readable); stroke-width:2.5; }
+.sky-planet[aria-pressed="true"] text { fill:var(--primary-foreground); }
+.sky-planet:focus-visible .sky-planet-disc { stroke:var(--ring); stroke-width:3; }
+.sky-planet text { pointer-events:none; }
+.sky-guide{fill:none;stroke:var(--border);stroke-width:.6;stroke-dasharray:2 4;pointer-events:none}
+.sky-sign-hit{fill:transparent;stroke:transparent}
+.sky-planet:focus-visible .sky-sign-hit{stroke:var(--ring);stroke-width:2}
+.sky-aspect-line{pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+ .sky-planet { transition:filter 240ms ease,transform 240ms cubic-bezier(.2,.8,.2,1); }
+ .sky-planet[aria-pressed="true"] { filter:drop-shadow(0 0 5px var(--primary)); transform:scale(1.11); }
+ .sky-planet-disc { transition:fill 220ms ease,stroke 220ms ease,stroke-width 220ms ease; }
+ .sky-aspect-line { transition:opacity 260ms ease,stroke-width 260ms ease; }
+ .sky-explorer .eclipse-atlas-nav button { transition:background-color 200ms ease,color 200ms ease,border-color 200ms ease,transform 200ms ease; }
+ .sky-explorer .eclipse-atlas-nav button[aria-pressed="true"] { transform:translateY(-2px); }
+ .eclipse-sheet[open] { animation:astro-sheet-appear 220ms cubic-bezier(.2,.8,.2,1) both; }
+ @keyframes astro-sheet-appear { from { opacity:0; transform:translateY(12px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+}
+@media (prefers-reduced-motion:reduce) { .sky-planet,.sky-planet-disc,.sky-aspect-line,.eclipse-atlas-nav button,.eclipse-sheet { animation:none!important;transition:none!important; } }

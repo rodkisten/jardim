@@ -241,7 +241,7 @@ export function Home() {
           {modules.diary && (
             <Link
               to="/diary"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-3 text-sm font-semibold text-primary"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-3 text-sm font-semibold [color:var(--jardim-brand)]"
             >
               <Plus className="size-4" /> Nova memória
             </Link>
@@ -251,7 +251,11 @@ export function Home() {
       </section>
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
-        <Link to="/settings" className="text-xs text-muted-foreground underline">
+        <Link
+          to="/settings"
+          search={{ section: 'organization' }}
+          className="text-xs text-muted-foreground underline"
+        >
           Personalizar dashboard
         </Link>
       </div>
@@ -269,7 +273,7 @@ export function Home() {
           }
         }}
       >
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {order.map((id) => {
             const content = panels[id];
             return content ? (

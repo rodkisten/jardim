@@ -1,3 +1,4 @@
+import { SpotifyEmbed } from './SpotifyEmbed';
 import { Music2, Film, ExternalLink, MessageCircle } from 'lucide-react';
 import { embedUrl } from '../utils/cultural-link';
 import { useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ export function CulturalCard({ value }: { value: string }) {
   useEffect(() => {
     const controller = new AbortController();
     setMetadata(undefined);
-    if (href)
+    if (href && culturalLink(href)?.provider !== 'Spotify')
       void loadLink(href, controller.signal).then((data) => {
         if (!controller.signal.aborted) setMetadata(data);
       });
@@ -29,6 +30,8 @@ export function CulturalCard({ value }: { value: string }) {
   if (!link) return null;
   const Icon = link.provider === 'Spotify' ? Music2 : link.provider === 'X' ? MessageCircle : Film;
   const embed = embedUrl(link.href);
+  if (link.provider === 'Spotify' && embed)
+    return <SpotifyEmbed key={link.href} value={link.href} />;
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <a
@@ -79,11 +82,7 @@ export function CulturalCard({ value }: { value: string }) {
               <iframe
                 title={'Player ' + link.provider}
                 src={embed}
-                className={
-                  link.provider === 'Spotify'
-                    ? 'h-40 w-full rounded-lg'
-                    : 'aspect-video w-full rounded-lg'
-                }
+                className={'aspect-video w-full rounded-lg'}
                 allow="encrypted-media; fullscreen; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"

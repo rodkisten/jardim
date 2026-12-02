@@ -1,15 +1,22 @@
-import { LinkPreviews } from './LinkPreviews';
-import { culturalLink } from '../utils/cultural-link';
-import { useModules } from '../hooks/useModules';
-import { useEffect, useId, useRef } from 'react';
+import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
+import { transferFiles } from '../utils/transfer-files';
+import { recordPerformance } from '../utils/editor-performance';
+import './rich-content.css';
+import { markdownRoundTripMatches } from '../utils/markdown-engine';
+import { embedUrl } from '../utils/cultural-link';
+import { safeWebUrl } from '../utils/link-preview';
+import { renderInWorker } from '../utils/markdown-worker-client';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
 import { TechnicalContent } from './TechnicalContent';
 import { BlockOutline } from './BlockOutline';
 import { BlockMenu } from './BlockMenu';
+import { SelectionToolbar } from './SelectionToolbar';
 import { MarkdownEditor } from './MarkdownEditor';
 import { mediaMarker } from '../utils/markdown-media';
+import { CulturalEmbedNode } from './CulturalEmbedNode';
 import { MediaContext, MediaNode } from './MediaNode';
 import { useContext } from 'react';
 import { languages, Snippet } from './Snippet';
@@ -39,32 +46,132 @@ import {
   Strikethrough,
   AlignCenter,
   Minus,
+  Type,
+  ChevronDown,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
+function normalizeSocialBlocks(content: import('@tiptap/core').JSONContent[] = []) {
+  return content.map((node) => {
+    if (node.type !== 'paragraph' || !node.content?.length) return node;
+    if (
+      !node.content.every(
+        (part) => part.type === 'text' && !part.marks?.some((mark) => mark.type !== 'link'),
+      )
+    )
+      return node;
+    const text = node.content
+      .map((part) => part.text ?? '')
+      .join('')
+      .trim();
+    const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
+    return url
+      ? {
+          type: 'jardimCulturalEmbed',
+          attrs: { href: url.href, mode: embedUrl(url.href) ? 'embed' : 'card' },
+        }
+      : node;
+  });
+}
 export function DiaryEditor({
   draft,
   onChange,
+  noteId,
+  onFiles,
 }: {
   draft: Draft;
   onChange: (body: string, document: RichDocument) => void;
+  noteId?: string;
+  onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
-  const preferences = useModules();
-  const [previewText, setPreviewText] = useState(draft.body);
-  const [pendingLink, setPendingLink] = useState('');
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const serializationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingEditor = useRef<import('@tiptap/core').Editor | null>(null);
+  const publishLatest = useCallback(() => {
+    if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+    serializationTimer.current = null;
+    const instance = pendingEditor.current;
+    if (!instance || instance.isDestroyed) return;
+    pendingEditor.current = null;
+    const parsed = RichDocument.safeParse(instance.getJSON());
+    if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
+  }, []);
+  const [immersive, setImmersive] = useState(false);
+  const [writingFont, setWritingFont] = useState(() => {
+    try {
+      return localStorage.getItem('jardim-writing-font') || 'editorial';
+    } catch {
+      return 'editorial';
+    }
+  });
+  const [writingSize, setWritingSize] = useState(() => {
+    try {
+      return Number(localStorage.getItem('jardim-writing-size')) || 18;
+    } catch {
+      return 18;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('jardim-writing-font', writingFont);
+      localStorage.setItem('jardim-writing-size', String(writingSize));
+    } catch {
+      /* Preferences remain available for this session. */
+    }
+  }, [writingFont, writingSize]);
+  const immersiveButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!immersive) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setImmersive(false);
+    };
+    window.addEventListener('keydown', escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', escape);
+    };
+  }, [immersive]);
+  const filesCallback = useRef(onFiles);
+  filesCallback.current = onFiles;
+  const photoInput = useRef<HTMLInputElement>(null);
+  const insertionPosition = useRef<number | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
   const [split, setSplit] = useState(false),
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
+  const [conversionPending, setConversionPending] = useState(false);
+  const [previewSource, setPreviewSource] = useState('');
+  const [previewHtml, setPreviewHtml] = useState('');
+  useEffect(() => {
+    if (!split) return;
+    let active = true;
+    void renderInWorker(previewSource)
+      .then((html) => {
+        if (active) setPreviewHtml(html);
+      })
+      .catch(() => {
+        if (active) setPreviewHtml('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [split, previewSource]);
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
     extensions: [
       TableKit.configure({ table: { resizable: false } }),
       MediaNode,
+      CulturalEmbedNode,
       Markdown,
       Highlight,
       TaskList,
@@ -77,54 +184,149 @@ export function DiaryEditor({
     content: draft.document
       ? {
           type: 'doc',
-          content: draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
+          content: normalizeSocialBlocks(
+            draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
+          ),
         }
       : {
           type: 'doc',
-          content: draft.body.split('\n').map((line) => ({
-            type: 'paragraph',
-            content: line ? [{ type: 'text', text: line }] : [],
-          })),
+          content: normalizeSocialBlocks(
+            draft.body.split('\n').map((line) => ({
+              type: 'paragraph',
+              content: line ? [{ type: 'text', text: line }] : [],
+            })),
+          ),
         },
     editorProps: {
       handlePaste: (_view, event) => {
-        const value = event.clipboardData?.getData('text/plain').trim() ?? '';
-        if (culturalLink(value)) setPendingLink(value);
+        const files = transferFiles(event.clipboardData);
+        if (files.length && filesCallback.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          insertionPosition.current = _view.state.selection.from;
+          filesCallback.current?.(files);
+          return true;
+        }
         return false;
       },
+      handleDrop: (view, event) => {
+        const files = transferFiles(event.dataTransfer);
+        if (!files.length || !filesCallback.current) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        insertionPosition.current =
+          view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ??
+          view.state.selection.from;
+        filesCallback.current?.(files);
+        return true;
+      },
       attributes: {
-        class: 'min-h-48 p-3 text-base outline-none break-words',
+        class:
+          'jardim-rich-content prose max-w-none min-h-48 p-3 text-base outline-none break-words',
         'aria-label': 'Conteúdo da memória',
       },
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
-      setPreviewText(editor.getText());
-      const parsed = RichDocument.safeParse(editor.getJSON());
-      if (parsed.success) onChange(editor.getText(), parsed.data);
+      pendingEditor.current = editor;
+      if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+      // Keep ProseMirror responsive: serialize only once after the typing burst.
+      serializationTimer.current = setTimeout(publishLatest, 160);
     },
+    onBlur: () => publishLatest(),
   });
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') publishLatest();
+    };
+    document.addEventListener('visibilitychange', onHidden, true);
+    window.addEventListener('pagehide', publishLatest, true);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden, true);
+      window.removeEventListener('pagehide', publishLatest, true);
+      publishLatest();
+    };
+  }, [publishLatest]);
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
   useEffect(() => {
     if (!editor || markdown === null) return;
-    try {
-      applying.current = true;
-      editor.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false });
-      const parsed = RichDocument.safeParse(editor.getJSON());
-      if (!parsed.success) throw Error('Documento inválido');
-      setPreviewText(editor.getText());
-      setMarkdownError('');
-      setUpdateBlocker('markdown:' + blocker, false);
-      onChange(editor.getText(), parsed.data);
-    } catch {
-      setMarkdownError('Markdown inválido. Corrija antes de publicar.');
-      setUpdateBlocker('markdown:' + blocker, true);
-    } finally {
-      applying.current = false;
-    }
+    setConversionPending(true);
+    setUpdateBlocker('markdown:' + blocker, true);
+    const timer = setTimeout(() => {
+      setPreviewSource(markdown);
+      const started = performance.now();
+      const previous = editor.getJSON();
+      try {
+        applying.current = true;
+        const applied = editor.commands.setContent(markdown, {
+          contentType: 'markdown',
+          emitUpdate: false,
+          errorOnInvalidContent: true,
+        });
+        if (!applied) throw new Error('Não foi possível converter o documento.');
+        if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
+          throw new Error(
+            'A conversão visual alterou a estrutura do Markdown. O original foi mantido; revise os blocos incompatíveis antes de publicar.',
+          );
+        }
+        const parsed = RichDocument.safeParse(editor.getJSON());
+        if (!parsed.success) {
+          throw new Error(
+            parsed.error.issues.map((issue) => issue.message).join('; ') +
+              ' (JSON: ' +
+              JSON.stringify(editor.getJSON()).length +
+              ' caracteres)',
+          );
+        }
+        setMarkdownError('');
+        setUpdateBlocker('markdown:' + blocker, false);
+        onChange(editor.getText(), parsed.data);
+      } catch (error) {
+        editor.commands.setContent(previous, { emitUpdate: false });
+        setMarkdownError(error instanceof Error ? error.message : String(error));
+        setUpdateBlocker('markdown:' + blocker, true);
+      } finally {
+        applying.current = false;
+        setConversionPending(false);
+        recordPerformance('tiptap.conversion', started);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
   }, [markdown, editor, blocker]);
+  useEffect(() => {
+    if (!noteId || !editor) return;
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ noteId: string; ids: string[] }>).detail;
+      if (!detail || detail.noteId !== noteId || !detail.ids.length) return;
+      if (markdown !== null) {
+        setInsert({
+          text: detail.ids.map((id) => mediaMarker(id)).join('\n\n'),
+          nonce: Date.now(),
+        });
+      } else {
+        const at = Math.min(
+          insertionPosition.current ?? editor.state.selection.from,
+          editor.state.doc.content.size,
+        );
+        editor
+          .chain()
+          .insertContentAt(
+            at,
+            detail.ids.map((id) => ({ type: 'jardimMedia', attrs: { id } })),
+          )
+          .run();
+      }
+      insertionPosition.current = null;
+    };
+    window.addEventListener('jardim:insert-attachments', listener);
+    return () => window.removeEventListener('jardim:insert-attachments', listener);
+  }, [editor, markdown, noteId]);
+  const choosePhoto = () => {
+    insertionPosition.current = editor?.state.selection.from ?? null;
+    photoInput.current?.click();
+  };
   const activeSnippet = useEditorState({
     editor,
     selector: ({ editor: instance }) => {
@@ -193,69 +395,184 @@ export function DiaryEditor({
     { label: 'Refazer', Icon: Redo, run: () => editor.chain().focus().redo().run() },
   ];
   return (
-    <div className="rounded-xl border border-border bg-card">
-      {markdown === null && (
-        <>
-          <BlockMenu editor={editor} attachments={attachments} />
-          <BlockOutline editor={editor} />
-          <TableTools editor={editor} />
-        </>
-      )}
+    <div
+      data-writing-font={writingFont}
+      style={
+        {
+          '--jardim-writing-size': Math.max(16, Math.min(24, writingSize)) + 'px',
+        } as import('react').CSSProperties
+      }
+      className={
+        immersive
+          ? 'fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+          : 'min-w-0 max-w-full rounded-xl border border-border/60 bg-card/40'
+      }
+    >
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = '';
+          if (files.length) onFiles?.(files);
+        }}
+      />
       <div
-        className={markdown === null ? 'flex flex-wrap gap-1 border-b border-border p-1' : 'hidden'}
+        className={
+          immersive
+            ? 'sticky top-0 z-10 border-b border-border/50 bg-background p-2'
+            : 'border-b border-border/50 p-1'
+        }
       >
-        {tools.map(({ label, Icon, run }) => (
-          <Button
-            key={label}
+        <div className="jardim-editor-toolbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
+                {markdown === null ? 'Visual' : split ? 'Split' : 'Markdown'}{' '}
+                <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                collisionPadding={12}
+                className="z-[100] min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl"
+              >
+                {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
+                  <DropdownMenu.Item
+                    key={mode}
+                    disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
+                    className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40"
+                    onSelect={() => {
+                      if (mode === 'Visual') {
+                        editor.setEditable(true);
+                        setMarkdown(null);
+                        setSplit(false);
+                        return;
+                      }
+                      if (markdown === null) {
+                        setInsert(undefined);
+                        setMarkdown(editor.getMarkdown());
+                      }
+                      editor.setEditable(false);
+                      setSplit(mode === 'Split');
+                    }}
+                  >
+                    {mode}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          {markdown === null && (
+            <>
+              <BlockMenu
+                editor={editor}
+                attachments={attachments}
+                onPhoto={onFiles ? choosePhoto : undefined}
+              />
+              <span className="hidden sm:contents"><BlockOutline editor={editor} /><TableTools editor={editor} /></span>
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <Button type="button" variant="ghost" size="sm" aria-label="Formatar texto">
+                    <Type className="size-4" /> <span className="hidden sm:inline">Formatar</span>{' '}
+                    <ChevronDown className="size-3" />
+                  </Button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    align="start"
+                    sideOffset={5}
+                    className="z-[100] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+                  >
+                    {tools.map(({ label, Icon, run }) => (
+                      <DropdownMenu.Item
+                        key={label}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+                        onSelect={run}
+                      >
+                        <Icon className="size-4" /> {label}
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            </>
+          )}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm" aria-label="Tipografia">
+                <Type className="size-4" /> Aa
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                collisionPadding={12}
+                className="z-[100] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl"
+              >
+                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
+                  Fonte de escrita
+                </DropdownMenu.Label>
+                <DropdownMenu.RadioGroup value={writingFont} onValueChange={setWritingFont}>
+                  {Object.entries({
+                    editorial: 'Editorial · serif',
+                    sans: 'Sans-serif',
+                    mono: 'Monoespaçada',
+                  }).map(([value, label]) => (
+                    <DropdownMenu.RadioItem
+                      key={value}
+                      value={value}
+                      className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
+                    >
+                      {label}
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+                <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
+                  Tamanho
+                </DropdownMenu.Label>
+                <DropdownMenu.RadioGroup
+                  value={String(writingSize)}
+                  onValueChange={(value) => setWritingSize(Number(value))}
+                >
+                  {[16, 18, 20, 22, 24].map((size) => (
+                    <DropdownMenu.RadioItem
+                      key={size}
+                      value={String(size)}
+                      className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
+                    >
+                      {size} px
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <button
+            ref={immersiveButton}
             type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={label}
-            onClick={run}
+            className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"
+            aria-label={immersive ? 'Sair do modo de escrita' : 'Expandir editor'}
+            aria-pressed={immersive}
+            onClick={() => setImmersive((value) => !value)}
           >
-            <Icon className="size-4" />
-          </Button>
-        ))}
+            {immersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+          </button>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2 border-b border-border p-2">
-        {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
-          <Button
-            key={mode}
-            type="button"
-            size="sm"
-            variant={
-              (
-                mode === 'Visual'
-                  ? markdown === null
-                  : mode === 'Split'
-                    ? markdown !== null && split
-                    : markdown !== null && !split
-              )
-                ? 'default'
-                : 'outline'
-            }
-            disabled={mode === 'Visual' && !!markdownError}
-            onClick={() => {
-              if (mode === 'Visual') {
-                editor.setEditable(true);
-                setMarkdown(null);
-                setSplit(false);
-                return;
-              }
-              if (markdown === null) {
-                setInsert(undefined);
-                setMarkdown(editor.getMarkdown());
-              }
-              editor.setEditable(false);
-              setSplit(mode === 'Split');
-            }}
-          >
-            {mode}
-          </Button>
-        ))}
-      </div>
+      {conversionPending && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          Atualizando prévia…
+        </p>
+      )}
       {markdownError && (
-        <p role="alert" className="p-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="m-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           {markdownError}
         </p>
       )}
@@ -263,80 +580,95 @@ export function DiaryEditor({
         className={
           split && markdown !== null
             ? 'grid min-w-0 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0'
-            : ''
+            : immersive
+              ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6'
+              : ''
         }
       >
         {markdown !== null && (
           <div className="min-w-0">
-            <MarkdownEditor value={markdown} onChange={setMarkdown} insert={insert} />
+            <MarkdownEditor
+              value={markdown}
+              onChange={(source) => {
+                setConversionPending(true);
+                setUpdateBlocker('markdown:' + blocker, true);
+                setMarkdown(source);
+              }}
+              insert={insert}
+              onFiles={onFiles}
+            />
           </div>
         )}
         {(markdown === null || split) && (
           <div className="min-w-0">
-            <EditorContent editor={editor} />
+            {split && markdown !== null ? (
+              <div
+                className="jardim-rich-content prose max-w-none p-3"
+                dangerouslySetInnerHTML={{ __html: previewHtml }}
+              />
+            ) : (
+              <>
+                <EditorContent
+                  className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
+                  editor={editor}
+                />
+                <SelectionToolbar editor={editor} />
+                <HashtagEditorSuggestions editor={editor} />
+              </>
+            )}
           </div>
         )}
       </div>
-      {preferences.richCards && pendingLink && (
-        <div className="flex items-center gap-2 border-t border-border p-2 text-xs">
-          <span className="min-w-0 flex-1 truncate">
-            Link reconhecido: {culturalLink(pendingLink)?.provider}
-          </span>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setPendingLink('')}>
-            Fechar
-          </Button>
+
+      <details className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <summary className="cursor-pointer select-none">
+          Mais opções · snippets e anexos existentes
+        </summary>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {attachments
+            .filter((attachment) => attachment.id)
+            .map((attachment) => (
+              <Button
+                key={attachment.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (markdown !== null)
+                    setInsert({ text: mediaMarker(attachment.id!), nonce: Date.now() });
+                  else
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({ type: 'jardimMedia', attrs: { id: attachment.id } })
+                      .run();
+                }}
+              >
+                Inserir {attachment.name}
+              </Button>
+            ))}
         </div>
-      )}
-      {preferences.richCards && (
-        <div className="space-y-2 p-2">
-          <LinkPreviews text={previewText} />
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1 p-2">
-        {attachments
-          .filter((a) => a.id)
-          .map((a) => (
-            <Button
-              key={a.id}
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                if (markdown !== null) setInsert({ text: mediaMarker(a.id!), nonce: Date.now() });
-                else
-                  editor
-                    .chain()
-                    .focus()
-                    .insertContent({ type: 'jardimMedia', attrs: { id: a.id } })
-                    .run();
-              }}
-            >
-              Inserir {a.name}
-            </Button>
-          ))}
-      </div>
-      <div className="flex items-center gap-2 border-t border-border p-2 text-xs">
-        <label>
-          Linguagem do snippet{' '}
+        <label className="mt-3 flex items-center gap-2">
+          Linguagem do snippet
           <select
-            className="rounded border border-border bg-card p-1"
+            className="min-w-0 rounded border border-border bg-card p-2 text-base"
             value={language}
-            onChange={(e) => {
-              setLanguage(e.target.value);
+            onChange={(event) => {
+              setLanguage(event.target.value);
               if (editor.isActive('codeBlock'))
                 editor
                   .chain()
                   .focus()
-                  .updateAttributes('codeBlock', { language: e.target.value })
+                  .updateAttributes('codeBlock', { language: event.target.value })
                   .run();
             }}
           >
-            {[...new Set([...languages, 'mermaid', 'math'])].map((l) => (
-              <option key={l}>{l}</option>
+            {[...new Set([...languages, 'mermaid', 'math'])].map((item) => (
+              <option key={item}>{item}</option>
             ))}
           </select>
         </label>
-      </div>
+      </details>
       {markdown === null &&
         activeSnippet &&
         ['mermaid', 'math', 'latex'].includes(activeSnippet.language) && (

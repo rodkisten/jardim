@@ -1,0 +1,123 @@
+/* Motion tokens follow the repository transitions-polish usage scale. */
+:root {
+  --j-motion-stagger: 40ms;
+  --j-motion-micro: 80ms;
+  --j-motion-quick: 150ms;
+  --j-motion-fast: 250ms;
+  --j-motion-medium: 350ms;
+  --j-motion-slow: 400ms;
+  --j-motion-celebrate: 500ms;
+  --j-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --j-motion-distance: 8px;
+}
+.jardim-nav-link, .jardim-create, .jardim-explore > button {
+  transition: background-color var(--j-motion-quick), color var(--j-motion-quick),
+    scale var(--j-motion-quick) var(--j-motion-ease);
+}
+.jardim-nav-link:active, .jardim-create:active, .jardim-explore > button:active {
+  scale: 0.96;
+}
+.jardim-motion-reveal {
+  animation: jardim-reveal var(--j-motion-fast) var(--j-motion-ease) both;
+}
+@keyframes jardim-reveal {
+  from { opacity: 0; translate: 0 var(--j-motion-distance); }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-motion-reveal { animation: none; }
+  .jardim-nav-link, .jardim-create, .jardim-explore > button {
+    transition: none;
+  }
+  .jardim-nav-link:active, .jardim-create:active, .jardim-explore > button:active {
+    scale: none;
+  }
+}
+
+/* Radix retains selection and keyboard semantics; the pill is decorative. */
+.jardim-motion-tabs { position: relative; isolation: isolate; }
+.jardim-motion-tabs[data-motion-ready][data-variant="default"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--j-tab-w);
+  height: var(--j-tab-h);
+  transform: translate(var(--j-tab-x), var(--j-tab-y));
+  border-radius: var(--radius-md, 6px);
+  background: var(--background);
+  pointer-events: none;
+  transition: transform var(--j-motion-fast) var(--j-motion-ease),
+    width var(--j-motion-fast) var(--j-motion-ease),
+    height var(--j-motion-fast) var(--j-motion-ease);
+}
+.jardim-motion-tabs[data-motion-ready][data-variant="default"] > [data-slot="tabs-trigger"] {
+  z-index: 1;
+  background: transparent;
+  box-shadow: none;
+}
+.jardim-motion-chevron { transition: transform var(--j-motion-fast) var(--j-motion-ease); }
+.jardim-motion-accordion[data-state="open"] { animation: jardim-expand var(--j-motion-fast) var(--j-motion-ease); }
+.jardim-motion-accordion[data-state="closed"] { animation: jardim-collapse var(--j-motion-fast) var(--j-motion-ease); }
+@keyframes jardim-expand { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
+@keyframes jardim-collapse { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .jardim-motion-tabs::before, .jardim-motion-chevron { transition: none !important; }
+  .jardim-motion-accordion[data-state] { animation: none; }
+}
+
+/* Only a selected favorite celebrates; persistence feedback follows mutation success. */
+.jardim-favorite-icon { display: inline-flex; }
+.jardim-favorite-icon svg { transition: fill var(--j-motion-quick), color var(--j-motion-quick); fill: transparent; }
+.jardim-favorite[aria-pressed="true"] .jardim-favorite-icon { color: var(--primary); animation: jardim-favorite-pop var(--j-motion-medium) cubic-bezier(.34,1.36,.64,1); }
+.jardim-favorite[aria-pressed="true"] svg { fill: currentColor; }
+@keyframes jardim-favorite-pop { 0% { scale: 1; } 30% { scale: .82; } 65% { scale: 1.15; } 100% { scale: 1; } }
+.jardim-skeleton, [data-slot="skeleton"] { animation: jardim-loading-pulse 1000ms ease-in-out infinite alternate; }
+@keyframes jardim-loading-pulse { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .jardim-favorite[aria-pressed="true"] .jardim-favorite-icon, .jardim-skeleton, [data-slot="skeleton"] { animation: none; }
+  .jardim-favorite-icon svg { transition: none; }
+}
+
+/* All profiles share the same easing and remain within a short navigation budget. */
+.jardim-route-motion { --j-route-duration: 250ms; --j-route-distance: 8px; }
+.jardim-route-motion[data-motion-profile="celestial"] { --j-route-duration: 350ms; --j-route-distance: 12px; }
+.jardim-route-motion[data-motion-profile="contemplative"] { --j-route-duration: 350ms; --j-route-distance: 4px; }
+.jardim-route-motion[data-motion-profile="organic"] { --j-route-duration: 250ms; --j-route-distance: 8px; }
+.jardim-route-motion[data-motion-profile="delicate"] { --j-route-duration: 250ms; --j-route-distance: 4px; }
+.jardim-route-motion[data-motion-profile="rhythmic"] { --j-route-duration: 150ms; --j-route-distance: 6px; }
+
+/* Keep the shell stable while native page snapshots crossfade. */
+@supports selector(:active-view-transition) {
+  .jardim-route-motion { view-transition-name: jardim-page; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(jardim-page) { animation: jardim-native-out 150ms ease-out both; }
+  ::view-transition-new(jardim-page) { animation: jardim-native-in 250ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes jardim-native-out { to { opacity: 0; } }
+  @keyframes jardim-native-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}
+
+/* Shared titles are isolated from media and editor snapshots. */
+@media (prefers-reduced-motion: reduce) {
+  .jardim-memory-transition-title { view-transition-name: none !important; }
+}
+
+.jardim-surface-reveal { position: relative; }
+.jardim-reveal-placeholder { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: jardim-placeholder-out var(--j-motion-slow) ease-in-out both; }
+.jardim-reveal-content { animation: jardim-content-in var(--j-motion-slow) ease-in-out both; }
+@keyframes jardim-placeholder-out { to { opacity: 0; filter: blur(2px); } }
+@keyframes jardim-content-in { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
+.jardim-command-dialog[open] { animation: jardim-dialog-in var(--j-motion-fast) var(--j-motion-ease) both; }
+@keyframes jardim-dialog-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@supports (transition-behavior: allow-discrete) {
+  .jardim-command-dialog { opacity: 0; transform: translateY(-6px) scale(.98); transition: opacity 150ms, transform 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete; }
+  .jardim-command-dialog[open] { animation: none; opacity: 1; transform: none; transition-duration: 250ms; }
+  @starting-style { .jardim-command-dialog[open] { opacity: 0; transform: translateY(-8px) scale(.98); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-reveal-placeholder { display: none; }
+  .jardim-reveal-content, .jardim-command-dialog[open] { animation: none; }
+  .jardim-command-dialog, .jardim-command-dialog[open] { transition: none; transform: none; }
+}

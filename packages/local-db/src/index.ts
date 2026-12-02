@@ -10,7 +10,15 @@ import {
   Snapshot,
   Backup,
 } from '@rodkisten/jardim-contracts';
+// Materialize browser-backed File handles before opening an IndexedDB transaction.
+async function detachedBlob(blob: Blob): Promise<Blob> {
+  const bytes = await blob.arrayBuffer();
+  if (bytes.byteLength !== blob.size)
+    throw new Error('Arquivo incompleto: selecione o original novamente.');
+  return new Blob([bytes], { type: blob.type });
+}
 export class GardenDB extends Dexie {
+  publications!: EntityTable<{key:string;memory:Memory}, 'key'>;
   memories!: EntityTable<Memory, 'id'>;
   outbox!: EntityTable<Operation, 'operationId'>;
   meta!: EntityTable<{ key: string; value: number }, 'key'>;
@@ -18,7 +26,16 @@ export class GardenDB extends Dexie {
   versions!: EntityTable<Snapshot & { memoryId: string }, 'memoryId'>;
   conflicts!: EntityTable<{ memoryId: string; operation: Mutation; remote: Snapshot }, 'memoryId'>;
   attachments!: EntityTable<
-    { id: string; blob: Blob; name: string; uploaded: number; duration?: number },
+    {
+      id: string;
+      blob: Blob;
+      name: string;
+      uploaded: number;
+      duration?: number;
+      original?: Blob;
+      originalName?: string;
+      originalUploaded?: number;
+    },
     'id'
   >;
   capsules!: EntityTable<{ id: string; payload: Capsule; uploaded: number }, 'id'>;
@@ -32,28 +49,54 @@ export class GardenDB extends Dexie {
     });
     this.version(3).stores({ attachments: 'id,uploaded' });
     this.version(4).stores({ capsules: 'id,uploaded' });
+    this.version(5).stores({publications:'key'});
+    // Retain existing optimized upload receipts and index originals for resumable R2 transfer.
+    this.version(6).stores({attachments:'id,uploaded,originalUploaded'});
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
-    files: { blob: Blob; name: string; duration?: number; id?: string }[] = [],
+    files: {
+      blob: Blob;
+      name: string;
+      duration?: number;
+      id?: string;
+      original?: Blob;
+      originalName?: string;
+    }[] = [],
+    publicationKey?: string,
   ) {
+    if (publicationKey) {
+      const receipt = await this.publications.get(publicationKey);
+      if (receipt) return receipt.memory;
+    }
     if (
       files.length > 5 ||
       files.some(
         (file) =>
           (file.duration !== undefined &&
             (!Number.isFinite(file.duration) || file.duration <= 0 || file.duration > 86400)) ||
+          (file.original !== undefined &&
+            (!file.original.type.startsWith('image/') ||
+              !file.original.size ||
+              file.original.size > 24 * 1024 * 1024)) ||
           file.blob.size > 12 * 1024 * 1024 ||
           !file.blob.size ||
           !(mediaTypes as readonly string[]).includes(file.blob.type.split(';')[0].toLowerCase()),
       )
     )
       throw Error('Use até 5 arquivos de no máximo 12 MiB.');
-    const attachments = files.map((file) => ({
-      ...file,
-      id: file.id ?? crypto.randomUUID(),
-      uploaded: 0,
-    }));
+    const attachments = await Promise.all(
+      files.map(async (file) => ({
+        ...file,
+        blob: await detachedBlob(file.blob),
+        original:
+          file.original && file.original !== file.blob
+            ? await detachedBlob(file.original)
+            : undefined,
+        id: file.id ?? crypto.randomUUID(),
+        uploaded: 0,
+      })),
+    );
     const memory = Memory.parse({
       ...input,
       body: input.body + attachments.map((file) => `\n\n[anexo:${file.id}]`).join(''),
@@ -62,12 +105,17 @@ export class GardenDB extends Dexie {
     });
     const op = { operationId: crypto.randomUUID(), memory };
     // A memory must never commit without its delivery operation, even if the tab closes.
-    await this.transaction('rw', this.memories, this.outbox, this.attachments, async () => {
+    return this.transaction('rw', this.memories, this.outbox, this.attachments, this.publications, async () => {
+      if (publicationKey) {
+        const receipt = await this.publications.get(publicationKey);
+        if (receipt) return receipt.memory;
+      }
       await this.memories.add(memory);
       await this.outbox.add(op);
       await this.attachments.bulkAdd(attachments);
+      if (publicationKey) await this.publications.add({key:publicationKey,memory});
+      return memory;
     });
-    return memory;
   }
   async change(
     id: string,
@@ -284,9 +332,10 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
     if (data.cursor < cursor || (data.hasMore && (data.cursor === cursor || !data.memories.length)))
       throw new Error('Resposta de sincronização inválida');
     await db.transaction('rw', db.memories, db.meta, async () => {
-      await db.memories.bulkPut(data.memories);
-      // Another tab may have advanced while this response was in flight. Never rewind it.
+      // Discard stale pages, not just stale cursor updates.
       const current = (await db.meta.get('cursor'))?.value || 0;
+      if (current !== cursor) return;
+      await db.memories.bulkPut(data.memories);
       await db.meta.put({ key: 'cursor', value: Math.max(current, data.cursor) });
     });
     more = data.hasMore;

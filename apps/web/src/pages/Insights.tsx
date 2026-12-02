@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button } from '@rodkisten/girassol/react';
 import { MusicInsights } from '../components/MusicInsights';
@@ -7,7 +8,10 @@ import { filterListening } from '../utils/insights';
 
 export function Insights() {
   const rows = useLiveQuery(() => musicDB.listening.toArray(), []);
-  const [tab, setTab] = useState<'overview' | 'music'>('overview');
+  const { tab = 'overview' } = useSearch({ from: '/insights' });
+  const navigate = useNavigate({ from: '/insights' });
+  const setTab = (value: 'overview' | 'music') =>
+    void navigate({ search: { tab: value === 'music' ? value : undefined } });
   const summary = useMemo(() => {
     const events = filterListening(rows ?? []);
     const tracks = new Map<string, { name: string; count: number }>(),

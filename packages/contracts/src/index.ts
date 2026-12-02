@@ -11,16 +11,26 @@ const RichValue: z.ZodType<unknown> = z.lazy(() =>
     z.record(z.string(), RichValue),
   ]),
 );
+export const MAX_RICH_DOCUMENT_LENGTH = 2_000_000;
+export const MAX_MEMORY_BODY_LENGTH = 250_000;
+
 export const RichDocument = z
   .object({ type: z.literal('doc'), content: z.array(RichValue).optional() })
   .strict()
-  .refine((value) => JSON.stringify(value).length <= 80000, 'Documento muito grande');
+  .refine(
+    (value) => JSON.stringify(value).length <= MAX_RICH_DOCUMENT_LENGTH,
+    'Documento excede o limite de 2 milhões de caracteres JSON',
+  );
 export type RichDocument = z.infer<typeof RichDocument>;
 export const Memory = z
   .object({
     id: z.uuid(),
     title: z.string().trim().min(1).max(160),
-    body: z.string().trim().min(1).max(20000),
+    body: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_MEMORY_BODY_LENGTH, 'Texto excede o limite de 250 mil caracteres'),
     richDocument: RichDocument.optional(),
     createdAt: z.iso.datetime(),
     tags: z.array(z.string().trim().min(1).max(40)).max(12),

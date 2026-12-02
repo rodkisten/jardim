@@ -2,15 +2,17 @@ import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { useLayoutEditing } from '../hooks/useLayoutEditing';
 import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
-import { AstroIcon } from '../components/AstroIcon';
 import { AstroOracle } from '../components/AstroOracle';
 import { LunarCalendar } from '../components/LunarCalendar';
 import { AstroCompare } from '../components/AstroCompare';
 import { AstroCityPicker } from '../components/AstroCityPicker';
 import { historicalOffsets } from '../utils/astro-geography';
+import { CelestialLibrary } from '../components/CelestialLibrary';
 import { SkyChart } from '../components/SkyChart';
-import { useState } from 'react';
-import { Sun, Users, Orbit } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import './astro-observatory.css';
+import { Sun, Users, Orbit, MoonStar, GitCompare, Sparkles, UserRound, Library } from 'lucide-react';
 import { astroDB, useAstroProfiles, type AstroProfile } from '../utils/astro-db';
 const empty = {
   name: '',
@@ -26,19 +28,45 @@ const empty = {
 export function Astro() {
   const { profiles, loading, error } = useAstroProfiles();
   const [form, setForm] = useState(empty),
-    [editing, setEditing] = useState<string | null>(null),
     [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false),
-    [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [skyTime, setSkyTime] = useState('12:00');
-  function edit(p: AstroProfile) {
-    setEditing(p.id);
+    [busy, setBusy] = useState(false);
+  const {
+    date = new Date().toISOString().slice(0, 10),
+    time: skyTime = '12:00',
+    profile: editing,
+    view,
+    chart,
+  } = useSearch({ from: '/astro' });
+  const navigate = useNavigate({ from: '/astro' });
+  const self = profiles.find(p=>p.self);
+  const personal = self?.birthTime && self.utcOffset ? self : undefined;
+  const currentView = view ?? (personal ? 'maps' : 'sky');
+  const currentChart = chart && profiles.some(p=>p.id===chart) ? chart : (!view ? personal?.id : undefined);
+  const setDate = (value: string) =>
+    void navigate({ resetScroll: false, search: (old) => ({ ...old, date: value || undefined }) });
+  const setSkyTime = (value: string) =>
+    void navigate({ resetScroll: false, search: (old) => ({ ...old, time: value || undefined }), replace: true });
+  const selectedProfile = profiles.find((p) => p.id === editing);
+  const setEditing = (id: string | null) =>
+    void navigate({
+      search: (old) => ({ ...old, profile: id ?? undefined, view: id ? 'profile' : 'maps', atlasKind:undefined, atlasLabel:undefined }),
+    });
+  useEffect(() => {
+    if (!editing) {
+      setForm(empty);
+      return;
+    }
+    if (!selectedProfile) return;
+    const p = selectedProfile;
     setForm({
       ...p,
       timezone: p.timezone ?? '',
       latitude: p.latitude === null ? '' : String(p.latitude),
       longitude: p.longitude === null ? '' : String(p.longitude),
     });
+  }, [editing, selectedProfile]);
+  function edit(p: AstroProfile) {
+    setEditing(p.id);
   }
   async function save() {
     setBusy(true);
@@ -56,6 +84,8 @@ export function Astro() {
         (form.utcOffset && !/^[+-](?:0[0-9]|1[0-3]):[0-5][0-9]$|^[+-]14:00$/.test(form.utcOffset))
       )
         throw Error('Confira os dados e o offset UTC.');
+      const candidates = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
+      const utcOffset = form.utcOffset || (candidates.length === 1 ? candidates[0] : '');
       const id = editing ?? crypto.randomUUID();
       await astroDB.transaction('rw', astroDB.profiles, async () => {
         if (form.self) await astroDB.profiles.toCollection().modify({ self: false });
@@ -67,7 +97,7 @@ export function Astro() {
           city: form.city.trim(),
           latitude: lat,
           longitude: lon,
-          utcOffset: form.utcOffset,
+          utcOffset,
           timezone: form.timezone,
           self: form.self,
         });
@@ -82,18 +112,15 @@ export function Astro() {
     }
   }
   const offsets = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
-  const input = 'w-full rounded-lg border p-3 text-base';
-  const button = 'rounded-lg border border-violet-400/40 px-3 py-2 text-sm';
+  const input = 'astro-field';
+  const button = 'astro-control';
   const layoutEditing = useLayoutEditing();
   const order = useSurfaceLayout('astro');
   const [layoutError, setLayoutError] = useState('');
   const panels = {
     sky: (
-      <section className="astro-panel space-y-3 rounded-3xl border p-5">
-        <AstroIcon name="mystical/triple-moon" size={72} fallback="☾" />
-        <p className="jardim-eyebrow">Astro</p>
-        <h1 className="jardim-editorial text-3xl">Entre o céu e a terra.</h1>
-        <p className="text-sm">Seu espaço de contemplação celeste.</p>
+      <section className="astro-panel space-y-3">
+        <h2 className="jardim-editorial text-xl">Céu selecionado</h2>
         <SkyChart instant={date + 'T' + skyTime + ':00Z'} />
       </section>
     ),
@@ -117,8 +144,7 @@ export function Astro() {
           onChange={(e) => setSkyTime(e.target.value)}
         />
         <p className="text-sm">
-          Posições geocêntricas tropicais no horário UTC selecionado. APIs externas ainda não
-          conectadas.
+          Posições geocêntricas tropicais no horário UTC selecionado. Calculadas localmente.
         </p>
       </section>
     ),
@@ -167,7 +193,7 @@ export function Astro() {
                 required: false,
               },
             ] as const
-          ).map((f) => (
+          ).filter(f=>['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
             <label key={f.key} className="block text-sm">
               {f.label}
               <input
@@ -182,11 +208,55 @@ export function Astro() {
                     ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
                       ? { utcOffset: '' }
                       : {}),
+                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
                   }))
                 }
               />
             </label>
           ))}
+          <details className="astro-advanced"><summary>Coordenadas e fuso horário</summary><div className="space-y-3 pt-3">          {(
+            [
+              { key: 'name', label: 'Nome', type: 'text', required: true },
+              { key: 'birthDate', label: 'Data de nascimento', type: 'date', required: true },
+              { key: 'birthTime', label: 'Horário (opcional)', type: 'time', required: false },
+              { key: 'city', label: 'Cidade de nascimento', type: 'text', required: true },
+              { key: 'latitude', label: 'Latitude (opcional)', type: 'text', required: false },
+              { key: 'longitude', label: 'Longitude (opcional)', type: 'text', required: false },
+              {
+                key: 'timezone',
+                label: 'Fuso IANA (ex. America/Sao_Paulo)',
+                type: 'text',
+                required: false,
+              },
+              {
+                key: 'utcOffset',
+                label: 'Offset UTC histórico, ex. -03:00',
+                type: 'text',
+                required: false,
+              },
+            ] as const
+          ).filter(f=>!['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
+            <label key={f.key} className="block text-sm">
+              {f.label}
+              <input
+                className={input}
+                type={f.type}
+                required={f.required}
+                value={form[f.key]}
+                onChange={(e) =>
+                  setForm((old) => ({
+                    ...old,
+                    [f.key]: e.target.value,
+                    ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
+                      ? { utcOffset: '' }
+                      : {}),
+                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
+                  }))
+                }
+              />
+            </label>
+          ))}
+</div></details>
           {form.timezone && form.birthDate && form.birthTime && (
             <div className="space-y-2 text-xs">
               {offsets.length ? (
@@ -214,7 +284,11 @@ export function Astro() {
             />{' '}
             Meu perfil
           </label>
-          <button className={button} disabled={busy} type="submit">
+          <button
+            className="astro-control astro-control-primary"
+            disabled={busy || (!!editing && !selectedProfile)}
+            type="submit"
+          >
             Guardar perfil
           </button>
           {editing && (
@@ -239,7 +313,13 @@ export function Astro() {
         </p>
       </section>
     ),
-    oracle: <AstroOracle key={date + skyTime} instant={date + 'T' + skyTime + ':00Z'} />,
+    oracle: (
+      <AstroOracle
+        key={date + skyTime}
+        instant={date + 'T' + skyTime + ':00Z'}
+        profile={profiles.find((p) => p.self)}
+      />
+    ),
     lunar: <LunarCalendar date={date} onSelect={setDate} />,
     compare: <AstroCompare profiles={profiles} instant={date + 'T' + skyTime + ':00Z'} />,
     maps: (
@@ -251,7 +331,7 @@ export function Astro() {
           <p role="alert">{error}</p>
         ) : (
           profiles.map((p) => (
-            <article key={p.id} className="astro-panel space-y-2 rounded-2xl border p-4">
+            <article key={p.id} className="astro-profile-entry space-y-2">
               <h3 className="flex gap-2">
                 <Sun className="size-5" />
                 {p.name}
@@ -261,14 +341,30 @@ export function Astro() {
                 {p.birthDate} · {p.birthTime || 'Horário desconhecido'} · {p.city}
               </p>
               {p.birthTime && p.utcOffset ? (
-                <details>
-                  <summary>Posições natais</summary>
-                  <SkyChart
-                    instant={p.birthDate + 'T' + p.birthTime + ':00' + p.utcOffset}
-                    latitude={p.latitude}
-                    longitude={p.longitude}
-                  />
-                </details>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    className={button}
+                    aria-expanded={currentChart === p.id}
+                    onClick={() =>
+                      void navigate({
+                        resetScroll: false,
+                        search: (old) => ({ ...old, view:'maps', chart: currentChart === p.id ? undefined : p.id, atlasKind:undefined, atlasLabel:undefined }),
+                      })
+                    }
+                  >
+                    {currentChart === p.id ? "Recolher mapa" : "Explorar mapa natal"}
+                  </button>
+                  {currentChart === p.id && (
+                    <SkyChart
+                      instant={p.birthDate + 'T' + p.birthTime + ':00' + p.utcOffset}
+                      natal
+                      chartId={p.id}
+                      latitude={p.latitude}
+                      longitude={p.longitude}
+                    />
+                  )}
+                </div>
               ) : (
                 <p className="text-xs">
                   Informe horário e offset UTC para calcular as posições natais.
@@ -308,8 +404,33 @@ export function Astro() {
   };
   return (
     <div className="space-y-4" data-tone="astro">
+      <header className="astro-observatory">
+        <div className="astro-orbits" aria-hidden="true"><span/><span/><span/><span/></div>
+        <div className="relative space-y-2">
+          <p className="jardim-eyebrow text-primary">Seu universo interior</p>
+          <h1 className="jardim-editorial text-3xl sm:text-4xl">Observatório</h1>
+          <p className="max-w-xs text-sm text-muted-foreground">O céu, seus ciclos e suas conexões.</p>
+          {!personal && <button type="button" className="astro-quick-link" onClick={() => void navigate({search: old => ({...old, view: 'profile', profile: self?.id, chart: undefined})})}><Sun aria-hidden="true" className="size-4"/> Completar meu perfil natal</button>}
+        </div>
+      </header>
+      <nav aria-label="Seções do Astro" className="astro-section-nav">
+        {([
+          {id: 'maps', label: 'Meu mapa', icon: Orbit},
+          {id: 'sky', label: 'Céu', icon: Sun},
+          {id: 'lunar', label: 'Lua', icon: MoonStar},
+          {id: 'compare', label: 'Comparar', icon: GitCompare},
+          {id: 'oracle', label: 'Oráculo', icon: Sparkles},
+          {id: 'library', label: 'Biblioteca', icon: Library},
+          {id: 'profile', label: 'Perfis', icon: UserRound},
+        ] as const).map(({id,label,icon: Icon}) => (
+          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({resetScroll:false,search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasSection:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
+            <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
+          </button>
+        ))}
+      </nav>
       <LayoutEditToggle />
       {layoutError && <p role="alert">{layoutError}</p>}
+      {view==='library'&&!layoutEditing&&<CelestialLibrary/>}
       <LayoutSortable
         order={order}
         onChange={(next) => {
@@ -321,11 +442,15 @@ export function Astro() {
           }
         }}
       >
-        {order.map((id) => (
-          <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>
-            {panels[id]}
-          </LayoutItem>
-        ))}
+        {order
+          .filter(
+            (id) => layoutEditing || id === currentView || (currentView === 'sky' && id === 'date'),
+          )
+          .map((id) => (
+            <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>
+              {panels[id]}
+            </LayoutItem>
+          ))}
       </LayoutSortable>
     </div>
   );

@@ -11,12 +11,28 @@ export function activeBlock(editor: Editor) {
   }
   return null;
 }
-export function editBlock(editor: Editor, action: 'up' | 'down' | 'duplicate' | 'delete') {
+export function editBlock(
+  editor: Editor,
+  action: 'up' | 'down' | 'duplicate' | 'delete',
+  blockIndex?: number,
+) {
   if (!editor.isEditable) return false;
-  const block = activeBlock(editor);
+  const doc = editor.state.doc;
+  const block =
+    blockIndex === undefined
+      ? activeBlock(editor)
+      : Number.isInteger(blockIndex) && blockIndex >= 0 && blockIndex < doc.childCount
+        ? {
+            index: blockIndex,
+            pos: Array.from({ length: blockIndex }, (_, i) => doc.child(i).nodeSize).reduce(
+              (a, b) => a + b,
+              0,
+            ),
+            node: doc.child(blockIndex),
+          }
+        : null;
   if (!block) return false;
   const { index, pos, node } = block,
-    doc = editor.state.doc,
     tr = editor.state.tr;
   let target: number;
   if (action === 'duplicate') {

@@ -1,3 +1,4 @@
+import { AccentPicker } from './AccentPicker';
 import { Moon, Sun, Monitor } from 'lucide-react';
 import { Card, CardContent, Button } from '@rodkisten/girassol/react';
 import { useTheme } from '../hooks/useTheme';
@@ -25,6 +26,7 @@ export function ThemePicker() {
             </Button>
           ))}
         </div>
+        <AccentPicker />
       </CardContent>
     </Card>
   );

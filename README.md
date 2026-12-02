@@ -7,6 +7,12 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Transplante · originais sincronizados (02/12/2026)
+
+- [x] Transferência retomável das imagens originais para um namespace privado e imutável no R2, independente dos anexos otimizados.
+- [x] Download autenticado do original em outro dispositivo e testes de rejeição de arquivos ativos, conflitos, autenticação e retomada após falha.
+- [ ] Migração completa de rascunhos, preferências, outros bancos Dexie e auditoria de dados efetivamente persistidos na nuvem. O armazenamento local não deve ser apagado.
+
 ## Primeira entrega · 12/11/2026
 
 Acesse **https://jardim.migos.club**. Autenticação inicial por senha no Worker, **sem Cloudflare Access**, conforme solicitado. A senha de produção fica exclusivamente no secret `JARDIM_PASSWORD`; não está no repositório. Sessões aleatórias de sete dias, cookies HttpOnly/Secure/SameSite, revogação no logout, validação de origem e limite de tentativas por IP.
@@ -24,7 +30,7 @@ Acesse **https://jardim.migos.club**. Autenticação inicial por senha no Worker
 
 ### Fundação · monorepo e banco remoto
 
-O gerenciador é **pnpm 10.28.2**, fixado em `packageManager`. Use Node 24.11+ (linha 24), `corepack pnpm install --frozen-lockfile` e `pnpm check`. `pnpm-lock.yaml` é o lockfile único. Os pacotes `jardim-web`, `jardim-api`, `jardim-contracts`, `jardim-local-db` e `jardim-database` declaram suas dependências e exports. Turborepo ordena contratos/banco local/geração Prisma → web → API. O build está sem cache de tarefas nesta etapa, pois web e API ainda compartilham artefatos; isso evita restaurar saídas incompletas. O preview fixo de QA usa banco e bucket separados; previews automáticos por PR e separação definitiva desses artefatos permanecem pendentes.
+O gerenciador é **pnpm 12.23.0**, fixado em `packageManager`. Use Node 24.11+ (linha 24), `corepack pnpm install --frozen-lockfile` e `pnpm check`. `pnpm-lock.yaml` é o lockfile único. Os pacotes `jardim-web`, `jardim-api`, `jardim-contracts`, `jardim-local-db` e `jardim-database` declaram suas dependências e exports. Turborepo ordena contratos/banco local/geração Prisma → web → API. O build está sem cache de tarefas nesta etapa, pois web e API ainda compartilham artefatos; isso evita restaurar saídas incompletas. O preview fixo de QA usa banco e bucket separados; previews automáticos por PR e separação definitiva desses artefatos permanecem pendentes.
 
 ESLint e Prettier são verificações obrigatórias. TypeScript está fixado em **6.0.3**, versão suportada pelo parser do ESLint; a combinação anterior com TypeScript 7 é incompatível com esse parser e não teve os peers ignorados. `pnpm check` executa formatação → lint → builds do monorepo → tipos Wrangler → TypeScript strict → Vitest. A CI instala com lockfile congelado e executa o mesmo comando. `pnpm dev` inicia a SPA; `pnpm dev:api` inicia o Worker HTTPS local.
 

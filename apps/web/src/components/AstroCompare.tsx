@@ -1,13 +1,18 @@
 import { AstroIcon, aspectIcon } from './AstroIcon';
 import { DualSkyChart } from './DualSkyChart';
-import { useState } from 'react';
+import { useNavigate,useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { type AstroProfile } from '../utils/astro-db';
 import { crossAspects, localProvider } from '../utils/astro-providers';
 export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; instant: string }) {
-  const [mode, setMode] = useState<'synastry' | 'transit'>('synastry'),
-    [first, setFirst] = useState(''),
-    [second, setSecond] = useState('');
+  const search=useSearch({from:'/astro'});
+  const navigate=useNavigate({from:'/astro'});
+  const mode=search.compareMode??'synastry';
+  const first=search.compareFirst??'';
+  const second=search.compareSecond??'';
+  const setMode=(m:'synastry'|'transit')=>void navigate({search:old=>({...old,compareMode:m==='transit'?'transit':undefined})});
+  const setFirst=(id:string)=>void navigate({search:old=>({...old,compareFirst:id||undefined,compareSecond:old.compareSecond===id?undefined:old.compareSecond})});
+  const setSecond=(id:string)=>void navigate({search:old=>({...old,compareSecond:id||undefined})});
   const eligible = profiles.filter((p) => p.birthTime && p.utcOffset);
   const a = eligible.find((p) => p.id === first),
     b = eligible.find((p) => p.id === second);
@@ -26,7 +31,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
     staleTime: 60000,
     gcTime: 0,
   });
-  const selectClass = 'w-full rounded-lg border border-violet-400/30 bg-background p-2 text-base';
+  const selectClass = 'astro-field';
   return (
     <section className="astro-panel space-y-3 rounded-2xl border p-4">
       <h2 className="jardim-editorial text-xl">Encontros celestes</h2>
@@ -36,7 +41,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
             key={m}
             type="button"
             aria-pressed={mode === m}
-            className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm aria-pressed:bg-violet-500/30"
+            className="astro-control"
             onClick={() => setMode(m)}
           >
             {m === 'synastry' ? 'Sinastria' : 'Trânsitos'}
@@ -98,7 +103,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
           {result.data?.aspects.map((t) => (
             <div
               key={t.a + t.b + t.name}
-              className="flex items-center justify-between gap-2 rounded-lg border border-violet-400/20 p-2 text-xs"
+              className="astro-event-row"
             >
               <span style={{ color: t.color }}>
                 <AstroIcon name={aspectIcon(t.name)} fallback={t.glyph} size={28} /> {t.a} × {t.b}

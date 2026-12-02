@@ -1,10 +1,12 @@
+import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
+import { publishAutomatedDiary, downloadAutomatedDiary } from './automated-diary';
 import { sophiaPlan } from './sophia';
 import { semanticSearch } from './intelligence';
 import { oracleUsage } from './oracle-usage';
 import { oracle } from './oracle';
 import { discovery } from './discovery';
 import { ingestInbox, listInbox, decideInbox } from './inbox';
-import { linkPreview } from './link-preview';
+import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
 import { preferences } from './preferences';
@@ -13,6 +15,9 @@ import {
   spotifyStart,
   spotifyCallback,
   syncSpotify,
+  spotifyTrackMetadata,
+  spotifyRecentHistory,
+  lastfmRecentHistory,
   disconnectSpotify,
   searchTmdb,
 } from './integrations';
@@ -23,7 +28,7 @@ import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
 import { Push } from '@rodkisten/jardim-contracts';
 import { findReceipts, findSession } from '@rodkisten/jardim-database';
-import { cookie, equalSecret, hash, sessionToken } from './auth';
+import { cookie, equalSecret, hash, sessionToken, SESSION_AGE_SECONDS } from './auth';
 import { loginPage } from './login';
 import { assets } from './assets.generated';
 const json = (data: unknown, status = 200) => Response.json(data, { status });
@@ -41,6 +46,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/inbox/events' && request.method === 'POST') {
     const text = await limitedBody(request, 8192);
     return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
+  }
+  // Service-authenticated publication is independent from browser sessions and CORS origins.
+  const automation = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)$/);
+  if (automation) {
+    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    const body = await limitedBody(request, 131072);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
   }
   // Same-origin writes protect the password session against cross-site form submissions.
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
@@ -77,7 +96,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO sessions(token_hash,expires_at) VALUES(?,?)').bind(
         await hash(token),
-        now + 604800000,
+        now + SESSION_AGE_SECONDS * 1000,
       ),
       env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
     ]);
@@ -114,12 +133,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const token = sessionToken(request);
   const session = token ? await findSession(env.DB, await hash(token), Date.now()) : null;
   if (!session)
-    return path.startsWith('/v1/') || path.startsWith('/v2/') || path.startsWith('/faith')
+    return path.startsWith('/v1/') || path.startsWith('/v2/') || path.startsWith('/faith/')
       ? json({ error: 'Autenticação necessária' }, 401)
       : new Response(loginPage(), {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
+  const automatedTxt = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/);
+  if (automatedTxt && request.method === 'GET')
+    return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
   if (path === '/v2/inbox' && request.method === 'GET') return listInbox(env);
   const inboxDecision = path.match(/^\/v2\/inbox\/([a-f0-9-]{36})$/);
   if (inboxDecision && request.method === 'POST') {
@@ -129,6 +151,36 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : decideInbox(env, inboxDecision[1], text);
   }
   if (path === '/v2/link-preview' && request.method === 'GET') return linkPreview(url);
+  if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
+  if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
+    const body = await limitedBody(request, 1024);
+    if (body === null) return json({ error: 'Too large' }, 413);
+    try {
+      const event = JSON.parse(body);
+      if (
+        !event ||
+        !['blob', 'http'].includes(event.source) ||
+        !['loaded', 'image_error'].includes(event.result) ||
+        typeof event.host !== 'string' ||
+        !/^[a-z0-9.-]{1,253}$/i.test(event.host)
+      )
+        return json({ error: 'Invalid event' }, 400);
+      const dimension = (value: unknown) =>
+        typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100000
+          ? value
+          : undefined;
+      console.info('preview.client', {
+        host: event.host,
+        source: event.source,
+        result: event.result,
+        width: dimension(event.width),
+        height: dimension(event.height),
+      });
+      return new Response(null, { status: 204 });
+    } catch {
+      return json({ error: 'Invalid event' }, 400);
+    }
+  }
   if (path === '/auth/logout' && request.method === 'POST') {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?')
       .bind(await hash(token!))
@@ -139,11 +191,23 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))
-    return lectio(url, env.AI, env.DB, request.method);
+    return lectio(
+      url,
+      env.AI,
+      env.DB,
+      request.method,
+      request.method === 'POST' ? ((await limitedBody(request, 12000)) ?? '') : '',
+    );
   if ((path === '/faith' || path.startsWith('/faith/')) && request.method === 'GET')
     return faith(url);
   if (path.startsWith('/faith/') || path === '/faith')
     return json({ error: 'Método inválido' }, 405);
+  if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
+  if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
+  if (path === '/v2/cloud-sync/push' && request.method === 'POST') {
+    const body = await limitedBody(request, 65536);
+    return body === null ? json({ error: 'Too large' }, 413) : cloudSyncPush(env, body);
+  }
   if (path === '/v2/preferences') {
     if (request.method === 'GET') return preferences(env);
     if (request.method === 'PUT') {
@@ -175,12 +239,18 @@ async function handle(request: Request, env: Env): Promise<Response> {
     }
   }
   if (path === '/v2/oracle/astro' && request.method === 'POST') {
-    const body = await limitedBody(request, 4096);
+    const body = await limitedBody(request, 20000);
     return body === null
       ? json({ error: 'Pedido muito grande' }, 413)
       : oracle(env.AI, body, env.DB);
   }
   if (path === '/v2/integrations' && request.method === 'GET') return integrationStatus(env);
+  if (path === '/v2/lastfm/history' && request.method === 'GET')
+    return lastfmRecentHistory(env, url);
+  if (path === '/v2/spotify/history' && request.method === 'GET')
+    return spotifyRecentHistory(env, url);
+  if (path === '/v2/spotify/track' && request.method === 'GET')
+    return spotifyTrackMetadata(env, url);
   if (path === '/v2/spotify/start' && request.method === 'POST') return spotifyStart(env);
   if (path === '/v2/spotify/sync' && request.method === 'POST') return syncSpotify(env);
   if (path === '/v2/spotify' && request.method === 'DELETE') return disconnectSpotify(env);
@@ -199,6 +269,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return capsuleCard(env, card[1], url.searchParams.get('format') || 'og');
   const capsule = path.match(/^\/v2\/capsules\/([a-f0-9-]{36})$/);
   if (capsule && request.method === 'GET') return readCapsule(env, capsule[1]);
+  const originalMedia = path.match(/^\/v2\/media\/([a-f0-9-]{36})\/original$/);
+  if (originalMedia) return media(request, env, originalMedia[1], true);
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
   if (artifact) return media(request, env, artifact[1]);
   if (path === '/v2/mutations' && request.method === 'POST') {
@@ -351,13 +423,29 @@ export default {
       response = json({ error: 'Não foi possível concluir. Tente novamente.' }, 500);
     }
     const result = new Response(response.body, response);
+    // Renew only authenticated HTML navigations, never failed requests or logout.
+    if (request.method === 'GET' && result.ok && result.headers.has('X-Jardim-Shell')) {
+      const token = sessionToken(request);
+      if (token) {
+        try {
+          const now = Date.now();
+          const renewal = await env.DB.prepare(
+            'UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?',
+          ).bind(now + SESSION_AGE_SECONDS * 1000, await hash(token), now, now + (SESSION_AGE_SECONDS - 86400) * 1000).run();
+          if (renewal.meta.changes > 0) result.headers.set('Set-Cookie', cookie(token));
+        } catch {
+          // A temporary renewal failure must not invalidate an authenticated response.
+          console.warn('session.renewal_failed');
+        }
+      }
+    }
     result.headers.set('Cache-Control', 'no-store');
     result.headers.set('X-Content-Type-Options', 'nosniff');
     result.headers.set('Referrer-Policy', 'same-origin');
     result.headers.set('X-Frame-Options', 'DENY');
     result.headers.set(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
     return result;
   },

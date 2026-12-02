@@ -1,0 +1,10 @@
+.jardim-image-stage { min-height: 64px; }
+.jardim-image-preview { opacity: 0; transition: opacity 350ms cubic-bezier(.22,1,.36,1); }
+.jardim-image-preview.is-loaded { opacity: 1; }
+.jardim-image-dialog[open] { animation: jardim-media-reveal 250ms cubic-bezier(.22,1,.36,1) both; }
+.jardim-memory-body { animation: jardim-media-reveal 350ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes jardim-media-reveal { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) {
+  .jardim-image-preview { transition:none; }
+  .jardim-image-dialog[open], .jardim-memory-body { animation:none; }
+}

@@ -39,11 +39,44 @@ function TabsList({
   variant = 'default',
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>) {
+  const list = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || variant !== 'default') return;
+    const update = () => {
+      const active = element.querySelector<HTMLElement>(':scope > [data-state="active"]');
+      if (!active) {
+        element.removeAttribute('data-motion-ready');
+        return;
+      }
+      element.style.setProperty('--j-tab-x', `${active.offsetLeft}px`);
+      element.style.setProperty('--j-tab-y', `${active.offsetTop}px`);
+      element.style.setProperty('--j-tab-w', `${active.offsetWidth}px`);
+      element.style.setProperty('--j-tab-h', `${active.offsetHeight}px`);
+      element.setAttribute('data-motion-ready', '');
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(element, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-state'],
+    });
+    const resize = new ResizeObserver(update);
+    resize.observe(element);
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      element.removeAttribute('data-motion-ready');
+    };
+  }, [variant]);
   return (
     <TabsPrimitive.List
+      ref={list}
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn('jardim-motion-tabs', tabsListVariants({ variant }), className)}
       {...props}
     />
   );

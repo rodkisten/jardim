@@ -1,4 +1,6 @@
 import Dexie, { type Table } from 'dexie';
+import { RequestPool, isFresh } from './request-pool';
+import { decodePreviewImage } from './preview-image';
 export type LinkMetadata = {
   url: string;
   title: string;
@@ -6,6 +8,7 @@ export type LinkMetadata = {
   host: string;
   image?: Blob;
   updatedAt: number;
+  version?: number;
 };
 class LinkCache extends Dexie {
   entries!: Table<LinkMetadata, string>;
@@ -15,13 +18,46 @@ class LinkCache extends Dexie {
   }
 }
 export const linkCache = new LinkCache();
-export async function loadLink(url: string, signal: AbortSignal) {
-  const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (cached && (Date.now() - cached.updatedAt < 86400000 || !navigator.onLine)) return cached;
-  if (!navigator.onLine) return cached;
+const inFlight = new RequestPool<LinkMetadata | undefined>();
+const retryAfter = new Map<string, number>();
+
+export async function loadLink(url: string, signal: AbortSignal, force = false) {
+  if (signal.aborted) return undefined;
+  let key: string;
   try {
-    const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), { signal });
-    if (!response.ok) return cached;
+    const parsed = new URL(url);
+    parsed.hash = '';
+    key = parsed.href;
+  } catch {
+    return undefined;
+  }
+  const result = await inFlight.run(key, () => refreshLink(key, force));
+  return signal.aborted ? undefined : result;
+}
+
+async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
+  const cached = await linkCache.entries.get(url).catch(() => undefined);
+  if (
+    cached &&
+    ((!force &&
+      cached.version === 4 &&
+      isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) ||
+      !navigator.onLine)
+  )
+    return cached;
+  if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
+  const deferRetry = () => {
+    if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
+    retryAfter.set(url, Date.now() + 60000);
+  };
+  try {
+    const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), {
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) {
+      deferRetry();
+      return cached;
+    }
     const data = (await response.json()) as Omit<Partial<LinkMetadata>, 'image'> & {
       image?: string;
     };
@@ -29,21 +65,32 @@ export async function loadLink(url: string, signal: AbortSignal) {
       typeof data.title !== 'string' ||
       typeof data.description !== 'string' ||
       typeof data.host !== 'string'
-    )
-      return cached;
-    let image: Blob | undefined;
-    if (
-      typeof data.image === 'string' &&
-      /^data:image\/(jpeg|png|webp|avif);base64,/.test(data.image) &&
-      data.image.length < 350000
     ) {
-      image = await fetch(data.image)
-        .then((r) => r.blob())
-        .catch(() => undefined);
+      deferRetry();
+      return cached;
+    }
+    let image = decodePreviewImage(data.image);
+    if (!image) {
+      try {
+        const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
+          signal: AbortSignal.timeout(15000),
+          cache: 'no-store',
+        });
+        if (
+          thumbnail.ok &&
+          /^image\/(jpeg|png|webp|avif|gif)$/.test(thumbnail.headers.get('content-type') ?? '')
+        ) {
+          const blob = await thumbnail.blob();
+          if (blob.size > 0 && blob.size <= 1048576) image = blob;
+        }
+      } catch {
+        console.warn('preview.thumbnail: binary fallback failed');
+      }
     }
     const entry = {
       url,
-      image,
+      image: image ?? cached?.image,
+      version: 4,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),
@@ -62,8 +109,10 @@ export async function loadLink(url: string, signal: AbortSignal) {
           );
       })
       .catch(() => undefined);
+    retryAfter.delete(url);
     return entry;
   } catch {
+    deferRetry();
     return cached;
   }
 }

@@ -105,3 +105,18 @@ export function groupMemories(memories: Memory[], timeZone: string, grouping: 'd
   }
   return [...groups.values()];
 }
+
+export function validTimelineDay(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000'))
+    return;
+  const date = new Date(value + 'T12:00:00Z');
+  if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return value;
+}
+export function timelineWeek(anchor: string): string[] {
+  const start = weekStart(anchor);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = calendar(start);
+    date.setUTCDate(date.getUTCDate() + index);
+    return dayKey(date);
+  });
+}

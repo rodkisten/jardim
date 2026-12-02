@@ -1,3 +1,5 @@
+import { DropdownMenu } from 'radix-ui';
+import { ChevronDown, Table2 } from 'lucide-react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
@@ -18,12 +20,30 @@ export function TableTools({ editor }: { editor: Editor }) {
     ],
   ] as const;
   return (
-    <div className="flex flex-wrap gap-1 border-b border-border p-2">
-      {actions.map(([label, run]) => (
-        <Button key={label} type="button" size="sm" variant="outline" onClick={run}>
-          {label}
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button type="button" variant="ghost" size="sm" aria-label="Tabela">
+          <Table2 className="size-4" /> <span className="hidden sm:inline">Tabela</span>{' '}
+          <ChevronDown className="size-3" />
         </Button>
-      ))}
-    </div>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="start"
+          sideOffset={5}
+          className="z-[100] min-w-40 rounded-xl border border-border bg-card p-1 shadow-xl"
+        >
+          {actions.map(([label, run]) => (
+            <DropdownMenu.Item
+              key={label}
+              onSelect={run}
+              className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+            >
+              {label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

@@ -10,7 +10,7 @@ const response = z.object({
         country: z.string().optional(),
         latitude: z.number(),
         longitude: z.number(),
-        timezone: z.string(),
+        timezone: z.string().optional(),
       }),
     )
     .optional(),
@@ -23,11 +23,28 @@ export type AstroCity = {
   timezone: string;
 };
 export async function searchCities(query: string, signal: AbortSignal): Promise<AstroCity[]> {
-  const data = await integrationRequest('/v2/discovery/cities?q=' + encodeURIComponent(query), {
-    signal,
-  });
+  let data: unknown;
+  try {
+    data = await integrationRequest('/v2/discovery/cities?q=' + encodeURIComponent(query), {
+      signal,
+    });
+    response.parse(data);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    url.search = new URLSearchParams({
+      name: query,
+      count: '15',
+      language: 'pt',
+      format: 'json',
+    }).toString();
+    const result = await fetch(url, { signal });
+    if (!result.ok) throw new Error('Busca de cidades indisponível', { cause: error });
+    data = await result.json();
+  }
   return (response.parse(data).results ?? []).map((c) => ({
     ...c,
+    timezone: c.timezone ?? '',
     label: [c.name, c.admin1, c.country].filter(Boolean).join(', '),
   }));
 }

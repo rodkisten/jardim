@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { Sparkles } from 'lucide-react';
 import Dexie, { type Table } from 'dexie';
+import { oraclePrompt } from '../utils/oracle-prompts';
 import { isPreview } from '../utils/preview';
 
 const stageNames = ['lectio', 'meditatio', 'oratio', 'contemplatio', 'actio'];
@@ -90,6 +91,7 @@ export function LectioStudy({
     try {
       const response = await fetch('/faith/lectio?date=' + encodeURIComponent(date), {
         method: 'POST',
+        body: await oraclePrompt('faith'),
         credentials: 'same-origin',
         signal: abort.signal,
       });

@@ -1,0 +1,41 @@
+.astro-observatory {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 190px; padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--border); border-radius: 26px;
+  background: radial-gradient(ellipse at 95% 5%, var(--jardim-brand-soft), transparent 70%), var(--card);
+}
+.astro-orbits { position:absolute; z-index:-1; pointer-events:none; width:240px; height:240px; right:-60px; top:-45px; opacity:.35; }
+.astro-orbits span { position:absolute; inset:var(--orbit-inset, 0); border:1px solid var(--jardim-brand-readable); border-radius:50%; }
+.astro-orbits span:nth-child(2) { --orbit-inset:24px; }
+.astro-orbits span:nth-child(3) { --orbit-inset:48px; }
+.astro-orbits span:nth-child(4) { --orbit-inset:72px; }
+.astro-quick-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--jardim-brand-readable); }
+.astro-section-nav { display:flex; gap:6px; overflow-x:auto; padding:4px; scroll-padding-inline:4px; }
+.astro-section-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; flex:1 0 auto; min-width:64px; min-height:58px; padding:8px; border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--foreground); font-size:11px; }
+.astro-section-link[aria-pressed="true"] { background:var(--primary); color:var(--primary-foreground); border-color:transparent; font-weight:600; }
+@media(prefers-reduced-motion:no-preference) {
+  .astro-section-link { transition:background-color var(--duration-fast,250ms),color var(--duration-fast,250ms),transform var(--duration-quick,150ms) var(--ease-smooth-out,cubic-bezier(.22,1,.36,1)); }
+  .astro-section-link:active { transform:scale(.96); }
+}
+
+.astro-observatory{min-height:0;padding:20px 4px 8px;border:0;border-radius:0;background:none;}
+.astro-orbits{opacity:.12;}
+.astro-section-nav{gap:4px;background:var(--card);border-radius:14px;scrollbar-width:none;}
+.astro-section-link{min-width:58px;min-height:48px;border:0;background:transparent;color:var(--muted-foreground);border-radius:10px;}
+.astro-quick-link{border:0;background:var(--muted);}
+.eclipse-atlas-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.eclipse-atlas-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;border-radius:14px;background:var(--card);color:var(--foreground);font-size:12px;}
+.eclipse-atlas-nav button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);}
+.eclipse-atlas-nav svg{width:20px;height:20px;}
+.eclipse-sheet{position:fixed;inset:auto 0 0;z-index:60;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--background);color:var(--foreground);box-shadow:0 -12px 70px #0006;}
+.eclipse-sheet::backdrop{background:#0009;}
+.eclipse-sheet[open]{margin:0 auto;width:min(100%,580px);max-width:none;}
+.sky-explorer>svg{max-width:420px;}
+.sky-explorer .sky-disc{fill:var(--card);stroke:var(--border);}
+
+.astro-section-nav{position:sticky;top:0;z-index:10;scroll-snap-type:x proximity;}
+.astro-section-link{scroll-snap-align:center;min-width:64px;}
+.eclipse-sheet:focus-visible,.eclipse-atlas-nav button:focus-visible,.astro-section-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px;}
+@media(prefers-reduced-motion:no-preference){.eclipse-sheet[open]{animation:eclipse-enter 250ms cubic-bezier(.22,1,.36,1) both;}@keyframes eclipse-enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}}
+
+.astro-field{width:100%;min-height:44px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--foreground);font-size:16px}.astro-control{min-height:44px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--foreground);font-size:14px}.astro-control[aria-pressed=true],.astro-control-primary{background:var(--primary);color:var(--primary-foreground);border-color:transparent}.astro-control:disabled{opacity:.5}.astro-advanced{border-block:1px solid var(--border);padding:8px 0}.astro-advanced summary{min-height:44px;cursor:pointer;padding:10px 0;font-size:14px}.astro-profile-entry{padding:12px 0;border-bottom:1px solid var(--border)}.astro-lunar-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;min-width:0;border-radius:10px;font-size:12px}.astro-lunar-day[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}.astro-event-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px}.astro-field:focus-visible,.astro-control:focus-visible,.astro-lunar-day:focus-visible,.astro-advanced summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}

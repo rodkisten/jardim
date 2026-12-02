@@ -1,11 +1,12 @@
+import { SurfaceLoading } from '../components/SurfaceState';
 import { SurfacePanels } from '../components/SurfacePanels';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { db } from '../utils/db';
 import { useMemories } from '../hooks/useMemories';
-import { BookMarked, Quote } from 'lucide-react';
+import { BookMarked, Quote, Heart, Check } from 'lucide-react';
 const kinds = ['citação', 'versículo', 'poema', 'livro', 'pensamento'] as const;
 export function Herbarium() {
   const state = useMemories();
@@ -14,10 +15,24 @@ export function Herbarium() {
     [author, setAuthor] = useState(''),
     [source, setSource] = useState(''),
     [tags, setTags] = useState(''),
-    [favorite, setFavorite] = useState(false),
-    [query, setQuery] = useState(''),
-    [filter, setFilter] = useState(''),
-    [onlyFavorites, setOnlyFavorites] = useState(false);
+    [favorite, setFavorite] = useState(false);
+  const {
+    q: query = '',
+    kind: filter = '',
+    favorites: onlyFavorites = false,
+  } = useSearch({ from: '/herbarium' });
+  const navigate = useNavigate({ from: '/herbarium' });
+  const setQuery = (q: string) =>
+    void navigate({ search: (old) => ({ ...old, q: q || undefined }), replace: true });
+  const setFilter = (kind: string) =>
+    void navigate({ search: (old) => ({ ...old, kind: kind || undefined }) });
+  const setOnlyFavorites = (value: boolean | ((old: boolean) => boolean)) =>
+    void navigate({
+      search: (old) => ({
+        ...old,
+        favorites: (typeof value === 'function' ? value(!!old.favorites) : value) || undefined,
+      }),
+    });
   const save = useMutation({
     mutationFn: async () => {
       if (!fragment.trim()) throw Error('Informe um fragmento.');
@@ -127,19 +142,30 @@ export function Herbarium() {
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
               />
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={favorite}
-                  onChange={(e) => setFavorite(e.target.checked)}
-                />{' '}
+              <button
+                type="button"
+                aria-pressed={favorite}
+                onClick={() => setFavorite((value) => !value)}
+                className="jardim-favorite flex items-center gap-2 rounded-lg p-2 text-sm"
+              >
+                <span className="jardim-favorite-icon">
+                  <Heart aria-hidden="true" className="size-5" />
+                </span>
                 Marcar como favorito
-              </label>
+              </button>
               <Button disabled={!fragment.trim() || save.isPending}>
                 {save.isPending ? 'Guardando…' : 'Guardar fragmento'}
               </Button>
               {save.isError && <p role="alert">{save.error.message}</p>}
-              {save.isSuccess && <p role="status">Fragmento guardado.</p>}
+              {save.isSuccess && (
+                <p
+                  role="status"
+                  className="jardim-motion-reveal flex items-center gap-2 text-sm text-primary"
+                >
+                  <Check aria-hidden="true" className="size-4" />
+                  Fragmento guardado.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 Fragmentos são memórias do Jardim e seguem suas configurações de sincronização.
               </p>
@@ -176,7 +202,7 @@ export function Herbarium() {
                 </button>
               </div>
               {state.loading ? (
-                <p>Carregando…</p>
+                <SurfaceLoading label="Carregando fragmentos" compact />
               ) : state.error ? (
                 <p role="alert">{state.error}</p>
               ) : !visible.length ? (

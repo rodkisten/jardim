@@ -18,14 +18,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.28.2
+          version: 12.23.0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: pnpm
-      - uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+      - uses: rodkisten/github/src/console-run@main
         with:
           command: pnpm install --frozen-lockfile
-      - uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+      - name: Lint
+        uses: rodkisten/github/src/console-run@main
         with:
-          command: pnpm check
+          command: pnpm lint
+      - name: Build
+        uses: rodkisten/github/src/console-run@main
+        with:
+          command: pnpm exec turbo run build
+      - name: Worker types
+        uses: rodkisten/github/src/console-run@main
+        with:
+          command: pnpm exec wrangler types
+      - name: Typecheck
+        uses: rodkisten/github/src/console-run@main
+        with:
+          command: pnpm typecheck
+      - name: Unit tests
+        uses: rodkisten/github/src/console-run@main
+        with:
+          command: pnpm test
