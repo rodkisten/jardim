@@ -4,20 +4,16 @@ import { reconcilePageSet } from '../utils/cloud-sync-orchestrator';
 import { restoreCloudComposer } from '../utils/composer-cloud-restore';
 import { exportComposerRecovery } from '../utils/composer-recovery';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
-import { TagInput } from '../components/TagInput';
 import { measureAsync } from '../utils/editor-performance';
-import { EditorPerformancePanel } from '../components/EditorPerformancePanel';
-import { SurfacePanels } from '../components/SurfacePanels';
 import { inlineMediaIds } from '../utils/inline-media';
-import { MediaContext, MediaReplaceContext } from '../components/MediaNode';
 import { optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
-import { CompressionPanel } from '../components/CompressionPanel';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Input } from '@rodkisten/girassol/react';
-import { PublicationNotes } from '../components/PublicationNotes';
+import { Button } from '@rodkisten/girassol/react';
 import { combineNotes, newNote, type Note } from '../utils/notes';
+import { DiaryComposerPanels } from '../features/diary/components/DiaryComposerPanels';
+import { prepareMemoryInput } from '../features/diary/lib/prepare-memory-input';
 import { db } from '../utils/db';
 import { DRAFT_KEY } from '../utils/draft';
 import {
@@ -31,8 +27,7 @@ import {
   type ComposerAttachment,
 } from '../utils/composer-store';
 import { setUpdateBlocker, hasMarkdownBlockers } from '../utils/update-guard';
-import { Memory, mediaTypes } from '@rodkisten/jardim-contracts';
-import { ComposerMedia } from '../components/ComposerMedia';
+import { mediaTypes } from '@rodkisten/jardim-contracts';
 export function Diary() {
   const [options, setOptions] = useState(defaultImageOptions),
     [results, setResults] = useState<CompressionResult[]>([]),
@@ -401,30 +396,7 @@ export function Diary() {
       // A durable revision is required before publishing so interrupted retries share an identity.
       await flushDraft();
       if (!revision.current) revision.current = await saveComposer(value, undefined, revision.current);
-      const invalid = value.attachments.find(
-        (a) =>
-          a.blob.size > 12 * 1024 * 1024 ||
-          !mediaTypes.includes(a.blob.type as (typeof mediaTypes)[number]),
-      );
-      if (invalid) throw Error('Otimize ou substitua o anexo antes de publicar: ' + invalid.name);
-      const draft = value.notes ? combineNotes(value.draft, value.notes) : value.draft;
-      const ids = inlineMediaIds(draft.document);
-      if ([...ids].some((id) => !value.attachments.some((a) => a.id === id)))
-        throw Error('Existe um bloco com anexo indisponível.');
-      const input = {
-        title: draft.title,
-        body: draft.body || (value.attachments.length ? 'Memória multimídia' : ''),
-        tags: [
-          ...new Set(
-            draft.tags
-              .split(',')
-              .map((tag) => tag.trim())
-              .filter(Boolean),
-          ),
-        ],
-        richDocument: draft.document ?? undefined,
-      };
-      Memory.parse({ ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+      const input = prepareMemoryInput(value);
       await db.plant(
         input,
         value.attachments.map(({ blob, name, id, original, originalName }) => ({
@@ -497,97 +469,39 @@ export function Diary() {
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
-      {import.meta.env.DEV && <EditorPerformancePanel />}
       {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
-      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
-        <SurfacePanels
-          surface="diary"
-          labels={{
-            title: 'Título',
-            notes: 'Editor de notas',
-            tags: 'Tags',
-            previews: 'Links',
-            compression: 'Compressão',
-            attachments: 'Anexos',
-          }}
-          panels={{
-            title: (
-              <label className="block space-y-1 text-sm">
-                Título
-                <Input
-                  required
-                  className="text-base"
-                  placeholder="Dê um nome a este momento"
-                  maxLength={160}
-                  value={draft.title}
-                  onChange={(e) =>
-                    change({ ...snapshot, draft: { ...draft, title: e.target.value } })
-                  }
-                />
-              </label>
-            ),
-            notes: (
-              <MediaReplaceContext.Provider value={replaceMedia}>
-                <MediaContext.Provider value={attachments}>
-                  <PublicationNotes
-                    notes={snapshot.notes ?? []}
-                    onChange={changeNotes}
-                    onFiles={importFiles}
-                  />
-                </MediaContext.Provider>
-              </MediaReplaceContext.Provider>
-            ),
-            tags: (
-              <TagInput
-                value={draft.tags}
-                onChange={(tags) => {
-                  const latest = current.current;
-                  if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
-                }}
-              />
-            ),
-            previews: null,
-            compression: (
-              <div>
-                <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                  Cole ou arraste arquivos para adicionar à publicação.
-                </p>
-                <CompressionPanel
-                  options={options}
-                  onChange={setOptions}
-                  results={results}
-                  progress={progress}
-                  onClear={() => setResults([])}
-                  attachments={attachments}
-                  processing={processing}
-                  onRecompress={recompress}
-                />
-              </div>
-            ),
-            attachments: (
-              <ComposerMedia
-                attachments={attachments}
-                onError={setError}
-                onFiles={importFiles}
-                onRemove={(i) => {
-                  const latest = current.current;
-                  if (latest) {
-                    const id = latest.attachments[i]?.id;
-                    if (id && inlineMediaIds(latest.draft.document).has(id)) {
-                      setError('Remova primeiro os blocos que utilizam este anexo.');
-                      return;
-                    }
-                    change({
-                      ...latest,
-                      attachments: latest.attachments.filter((_, j) => j !== i),
-                    });
-                  }
-                }}
-              />
-            ),
-          }}
-        />
-      </fieldset>
+      <DiaryComposerPanels
+        snapshot={snapshot}
+        busy={busy}
+        options={options}
+        results={results}
+        progress={progress}
+        processing={processing}
+        onTitleChange={(title) => change({ ...snapshot, draft: { ...draft, title } })}
+        onNotesChange={changeNotes}
+        onFiles={importFiles}
+        onReplaceMedia={replaceMedia}
+        onTagsChange={(tags) => {
+          const latest = current.current;
+          if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+        }}
+        onOptionsChange={setOptions}
+        onClearResults={() => setResults([])}
+        onRecompress={recompress}
+        onRemoveAttachment={(index) => {
+          const latest = current.current;
+          if (!latest) return;
+          const id = latest.attachments[index]?.id;
+          if (id && inlineMediaIds(latest.draft.document).has(id)) {
+            setError('Remova primeiro os blocos que utilizam este anexo.');
+            return;
+          }
+          change({
+            ...latest,
+            attachments: latest.attachments.filter((_, itemIndex) => itemIndex !== index),
+          });
+        }}
+      />
       {storageError && (
         <p role="alert" className="break-words text-sm text-destructive">
           Falha no rascunho: {storageError}
