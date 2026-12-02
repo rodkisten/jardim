@@ -5,6 +5,7 @@ import {
   type AnyRootRoute,
 } from '@tanstack/react-router';
 import { parseTimelineSearch, type TimelineSearch } from '../../utils/timeline-context';
+import { normalizeTag } from '../../utils/hashtags';
 import { Home } from '../../pages/Home';
 export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const home = createRoute({ getParentRoute: () => parent, path: '/', component: Home });
@@ -34,7 +35,8 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const search = createRoute({
     getParentRoute: () => parent,
     path: '/search',
-    validateSearch: (search: Record<string, unknown>): { q?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { q?: string; tag?: string } => ({
+      tag: normalizeTag(search.tag),
       q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
     }),
     component: lazyRouteComponent(() => import('../../pages/Search'), 'SearchMemories'),
@@ -46,7 +48,8 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const detail = createRoute({
     getParentRoute: () => parent,
     path: '/memories/$id',
-    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete'; context?: TimelineSearch; reader?: 'focus' | 'settings' } => ({
+    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete'; context?: TimelineSearch; reader?: 'focus' | 'settings'; hashtag?: string } => ({
+      hashtag: normalizeTag(search.hashtag),
       reader: search.reader === 'focus' || search.reader === 'settings' ? search.reader : undefined,
       context: search.context && typeof search.context === 'object' && !Array.isArray(search.context) ? parseTimelineSearch(search.context as Record<string, unknown>) : undefined,
       mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined,

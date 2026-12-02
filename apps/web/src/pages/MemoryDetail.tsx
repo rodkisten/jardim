@@ -8,7 +8,8 @@ import { MemoryActions } from '../components/MemoryActions';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { selectTimelineContext } from '../utils/timeline-context';
 import { Link, useSearch } from '@tanstack/react-router';
-import { Badge } from '@rodkisten/girassol/react';
+import { HashtagMemories, Hashtag } from '../components/Hashtag';
+import { memoryHashtags } from '../utils/hashtags';
 import { useMemories } from '../hooks/useMemories';
 import { RichMemory } from '../components/RichMemory';
 import { Attachment } from '../components/Attachment';
@@ -50,7 +51,7 @@ export function MemoryDetail({ id }: { id: string }) {
             </h1>
             <div className="jardim-memory-body">
               <MemoryActions key={memory.id} memory={memory}>
-                <PetalasReader><RichMemory memory={memory} /></PetalasReader>
+                <HashtagMemories.Provider value={all}><PetalasReader><RichMemory memory={memory} /></PetalasReader></HashtagMemories.Provider>
                 <div className="petalas-extras space-y-3">
                 <SentioPanel key={memory.id} memory={memory} />
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -61,11 +62,7 @@ export function MemoryDetail({ id }: { id: string }) {
                     ))}
                 </section>
                 <div className="flex flex-wrap gap-1">
-                  {memory.tags.map((tag, i) => (
-                    <Badge key={i} variant="secondary">
-                      {tag}
-                    </Badge>
-                  ))}
+                  {memoryHashtags(memory).map(tag => <Hashtag key={tag} tag={tag} label={'#'+tag} memories={all}/>)}
                 </div>
               </div></MemoryActions>
             </div>

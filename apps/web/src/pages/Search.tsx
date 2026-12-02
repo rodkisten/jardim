@@ -1,3 +1,4 @@
+import { matchesHashtag } from '../utils/hashtags';
 import { SemanticSearch } from '../components/SemanticSearch';
 import { useModules } from '../hooks/useModules';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -10,7 +11,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function SearchMemories() {
   const preferences = useModules();
   const state = useMemories();
-  const { q: query = '' } = useSearch({ from: '/search' });
+  const { q: query = '', tag } = useSearch({ from: '/search' });
   const navigate = useNavigate({ from: '/search' });
   const setQuery = (q: string) =>
     void navigate({ search: (old) => ({ ...old, q: q || undefined }), replace: true });
@@ -20,10 +21,11 @@ export function SearchMemories() {
     anchor: localDay(new Date(), zone),
     query,
     timeZone: zone,
-  });
+  }).filter(memory => !tag || matchesHashtag(memory, tag));
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Buscar</h1>
+      <h1 className="jardim-editorial text-2xl">Buscar</h1>
+      {tag && <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-primary" onClick={() => void navigate({search: old => ({...old, tag: undefined})})}>#{tag} ×</button>}
       <div className="relative">
         <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
         <Input
@@ -34,7 +36,7 @@ export function SearchMemories() {
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      {preferences.oracle && (
+      {preferences.oracle && !tag && (
         <SemanticSearch
           items={state.memories.map((m) => ({ id: m.id, title: m.title, body: m.body }))}
         />

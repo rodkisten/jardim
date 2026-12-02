@@ -1,3 +1,4 @@
+import { HashtagText } from './Hashtag';
 import { mediaWidth } from '../utils/markdown-media';
 import { culturalLink } from '../utils/cultural-link';
 import { SpotifyTimelineRow } from './SpotifyTimelineRow';
@@ -59,6 +60,7 @@ function RichNode({
     case 'text': {
       let value: ReactNode =
         typeof node.text === 'string' ? node.text.slice(0, preview ? 500 : 20000) : '';
+      if (!preview && typeof value === 'string' && !nodes(node.marks).some(mark => mark.type === 'code' || mark.type === 'link')) value = <HashtagText text={value}/>;
       for (const mark of nodes(node.marks)) {
         switch (mark.type) {
           case 'bold':
@@ -260,7 +262,7 @@ export function RichMemory({
           : nodes(memory.richDocument.content)
         ).map((node, i) => <RichNode key={i} node={node} preview={preview} />)
       ) : (
-        <p>{memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}</p>
+        <p><HashtagText text={memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}/></p>
       )}
       {!memory.richDocument && <LinkPreviews text={memory.body} />}
     </div>
