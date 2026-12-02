@@ -1,8 +1,10 @@
 import './oracle-reader.css';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { renderMarkdown } from '../utils/markdown-engine';
 import { db } from '../utils/db';
 import { Button } from '@rodkisten/girassol/react';
-function Inline({ value }: { value: string }) {
+/* The shared Markdown engine sanitizes HTML before it reaches the reader. */
+function LegacyInline({ value }: { value: string }) {
   return (
     <>
       {value
@@ -17,7 +19,7 @@ function Inline({ value }: { value: string }) {
     </>
   );
 }
-function Markdown({ text }: { text: string }) {
+function LegacyMarkdown({ text }: { text: string }) {
   return (
     <div className="oracle-prose">
       {text.split('\n').map((line, i) => {
@@ -25,17 +27,17 @@ function Markdown({ text }: { text: string }) {
         if (heading)
           return (
             <h3 key={i} className="jardim-editorial text-lg">
-              <Inline value={heading[1]} />
+              <LegacyInline value={heading[1]} />
             </h3>
           );
         const item = line.match(/^\s*[-*]\s+(.+)$/);
         return item ? (
           <p key={i} className="pl-3">
-            • <Inline value={item[1]} />
+            • <LegacyInline value={item[1]} />
           </p>
         ) : line.trim() ? (
           <p key={i}>
-            <Inline value={line} />
+            <LegacyInline value={line} />
           </p>
         ) : null;
       })}
