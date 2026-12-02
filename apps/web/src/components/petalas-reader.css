@@ -6,8 +6,8 @@
 .petalas-paper { background: var(--reader-bg); color: var(--reader-ink); }
 .petalas-paper[aria-pressed="true"] { outline: 2px solid var(--reader-accent); outline-offset: 2px; }
 .petalas-reader { border-radius: 16px; padding: clamp(12px, 4vw, 28px); }
-.petalas-reader[data-font="editorial"] { --reader-font: var(--jardim-font-editorial); }
-.petalas-reader[data-font="sans"] { --reader-font: var(--jardim-font-interface); }
+.petalas-reader[data-font="editorial"] { --reader-font: 'Fraunces Variable', Georgia, serif; }
+.petalas-reader[data-font="sans"] { --reader-font: 'Inter Variable', system-ui, sans-serif; }
 .petalas-reader[data-font="literary"] { --reader-font: Palatino, Georgia, serif; }
 .petalas-reader[data-font="mono"] { --reader-font: ui-monospace, monospace; }
 .petalas-reader .jardim-rich-content { font-family: var(--reader-font); font-size: var(--reader-size); line-height: var(--reader-leading); --foreground: var(--reader-ink); --primary: var(--reader-accent); --muted: color-mix(in srgb,var(--reader-ink) 8%,var(--reader-bg)); --muted-foreground: var(--reader-ink); --border: color-mix(in srgb,var(--reader-ink) 25%,var(--reader-bg)); }

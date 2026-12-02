@@ -266,3 +266,33 @@ h1.jardim-editorial,
 }
 .jardim-nav[data-sliding="true"] .jardim-nav-active { background: transparent; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .jardim-nav[data-sliding="true"]::before { transition: none; } }
+
+/* Route-scoped palettes live on the root so portaled overlays inherit them too. */
+:root[data-area='astro'] { --jardim-brand: #c2a5ff; --area-tint: #6b43a5; }
+:root[data-area='faith'] { --jardim-brand: #d9b28a; --area-tint: #93603b; }
+:root[data-area='diary'] { --jardim-brand: #e4a5b7; --area-tint: #a64e70; }
+:root[data-area='herbarium'] { --jardim-brand: #9bc9a6; --area-tint: #397a56; }
+:root[data-area='culture'] { --jardim-brand: #92c5e7; --area-tint: #39799c; }
+:root[data-theme='dark'][data-area]:not([data-area='garden']) {
+  --background: color-mix(in srgb, var(--area-tint) 18%, #141414);
+  --card: color-mix(in srgb, var(--area-tint) 22%, #1d1d1d);
+  --muted: color-mix(in srgb, var(--area-tint) 24%, #292929);
+  --border: color-mix(in srgb, var(--area-tint) 35%, #383838);
+  --foreground: #f3edf5;
+}
+:root[data-theme='light'][data-area]:not([data-area='garden']) {
+  --background: color-mix(in srgb, var(--area-tint) 6%, #fff);
+  --card: color-mix(in srgb, var(--area-tint) 3%, #fff);
+  --muted: color-mix(in srgb, var(--area-tint) 9%, #f5f5f5);
+  --border: color-mix(in srgb, var(--area-tint) 22%, #ddd);
+}
+:root[data-area='astro'] .jardim-shell {
+  background-image: radial-gradient(ellipse at 75% 0%, color-mix(in srgb, var(--jardim-brand) 12%, transparent), transparent 45%);
+  background-repeat: no-repeat;
+  background-size: 100% 560px;
+}
+:root[data-area='astro'] .astro-panel { background: var(--card); color: var(--foreground); border-color: var(--border); }
+:root[data-area='astro'] .astro-panel input { color: var(--foreground); background: var(--background); border-color: var(--border); }
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: background-color 350ms cubic-bezier(.22,1,.36,1), color 250ms ease; }
+}
