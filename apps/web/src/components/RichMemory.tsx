@@ -246,7 +246,7 @@ function RichNode({
 export function RichMemory({
   memory,
   preview = false,
-  compactSpotify = false,
+  compactSpotify: _compactSpotify = false,
 }: {
   memory: Memory;
   preview?: boolean;
