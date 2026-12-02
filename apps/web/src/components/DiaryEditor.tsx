@@ -48,7 +48,6 @@ import {
   Minus,
   Type,
   ChevronDown,
-  ImagePlus,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
@@ -406,7 +405,7 @@ export function DiaryEditor({
       className={
         immersive
           ? 'fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-          : 'min-w-0 max-w-full rounded-xl bg-card/30'
+          : 'min-w-0 max-w-full rounded-xl border border-border/60 bg-card/40'
       }
     >
       <input
@@ -428,7 +427,7 @@ export function DiaryEditor({
             : 'border-b border-border/50 p-1'
         }
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
+        <div className="jardim-editor-toolbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
@@ -474,8 +473,7 @@ export function DiaryEditor({
                 attachments={attachments}
                 onPhoto={onFiles ? choosePhoto : undefined}
               />
-              <BlockOutline editor={editor} />
-              <TableTools editor={editor} />
+              <span className="hidden sm:contents"><BlockOutline editor={editor} /><TableTools editor={editor} /></span>
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
                   <Button type="button" variant="ghost" size="sm" aria-label="Formatar texto">
@@ -502,18 +500,6 @@ export function DiaryEditor({
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
             </>
-          )}
-          {onFiles && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="Adicionar imagem"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={choosePhoto}
-            >
-              <ImagePlus className="size-4" /> Imagem
-            </Button>
           )}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
