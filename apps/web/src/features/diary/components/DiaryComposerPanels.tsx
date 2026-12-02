@@ -1,4 +1,5 @@
 import { ComposerMedia } from '@/components/ComposerMedia';
+import { EditorPerformancePanel } from '@/components/EditorPerformancePanel';
 import { CompressionPanel } from '@/components/CompressionPanel';
 import { MediaContext, MediaReplaceContext } from '@/components/MediaNode';
 import { PublicationNotes } from '@/components/PublicationNotes';
@@ -26,6 +27,7 @@ type DiaryComposerPanelsProps = {
   onClearResults: () => void;
   onRecompress: (id: string) => void | Promise<void>;
   onRemoveAttachment: (index: number) => void;
+  onError: (message: string) => void;
 };
 
 export function DiaryComposerPanels({
@@ -44,11 +46,14 @@ export function DiaryComposerPanels({
   onClearResults,
   onRecompress,
   onRemoveAttachment,
+  onError,
 }: DiaryComposerPanelsProps) {
   const { draft, attachments } = snapshot;
 
   return (
-    <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
+    <>
+      {import.meta.env.DEV && <EditorPerformancePanel />}
+      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
       <SurfacePanels
         surface="diary"
         labels={{
@@ -106,13 +111,14 @@ export function DiaryComposerPanels({
           attachments: (
             <ComposerMedia
               attachments={attachments}
-              onError={() => undefined}
+              onError={onError}
               onFiles={onFiles}
               onRemove={onRemoveAttachment}
             />
           ),
         }}
       />
-    </fieldset>
+      </fieldset>
+    </>
   );
 }

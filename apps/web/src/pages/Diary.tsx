@@ -488,6 +488,7 @@ export function Diary() {
         onOptionsChange={setOptions}
         onClearResults={() => setResults([])}
         onRecompress={recompress}
+        onError={setError}
         onRemoveAttachment={(index) => {
           const latest = current.current;
           if (!latest) return;
