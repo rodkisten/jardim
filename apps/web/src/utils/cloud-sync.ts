@@ -7,6 +7,7 @@ export const collections = [
   'oracle_history',
   'music_listening',
   'music_checkpoints',
+  'composer_drafts',
 ] as const;
 export type Collection = (typeof collections)[number];
 export type Mutation = {

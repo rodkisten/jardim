@@ -1,3 +1,7 @@
+import { createComposerCloudScheduler, syncComposerGeneration } from '../utils/composer-cloud-cycle';
+import { autoSyncEnabled } from '../utils/cloud-sync-auto';
+import { reconcilePageSet } from '../utils/cloud-sync-orchestrator';
+import { restoreCloudComposer } from '../utils/composer-cloud-restore';
 import { exportComposerRecovery } from '../utils/composer-recovery';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { TagInput } from '../components/TagInput';
@@ -51,6 +55,15 @@ export function Diary() {
     queue = useRef<Promise<unknown>>(Promise.resolve());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
+  const [cloudStatus, setCloudStatus] = useState('');
+  const publishing = useRef(false);
+  const cloudAllowed = () => mounted.current && !publishing.current && autoSyncEnabled() && navigator.onLine;
+  const cloudScheduler = useRef(createComposerCloudScheduler(async value => {
+    if (!cloudAllowed()) return;
+    setCloudStatus('Sincronizando rascunho…');
+    const result = await syncComposerGeneration(value, cloudAllowed);
+    if (mounted.current) setCloudStatus(result === 'conflict' ? 'Conflito na nuvem; cópia local preservada' : 'Rascunho local preservado');
+  }, () => { if (mounted.current) setCloudStatus('Nuvem indisponível; cópia local preservada'); }));
   const navigate = useNavigate();
   const keyboardInset = useKeyboardInset();
   useEffect(() => {
@@ -62,6 +75,14 @@ export function Diary() {
         if (value.revision && await db.publications.get(value.revision)) {
           await clearComposer(undefined,value.revision);
           value = await loadComposer();
+        }
+        if (active && cloudAllowed() && !value.revision && !value.draft.body && !value.draft.title) {
+          try {
+            if (await reconcilePageSet('composer_drafts', cloudAllowed)) {
+              await restoreCloudComposer(cloudAllowed);
+              value = await loadComposer();
+            }
+          } catch { if (active) setCloudStatus('Recuperação remota indisponível'); }
         }
         if (active) {
           const restored = {
@@ -86,6 +107,7 @@ export function Diary() {
     return () => {
       active = false;
       mounted.current = false;
+      cloudScheduler.current.cancel();
     };
   }, []);
   function flushDraft() {
@@ -116,6 +138,7 @@ export function Diary() {
       .then(() => {
         if (current.current === value) {
           setPending(false);
+          if (cloudAllowed()) cloudScheduler.current.schedule({...value, revision: revision.current});
           setStorageError('');
           setUpdateBlocker('composer', false);
         }
@@ -368,6 +391,8 @@ export function Diary() {
       return;
     }
     if (busy || compressionLock.current || pendingImports.current || !current.current) return;
+    publishing.current = true;
+    cloudScheduler.current.cancel();
     setBusy(true);
     setUpdateBlocker('composer-submit', true);
     setError('');
@@ -424,6 +449,7 @@ export function Diary() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível salvar.');
     } finally {
+      publishing.current = false;
       setBusy(false);
       setUpdateBlocker('composer-submit', false);
     }
@@ -471,6 +497,7 @@ export function Diary() {
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
+      {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
       <EditorPerformancePanel />
       <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
         <SurfacePanels
