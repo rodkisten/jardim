@@ -146,7 +146,7 @@ export function Diary() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void flushDraft().catch(() => undefined);
-    }, 900);
+    }, 400);
   }, []);
   const changeNotes = useCallback(
     (notes: Note[]) => {

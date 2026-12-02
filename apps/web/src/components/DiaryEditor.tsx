@@ -6,7 +6,7 @@ import { markdownRoundTripMatches } from '../utils/markdown-engine';
 import { embedUrl } from '../utils/cultural-link';
 import { safeWebUrl } from '../utils/link-preview';
 import { renderInWorker } from '../utils/markdown-worker-client';
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
 import { TableKit } from '@tiptap/extension-table';
 import { TableTools } from './TableTools';
@@ -90,6 +90,19 @@ export function DiaryEditor({
   onFiles?: (files: File[]) => void;
 }) {
   const attachments = useContext(MediaContext);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const serializationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingEditor = useRef<import('@tiptap/core').Editor | null>(null);
+  const publishLatest = useCallback(() => {
+    if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+    serializationTimer.current = null;
+    const instance = pendingEditor.current;
+    if (!instance || instance.isDestroyed) return;
+    pendingEditor.current = null;
+    const parsed = RichDocument.safeParse(instance.getJSON());
+    if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
+  }, []);
   const [immersive, setImmersive] = useState(false);
   const [writingFont, setWritingFont] = useState(() => {
     try {
@@ -216,10 +229,25 @@ export function DiaryEditor({
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
-      const parsed = RichDocument.safeParse(editor.getJSON());
-      if (parsed.success) onChange(editor.getText(), parsed.data);
+      pendingEditor.current = editor;
+      if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
+      // Keep ProseMirror responsive: serialize only once after the typing burst.
+      serializationTimer.current = setTimeout(publishLatest, 160);
     },
+    onBlur: () => publishLatest(),
   });
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') publishLatest();
+    };
+    document.addEventListener('visibilitychange', onHidden, true);
+    window.addEventListener('pagehide', publishLatest, true);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden, true);
+      window.removeEventListener('pagehide', publishLatest, true);
+      publishLatest();
+    };
+  }, [publishLatest]);
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
