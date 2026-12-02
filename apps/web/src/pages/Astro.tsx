@@ -43,9 +43,9 @@ export function Astro() {
   const currentView = view ?? (personal ? 'maps' : 'sky');
   const currentChart = chart && profiles.some(p=>p.id===chart) ? chart : (!view ? personal?.id : undefined);
   const setDate = (value: string) =>
-    void navigate({ search: (old) => ({ ...old, date: value || undefined }) });
+    void navigate({ resetScroll: false, search: (old) => ({ ...old, date: value || undefined }) });
   const setSkyTime = (value: string) =>
-    void navigate({ search: (old) => ({ ...old, time: value || undefined }), replace: true });
+    void navigate({ resetScroll: false, search: (old) => ({ ...old, time: value || undefined }), replace: true });
   const selectedProfile = profiles.find((p) => p.id === editing);
   const setEditing = (id: string | null) =>
     void navigate({
@@ -348,6 +348,7 @@ export function Astro() {
                     aria-expanded={currentChart === p.id}
                     onClick={() =>
                       void navigate({
+                        resetScroll: false,
                         search: (old) => ({ ...old, view:'maps', chart: currentChart === p.id ? undefined : p.id, atlasKind:undefined, atlasLabel:undefined }),
                       })
                     }
@@ -422,7 +423,7 @@ export function Astro() {
           {id: 'library', label: 'Biblioteca', icon: Library},
           {id: 'profile', label: 'Perfis', icon: UserRound},
         ] as const).map(({id,label,icon: Icon}) => (
-          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasSection:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
+          <button key={label} type="button" aria-pressed={currentView === id} className="astro-section-link" onClick={() => void navigate({resetScroll:false,search: old => ({...old,view:id,chart:id==='maps'?personal?.id:undefined,atlasSection:undefined,atlasKind:undefined,atlasLabel:undefined})})}>
             <Icon aria-hidden="true" className="size-5"/><span>{label}</span>
           </button>
         ))}

@@ -1,6 +1,5 @@
 import { AstroIcon } from './AstroIcon';
 import { useModules } from '../hooks/useModules';
-import { useState } from 'react';
 import { useOracle } from '../hooks/useOracle';
 import { OracleResponse } from './OracleResponse';
 import { astroContext } from '../utils/astro-context';
@@ -14,7 +13,6 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
   const { oracleEpoch } = useSearch({ from: '/astro' });
   const navigate = useNavigate({ from: '/astro' });
   const preferences = useModules();
-  const [consent, setConsent] = useState(false);
   const result = useOracle<string>('astro', (value) => ({
     model: preferences.oracleModel,
     ...astroContext(value, natalInstant, profile?.latitude, profile?.longitude),
@@ -45,7 +43,6 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
             aria-pressed={(oracleEpoch ?? 'now') === epoch}
             className="rounded-lg border border-border px-3 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             onClick={() => {
-              setConsent(false);
               result.reset();
               void navigate({
                 search: (old) => ({ ...old, oracleEpoch: epoch === 'now' ? undefined : epoch }),
@@ -56,21 +53,13 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
           </button>
         ))}
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        Autorizo enviar as posições planetárias natais (quando disponíveis), do momento escolhido,
-        aspectos calculados, casas e eixos aproximados, distribuição de elementos e modalidades, fase lunar, instruções personalizadas e horário da consulta à IA da
-        Cloudflare. Não serão enviados nome, cidade, data de nascimento ou diário.
-      </label>
+      <p className="text-xs text-muted-foreground">Ao gerar, as posições e aspectos calculados são enviados à IA da Cloudflare. Nome, cidade, data de nascimento e diário não são enviados.</p>
       <button
         type="button"
-        disabled={!consent || result.isPending}
+        disabled={result.isPending}
         className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm disabled:opacity-50"
         onClick={() => {
-          if (consent) {
-            result.mutate(oracleEpoch === 'selected' ? instant : new Date().toISOString());
-            setConsent(false);
-          }
+          result.mutate(oracleEpoch === 'selected' ? instant : new Date().toISOString());
         }}
       >
         {result.isPending ? 'Gerando…' : 'Gerar reflexão'}
