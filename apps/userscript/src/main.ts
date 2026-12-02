@@ -17,6 +17,9 @@ declare function GM_xmlhttpRequest(input: {
 type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity' | 'youtube_history'; product?: string; detail?: string };
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
 let sending = false;
+let lastRequestBody = '';
+let lastResponseBody = '';
+let lastResponseStatus: number | null = null;
 let retryAt = 0;
 let attempts = 0;
 let lastPage = '';
@@ -287,19 +290,24 @@ async function flush() {
   try {
     while (queue().length && GM_getValue('jardim.enabled', false)) {
       const batch = queue().slice(0, 25);
+      lastRequestBody = JSON.stringify({ events: batch });
+      lastResponseBody = '';
+      lastResponseStatus = null;
       const response = await new Promise<{ status: number; responseText: string }>(
         (resolve, reject) =>
           GM_xmlhttpRequest({
             method: 'POST',
             url: endpoint,
             headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-            data: JSON.stringify({ events: batch }),
+            data: lastRequestBody,
             timeout: 20000,
             onload: resolve,
             onerror: () => reject(Error('Sem conexão')),
             ontimeout: () => reject(Error('Tempo esgotado')),
           }),
       );
+      lastResponseStatus = response.status;
+      lastResponseBody = response.responseText;
       if (response.status !== 200)
         throw Error(
           response.status === 401
@@ -363,7 +371,7 @@ function mountCaptureDock() {
   .fab{background:#f4ce54;color:#171711;font:600 13px system-ui;border:0;border-radius:24px;padding:12px 16px}
   section{width:min(340px,calc(100vw - 24px));max-height:65dvh;overflow:auto;background:#191918;color:#f4f4ef;border:1px solid #42423d;border-radius:14px;padding:14px;margin-bottom:8px;box-shadow:0 8px 32px #0009;font:13px/1.5 system-ui}
   [hidden]{display:none!important} small{color:#aaa} .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px} p{overflow-wrap:anywhere} .status{color:#f4ce54}
-  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.0</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
+  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.1</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
   const panel=shadow.querySelector('section')!;
   const fab=shadow.querySelector<HTMLButtonElement>('.fab')!;
   const button=(id:string)=>shadow.querySelector<HTMLButtonElement>('#'+id)!;
@@ -384,6 +392,13 @@ function mountCaptureDock() {
     button('stop').disabled=!state.running;
     button('takeout').disabled=!connected||!enabled||takeoutImporting;
     button('retry').disabled=!connected||!enabled||sending;
+    if (!shadow.querySelector<HTMLElement>('#debug')!.hidden) {
+      const pretty=(raw:string)=>{try{return JSON.stringify(JSON.parse(raw),null,2);}catch{return raw;}};
+      set('#request',lastRequestBody?pretty(lastRequestBody):'Nenhum POST nesta sessão.');
+      set('#http',lastResponseStatus===null?'Sem resposta HTTP registrada':'HTTP '+lastResponseStatus);
+      set('#response',lastResponseBody?pretty(lastResponseBody):'Sem corpo de resposta.');
+      button('copy').disabled=!lastRequestBody;
+    }
   }
   fab.onclick=()=>{panel.hidden=!panel.hidden;fab.setAttribute('aria-expanded',String(!panel.hidden));render();};
   button('connect').onclick=connectDevice;
@@ -391,6 +406,8 @@ function mountCaptureDock() {
   button('start').onclick=startHistoricalImport;
   button('stop').onclick=()=>stopHistoricalImport();
   button('takeout').onclick=pickTakeout;
+  button('payload').onclick=()=>{const debug=shadow.querySelector<HTMLElement>('#debug')!;debug.hidden=!debug.hidden;render();};
+  button('copy').onclick=()=>{if(lastRequestBody)void navigator.clipboard.writeText(lastRequestBody).then(()=>{button('copy').textContent='Copiado';},()=>{button('copy').textContent='Falha ao copiar';});};
   button('retry').onclick=()=>{retryAt=0;void flush();};
   document.documentElement.append(host);
   render();
