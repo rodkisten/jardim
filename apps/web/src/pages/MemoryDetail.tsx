@@ -9,13 +9,15 @@ import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { selectTimelineContext } from '../utils/timeline-context';
 import { Link, useSearch } from '@tanstack/react-router';
 import { HashtagMemories, Hashtag } from '../components/Hashtag';
-import { memoryHashtags } from '../utils/hashtags';
+import { useMemo } from 'react';
+import { buildHashtagIndex, memoryHashtags } from '../utils/hashtags';
 import { useMemories } from '../hooks/useMemories';
 import { RichMemory } from '../components/RichMemory';
 import { Attachment } from '../components/Attachment';
 import { attachmentIds } from '../utils/attachments';
 export function MemoryDetail({ id }: { id: string }) {
   const { memories: all, loading, error } = useMemories();
+  const hashtagIndex = useMemo(() => buildHashtagIndex(all), [all]);
   const { context, reader } = useSearch({ from: '/memories/$id' });
   const filtered = selectTimelineContext(all, context ?? {}, Intl.DateTimeFormat().resolvedOptions().timeZone);
   const memories = filtered.some(item => item.id === id) ? filtered : all;
@@ -51,7 +53,7 @@ export function MemoryDetail({ id }: { id: string }) {
             </h1>
             <div className="jardim-memory-body">
               <MemoryActions key={memory.id} memory={memory}>
-                <HashtagMemories.Provider value={all}><PetalasReader><RichMemory memory={memory} /></PetalasReader></HashtagMemories.Provider>
+                <HashtagMemories.Provider value={hashtagIndex}><PetalasReader><RichMemory memory={memory} /></PetalasReader></HashtagMemories.Provider>
                 <div className="petalas-extras space-y-3">
                 <SentioPanel key={memory.id} memory={memory} />
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -62,7 +64,7 @@ export function MemoryDetail({ id }: { id: string }) {
                     ))}
                 </section>
                 <div className="flex flex-wrap gap-1">
-                  {memoryHashtags(memory).map(tag => <Hashtag key={tag} tag={tag} label={'#'+tag} memories={all}/>)}
+                  {memoryHashtags(memory).map(tag => <Hashtag key={tag} tag={tag} label={'#'+tag} index={hashtagIndex}/>)}
                 </div>
               </div></MemoryActions>
             </div>

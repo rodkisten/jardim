@@ -13,3 +13,12 @@ export function memoryHashtags(memory: Pick<Memory,'title'|'body'|'tags'>) {
 export function matchesHashtag(memory: Pick<Memory,'title'|'body'|'tags'>, tag: string) {
   return memoryHashtags(memory).includes(tag);
 }
+
+export function buildHashtagIndex(memories: readonly Memory[]) {
+  const index = new Map<string, Memory[]>();
+  for (const memory of memories) for (const tag of memoryHashtags(memory)) {
+    const bucket = index.get(tag);
+    if (bucket) bucket.push(memory); else index.set(tag, [memory]);
+  }
+  return index;
+}

@@ -1,26 +1,28 @@
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useId } from 'react';
 import { Popover } from 'radix-ui';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { hashtagParts, matchesHashtag } from '../utils/hashtags';
+import { hashtagParts } from '../utils/hashtags';
 
-export const HashtagMemories = createContext<Memory[] | null>(null);
+export const HashtagMemories = createContext<ReadonlyMap<string, Memory[]> | null>(null);
 export function HashtagText({ text }: { text: string }) {
   const memories = useContext(HashtagMemories);
   if (!memories) return text;
-  return hashtagParts(text).map((part,i) => part.tag ? <Hashtag key={i} tag={part.tag} label={part.value} memories={memories}/> : part.value);
+  return hashtagParts(text).map((part,i) => part.tag ? <Hashtag key={i} tag={part.tag} label={part.value} index={memories}/> : part.value);
 }
-export function Hashtag({ tag, label, memories }: { tag: string; label: string; memories: Memory[] }) {
+export function Hashtag({ tag, label, index }: { tag: string; label: string; index: ReadonlyMap<string, Memory[]> }) {
   const navigate = useNavigate({ from: '/memories/$id' });
-  const { hashtag } = useSearch({ from: '/memories/$id' });
+  const instance = useId();
+  const { hashtag, hashtagInstance } = useSearch({ from: '/memories/$id' });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const held = useRef(false);
   const clear = () => { clearTimeout(timer.current); timer.current = undefined; };
   useEffect(() => () => clearTimeout(timer.current), []);
-  const related = hashtag === tag ? memories.filter(memory => matchesHashtag(memory, tag)) : [];
+  const open = hashtag === tag && hashtagInstance === instance;
+  const related = open ? index.get(tag) ?? [] : [];
   const explore = () => void navigate({ to: '/search', search: { tag } });
-  return <Popover.Root open={hashtag === tag} onOpenChange={open => { if (!held.current) void navigate({ search: old => ({ ...old, hashtag: open ? tag : undefined }), replace: true }); }}>
+  return <Popover.Root open={open} onOpenChange={open => { if (!held.current) void navigate({ search: old => open ? ({ ...old, hashtag: tag, hashtagInstance: instance }) : old.hashtagInstance === instance ? ({ ...old, hashtag: undefined, hashtagInstance: undefined }) : old, replace: true }); }}>
     <Popover.Trigger asChild><button type="button" className="petalas-hashtag rounded-sm font-medium underline decoration-dotted underline-offset-4 focus-visible:outline-2" onPointerDown={event => {
       if (event.button !== 0) return;
       held.current = false; origin.current = { x: event.clientX, y: event.clientY }; clear();

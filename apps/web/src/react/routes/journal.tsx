@@ -48,8 +48,9 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const detail = createRoute({
     getParentRoute: () => parent,
     path: '/memories/$id',
-    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete'; context?: TimelineSearch; reader?: 'focus' | 'settings'; hashtag?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { mode?: 'edit' | 'delete'; context?: TimelineSearch; reader?: 'focus' | 'settings'; hashtag?: string; hashtagInstance?: string } => ({
       hashtag: normalizeTag(search.hashtag),
+      hashtagInstance: typeof search.hashtagInstance === 'string' ? search.hashtagInstance.slice(0,120) : undefined,
       reader: search.reader === 'focus' || search.reader === 'settings' ? search.reader : undefined,
       context: search.context && typeof search.context === 'object' && !Array.isArray(search.context) ? parseTimelineSearch(search.context as Record<string, unknown>) : undefined,
       mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined,
