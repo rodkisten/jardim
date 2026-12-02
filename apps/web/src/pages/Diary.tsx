@@ -13,6 +13,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@rodkisten/girassol/react';
 import { combineNotes, newNote, type Note } from '../utils/notes';
 import { DiaryComposerPanels } from '../features/diary/components/DiaryComposerPanels';
+import { DiaryDraftStatus } from '../features/diary/components/DiaryDraftStatus';
 import { prepareMemoryInput } from '../features/diary/lib/prepare-memory-input';
 import { db } from '../utils/db';
 import { DRAFT_KEY } from '../utils/draft';
@@ -427,7 +428,7 @@ export function Diary() {
     }
   }
   if (!snapshot) return <p role="status">{error || 'Recuperando rascunho…'}</p>;
-  const { draft, attachments } = snapshot;
+  const { draft } = snapshot;
   return (
     <form
       className="jardim-compose min-w-0 max-w-full space-y-5 pb-28"
@@ -455,21 +456,7 @@ export function Diary() {
         <h1 className="jardim-editorial text-3xl sm:text-4xl">Nova memória</h1>
         <p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p>
       </header>
-      <p
-        role="status"
-        className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
-      >
-        <span
-          aria-hidden="true"
-          className={`size-2 rounded-full ${storageError ? 'bg-destructive' : pending ? 'bg-muted-foreground' : 'bg-primary'}`}
-        />
-        {storageError
-          ? 'Rascunho não persistido'
-          : pending
-            ? 'Alterações pendentes de salvamento…'
-            : 'Rascunho disponível offline'}
-      </p>
-      {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
+      <DiaryDraftStatus storageError={storageError} pending={pending} cloudStatus={cloudStatus} />
       <DiaryComposerPanels
         snapshot={snapshot}
         busy={busy}
