@@ -22,7 +22,11 @@ export function DiaryDraftStatus({ storageError, pending, cloudStatus }: DiaryDr
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
       </p>
-      {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
+      {cloudStatus && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {cloudStatus}
+        </p>
+      )}
     </>
   );
 }
