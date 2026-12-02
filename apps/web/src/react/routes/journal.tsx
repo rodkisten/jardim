@@ -35,7 +35,8 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const search = createRoute({
     getParentRoute: () => parent,
     path: '/search',
-    validateSearch: (search: Record<string, unknown>): { q?: string; tag?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { q?: string; tag?: string; view?: 'constellation' } => ({
+      view: search.view === 'constellation' ? 'constellation' : undefined,
       tag: normalizeTag(search.tag),
       q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
     }),

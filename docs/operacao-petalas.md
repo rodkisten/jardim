@@ -15,3 +15,7 @@ Memoize a tag-to-memory index per collection, use it for all reader triggers, an
 ## 03 · Reactive hashtag suggestions
 
 Uses persisted Dexie memories as the only source of truth via useMemories/liveQuery. Tag field and Tiptap visual editor suggest existing normalized hashtags sorted by prefix, occurrence count and recency. Arrow keys, Enter/Tab and Escape work with editor suggestions; popover excludes code and link marks. No schema migration or alteration of existing memories. Tests cover Unicode, URI fragments, ranking, deduplication and cursor boundaries. CodeMirror integration, user-facing mobile validation and durable independent search materialization remain future work.
+
+## 04 · Constelação
+
+Search view is URL-driven. The bounded SVG graph displays up to 12 themes, with edges weighted by shared memories. Accessible theme buttons and related-theme rows navigate exact tag filters. Search results remain unbounded by the graph cap. No new dependencies or persisted schema. Mobile visual validation pending.
