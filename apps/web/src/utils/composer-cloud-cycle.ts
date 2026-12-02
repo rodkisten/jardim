@@ -1,0 +1,35 @@
+import { flushSync } from './cloud-sync';
+import { reconcilePageSet, syncStatus } from './cloud-sync-orchestrator';
+import { loadComposer, type ComposerSnapshot } from './composer-store';
+import { stageComposerDraft } from './composer-cloud-stage';
+
+export const COMPOSER_CLOUD_DELAY = 2000;
+export async function syncComposerGeneration(snapshot: ComposerSnapshot, allowed: () => boolean) {
+  const current = async () => allowed() && (await loadComposer()).revision === snapshot.revision;
+  if (!snapshot.revision || !await current()) return 'stale' as const;
+  if (!(await syncStatus()).ready || !await current()) return 'unavailable' as const;
+  if (!await reconcilePageSet('composer_drafts', allowed) || !await current()) return 'unavailable' as const;
+  // Publication must explicitly stage deletion; never infer it from empty text.
+  if (!snapshot.draft.title && !snapshot.draft.body && !snapshot.draft.tags &&
+      !snapshot.draft.document && !snapshot.notes?.length && !snapshot.attachments.length) return 'empty' as const;
+  const decision = await stageComposerDraft(snapshot, allowed);
+  if (allowed() && (decision === 'stage' || decision === 'wait')) await flushSync(allowed);
+  return decision;
+}
+export function createComposerCloudScheduler(run: (snapshot: ComposerSnapshot) => Promise<unknown>, onError: (error: unknown) => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0;
+  return {
+    schedule(snapshot: ComposerSnapshot) {
+      clearTimeout(timer);
+      const token = ++generation;
+      timer = setTimeout(() => {
+        if (token === generation) void run(snapshot).catch(onError);
+      }, COMPOSER_CLOUD_DELAY);
+    },
+    cancel() {
+      generation++;
+      clearTimeout(timer);
+    },
+  };
+}
