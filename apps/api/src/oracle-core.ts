@@ -43,6 +43,8 @@ export async function generateOracle(
   context: unknown,
   selection: OracleModel = 'advanced',
   instructions = '',
+  tone: 'reflexivo' | 'poetico' | 'tecnico' | 'acolhedor' | 'direto' = 'reflexivo',
+  maxOutputTokens = 2500,
 ) {
   const config = oraclePrompts[feature];
   const model = oracleModels[selection];
@@ -58,11 +60,18 @@ export async function generateOracle(
     ? `\n\nPreferências e foco adicional solicitados pelo consulente (subordinadas às regras de rigor técnico):\n${instructions}`
     : '';
 
+  const toneGuides = {
+    reflexivo: 'Use um tom reflexivo e profundo.',
+    poetico: 'Use um tom poético e contemplativo, sem perder precisão.',
+    tecnico: 'Use um tom técnico e analítico, com explicações claras.',
+    acolhedor: 'Use um tom acolhedor e intimista, sem conclusões deterministas.',
+    direto: 'Use um tom direto, objetivo e conciso.',
+  } as const;
   const result = streamText({
     model: provider(model),
-    system: config.system + userPreferences,
+    system: config.system + '\n\nPreferência de tom: ' + toneGuides[tone] + userPreferences,
     prompt: JSON.stringify(context),
-    maxOutputTokens: 2500,
+    maxOutputTokens: Math.max(256, Math.min(8192, maxOutputTokens)),
     temperature: 0.65,
     maxRetries: 0,
   });

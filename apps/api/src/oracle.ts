@@ -51,6 +51,8 @@ const Input = z.object({
   focus: z.object({kind:z.enum(['planet','sign','house','aspect','element','modality','axis','overview']),label:z.string().min(1).max(100)}).optional(),
   instant: z.iso.datetime().optional(),
   instructions: z.string().max(3000).optional(),
+  tone: z.enum(['reflexivo', 'poetico', 'tecnico', 'acolhedor', 'direto']).default('reflexivo'),
+  maxOutputTokens: z.number().int().min(256).max(8192).default(2500),
   transits: z
     .array(
       z.object({
@@ -102,6 +104,8 @@ export async function oracle(
       },
       parsed.data.model,
       parsed.data.instructions,
+      parsed.data.tone,
+      parsed.data.maxOutputTokens,
     );
   } catch {
     return Response.json({ error: 'IA indisponível' }, { status: 502 });
