@@ -1,6 +1,7 @@
 import { oraclePrompt } from '../utils/oracle-prompts';
 import { useEffect, useRef, useState } from 'react';
 export function useOracle<T>(feature: 'astro', context: (value: T) => Record<string, unknown>) {
+  const [complete, setComplete] = useState(false);
   const active = useRef<AbortController | null>(null);
   const [data, setData] = useState<{ text: string; model: string }>();
   const [isPending, setPending] = useState(false),
@@ -14,6 +15,7 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
     [],
   );
   function reset() {
+    setComplete(false);
     active.current?.abort();
     active.current = null;
     setPending(false);
@@ -30,6 +32,7 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
+    setComplete(false);
     setPending(true);
     setError(false);
     setData(undefined);
@@ -69,7 +72,7 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
         }
         text += decoder.decode();
         if (!text.trim()) throw Error('Resposta vazia');
-        if (active.current === controller) setData({ text, model });
+        if (active.current === controller) { setData({ text, model }); setComplete(true); }
       } finally {
         reader.releaseLock();
       }
@@ -86,5 +89,5 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
       }
     }
   }
-  return { data, isPending, isError, errorMessage, mutate, reset, cancel };
+  return { complete, data, isPending, isError, errorMessage, mutate, reset, cancel };
 }

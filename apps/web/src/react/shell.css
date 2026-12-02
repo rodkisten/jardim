@@ -268,7 +268,7 @@ h1.jardim-editorial,
 @media (prefers-reduced-motion: reduce) { .jardim-nav[data-sliding="true"]::before { transition: none; } }
 
 /* Route-scoped palettes live on the root so portaled overlays inherit them too. */
-:root[data-area='astro'] { --jardim-brand: #c2a5ff; --area-tint: #6b43a5; }
+:root[data-area='astro'] { --jardim-brand: #7c3aed; --area-tint: #5b21b6; }
 :root[data-area='faith'] { --jardim-brand: #d9b28a; --area-tint: #93603b; }
 :root[data-area='diary'] { --jardim-brand: #e4a5b7; --area-tint: #a64e70; }
 :root[data-area='herbarium'] { --jardim-brand: #9bc9a6; --area-tint: #397a56; }
@@ -296,3 +296,7 @@ h1.jardim-editorial,
 @media (prefers-reduced-motion: no-preference) {
   body { transition: background-color 350ms cubic-bezier(.22,1,.36,1), color 250ms ease; }
 }
+
+:root[data-area='astro'] { --primary:#7c3aed; --primary-foreground:#fff; --ring:#8b5cf6; }
+:root[data-area='astro'][data-theme='dark'] { --background:#130b23; --card:#211331; --muted:#302043; --border:#493364; --jardim-brand-readable:#b99aff; }
+:root[data-area='astro'][data-theme='light'] { --jardim-brand-readable:#5b21b6; }
