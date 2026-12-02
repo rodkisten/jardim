@@ -21,7 +21,7 @@ export function useTimelineContext() {
     : 'all';
   const query = search.q ?? '';
   const media = search.media ?? 'all';
-  const mode =
+  const mode: 'editorial' | 'compact' | 'album' =
     search.density === 'compact' ? 'compact' : search.density === 'album' ? 'album' : 'editorial';
   const update = (patch: Partial<typeof search>, replace = false) =>
     void navigate({ search: (old) => ({ ...old, ...patch }), replace });
