@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { Window } from 'happy-dom';
 import { expect, test } from 'vitest';
 
 test('built userscript recovers after closing offline, rejects false receipts and preserves concurrent tab entries', async () => {
@@ -12,6 +13,8 @@ test('built userscript recovers after closing offline, rejects false receipts an
   function open(video = 'dQw4w9WgXcQ') {
     const timeouts: (() => void)[] = [];
     const menus = new Map<string, () => void>();
+    const browser = new Window({ url: `https://www.youtube.com/watch?v=${video}&list=private` });
+    browser.document.title = 'Um vídeo - YouTube';
     const context = {
       crypto,
       URL,
@@ -21,14 +24,9 @@ test('built userscript recovers after closing offline, rejects false receipts an
       Promise,
       Error,
       JSON,
-      location: { href: `https://www.youtube.com/watch?v=${video}&list=private` },
-      document: {
-        title: 'Um vídeo - YouTube',
-        visibilityState: 'visible',
-        querySelector: () => null,
-        addEventListener: () => {},
-      },
-      window: { addEventListener: () => {} },
+      location: browser.location,
+      document: browser.document,
+      window: browser,
       setTimeout: (fn: () => void) => {
         timeouts.push(fn);
       },

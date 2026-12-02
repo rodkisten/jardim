@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { navigation, logout } from '../apps/web/src/utils/offline-policy.js';
 
@@ -8,7 +8,9 @@ test('built PWA contains a standalone manifest and precaches lazy chunks', () =>
   expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === '512x512')).toBe(true);
   const worker = readFileSync('dist/web/sw.js', 'utf8');
   expect(worker).toContain('index.html');
-  expect(worker).toMatch(/DiaryEditor[^"]*\.js/);
+  const chunks = readdirSync('dist/web/assets').filter((name) => name.endsWith('.js'));
+  expect(chunks.length).toBeGreaterThan(1);
+  for (const chunk of chunks) expect(worker).toContain(`assets/${chunk}`);
   expect(worker).not.toContain('self.__WB_MANIFEST');
 });
 test('navigation respects online login and falls back only when network fails', async () => {
