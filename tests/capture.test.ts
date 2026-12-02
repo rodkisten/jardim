@@ -100,8 +100,9 @@ test('Google My Activity capture is idempotent and rejects unsafe metadata', asy
     const send=(value:unknown)=>request('/v1/events/batch',{method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({events:[value]})});
     expect((await send(event)).status).toBe(200);
     expect((await send(event)).status).toBe(200);
-    expect(sqlite.prepare('SELECT count(*) AS n FROM memories').get()!.n).toBe(1);
-    expect(sqlite.prepare('SELECT body FROM memories').get()!.body).toContain('Google My Activity');
+    expect(sqlite.prepare('SELECT count(*) AS n FROM memories').get()!.n).toBe(0);
+    expect(sqlite.prepare('SELECT count(*) AS n FROM activity_records').get()!.n).toBe(1);
+    expect(sqlite.prepare('SELECT detail FROM activity_records').get()!.detail).toContain('guia');
     for(const invalid of [
       {...event,id:crypto.randomUUID(),url:'http://docs.example.org/'},
       {...event,id:crypto.randomUUID(),url:'https://docs.example.org/?private=1'},

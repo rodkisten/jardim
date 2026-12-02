@@ -7,7 +7,7 @@ const Event = z
     title: z.string().trim().min(1).max(160),
     observedAt: z.iso.datetime(),
     url: z.string().max(256),
-    source: z.literal('google_my_activity').optional(),
+    source: z.enum(['google_my_activity', 'youtube_history']).optional(),
     product: z.string().trim().min(1).max(80).optional(),
     detail: z.string().trim().min(1).max(500).optional(),
   })
@@ -37,6 +37,8 @@ export async function ingest(request: Request, env: Env, text: string) {
   }));
   if (events.some(event => {
     if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
+    if (event.source === 'youtube_history') return !event.product || !event.detail ||
+      (event.url !== 'https://myactivity.google.com/myactivity' && !event.video);
     if (event.source !== 'google_my_activity') return !event.video || Boolean(event.product || event.detail);
     if (!event.product || !event.detail) return true;
     try {
@@ -59,6 +61,14 @@ export async function ingest(request: Request, env: Env, text: string) {
         event.video?.url ?? event.url,
       ),
     );
+    if (event.source === 'google_my_activity' || event.source === 'youtube_history') {
+      statements.push(
+        env.DB.prepare(
+          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+        ).bind(event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,new Date().toISOString(),event.video?.url ?? event.url),
+      );
+      continue;
+    }
     statements.push(
       env.DB.prepare(
         'INSERT INTO memories(id,operation_id,title,body,tags,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING',
