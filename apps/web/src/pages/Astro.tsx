@@ -112,8 +112,8 @@ export function Astro() {
     }
   }
   const offsets = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
-  const input = 'w-full rounded-lg border p-3 text-base';
-  const button = 'min-h-11 rounded-lg border border-border px-3 py-2 text-sm';
+  const input = 'astro-field';
+  const button = 'astro-control';
   const layoutEditing = useLayoutEditing();
   const order = useSurfaceLayout('astro');
   const [layoutError, setLayoutError] = useState('');
@@ -193,7 +193,7 @@ export function Astro() {
                 required: false,
               },
             ] as const
-          ).map((f) => (
+          ).filter(f=>['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
             <label key={f.key} className="block text-sm">
               {f.label}
               <input
@@ -214,6 +214,49 @@ export function Astro() {
               />
             </label>
           ))}
+          <details className="astro-advanced"><summary>Coordenadas e fuso horário</summary><div className="space-y-3 pt-3">          {(
+            [
+              { key: 'name', label: 'Nome', type: 'text', required: true },
+              { key: 'birthDate', label: 'Data de nascimento', type: 'date', required: true },
+              { key: 'birthTime', label: 'Horário (opcional)', type: 'time', required: false },
+              { key: 'city', label: 'Cidade de nascimento', type: 'text', required: true },
+              { key: 'latitude', label: 'Latitude (opcional)', type: 'text', required: false },
+              { key: 'longitude', label: 'Longitude (opcional)', type: 'text', required: false },
+              {
+                key: 'timezone',
+                label: 'Fuso IANA (ex. America/Sao_Paulo)',
+                type: 'text',
+                required: false,
+              },
+              {
+                key: 'utcOffset',
+                label: 'Offset UTC histórico, ex. -03:00',
+                type: 'text',
+                required: false,
+              },
+            ] as const
+          ).filter(f=>!['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
+            <label key={f.key} className="block text-sm">
+              {f.label}
+              <input
+                className={input}
+                type={f.type}
+                required={f.required}
+                value={form[f.key]}
+                onChange={(e) =>
+                  setForm((old) => ({
+                    ...old,
+                    [f.key]: e.target.value,
+                    ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
+                      ? { utcOffset: '' }
+                      : {}),
+                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
+                  }))
+                }
+              />
+            </label>
+          ))}
+</div></details>
           {form.timezone && form.birthDate && form.birthTime && (
             <div className="space-y-2 text-xs">
               {offsets.length ? (
@@ -242,7 +285,7 @@ export function Astro() {
             Meu perfil
           </label>
           <button
-            className={button}
+            className="astro-control astro-control-primary"
             disabled={busy || (!!editing && !selectedProfile)}
             type="submit"
           >
@@ -288,7 +331,7 @@ export function Astro() {
           <p role="alert">{error}</p>
         ) : (
           profiles.map((p) => (
-            <article key={p.id} className="astro-panel space-y-2 rounded-2xl border p-4">
+            <article key={p.id} className="astro-profile-entry space-y-2">
               <h3 className="flex gap-2">
                 <Sun className="size-5" />
                 {p.name}
@@ -309,7 +352,7 @@ export function Astro() {
                       })
                     }
                   >
-                    Posições natais
+                    {currentChart === p.id ? "Recolher mapa" : "Explorar mapa natal"}
                   </button>
                   {currentChart === p.id && (
                     <SkyChart

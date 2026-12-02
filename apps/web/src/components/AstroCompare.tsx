@@ -26,7 +26,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
     staleTime: 60000,
     gcTime: 0,
   });
-  const selectClass = 'w-full rounded-lg border border-violet-400/30 bg-background p-2 text-base';
+  const selectClass = 'astro-field';
   return (
     <section className="astro-panel space-y-3 rounded-2xl border p-4">
       <h2 className="jardim-editorial text-xl">Encontros celestes</h2>
@@ -36,7 +36,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
             key={m}
             type="button"
             aria-pressed={mode === m}
-            className="rounded-lg border border-violet-400/40 px-3 py-2 text-sm aria-pressed:bg-violet-500/30"
+            className="astro-control"
             onClick={() => setMode(m)}
           >
             {m === 'synastry' ? 'Sinastria' : 'Trânsitos'}
@@ -98,7 +98,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
           {result.data?.aspects.map((t) => (
             <div
               key={t.a + t.b + t.name}
-              className="flex items-center justify-between gap-2 rounded-lg border border-violet-400/20 p-2 text-xs"
+              className="astro-event-row"
             >
               <span style={{ color: t.color }}>
                 <AstroIcon name={aspectIcon(t.name)} fallback={t.glyph} size={28} /> {t.a} × {t.b}
