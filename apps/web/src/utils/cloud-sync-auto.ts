@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { hydrateCloudRecords } from './cloud-sync-hydration';
 import { captureLocalChanges } from './cloud-sync-capture';
 import { flushSync } from './cloud-sync';
-import { syncStatus, reconcilePageSet } from './cloud-sync-orchestrator';
+import { syncStatus, reconcilePageSet, stageLocalRecords } from './cloud-sync-orchestrator';
 // v1 did not explicitly authorize applying remote records to local data.
 const key = 'jardim-cloud-auto-v2';
 const event = 'jardim-cloud-consent';
@@ -54,6 +54,11 @@ export function useCloudAutoSync() {
               allowed() && (await reconcilePageSet('oracle_prompts', allowed));
             if (!astroComplete || !promptsComplete) return;
             if (allowed()) await hydrateCloudRecords(allowed);
+            if (!allowed()) return;
+            // Only stage new records after a complete remote scan, preserving remote conflicts.
+            await stageLocalRecords('astro_profiles', allowed);
+            if (!allowed()) return;
+            await stageLocalRecords('oracle_prompts', allowed);
             if (!allowed()) return;
             await captureLocalChanges();
             if (!allowed()) return;

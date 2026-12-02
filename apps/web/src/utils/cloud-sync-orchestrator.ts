@@ -34,8 +34,8 @@ export async function reconcilePageSet(
     return false;
   });
 }
-// Explicit staging only: never overwrite remote records or upload on mount.
-export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_prompts') {
+// Stage new records only when the caller has authorized synchronization.
+export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_prompts', allowed:()=>boolean=()=>true) {
   if (!navigator.locks) throw new Error('Lock unavailable');
   return navigator.locks.request('jardim-cloud-sync', async () => {
     const rows =
@@ -50,12 +50,13 @@ export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_p
           }));
     let staged = 0;
     for (const row of rows) {
+      if (!allowed()) break;
       const existing = await syncDB.remote.get([collection, row.id]);
       const pending = await syncDB.outbox
         .where('[collection+id]')
         .equals([collection, row.id])
         .count();
-      if (existing || pending) continue;
+      if (existing || pending || !allowed()) continue;
       await enqueueSync({
         collection,
         id: row.id,
