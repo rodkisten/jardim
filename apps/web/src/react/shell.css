@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('../assets/mona-sans.woff2?inline') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
 .jardim-skeleton {
   background: var(--muted);
 }
@@ -11,8 +17,8 @@
 }
 /* Jardim owns its typography independently of the shared Girassol theme. */
 :root {
-  --jardim-font-editorial: 'Fraunces Variable', Georgia, serif;
-  --jardim-font-interface: 'Inter Variable', system-ui, sans-serif;
+  --jardim-font-editorial: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
+  --jardim-font-interface: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-heading-weight: 600;
   --jardim-display-weight: 700;
 }
@@ -21,6 +27,7 @@
   --font-sans: var(--jardim-font-interface);
   --font-serif: var(--jardim-font-editorial);
 }
+.jardim-shell :is(h1,h2,h3,h4,h5,h6),
 .jardim-editorial {
   font-family: var(--jardim-font-editorial);
   font-weight: var(--jardim-heading-weight);
