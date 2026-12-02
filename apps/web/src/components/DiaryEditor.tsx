@@ -1,10 +1,10 @@
+import { useWritingPreferences } from '@/features/diary/hooks/useWritingPreferences';
+import { normalizeSocialBlocks } from '@/features/diary/lib/normalize-social-blocks';
 import { HashtagEditorSuggestions } from './HashtagEditorSuggestions';
 import { transferFiles } from '../utils/transfer-files';
 import { recordPerformance } from '../utils/editor-performance';
 import './rich-content.css';
 import { markdownRoundTripMatches } from '../utils/markdown-engine';
-import { embedUrl } from '../utils/cultural-link';
-import { safeWebUrl } from '../utils/link-preview';
 import { renderInWorker } from '../utils/markdown-worker-client';
 import { useCallback, useEffect, useId, useRef } from 'react';
 import { setUpdateBlocker } from '../utils/update-guard';
@@ -55,28 +55,6 @@ import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../utils/draft';
-function normalizeSocialBlocks(content: import('@tiptap/core').JSONContent[] = []) {
-  return content.map((node) => {
-    if (node.type !== 'paragraph' || !node.content?.length) return node;
-    if (
-      !node.content.every(
-        (part) => part.type === 'text' && !part.marks?.some((mark) => mark.type !== 'link'),
-      )
-    )
-      return node;
-    const text = node.content
-      .map((part) => part.text ?? '')
-      .join('')
-      .trim();
-    const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
-    return url
-      ? {
-          type: 'jardimCulturalEmbed',
-          attrs: { href: url.href, mode: embedUrl(url.href) ? 'embed' : 'card' },
-        }
-      : node;
-  });
-}
 export function DiaryEditor({
   draft,
   onChange,
@@ -102,43 +80,7 @@ export function DiaryEditor({
     const parsed = RichDocument.safeParse(instance.getJSON());
     if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
   }, []);
-  const [immersive, setImmersive] = useState(false);
-  const [writingFont, setWritingFont] = useState(() => {
-    try {
-      return localStorage.getItem('jardim-writing-font') || 'editorial';
-    } catch {
-      return 'editorial';
-    }
-  });
-  const [writingSize, setWritingSize] = useState(() => {
-    try {
-      return Number(localStorage.getItem('jardim-writing-size')) || 18;
-    } catch {
-      return 18;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem('jardim-writing-font', writingFont);
-      localStorage.setItem('jardim-writing-size', String(writingSize));
-    } catch {
-      /* Preferences remain available for this session. */
-    }
-  }, [writingFont, writingSize]);
-  const immersiveButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!immersive) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) setImmersive(false);
-    };
-    window.addEventListener('keydown', escape);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', escape);
-    };
-  }, [immersive]);
+  const { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton } = useWritingPreferences();
   const filesCallback = useRef(onFiles);
   filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);

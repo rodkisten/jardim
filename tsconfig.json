@@ -15,6 +15,7 @@
   "include": ["apps", "packages", "tests", "vite.config.ts", "worker-configuration.d.ts"],
   "exclude": [
     "apps/web/src/app",
+    "apps/web/src/features",
     "apps/web/src/react",
     "apps/web/src/pages",
     "apps/web/src/components",
