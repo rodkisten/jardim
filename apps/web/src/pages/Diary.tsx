@@ -498,9 +498,7 @@ export function Diary() {
             : 'Rascunho disponível offline'}
       </p>
       {import.meta.env.DEV && <EditorPerformancePanel />}
-      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-5">
       {cloudStatus && <p role="status" className="text-xs text-muted-foreground">{cloudStatus}</p>}
-      <EditorPerformancePanel />
       <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
         <SurfacePanels
           surface="diary"
