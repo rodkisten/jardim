@@ -3,7 +3,7 @@ import { autoSyncEnabled } from '../utils/cloud-sync-auto';
 import { recoverDiaryDraft } from '../features/diary/lib/recover-diary-draft';
 import { exportComposerRecovery } from '../utils/composer-recovery';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
-import { measureAsync } from '../utils/editor-performance';
+import { useDiaryDraftPersistence } from '../features/diary/hooks/useDiaryDraftPersistence';
 import { inlineMediaIds } from '../utils/inline-media';
 import { optimizeImage, type CompressionResult } from '../utils/image-compression';
 import { defaultImageOptions } from '../utils/image-options';
@@ -19,10 +19,8 @@ import { DRAFT_KEY } from '../utils/draft';
 import {
   saveComposer,
   clearComposer,
-  ComposerConflictError,
   appendAttachments,
   replaceAttachment,
-  type ComposerSnapshot,
   type ComposerAttachment,
 } from '../utils/composer-store';
 import { setUpdateBlocker, hasMarkdownBlockers } from '../utils/update-guard';
@@ -32,23 +30,13 @@ export function Diary() {
     [results, setResults] = useState<CompressionResult[]>([]),
     [progress, setProgress] = useState(''),
     [processing, setProcessing] = useState(false);
-  const [snapshot, setSnapshot] = useState<ComposerSnapshot | null>(null);
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [storageError, setStorageError] = useState(''),
-    [pending, setPending] = useState(false);
-  const revision = useRef<string | undefined>(undefined);
-  const conflicted = useRef(false);
-  const [conflict, setConflict] = useState(false);
+    [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
   const mounted = useRef(false);
   const compressionLock = useRef(false);
   const imageQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingImports = useRef(0);
-  const current = useRef<ComposerSnapshot | null>(null),
-    queue = useRef<Promise<unknown>>(Promise.resolve());
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dirty = useRef(false);
   const [cloudStatus, setCloudStatus] = useState('');
   const publishing = useRef(false);
   const cloudAllowed = () => mounted.current && !publishing.current && autoSyncEnabled() && navigator.onLine;
@@ -58,6 +46,12 @@ export function Diary() {
     const result = await syncComposerGeneration(value, cloudAllowed);
     if (mounted.current) setCloudStatus(result === 'conflict' ? 'Conflito na nuvem; cópia local preservada' : 'Rascunho local preservado');
   }, () => { if (mounted.current) setCloudStatus('Nuvem indisponível; cópia local preservada'); }));
+  const { snapshot, setSnapshot, storageError, pending, conflict, revision, conflicted, current, dirty, flushDraft, change } = useDiaryDraftPersistence({
+    mounted,
+    onSaved: (value) => {
+      if (cloudAllowed()) cloudScheduler.current.schedule(value);
+    },
+  });
   const navigate = useNavigate();
   const keyboardInset = useKeyboardInset();
   useEffect(() => {
@@ -95,67 +89,6 @@ export function Diary() {
       cloudScheduler.current.cancel();
     };
   }, []);
-  function flushDraft() {
-    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
-    saveTimer.current = null;
-    const value = current.current;
-    if (conflicted.current) return Promise.reject(new ComposerConflictError());
-    if (!value || !dirty.current) return queue.current;
-    dirty.current = false;
-    const write = queue.current
-      .catch(() => undefined)
-      .then(async () => {
-        if (conflicted.current) throw new ComposerConflictError();
-        try {
-          revision.current = await measureAsync('dexie.save', () =>
-            saveComposer(value, undefined, revision.current),
-          );
-        } catch (cause) {
-          if (cause instanceof ComposerConflictError) {
-            conflicted.current = true;
-            setConflict(true);
-          }
-          throw cause;
-        }
-      });
-    queue.current = write;
-    void write
-      .then(() => {
-        if (current.current === value) {
-          setPending(false);
-          if (cloudAllowed()) cloudScheduler.current.schedule({...value, revision: revision.current});
-          setStorageError('');
-          setUpdateBlocker('composer', false);
-        }
-      })
-      .catch((cause) => {
-        if (cause instanceof ComposerConflictError) {
-          setStorageError(cause.message);
-          setPending(false);
-          dirty.current = true;
-        }
-        if (current.current === value) {
-          setPending(false);
-          dirty.current = true;
-          setStorageError(
-            cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause),
-          );
-        }
-      });
-    return write;
-  }
-  const change = useCallback((value: ComposerSnapshot) => {
-    if (!mounted.current) return;
-    current.current = value;
-    setSnapshot(value);
-    dirty.current = true;
-    setPending(true);
-    setUpdateBlocker('composer', true);
-    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      void flushDraft().catch(() => undefined);
-    }, 400);
-  }, []);
   const changeNotes = useCallback(
     (notes: Note[]) => {
       const latest = current.current;
@@ -163,21 +96,6 @@ export function Diary() {
     },
     [change],
   );
-  useEffect(() => {
-    const flush = () => {
-      void flushDraft().catch(() => undefined);
-    };
-    const visibility = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('pagehide', flush);
-    return () => {
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
-  }, []);
   async function importFiles(files: File[], targetNoteId?: string) {
     if (busy || !current.current || !files.length) return;
     if (compressionLock.current) {
