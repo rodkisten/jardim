@@ -2,7 +2,7 @@
 
 ## Rollout
 
-Apply migration `infra/neon/005_composer_drafts.sql` before enabling draft writes. The existing authenticated gateway, owner isolation, compare-and-swap revisions and mutation receipts remain unchanged. This foundation does not activate automatic draft uploads.
+Apply migration `infra/neon/005_composer_drafts.sql` before enabling draft writes. The existing authenticated gateway, owner isolation, compare-and-swap revisions and mutation receipts remain unchanged. This foundation does not activate automatic draft uploads. The explicit staging helper now uploads immutable media before enqueueing the manifest; it remains disconnected from the editor until recovery and publication lifecycle are verified.
 
 ## Protocol requirements
 
