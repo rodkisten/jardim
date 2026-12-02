@@ -185,9 +185,6 @@ importers:
 
   .:
     devDependencies:
-      '@babel/core':
-        specifier: 7.29.13
-        version: 7.29.13
       '@cloudflare/workers-types':
         specifier: 5.20261112.1
         version: 5.20261112.1
@@ -212,15 +209,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.1.0
         version: 4.3.5(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
-      '@types/babel__core':
-        specifier: 7.20.5
-        version: 7.20.5
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6
-      babel-preset-solid:
-        specifier: 2.0.0-rc.2
-        version: 2.0.0-rc.2(@babel/core@7.29.13)(solid-js@2.0.0-rc.21)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -384,9 +375,6 @@ importers:
       '@shadcn/react':
         specifier: 0.3.1
         version: 0.3.1(@types/react@19.3.0)(react@19.3.1)
-      '@solidjs/web':
-        specifier: 2.0.0-rc.21
-        version: 2.0.0-rc.21(solid-js@2.0.0-rc.21)
       '@tailwindcss/typography':
         specifier: 0.5.20
         version: 0.5.20(tailwindcss@4.3.5)
@@ -555,9 +543,6 @@ importers:
       remark-stringify:
         specifier: 11.0.0
         version: 11.0.0
-      solid-js:
-        specifier: 2.0.0-rc.21
-        version: 2.0.0-rc.21
       sonner:
         specifier: 2.0.8
         version: 2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -643,18 +628,12 @@ importers:
         specifier: ^3.3.0
         version: 3.7.1
     devDependencies:
-      '@solidjs/web':
-        specifier: 2.0.0-rc.21
-        version: 2.0.0-rc.21(solid-js@2.0.0-rc.21)
       '@types/react':
         specifier: ^19.0.0
         version: 19.3.0
       react:
         specifier: ^19.0.0
         version: 19.3.1
-      solid-js:
-        specifier: 2.0.0-rc.21
-        version: 2.0.0-rc.21
       tailwindcss:
         specifier: ^4.1.0
         version: 4.3.5
