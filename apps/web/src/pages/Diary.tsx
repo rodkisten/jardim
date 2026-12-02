@@ -1,7 +1,6 @@
 import { createComposerCloudScheduler, syncComposerGeneration } from '../utils/composer-cloud-cycle';
 import { autoSyncEnabled } from '../utils/cloud-sync-auto';
-import { reconcilePageSet } from '../utils/cloud-sync-orchestrator';
-import { restoreCloudComposer } from '../utils/composer-cloud-restore';
+import { recoverDiaryDraft } from '../features/diary/lib/recover-diary-draft';
 import { exportComposerRecovery } from '../utils/composer-recovery';
 import { useKeyboardInset } from '../utils/use-keyboard-inset';
 import { measureAsync } from '../utils/editor-performance';
@@ -18,7 +17,6 @@ import { prepareMemoryInput } from '../features/diary/lib/prepare-memory-input';
 import { db } from '../utils/db';
 import { DRAFT_KEY } from '../utils/draft';
 import {
-  loadComposer,
   saveComposer,
   clearComposer,
   ComposerConflictError,
@@ -65,21 +63,12 @@ export function Diary() {
   useEffect(() => {
     let active = true;
     mounted.current = true;
-    loadComposer()
-      .then(async (value) => {
-        // Recover a publication committed before the previous tab could clear its draft.
-        if (value.revision && await db.publications.get(value.revision)) {
-          await clearComposer(undefined,value.revision);
-          value = await loadComposer();
-        }
-        if (active && cloudAllowed() && !value.revision && !value.draft.body && !value.draft.title) {
-          try {
-            if (await reconcilePageSet('composer_drafts', cloudAllowed)) {
-              await restoreCloudComposer(cloudAllowed);
-              value = await loadComposer();
-            }
-          } catch { if (active) setCloudStatus('Recuperação remota indisponível'); }
-        }
+    recoverDiaryDraft({
+      cloudAllowed: () => active && cloudAllowed(),
+      onRemoteFailure: () => {
+        if (active) setCloudStatus('Recuperação remota indisponível');
+      },
+    }).then((value) => {
         if (active) {
           const restored = {
             ...value,
