@@ -7,6 +7,12 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Transplante · originais sincronizados (02/12/2026)
+
+- [x] Transferência retomável das imagens originais para um namespace privado e imutável no R2, independente dos anexos otimizados.
+- [x] Download autenticado do original em outro dispositivo e testes de rejeição de arquivos ativos, conflitos, autenticação e retomada após falha.
+- [ ] Migração completa de rascunhos, preferências, outros bancos Dexie e auditoria de dados efetivamente persistidos na nuvem. O armazenamento local não deve ser apagado.
+
 ## Primeira entrega · 12/11/2026
 
 Acesse **https://jardim.migos.club**. Autenticação inicial por senha no Worker, **sem Cloudflare Access**, conforme solicitado. A senha de produção fica exclusivamente no secret `JARDIM_PASSWORD`; não está no repositório. Sessões aleatórias de sete dias, cookies HttpOnly/Secure/SameSite, revogação no logout, validação de origem e limite de tentativas por IP.

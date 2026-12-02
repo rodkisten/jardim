@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import {test,expect} from 'vitest';
-import {ComposerDB,saveComposer,loadComposer} from '../apps/web/src/utils/composer-store';
+import {ComposerDB,loadComposer} from '../apps/web/src/utils/composer-store';
 import {exportDraft,importDraft,restoreDraft} from '../apps/web/src/utils/vault-draft';
 test('draft backup roundtrip and non-destructive restore',async()=>{
  const db=new ComposerDB('draft-vault-'+crypto.randomUUID());

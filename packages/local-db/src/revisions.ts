@@ -51,7 +51,7 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
       headers: {
         'Content-Type': file.original.type,
         'X-Media-Original-Name': encodeURIComponent(
-          Array.from(file.originalName ?? file.name).slice(0, 200).join(''),
+          Array.from(file.originalName ?? file.name).slice(0, 100).join(''),
         ),
       },
       body: file.original,
