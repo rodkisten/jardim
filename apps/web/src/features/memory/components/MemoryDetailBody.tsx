@@ -2,7 +2,7 @@ import { PetalasReader } from '../../../components/PetalasReader';
 import { memoryTransitionName } from '../../../utils/memory-transition';
 import { SentioPanel } from '../../../components/SentioPanel';
 import { inlineMediaIds } from '../../../utils/inline-media';
-import { MemoryActions } from '../../../components/MemoryActions';
+import { MemoryActions } from './MemoryActions';
 import { HashtagMemories, Hashtag } from '../../../components/Hashtag';
 import { memoryHashtags } from '../../../utils/hashtags';
 import { RichMemory } from './RichMemory';
