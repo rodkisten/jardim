@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { TimelineRuler } from '../../../components/TimelineRuler';
 import { TimelineCalendar } from '../../../components/TimelineCalendar';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { MemoryList } from '../../../components/MemoryList';
+import { MemoryList } from '../components/MemoryList';
 export function Timeline() {
   const timelineRoot = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDialogElement>(null);

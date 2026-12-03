@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import type { Mutation, Snapshot } from '@rodkisten/jardim-contracts';
 import { db } from '../utils/db';
-import { RichMemory } from '../components/RichMemory';
+import { RichMemory } from '../features/memory/components/RichMemory';
 type Conflict = { memoryId: string; operation: Mutation; remote: Snapshot };
 export function Conflicts() {
   const [items, setItems] = useState<Conflict[]>([]),

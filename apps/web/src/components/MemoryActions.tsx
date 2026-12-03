@@ -4,7 +4,7 @@ import { TagInput } from './TagInput';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { DiaryEditor } from './DiaryEditor';
+import { DiaryEditor } from '../features/diary/components/DiaryEditor';
 import { db } from '../utils/db';
 import { attachmentIds } from '../utils/attachments';
 import type { Draft } from '../utils/draft';

@@ -12,7 +12,7 @@ import { HashtagMemories, Hashtag } from '../components/Hashtag';
 import { useMemo } from 'react';
 import { buildHashtagIndex, memoryHashtags } from '../utils/hashtags';
 import { useMemories } from '../hooks/useMemories';
-import { RichMemory } from '../components/RichMemory';
+import { RichMemory } from '../features/memory/components/RichMemory';
 import { Attachment } from '../components/Attachment';
 import { attachmentIds } from '../utils/attachments';
 export function MemoryDetail({ id }: { id: string }) {

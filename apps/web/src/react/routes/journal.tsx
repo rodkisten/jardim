@@ -13,12 +13,12 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
     getParentRoute: () => parent,
     path: '/timeline',
     validateSearch: parseTimelineSearch,
-    component: lazyRouteComponent(() => import('../../pages/Timeline'), 'Timeline'),
+    component: lazyRouteComponent(() => import('../../features/timeline/pages/Timeline'), 'Timeline'),
   });
   const diary = createRoute({
     getParentRoute: () => parent,
     path: '/diary',
-    component: lazyRouteComponent(() => import('../../pages/Diary'), 'Diary'),
+    component: lazyRouteComponent(() => import('../../features/diary/pages/Diary'), 'Diary'),
   });
   const capsules = createRoute({
     getParentRoute: () => parent,

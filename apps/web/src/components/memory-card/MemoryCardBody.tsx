@@ -1,5 +1,5 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { RichMemory } from '../RichMemory';
+import { RichMemory } from '../../features/memory/components/RichMemory';
 import { SpotifyTimelineRow } from '../SpotifyTimelineRow';
 import { SpotifyEmbed } from '../SpotifyEmbed';
 import { LinkPreviews } from '../LinkPreviews';

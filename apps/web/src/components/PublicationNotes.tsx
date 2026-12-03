@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useRef } from 'react';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { ArrowUp, ArrowDown, Plus, Trash2, MoreHorizontal } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { DiaryEditor } from './DiaryEditor';
+import { DiaryEditor } from '../features/diary/components/DiaryEditor';
 import { moveNote, newNote, type Note } from '../utils/notes';
 import type { RichDocument } from '@rodkisten/jardim-contracts';
 

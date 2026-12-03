@@ -7,7 +7,7 @@ import {
   movePeriod,
   selectMemories,
   type Period,
-} from '../apps/web/src/timeline';
+} from '../apps/web/src/utils/timeline';
 const memory = (id: string, createdAt: string, tags: string[] = []): Memory => ({
   id,
   createdAt,

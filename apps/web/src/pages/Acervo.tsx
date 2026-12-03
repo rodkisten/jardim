@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { BookOpen, Film, Headphones, Music, Palette, ArrowUpRight } from 'lucide-react';
 import { DimensionNotes } from '../components/DimensionNotes';
 import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../components/MemoryList';
+import { MemoryList } from '../features/timeline/components/MemoryList';
 
 const kinds = ['filme', 'série', 'livro', 'música', 'podcast', 'arte', 'artigo', 'vídeo'] as const;
 export function Acervo() {

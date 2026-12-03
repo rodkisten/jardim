@@ -6,7 +6,7 @@ import { Capsule } from '@rodkisten/jardim-contracts';
 import { db } from '../utils/db';
 import { useMemories } from '../hooks/useMemories';
 import { localDay } from '../utils/timeline';
-import { MemoryList } from '../components/MemoryList';
+import { MemoryList } from '../features/timeline/components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function Capsules() {
   const state = useMemories(),

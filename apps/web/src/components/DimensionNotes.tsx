@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { db } from '../utils/db';
 import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from './MemoryList';
+import { MemoryList } from '../features/timeline/components/MemoryList';
 
 export function DimensionNotes({
   dimension,

@@ -7,7 +7,7 @@ import { Search } from 'lucide-react';
 import { Input } from '@rodkisten/girassol/react';
 import { localDay, selectMemories } from '../utils/timeline';
 import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../components/MemoryList';
+import { MemoryList } from '../features/timeline/components/MemoryList';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function SearchMemories() {
   const preferences = useModules();

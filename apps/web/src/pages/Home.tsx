@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { localDay } from '../utils/timeline';
 import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../components/MemoryList';
+import { MemoryList } from '../features/timeline/components/MemoryList';
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dimensions = [
