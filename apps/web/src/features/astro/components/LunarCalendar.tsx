@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
-import { lunarState, lunarEvents } from '../utils/astro-lunar';
+import { lunarState, lunarEvents } from '../../../utils/astro-lunar';
 function MoonDisc({ angle, compact=false }: { angle: number; compact?:boolean }) {
   const waxing = angle < 180;
   const k = Math.cos((angle * Math.PI) / 180);

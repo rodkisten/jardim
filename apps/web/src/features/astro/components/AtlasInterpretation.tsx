@@ -1,11 +1,11 @@
 import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
-import { useOracle } from '../hooks/useOracle';
-import { useModules } from '../hooks/useModules';
-import { OracleResponse } from './OracleResponse';
-import { astroContext } from '../utils/astro-context';
-import { celestialDB, type CelestialReading } from '../utils/celestial-db';
-import type { HouseSystem } from '../utils/astro-houses';
+import { useOracle } from '../../../hooks/useOracle';
+import { useModules } from '../../../hooks/useModules';
+import { OracleResponse } from '../../../components/OracleResponse';
+import { astroContext } from '../../../utils/astro-context';
+import { celestialDB, type CelestialReading } from '../../../utils/celestial-db';
+import type { HouseSystem } from '../../../utils/astro-houses';
 export type AtlasTarget = {kind:'planet'|'sign'|'house'|'aspect'|'element'|'modality'|'axis'|'overview';label:string};
 export function AtlasInterpretation({target,instant,latitude,longitude,system,natal=true}:{target:AtlasTarget;instant:string;latitude?:number|null;longitude?:number|null;system:HouseSystem;natal?:boolean}) {
  const preferences=useModules();

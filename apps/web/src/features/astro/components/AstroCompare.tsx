@@ -1,4 +1,4 @@
-import { AstroIcon, aspectIcon } from '../../../components/AstroIcon';
+import { AstroIcon, aspectIcon } from './AstroIcon';
 import { DualSkyChart } from './DualSkyChart';
 import { useNavigate,useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';

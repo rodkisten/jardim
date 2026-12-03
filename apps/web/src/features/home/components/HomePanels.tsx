@@ -1,4 +1,4 @@
-import { AstroWidget } from '../../../components/LunarCalendar';
+import { AstroWidget } from '../../astro/components/LunarCalendar';
 import { FaithWidget } from '../../../components/FaithWidget';
 import { MoodTrendsWidget } from '../../../components/MoodTrends';
 import { MoodWidget } from '../../../components/MoodWidget';

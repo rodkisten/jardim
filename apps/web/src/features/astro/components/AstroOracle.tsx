@@ -1,10 +1,10 @@
 import { AstroIcon } from './AstroIcon';
-import { useModules } from '../hooks/useModules';
-import { useOracle } from '../hooks/useOracle';
-import { OracleResponse } from './OracleResponse';
-import { astroContext } from '../utils/astro-context';
+import { useModules } from '../../../hooks/useModules';
+import { useOracle } from '../../../hooks/useOracle';
+import { OracleResponse } from '../../../components/OracleResponse';
+import { astroContext } from '../../../utils/astro-context';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { AstroProfile } from '../utils/astro-db';
+import type { AstroProfile } from '../../../utils/astro-db';
 export function AstroOracle({ instant, profile }: { instant: string; profile?: AstroProfile }) {
   const natalInstant =
     profile?.birthTime && profile.utcOffset

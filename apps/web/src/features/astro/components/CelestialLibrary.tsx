@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react';
 import { useNavigate,useSearch } from '@tanstack/react-router';
-import { celestialDB,type CelestialReading } from '../utils/celestial-db';
-import { OracleResponse } from './OracleResponse';
+import { celestialDB,type CelestialReading } from '../../../utils/celestial-db';
+import { OracleResponse } from '../../../components/OracleResponse';
 import { liveQuery } from 'dexie';
 export function CelestialLibrary(){
  const {libraryQ=''}=useSearch({from:'/astro'});

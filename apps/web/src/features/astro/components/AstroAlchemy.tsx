@@ -1,8 +1,8 @@
 import { Flame, Droplets, Mountain, Wind, ArrowUpRight } from 'lucide-react';
-import { elements, modalities } from '../utils/astro-context';
-import { signs } from '../utils/astro-engine';
+import { elements, modalities } from '../../../utils/astro-context';
+import { signs } from '../../../utils/astro-engine';
 import type { AtlasTarget } from './AtlasInterpretation';
-import './astro-alchemy.css';
+import '../astro-alchemy.css';
 type Position = {name:string;sign:(typeof signs)[number];glyph:string};
 const icons=[Flame,Mountain,Wind,Droplets];
 const descriptions=['Vitalidade e iniciativa','Estrutura e concretude','Ideias e comunicação','Emoção e sensibilidade'];

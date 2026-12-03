@@ -1,11 +1,11 @@
-import { AstroIcon, planetIcon, aspectIcon } from '../../../components/AstroIcon';
+import { AstroIcon, planetIcon, aspectIcon } from './AstroIcon';
 import { natalAxes, type HouseSystem } from '../../../utils/astro-houses';
 import '../sky-chart.css';
-import { AtlasInterpretation, type AtlasTarget } from '../../../components/AtlasInterpretation';
+import { AtlasInterpretation, type AtlasTarget } from './AtlasInterpretation';
 import { relatedTargets } from '../../../utils/astro-connections';
 import { Orbit, House, Network, Flame, Compass, Sparkles } from 'lucide-react';
 import { planetRadii } from '../../../utils/planet-layout';
-import { AstroAlchemy } from '../../../components/AstroAlchemy';
+import { AstroAlchemy } from './AstroAlchemy';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useMemo } from 'react';
 import { calculateSky, glyphs, signs } from '../../../utils/astro-engine';
