@@ -9,6 +9,8 @@
 }
 
 :root {
+  --jardim-font-headings: 'Fraunces Variable', Georgia, serif;
+  --jardim-font-headings-ls: -0.035em;
   --jardim-font-editorial: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-font-interface: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-heading-weight: 600;
@@ -23,13 +25,14 @@
 
 .jardim-shell :is(h1, h2, h3, h4, h5, h6),
 .jardim-editorial {
-  font-family: var(--jardim-font-editorial);
+  font-family: var(var(--jardim-font-headings), var(--jardim-font-editorial);
   font-weight: var(--jardim-heading-weight);
   letter-spacing: -0.035em;
 }
 
 :is(h1.jardim-editorial, .jardim-header .jardim-editorial) {
   font-weight: var(--jardim-display-weight);
+  letter-spacing: var(--jardim-font-headings-ls);
 }
 
 .jardim-eyebrow {
