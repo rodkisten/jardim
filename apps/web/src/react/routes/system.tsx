@@ -33,7 +33,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   const vault = createRoute({
     getParentRoute: () => parent,
     path: '/vault',
-    component: lazyRouteComponent(() => import('../../pages/Vault'), 'Vault'),
+    component: lazyRouteComponent(() => import('../../features/vault/pages/Vault'), 'Vault'),
   });
 
   return [settings, integrations, inboxRoute, activity, vault] as const;

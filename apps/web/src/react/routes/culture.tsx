@@ -86,7 +86,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       kind: typeof search.kind === 'string' ? search.kind : undefined,
       favorites: search.favorites === true ? true : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Herbarium'), 'Herbarium'),
+    component: lazyRouteComponent(() => import('../../features/herbarium/pages/Herbarium'), 'Herbarium'),
   });
   const mood = createRoute({
     getParentRoute: () => parent,
