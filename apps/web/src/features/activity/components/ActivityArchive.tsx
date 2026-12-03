@@ -5,7 +5,7 @@ import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { ActivityEntry } from './ActivityEntry';
 import { formatNumber } from '../lib/formatting';
-import type { ActivityRecord, Overview, ActivityPageData } from '../lib/types';
+import type { ActivityRecord, Overview, ActivityPageData, Source } from '../lib/types';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { isPreview } from '../../../utils/preview';
 
@@ -16,7 +16,7 @@ export function ActivityArchive({
 }: {
   items: ActivityRecord[];
   products: Overview['products'];
-  archive: UseInfiniteQueryResult<InfiniteData<ActivityPageData, string>, Error>;
+  archive: UseInfiniteQueryResult<InfiniteData<ActivityPageData, unknown>, Error>;
 }) {
   const navigate = useNavigate({ from: '/activity' });
   const filters = useSearch({ from: '/activity' });

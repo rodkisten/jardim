@@ -9,8 +9,8 @@ export function ActivityMetrics({ overview }: { overview?: Overview }) {
       <ActivityMetric icon={Database} label="Atividades arquivadas" value={formatNumber(overview?.total ?? 0)} note="Registros únicos armazenados" />
       <ActivityMetric icon={Activity} label="Últimas 24 horas" value={formatNumber(overview?.last24Hours ?? 0)} note="Novos eventos recebidos" />
       <ActivityMetric icon={Copy} label="Duplicações detectadas" value={formatNumber(overview?.duplicatesLogged ?? 0)} note="Nas capturas com logs" />
-      <ActivityMetric icon={Clock3} label="Última sincronização" value={overview?.lastSync ? dateTime(overview.data.lastSync).split(' ').slice(-2).join(' ') : '—'}
-        note={overview?.lastSync ? dateTime(overview.data.lastSync) : 'Nenhuma captura confirmada'} />
+      <ActivityMetric icon={Clock3} label="Última sincronização" value={overview?.lastSync ? dateTime(overview.lastSync).split(' ').slice(-2).join(' ') : '—'}
+        note={overview?.lastSync ? dateTime(overview.lastSync) : 'Nenhuma captura confirmada'} />
     </section>
   );
 }
