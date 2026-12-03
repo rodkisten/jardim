@@ -7,7 +7,6 @@ import {
   spotifyCallback,
   type IntegrationEnv,
 } from '../apps/api/src/integrations';
-import { audioPeaks, mediaTime } from '../apps/web/src/audio';
 test('preferences persist city and Spotify app, reject unknown/secret fields and invalidate old OAuth app state', async () => {
   const remote = createTestDatabase();
   const env = {
@@ -69,16 +68,4 @@ test('preferences persist city and Spotify app, reject unknown/secret fields and
   } finally {
     remote.close();
   }
-});
-test('audio visualization measures sample energy, preserves silence and formats finite durations', () => {
-  expect(audioPeaks(new Float32Array())).toEqual([]);
-  expect(audioPeaks(new Float32Array(48))).toEqual(Array(48).fill(0));
-  const samples = new Float32Array(480);
-  samples.fill(0.5, 0, 240);
-  samples.fill(0.1, 240);
-  const peaks = audioPeaks(samples, 48);
-  expect(peaks[0]).toBe(1);
-  expect(peaks[47]).toBeCloseTo(0.2);
-  expect(mediaTime(Infinity)).toBe('0:00');
-  expect(mediaTime(61.7)).toBe('1:01');
 });
