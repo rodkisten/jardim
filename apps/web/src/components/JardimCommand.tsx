@@ -1,35 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Search, ArrowUpRight, BookOpen, X, Star } from 'lucide-react';
-import { modules, useModules } from '../hooks/useModules';
-import Dexie, { type Table } from 'dexie';
-import { useMemories } from '../hooks/useMemories';
-
-const normalize = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-type CommandPreference = { key: string; favorite: boolean; usedAt: number };
-const commandDB = new Dexie('jardim-command') as Dexie & {
-  preferences: Table<CommandPreference, string>;
-};
-commandDB.version(1).stores({ preferences: 'key,usedAt' });
-function commandScore(value: string, query: string) {
-  const text = normalize(value);
-  if (!query) return 1;
-  if (text.startsWith(query)) return 100;
-  if (text.includes(query)) return 70;
-  let cursor = 0;
-  for (const char of text) if (char === query[cursor]) cursor++;
-  return cursor === query.length ? 20 : 0;
-}
-const shortcuts = [
-  { path: '/', label: 'Hoje', description: 'Página inicial' },
-  { path: '/settings', label: 'Configurações', description: 'Personalizar Jardim' },
-  { path: '/search', label: 'Busca completa', description: 'Pesquisar todas as memórias' },
-  { path: '/inbox', label: 'Inbox', description: 'Caixa de entrada' },
-] as const;
+import { useCommandHistory } from '../features/command/hooks/useCommandHistory';
+import { useCommandEntries } from '../features/command/hooks/useCommandEntries';
 
 export function JardimCommand() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -48,97 +21,8 @@ export function JardimCommand() {
     });
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const [history, setHistory] = useState<CommandPreference[]>([]);
-  const [storageError, setStorageError] = useState(false);
-  useEffect(() => {
-    if (open)
-      void commandDB.preferences
-        .toArray()
-        .then(setHistory)
-        .catch(() => setStorageError(true));
-  }, [open]);
-  async function remember(key: string, favorite?: boolean) {
-    try {
-      await commandDB.transaction('rw', commandDB.preferences, async () => {
-        const old = await commandDB.preferences.get(key);
-        await commandDB.preferences.put({
-          key,
-          favorite: favorite ?? old?.favorite ?? false,
-          usedAt: favorite === undefined ? Date.now() : (old?.usedAt ?? 0),
-        });
-      });
-      setHistory(await commandDB.preferences.toArray());
-    } catch {
-      setStorageError(true);
-    }
-  }
-  const preferences = useModules();
-  const navigate = useNavigate();
-  const { memories } = useMemories();
-  const term = normalize(query.trim());
-  const destinations = [
-    ...shortcuts,
-    ...modules.filter((module) => preferences.modules[module.id]),
-  ];
-  const actions = destinations
-    .filter((item) => commandScore(item.label + ' ' + item.description, term) > 0)
-    .map((item) => ({
-      key: item.path,
-      label: item.label,
-      description: item.description,
-      run: () => void navigate({ to: item.path }),
-    }));
-  const results = term
-    ? memories
-        .filter((memory) =>
-          normalize(memory.title + ' ' + memory.body + ' ' + memory.tags.join(' ')).includes(term),
-        )
-        .slice(0, 8)
-    : [];
-  const extra = [
-    {
-      key: 'faith:readings',
-      label: 'Liturgia e leituras',
-      description: 'Santuário',
-      run: () => void navigate({ to: '/faith', search: { view: 'readings' } }),
-    },
-    {
-      key: 'faith:novenas',
-      label: 'Novenas',
-      description: 'Santuário',
-      run: () => void navigate({ to: '/faith', search: { view: 'novenas' } }),
-    },
-    {
-      key: 'settings:appearance',
-      label: 'Aparência e cores',
-      description: 'Configurações',
-      run: () => void navigate({ to: '/settings', search: { section: 'appearance' } }),
-    },
-  ].filter(
-    (item) =>
-      (!item.key.startsWith('faith:') || preferences.modules.faith) &&
-      commandScore(item.label + ' ' + item.description, term) > 0,
-  );
-  const entries = [
-    ...actions,
-    ...extra,
-    ...results.map((memory) => ({
-      key: memory.id,
-      label: memory.title,
-      description: memory.tags.join(' · ') || 'Memória',
-      run: () => void navigate({ to: '/memories/$id', params: { id: memory.id } }),
-    })),
-  ];
-  entries.sort((a, b) => {
-    const pa = history.find((item) => item.key === a.key);
-    const pb = history.find((item) => item.key === b.key);
-    if (term)
-      return (
-        commandScore(b.label + ' ' + b.description, term) -
-        commandScore(a.label + ' ' + a.description, term)
-      );
-    return Number(!!pb?.favorite) - Number(!!pa?.favorite) || (pb?.usedAt ?? 0) - (pa?.usedAt ?? 0);
-  });
+  const { history, storageError, remember } = useCommandHistory(open);
+  const entries = useCommandEntries(query, history);
   const current = Math.min(selected, Math.max(0, entries.length - 1));
   useEffect(() => {
     if (open)
