@@ -20,7 +20,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   const acervo = createRoute({
     getParentRoute: () => parent,
     path: '/acervo',
-    component: lazyRouteComponent(() => import('../../pages/Acervo'), 'Acervo'),
+    component: lazyRouteComponent(() => import('../../features/acervo/pages/Acervo'), 'Acervo'),
   });
   const astro = createRoute({
     getParentRoute: () => parent,

@@ -1,6 +1,6 @@
 import { periods, useTimelineContext } from '../hooks/useTimelineContext';
 import { TimelineFilters } from '../components/TimelineFilters';
-import '../../../pages/timeline-motion.css';
+import '../timeline-motion.css';
 import { TimelineDensity } from '../components/TimelineDensity';
 import { useRef } from 'react';
 import { TimelineRuler } from '../../../components/TimelineRuler';

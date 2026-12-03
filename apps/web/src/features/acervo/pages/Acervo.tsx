@@ -1,10 +1,10 @@
-import { SurfacePanels } from '../components/SurfacePanels';
-import { CultureDiscovery } from '../components/CultureDiscovery';
+import { SurfacePanels } from '../../../components/SurfacePanels';
+import { CultureDiscovery } from '../../../components/CultureDiscovery';
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Film, Headphones, Music, Palette, ArrowUpRight } from 'lucide-react';
-import { DimensionNotes } from '../components/DimensionNotes';
-import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../features/timeline/components/MemoryList';
+import { DimensionNotes } from '../../../components/DimensionNotes';
+import { useMemories } from '../../../hooks/useMemories';
+import { MemoryList } from '../../../features/timeline/components/MemoryList';
 
 const kinds = ['filme', 'série', 'livro', 'música', 'podcast', 'arte', 'artigo', 'vídeo'] as const;
 export function Acervo() {
