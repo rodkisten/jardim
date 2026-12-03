@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
+import { Button } from '../../../components/ui/button';
+import { ActivityEntry } from './ActivityEntry';
+import { formatNumber } from '../lib/formatting';
+import type { ActivityRecord, Overview, ActivityPageData, Source } from '../lib/types';
+import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
+import { isPreview } from '../../../utils/preview';
+
+export function ActivityArchive({
+  items,
+  products,
+  archive,
+}: {
+  items: ActivityRecord[];
+  products: Overview['products'];
+  archive: UseInfiniteQueryResult<InfiniteData<ActivityPageData, unknown>, Error>;
+}) {
+  const navigate = useNavigate({ from: '/activity' });
+  const filters = useSearch({ from: '/activity' });
+  const [draft, setDraft] = useState(filters.q || '');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setDraft(filters.q || ''), [filters.q]);
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 170,
+    overscan: 5,
+  });
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="jardim-eyebrow text-primary">Histórico consultável</p>
+          <h2 className="jardim-editorial mt-1 text-xl">Atividades</h2>
+        </div>
+        <span className="text-xs text-muted-foreground">{formatNumber(items.length)} carregadas</span>
+      </div>
+      <form className="flex gap-2" onSubmit={event => {
+        event.preventDefault();
+        void navigate({ search: old => ({...old, q: draft.trim().slice(0,100) || undefined}) });
+      }}>
+        <label className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <span className="sr-only">Buscar atividades</span>
+          <input className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
+            placeholder="Pesquisar no histórico" value={draft} onChange={e => setDraft(e.target.value)} maxLength={100} />
+        </label>
+        <Button className="h-11 rounded-xl" type="submit">Buscar</Button>
+      </form>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3">
+          <Filter className="size-4 shrink-0 text-muted-foreground" />
+          <span className="sr-only">Filtrar origem</span>
+          <select className="h-11 min-w-0 w-full bg-transparent text-base outline-none sm:text-sm"
+            value={filters.source || ''} onChange={e => void navigate({search: old => ({...old,source: e.target.value as Source || undefined})})}>
+            <option value="">Todas as origens</option>
+            <option value="google_my_activity">Google My Activity</option>
+            <option value="youtube_history">YouTube</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3">
+          <Database className="size-4 shrink-0 text-muted-foreground" />
+          <span className="sr-only">Filtrar produto</span>
+          <select className="h-11 min-w-0 w-full bg-transparent text-base outline-none sm:text-sm"
+            value={filters.product || ''} onChange={e => void navigate({search: old => ({...old,product: e.target.value || undefined})})}>
+            <option value="">Todos os produtos</option>
+            {(products).map(row => <option value={row.product} key={row.product}>{row.product} ({row.count})</option>)}
+          </select>
+        </label>
+      </div>
+      {archive.isPending && !isPreview
+        ? <p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">Consultando arquivo privado…</p>
+        : items.length === 0
+          ? <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+              <FileJson2 className="mx-auto mb-3 size-7 text-muted-foreground" />
+              <p className="font-medium">Nenhuma atividade encontrada</p>
+              <p className="mt-1 text-sm text-muted-foreground">A captura pode ainda não ter sincronizado ou os filtros estão muito restritos.</p>
+            </div>
+          : <div ref={scrollRef} className="max-h-[58dvh] min-h-40 overflow-y-auto overscroll-contain rounded-2xl" aria-label="Lista de atividades">
+              <div className="relative w-full" style={{height: virtualizer.getTotalSize()}}>
+                {virtualizer.getVirtualItems().map(virtual => {
+                  const item=items[virtual.index];
+                  return <div key={item.id} data-index={virtual.index} ref={virtualizer.measureElement}
+                    className="absolute left-0 top-0 w-full pb-2"
+                    style={{transform:`translateY(${virtual.start}px)`}}>
+                    <ActivityEntry item={item} />
+                  </div>;
+                })}
+              </div>
+            </div>}
+      {archive.hasNextPage && <Button variant="outline" className="w-full" disabled={archive.isFetchingNextPage} onClick={() => void archive.fetchNextPage()}>
+        {archive.isFetchingNextPage ? 'Carregando…' : 'Carregar mais atividades'} <ChevronDown className="size-4" />
+      </Button>}
+    </section>
+  );
+}

@@ -1,7 +1,7 @@
-import { ComposerMedia } from '@/components/ComposerMedia';
+import { ComposerMedia } from '@/features/media/components/ComposerMedia';
 import { EditorPerformancePanel } from '@/components/EditorPerformancePanel';
 import { CompressionPanel } from '@/components/CompressionPanel';
-import { MediaContext, MediaReplaceContext } from '@/components/MediaNode';
+import { MediaContext, MediaReplaceContext } from '@/features/media/components/MediaNode';
 import { PublicationNotes } from '@/components/PublicationNotes';
 import { SurfacePanels } from '@/components/SurfacePanels';
 import { TagInput } from '@/components/TagInput';

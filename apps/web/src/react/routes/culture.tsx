@@ -15,12 +15,12 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.reading
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Faith'), 'Faith'),
+    component: lazyRouteComponent(() => import('../../features/faith/pages/Faith'), 'Faith'),
   });
   const acervo = createRoute({
     getParentRoute: () => parent,
     path: '/acervo',
-    component: lazyRouteComponent(() => import('../../pages/Acervo'), 'Acervo'),
+    component: lazyRouteComponent(() => import('../../features/acervo/pages/Acervo'), 'Acervo'),
   });
   const astro = createRoute({
     getParentRoute: () => parent,
@@ -74,7 +74,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.time
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Astro'), 'Astro'),
+    component: lazyRouteComponent(() => import('../../features/astro/pages/Astro'), 'Astro'),
   });
   const herbarium = createRoute({
     getParentRoute: () => parent,
@@ -86,7 +86,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       kind: typeof search.kind === 'string' ? search.kind : undefined,
       favorites: search.favorites === true ? true : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Herbarium'), 'Herbarium'),
+    component: lazyRouteComponent(() => import('../../features/herbarium/pages/Herbarium'), 'Herbarium'),
   });
   const mood = createRoute({
     getParentRoute: () => parent,
@@ -101,7 +101,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.day
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Mood'), 'Mood'),
+    component: lazyRouteComponent(() => import('../../features/mood/pages/Mood'), 'Mood'),
   });
   const insights = createRoute({
     getParentRoute: () => parent,
@@ -151,7 +151,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.limit
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Insights'), 'Insights'),
+    component: lazyRouteComponent(() => import('../../features/insights/pages/Insights'), 'Insights'),
   });
 
   return [faith, acervo, astro, herbarium, mood, insights] as const;

@@ -4,7 +4,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 import { timelineKind } from '../../../utils/timeline-presentation';
 import { SpotifyTimelineRow } from '../../../components/SpotifyTimelineRow';
 import { spotifyTracks } from '../../../utils/timeline-spotify';
-import { MemoryCard } from '../../../components/MemoryCard';
+import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
   return (

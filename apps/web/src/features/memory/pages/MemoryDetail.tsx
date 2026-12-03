@@ -1,0 +1,36 @@
+import '../../../components/media-motion.css';
+import { memoryTransitionEnabled } from '../../../utils/memory-transition';
+import { SurfaceReveal } from '../../../components/SurfaceState';
+import { CalendarDays } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { useMemoryDetail } from '../hooks/useMemoryDetail';
+import { MemoryDetailBody } from '../components/MemoryDetailBody';
+import { MemoryNeighbors } from '../components/MemoryNeighbors';
+export function MemoryDetail({ id }: { id: string }) {
+  const model = useMemoryDetail(id);
+  const { loading, error, memory, hashtagIndex, context } = model;
+  return (
+    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-5">
+      <Link
+        viewTransition={memoryTransitionEnabled()}
+        to="/timeline"
+        search={context ?? {}}
+        className="inline-flex min-h-11 items-center gap-2 text-sm text-primary"
+      >
+        <CalendarDays className="size-4" aria-hidden="true" /> Voltar à timeline
+      </Link>
+      <SurfaceReveal loading={loading && !error} label="Carregando memória">
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : loading ? null : !memory ? (
+          <p>Memória indisponível neste dispositivo.</p>
+        ) : (
+          <>
+            <MemoryDetailBody memory={memory} hashtagIndex={hashtagIndex} />
+            <MemoryNeighbors model={model} />
+          </>
+        )}
+      </SurfaceReveal>
+    </article>
+  );
+}

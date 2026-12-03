@@ -3,7 +3,7 @@ import { HashtagText } from '../../../components/Hashtag';
 import { mediaWidth } from '../../../utils/markdown-media';
 import { culturalLink } from '../../../utils/cultural-link';
 import { SpotifyTimelineRow } from '../../../components/SpotifyTimelineRow';
-import { SocialPreview } from '../../../components/CulturalEmbedNode';
+import { SocialPreview } from '../../editor/components/CulturalEmbedNode';
 import { TechnicalContent } from '../../../components/TechnicalContent';
 import { Attachment } from '../../../components/Attachment';
 import { Snippet } from '../../../components/Snippet';

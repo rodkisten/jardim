@@ -6,17 +6,17 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
     validateSearch: (search: Record<string, unknown>): { section?: string } => ({
       section: typeof search.section === 'string' ? search.section : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Settings'), 'SettingsPage'),
+    component: lazyRouteComponent(() => import('../../features/settings/pages/Settings'), 'SettingsPage'),
   });
   const integrations = createRoute({
     getParentRoute: () => parent,
     path: '/integrations',
-    component: lazyRouteComponent(() => import('../../pages/Integrations'), 'IntegrationsPage'),
+    component: lazyRouteComponent(() => import('../../features/integrations/pages/Integrations'), 'IntegrationsPage'),
   });
   const inboxRoute = createRoute({
     getParentRoute: () => parent,
     path: '/inbox',
-    component: lazyRouteComponent(() => import('../../pages/Inbox'), 'Inbox'),
+    component: lazyRouteComponent(() => import('../../features/inbox/pages/Inbox'), 'Inbox'),
   });
   const activity = createRoute({
     getParentRoute: () => parent,
@@ -28,12 +28,12 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
       source: search.source === 'google_my_activity' || search.source === 'youtube_history' ? search.source : undefined,
       product: typeof search.product === 'string' ? search.product.slice(0,80) : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Activity'), 'ActivityPage'),
+    component: lazyRouteComponent(() => import('../../features/activity/pages/Activity'), 'ActivityPage'),
   });
   const vault = createRoute({
     getParentRoute: () => parent,
     path: '/vault',
-    component: lazyRouteComponent(() => import('../../pages/Vault'), 'Vault'),
+    component: lazyRouteComponent(() => import('../../features/vault/pages/Vault'), 'Vault'),
   });
 
   return [settings, integrations, inboxRoute, activity, vault] as const;

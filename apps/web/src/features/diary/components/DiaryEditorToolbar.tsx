@@ -1,15 +1,15 @@
 import type { Editor } from '@tiptap/core';
 import type { ContextType, Dispatch, SetStateAction } from 'react';
-import type { MediaContext } from '../../../components/MediaNode';
+import type { MediaContext } from '../../media/components/MediaNode';
 import type { useWritingPreferences } from '../hooks/useWritingPreferences';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
 import { createDiaryFormattingTools } from '../lib/diary-formatting-tools';
 import { Type, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
-import { BlockMenu } from '../../../components/BlockMenu';
-import { BlockOutline } from '../../../components/BlockOutline';
-import { TableTools } from '../../../components/TableTools';
+import { BlockMenu } from '../../editor/components/BlockMenu';
+import { BlockOutline } from '../../editor/components/BlockOutline';
+import { TableTools } from '../../editor/components/TableTools';
 
 type Props = {
   editor: Editor;

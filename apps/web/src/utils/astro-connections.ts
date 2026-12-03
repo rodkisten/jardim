@@ -1,6 +1,6 @@
 import { signs } from './astro-engine';
 import { elements, modalities } from './astro-context';
-import type { AtlasTarget } from '../components/AtlasInterpretation';
+import type { AtlasTarget } from '../features/astro/components/AtlasInterpretation';
 type Position={name:string;sign:(typeof signs)[number];longitude:number};
 type Aspect={a:string;b:string;name:string};
 type Axes={houseOf:(longitude:number)=>number;cusps:number[];asc:number;mc:number;desc:number;ic:number};
