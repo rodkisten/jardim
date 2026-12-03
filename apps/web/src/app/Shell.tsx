@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 
@@ -77,7 +77,6 @@ export function Shell() {
 
   const preferences = useModules();
   const editing = useLayoutEditing();
-  const [layoutError, setLayoutError] = useState('');
 
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const exploring = useSearch({
@@ -109,12 +108,6 @@ export function Shell() {
           </div>
         )}
 
-        {layoutError && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {layoutError}
-          </p>
-        )}
-
         {isModuleDisabled ? (
           <DisabledModuleNotice />
         ) : (
@@ -124,7 +117,7 @@ export function Shell() {
         )}
       </main>
 
-      <BottomNavigation pathname={pathname} editing={editing} onError={setLayoutError} />
+      <BottomNavigation pathname={pathname} editing={editing} />
       <FloatingCreateAction visible={canShowCreateAction} />
       <ModuleExplorer exploring={exploring} />
     </div>
