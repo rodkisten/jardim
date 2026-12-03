@@ -60,9 +60,7 @@ jobs:
           command: pnpm install --frozen-lockfile
 
       - name: Format
-        uses: rodkisten/github/src/console-run@main
-        with:
-          command: pnpm format
+        uses: rodkisten/github/format@main
 
       - name: Detect formatting changes
         id: changes
