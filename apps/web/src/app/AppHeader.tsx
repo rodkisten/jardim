@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Flower2, ChartNoAxesCombined, Inbox as InboxIcon, Settings } from 'lucide-react';
+import { Flower2, ChartNoAxesCombined, Inbox as InboxIcon, Activity, Settings } from 'lucide-react';
 import { JardimCommand } from '../components/JardimCommand';
 
 export function AppHeader({ insights }: { insights: boolean }) {
@@ -15,6 +15,9 @@ export function AppHeader({ insights }: { insights: boolean }) {
             <ChartNoAxesCombined className="size-5" />
           </Link>
         )}
+        <Link to="/activity" aria-label="Observatório de atividades" className="p-2 text-muted-foreground">
+          <Activity className="size-5" />
+        </Link>
         <Link to="/inbox" aria-label="Inbox" className="p-2 text-muted-foreground">
           <InboxIcon className="size-5" />
         </Link>

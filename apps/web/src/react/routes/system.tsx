@@ -18,11 +18,23 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
     path: '/inbox',
     component: lazyRouteComponent(() => import('../../pages/Inbox'), 'Inbox'),
   });
+  const activity = createRoute({
+    getParentRoute: () => parent,
+    path: '/activity',
+    validateSearch: (search: Record<string, unknown>): {
+      q?: string; source?: 'google_my_activity' | 'youtube_history'; product?: string;
+    } => ({
+      q: typeof search.q === 'string' ? search.q.slice(0,100) : undefined,
+      source: search.source === 'google_my_activity' || search.source === 'youtube_history' ? search.source : undefined,
+      product: typeof search.product === 'string' ? search.product.slice(0,80) : undefined,
+    }),
+    component: lazyRouteComponent(() => import('../../pages/Activity'), 'ActivityPage'),
+  });
   const vault = createRoute({
     getParentRoute: () => parent,
     path: '/vault',
     component: lazyRouteComponent(() => import('../../pages/Vault'), 'Vault'),
   });
 
-  return [settings, integrations, inboxRoute, vault] as const;
+  return [settings, integrations, inboxRoute, activity, vault] as const;
 }
