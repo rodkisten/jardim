@@ -28,7 +28,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
       source: search.source === 'google_my_activity' || search.source === 'youtube_history' ? search.source : undefined,
       product: typeof search.product === 'string' ? search.product.slice(0,80) : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Activity'), 'ActivityPage'),
+    component: lazyRouteComponent(() => import('../../features/activity/pages/Activity'), 'ActivityPage'),
   });
   const vault = createRoute({
     getParentRoute: () => parent,
