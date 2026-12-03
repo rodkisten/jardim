@@ -15,7 +15,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.reading
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Faith'), 'Faith'),
+    component: lazyRouteComponent(() => import('../../features/faith/pages/Faith'), 'Faith'),
   });
   const acervo = createRoute({
     getParentRoute: () => parent,
