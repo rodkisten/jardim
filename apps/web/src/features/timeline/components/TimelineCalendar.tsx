@@ -1,6 +1,6 @@
 import { useRef, useEffect, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { timelineWeek, movePeriod, validTimelineDay } from '../utils/timeline';
+import { timelineWeek, movePeriod, validTimelineDay } from '../../../utils/timeline';
 export function TimelineCalendar({
   anchor,
   today,

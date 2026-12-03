@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { constellation } from '../utils/constellation';
+import { constellation } from '../../../utils/constellation';
 
 export function MemoryConstellation({memories,tag,onSelect}:{memories:readonly Memory[];tag?:string;onSelect:(tag:string)=>void}) {
   const graph=useMemo(()=>constellation(memories,tag),[memories,tag]);

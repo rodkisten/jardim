@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { Paperclip, Link2 } from 'lucide-react';
 import { Badge } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import type { TimelineSearch } from '../../utils/timeline-context';
+import type { TimelineSearch } from '../../../../utils/timeline-context';
 export function MemoryCardFooter({ memory, context, compact, attachments, links }: { memory: Memory; context?: TimelineSearch; compact: boolean; attachments: string[]; links: string[] }) {
   return (<>
         {(attachments.length > 0 || links.length > 0) && (

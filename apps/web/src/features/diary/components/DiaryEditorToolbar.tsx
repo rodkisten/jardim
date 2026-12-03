@@ -9,7 +9,7 @@ import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
 import { BlockMenu } from '../../editor/components/BlockMenu';
 import { BlockOutline } from '../../editor/components/BlockOutline';
-import { TableTools } from '../../../components/TableTools';
+import { TableTools } from '../../editor/components/TableTools';
 
 type Props = {
   editor: Editor;

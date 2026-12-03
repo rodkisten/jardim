@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Attachment } from '../Attachment';
+import { Attachment } from '../../../../components/Attachment';
 export function MemoryAttachments({ attachments }: { attachments: string[] }) {
   const [index, setIndex] = useState(0);
   const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));

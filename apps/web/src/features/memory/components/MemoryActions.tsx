@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useKeyboardInset } from '../utils/use-keyboard-inset';
-import { TagInput } from './TagInput';
+import { useKeyboardInset } from '../../../utils/use-keyboard-inset';
+import { TagInput } from '../../../components/TagInput';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { DiaryEditor } from '../features/diary/components/DiaryEditor';
-import { db } from '../utils/db';
-import { attachmentIds } from '../utils/attachments';
-import type { Draft } from '../utils/draft';
+import { DiaryEditor } from '../../diary/components/DiaryEditor';
+import { db } from '../../../utils/db';
+import { attachmentIds } from '../../../utils/attachments';
+import type { Draft } from '../../../utils/draft';
 export function MemoryActions({
   memory,
   children,

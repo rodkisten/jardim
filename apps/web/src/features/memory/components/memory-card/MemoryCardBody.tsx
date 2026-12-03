@@ -1,9 +1,9 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { RichMemory } from '../../features/memory/components/RichMemory';
-import { SpotifyTimelineRow } from '../SpotifyTimelineRow';
-import { SpotifyEmbed } from '../SpotifyEmbed';
-import { LinkPreviews } from '../LinkPreviews';
-import { spotifyTracks } from '../../utils/timeline-spotify';
+import { RichMemory } from '../RichMemory';
+import { SpotifyTimelineRow } from '../../../../components/SpotifyTimelineRow';
+import { SpotifyEmbed } from '../../../../components/SpotifyEmbed';
+import { LinkPreviews } from '../../../../components/LinkPreviews';
+import { spotifyTracks } from '../../../../utils/timeline-spotify';
 import { MemoryAttachments } from './MemoryAttachments';
 export function MemoryCardBody({ memory, compact, timeline, structured, spotify, excerpt, attachments, links, showPreview }: { memory: Memory; compact: boolean; timeline: boolean; structured: boolean; spotify?: string; excerpt: string; attachments: string[]; links: string[]; showPreview: boolean }) {
   return (<>

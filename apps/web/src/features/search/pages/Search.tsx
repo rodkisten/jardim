@@ -1,4 +1,4 @@
-import { MemoryConstellation } from '../../../components/MemoryConstellation';
+import { MemoryConstellation } from '../../memory/components/MemoryConstellation';
 import { SemanticSearch } from '../../../components/SemanticSearch';
 import { Search } from 'lucide-react';
 import { Input } from '@rodkisten/girassol/react';

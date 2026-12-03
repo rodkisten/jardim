@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
-import { useHashtagCatalog } from '../hooks/useHashtagCatalog';
-import { inlineHashtagAtCursor, suggestHashtags } from '../utils/hashtag-suggestions';
+import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
+import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
 
 export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
   const { candidates } = useHashtagCatalog();
