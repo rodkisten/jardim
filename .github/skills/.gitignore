@@ -2,9 +2,5 @@
 /ai-sdk
 /migrate-from-react-router
 /react-router
-/reactivity-diagnostics
 /router-query
-/server-components
-/solid-2.0
-/solid-2.0-cheatsheet
 # pnpm end
