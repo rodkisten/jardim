@@ -1,77 +1,124 @@
-import { LayoutEditToggle } from '../components/LayoutEditToggle';
-import { useLayoutEditing } from '../hooks/useLayoutEditing';
-import { useLayoutEffect, useState } from 'react';
-import { useScrollActions } from '../hooks/useScrollActions';
-import { areaForPath } from '../utils/area-theme';
-import { RouteMotion } from '../react/RouteMotion';
-import { useCloudAutoSync } from '../utils/cloud-sync-auto';
-import { useModules, moduleForPath } from '../hooks/useModules';
-import { SyncStatus } from '../components/SyncStatus';
-import {
-  Link,
-  Outlet,
-  useRouterState,
-  useSearch,
-} from '@tanstack/react-router';
+import { useLayoutEffect } from 'react';
+import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
+
+import { useCloudAutoSync } from '../utils/cloud-sync-auto';
+import { areaForPath } from '../utils/area-theme';
+import { useLayoutEditing } from '../hooks/useLayoutEditing';
+import { useModules, moduleForPath } from '../hooks/useModules';
+import { useScrollActions } from '../hooks/useScrollActions';
+
+import { RouteMotion } from '../react/RouteMotion';
+import { LayoutEditToggle } from '../components/LayoutEditToggle';
+import { SyncStatus } from '../components/SyncStatus';
 import { AppHeader } from './AppHeader';
 import { BottomNavigation } from './BottomNavigation';
 import { ModuleExplorer } from './ModuleExplorer';
-export function Shell() {
-  useCloudAutoSync();
-  const preferences = useModules();
-  const editing = useLayoutEditing();
-  const [layoutError, setLayoutError] = useState('');
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = moduleForPath(pathname);
+
+/* ============================================================================
+ * TODO(EXTRACT): Mover este hook para `src/hooks/useDocumentArea.ts`
+ * Motivo: Manipulação imperativa de atributos globais no `document.documentElement`
+ * não deve poluir o componente estrutural do Shell.
+ * ============================================================================ */
+function useDocumentArea(pathname: string) {
   const area = areaForPath(pathname);
+
   useLayoutEffect(() => {
     document.documentElement.dataset.area = area;
-    return () => { delete document.documentElement.dataset.area; };
+    return () => {
+      delete document.documentElement.dataset.area;
+    };
   }, [area]);
-  const actionsHidden = useScrollActions(pathname);
+}
+
+/* ============================================================================
+ * TODO(EXTRACT): Mover este componente para `src/components/DisabledModuleNotice.tsx`
+ * Motivo: Estado de fallback de rota/permissão com UI própria. Extrair limpa
+ * o miolo do `<main>` e permite reutilizar em guards de rota futuramente.
+ * ============================================================================ */
+function DisabledModuleNotice() {
+  return (
+    <section className="space-y-3 rounded-2xl border border-border p-5">
+      <h1 className="jardim-editorial text-2xl">Módulo desativado</h1>
+      <p className="text-sm text-muted-foreground">Seus dados continuam guardados.</p>
+      <Link to="/settings" className="inline-block text-sm font-medium text-primary hover:underline">
+        Abrir configurações
+      </Link>
+    </section>
+  );
+}
+
+/* ============================================================================
+ * TODO(EXTRACT): Mover este botão para `src/components/FloatingCreateAction.tsx`
+ * (ou unificar junto ao `ModuleExplorer` em `src/components/FloatingActions.tsx`)
+ * Motivo: Regra de visibilidade acoplada a rota/preferências + estilização fixa
+ * concorrendo com o `ModuleExplorer` na mesma camada de z-index.
+ * ============================================================================ */
+interface FloatingCreateActionProps {
+  visible: boolean;
+}
+
+function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
+  if (!visible) return null;
+
+  return (
+    <Link
+      to="/diary"
+      aria-label="Criar memória"
+      className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"
+    >
+      <Plus className="size-5" />
+    </Link>
+  );
+}
+
+export function Shell() {
+  useCloudAutoSync();
+
+  const preferences = useModules();
+  const editing = useLayoutEditing();
+
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const exploring = useSearch({
     from: '__root__',
     select: (search) => search.overlay === 'modules',
   });
+
+  useDocumentArea(pathname);
+  const actionsHidden = useScrollActions(pathname);
+
+  const activeModule = moduleForPath(pathname);
+  const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
+  const shouldHideActions = actionsHidden && !editing && !exploring;
+  const canShowCreateAction = !editing && pathname !== '/diary' && preferences.modules.diary;
+
   return (
     <div
-      data-actions-hidden={actionsHidden && !editing && !exploring ? 'true' : undefined}
+      data-actions-hidden={shouldHideActions ? 'true' : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
       <AppHeader insights={preferences.modules.insights} />
+
       <main className="jardim-main px-4 pt-1 sm:px-8">
         <SyncStatus />
+
         {editing && (
           <div className="mb-3 flex justify-end">
             <LayoutEditToggle />
           </div>
         )}
-        {layoutError && <p role="alert">{layoutError}</p>}
-        {active && !preferences.modules[active.id] ? (
-          <section className="space-y-3 rounded-2xl border border-border p-5">
-            <h1 className="jardim-editorial text-2xl">Módulo desativado</h1>
-            <p className="text-sm">Seus dados continuam guardados.</p>
-            <Link to="/settings" className="text-primary">
-              Abrir configurações
-            </Link>
-          </section>
+
+        {isModuleDisabled ? (
+          <DisabledModuleNotice />
         ) : (
           <RouteMotion pathname={pathname}>
             <Outlet />
           </RouteMotion>
         )}
       </main>
-      <BottomNavigation pathname={pathname} editing={editing} onError={setLayoutError} />
-      {!editing && pathname !== '/diary' && preferences.modules.diary && (
-        <Link
-          to="/diary"
-          aria-label="Criar memória"
-          className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"
-        >
-          <Plus className="size-5" />
-        </Link>
-      )}
+
+      <BottomNavigation pathname={pathname} editing={editing} />
+      <FloatingCreateAction visible={canShowCreateAction} />
       <ModuleExplorer exploring={exploring} />
     </div>
   );

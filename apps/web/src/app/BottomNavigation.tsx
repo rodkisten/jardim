@@ -1,19 +1,30 @@
-import { Link } from '@tanstack/react-router';
-import { House, CalendarDays, BookOpen, Layers, LibraryBig, Cross } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
-import { useSurfaceLayout, reorderSurface } from '../hooks/useSurfaceLayout';
-import { moduleForPath, useModules } from '../hooks/useModules';
+import { Link } from '@tanstack/react-router';
+import {
+  BookOpen,
+  CalendarDays,
+  Cross,
+  House,
+  Layers,
+  LibraryBig,
+} from 'lucide-react';
+import { toast } from 'sonner';
 
-// Native snapshots are opt-in for page links, never for search-only navigation.
-function pageTransition(current: string, target: string) {
-  return (
-    current !== target &&
-    typeof document.startViewTransition === 'function' &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+import { LayoutItem, LayoutSortable } from '../components/LayoutSortable';
+import { moduleForPath, useModules } from '../hooks/useModules';
+import { reorderSurface, useSurfaceLayout } from '../hooks/useSurfaceLayout';
+
+interface BottomNavigationProps {
+  pathname: string;
+  editing: boolean;
 }
-const items = [
+
+interface NavStyleVars extends CSSProperties {
+  '--nav-count': number;
+  '--nav-index': number;
+}
+
+const NAV_ITEMS = [
   { to: '/', label: 'Hoje', icon: House },
   { to: '/timeline', label: 'Timeline', icon: CalendarDays },
   { to: '/diary', label: 'Diário', icon: BookOpen },
@@ -21,65 +32,86 @@ const items = [
   { to: '/faith', label: 'Fé', icon: Cross },
   { to: '/acervo', label: 'Acervo', icon: LibraryBig },
 ] as const;
-export function BottomNavigation({ pathname, editing, onError }: { pathname: string; editing: boolean; onError: (message: string) => void }) {
-  const preferences = useModules();
-  const order = useSurfaceLayout('navigation');
-  const visible = order
-    .flatMap((id) => items.filter((item) => item.to === id))
-    .filter((item) => {
-      const module = moduleForPath(item.to);
-      return !module || preferences.modules[module.id];
-    });
-  const activeIndex = visible.findIndex((item) =>
-    item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(item.to + '/'),
-  );
+
+const NAV_ITEMS_BY_PATH = new Map(NAV_ITEMS.map((item) => [item.to, item]));
+
+// Native snapshots are opt-in for page links, never for search-only navigation.
+function canUseViewTransition(currentPath: string, targetPath: string): boolean {
   return (
-      <LayoutSortable
-        order={visible.map((item) => item.to)}
-        onChange={(next) => {
-          try {
-            reorderSurface('navigation', next);
-            onError('');
-          } catch {
-            onError('Não foi possível salvar a navegação.');
-          }
-        }}
+    currentPath !== targetPath &&
+    typeof document.startViewTransition === 'function' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function isRouteActive(pathname: string, targetPath: string): boolean {
+  if (targetPath === '/') return pathname === '/';
+  return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+}
+
+export function BottomNavigation({ pathname, editing }: BottomNavigationProps) {
+  const { modules } = useModules();
+  const order = useSurfaceLayout('navigation');
+
+  const visibleItems = order
+    .map((path) => NAV_ITEMS_BY_PATH.get(path))
+    .filter((item): item is (typeof NAV_ITEMS)[number] => {
+      if (!item) return false;
+      const mod = moduleForPath(item.to);
+      return !mod || Boolean(modules[mod.id]);
+    });
+
+  const activeIndex = visibleItems.findIndex((item) => isRouteActive(pathname, item.to));
+  const navCount = Math.max(1, visibleItems.length);
+
+  const navStyle: NavStyleVars = {
+    gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))`,
+    '--nav-count': navCount,
+    '--nav-index': Math.max(0, activeIndex),
+  };
+
+  function handleReorder(nextOrder: string[]) {
+    try {
+      reorderSurface('navigation', nextOrder);
+    } catch {
+      toast.error('Não foi possível salvar a navegação.');
+    }
+  }
+
+  return (
+    <LayoutSortable
+      order={visibleItems.map((item) => item.to)}
+      onChange={handleReorder}
+    >
+      <nav
+        aria-label="Navegação principal"
+        style={navStyle}
+        data-sliding={!editing && activeIndex >= 0 ? 'true' : undefined}
+        className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
       >
-        <nav
-          aria-label="Navegação principal"
-          style={
-            {
-              gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0, 1fr))`,
-              '--nav-count': Math.max(1, visible.length),
-              '--nav-index': Math.max(0, activeIndex),
-            } as CSSProperties
-          }
-          data-sliding={!editing && activeIndex >= 0 ? 'true' : undefined}
-          className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
-        >
-          {visible.map(({ to, label, icon: Icon }) => (
-            <LayoutItem
-              key={to}
-              id={to}
-              label={label}
-              enabled={editing}
-              compact
-              className="min-w-0"
+        {visibleItems.map(({ to, label, icon: Icon }) => (
+          <LayoutItem
+            key={to}
+            id={to}
+            label={label}
+            enabled={editing}
+            compact
+            className="min-w-0"
+          >
+            <Link
+              to={to}
+              viewTransition={canUseViewTransition(pathname, to)}
+              activeOptions={{ exact: to === '/', includeSearch: false }}
+              activeProps={{ className: 'jardim-nav-active' }}
+              inactiveProps={{ className: 'text-muted-foreground' }}
+              className="jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px]"
             >
-              <Link
-                to={to}
-                viewTransition={pageTransition(pathname, to)}
-                activeOptions={{ exact: to === '/', includeSearch: false }}
-                activeProps={{ className: 'jardim-nav-active' }}
-                inactiveProps={{ className: 'text-muted-foreground' }}
-                className="jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px]"
-              >
-                <Icon className="size-5" />
-                {label}
-              </Link>
-            </LayoutItem>
-          ))}
-        </nav>
-      </LayoutSortable>
+              <Icon className="size-5" />
+              {label}
+            </Link>
+          </LayoutItem>
+        ))}
+      </nav>
+    </LayoutSortable>
   );
 }
