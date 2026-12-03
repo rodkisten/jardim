@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { db } from '../utils/db';
-import { composer } from '../utils/composer-store';
-import { syncDB } from '../utils/cloud-sync';
-import { inventory } from '../utils/vault-inventory';
+import { db } from '../../../utils/db';
+import { composer } from '../../../utils/composer-store';
+import { syncDB } from '../../../utils/cloud-sync';
+import { inventory } from '../../../utils/vault-inventory';
 
 export function IntegrityCenter() {
   const counts=useLiveQuery(()=>db.transaction('r',db.memories,db.attachments,db.outbox,db.mutations,db.conflicts,async()=>({

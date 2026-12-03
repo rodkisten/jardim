@@ -1,5 +1,5 @@
 import { Button } from '@rodkisten/girassol/react';
-import { ScriptureText } from '../../../components/ScriptureText';
+import { ScriptureText } from './ScriptureText';
 import type { useFaithPage } from '../hooks/useFaithPage';
 export function FaithReader({ state }: { state: ReturnType<typeof useFaithPage> }) {
   const { immersive, setImmersive, passages, readingIndex, setReadingIndex, fontSize, setFontSize, date } = state;

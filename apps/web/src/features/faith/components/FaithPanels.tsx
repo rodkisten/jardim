@@ -1,7 +1,7 @@
 import { PrayerLibrary, ChurchDates } from './FaithLibrary';
-import { Novena } from '../../../components/Novena';
-import { DimensionNotes } from '../../../components/DimensionNotes';
-import { Rosarium } from '../../../components/Rosarium';
+import { Novena } from './Novena';
+import { DimensionNotes } from './DimensionNotes';
+import { Rosarium } from './Rosarium';
 import { Lectio } from './Lectio';
 import { validDate, readings } from '../../../utils/faith';
 import type { useFaithPage } from '../hooks/useFaithPage';

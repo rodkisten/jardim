@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { Cross, Check } from 'lucide-react';
 import Dexie, { type Table } from 'dexie';
-import { rosaryNames } from '../utils/faith';
+import { rosaryNames } from '../../../utils/faith';
 
 type Rosary = { type: string; mysteries: readonly string[]; prayers: Record<string, string> };
 type Progress = { id: string; index: number };

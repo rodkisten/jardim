@@ -1,5 +1,5 @@
 import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
-import { ModuleSettings } from '../../../components/ModuleSettings';
+import { ModuleSettings } from './ModuleSettings';
 import { Card, CardContent } from '@rodkisten/girassol/react';
 import { Link } from '@tanstack/react-router';
 export function OrganizationSettings() {

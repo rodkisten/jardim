@@ -1,7 +1,7 @@
-import { OracleUsage } from './OracleUsage';
-import { DashboardSettings } from './DashboardSettings';
+import { OracleUsage } from '../../../components/OracleUsage';
+import { DashboardSettings } from '../../../components/DashboardSettings';
 import { useState } from 'react';
-import { Switch } from './ui/switch';
+import { Switch } from '../../../components/ui/switch';
 import {
   modules,
   useModules,
@@ -12,7 +12,7 @@ import {
   setOracle,
   setOracleAstro,
   setOracleModel,
-} from '../hooks/useModules';
+} from '../../../hooks/useModules';
 export function ModuleSettings() {
   const preferences = useModules();
   const [error, setError] = useState('');

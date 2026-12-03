@@ -1,6 +1,6 @@
-import { IntegrityCenter } from '../../../components/IntegrityCenter';
-import { OfflineSettings } from '../../../components/OfflineSettings';
-import { Devices } from '../../../components/Devices';
+import { IntegrityCenter } from './IntegrityCenter';
+import { OfflineSettings } from './OfflineSettings';
+import { Devices } from './Devices';
 export function DeviceSettings() {
  return (
         <div className="space-y-4">

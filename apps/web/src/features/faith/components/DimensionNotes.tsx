@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { db } from '../utils/db';
-import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../features/timeline/components/MemoryList';
+import { db } from '../../../utils/db';
+import { useMemories } from '../../../hooks/useMemories';
+import { MemoryList } from '../../timeline/components/MemoryList';
 
 export function DimensionNotes({
   dimension,

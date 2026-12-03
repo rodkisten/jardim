@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { Database, Download, WifiOff } from 'lucide-react';
-import { getFaith } from '../utils/faith-cache';
-import { today } from '../utils/faith';
+import { getFaith } from '../../../utils/faith-cache';
+import { today } from '../../../utils/faith';
 
 export function OfflineSettings() {
   const [usage, setUsage] = useState<StorageEstimate>({});
