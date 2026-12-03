@@ -1,4 +1,4 @@
-import { PrayerLibrary, ChurchDates } from '../../../components/FaithLibrary';
+import { PrayerLibrary, ChurchDates } from './FaithLibrary';
 import { Novena } from '../../../components/Novena';
 import { DimensionNotes } from '../../../components/DimensionNotes';
 import { Rosarium } from '../../../components/Rosarium';

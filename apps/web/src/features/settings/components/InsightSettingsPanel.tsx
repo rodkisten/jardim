@@ -1,4 +1,4 @@
-import { LayoutSortable, LayoutItem } from './LayoutSortable';
+import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
 import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
 import {
   useInsightSettings,
@@ -6,7 +6,7 @@ import {
   resetInsights,
   exportInsightSettings,
   importInsightSettings,
-} from '../hooks/useInsightSettings';
+} from '../../../hooks/useInsightSettings';
 import { useState } from 'react';
 const labels = {
   metadata: 'Identificação musical',

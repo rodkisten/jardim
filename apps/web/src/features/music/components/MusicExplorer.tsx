@@ -6,8 +6,8 @@ import {
   filterListening,
   type InsightDimension,
   type InsightFilter,
-} from '../utils/insights';
-import type { LocalListening } from '../utils/music-insights-local';
+} from '../../../utils/insights';
+import type { LocalListening } from '../../../utils/music-insights-local';
 
 const dimensions: { key: InsightDimension; label: string }[] = [
   { key: 'mood', label: 'Humor' },

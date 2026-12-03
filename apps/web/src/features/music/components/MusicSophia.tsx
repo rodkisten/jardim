@@ -1,10 +1,10 @@
-import { useInsightSettings } from '../hooks/useInsightSettings';
+import { useInsightSettings } from '../../../hooks/useInsightSettings';
 import { useMemo, useState } from 'react';
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
 import { Button, Input } from '@rodkisten/girassol/react';
-import type { LocalListening } from '../utils/music-insights-local';
+import type { LocalListening } from '../../../utils/music-insights-local';
 const Plan = z
   .object({
     supported: z.boolean(),

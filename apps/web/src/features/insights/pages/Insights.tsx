@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '@rodkisten/girassol/react';
-import { MusicInsights } from '../../../components/MusicInsights';
+import { MusicInsights } from '../components/MusicInsights';
 import { useListeningSummary } from '../hooks/useListeningSummary';
 import { ListeningOverview } from '../components/ListeningOverview';
 export function Insights() {

@@ -1,25 +1,25 @@
-import { LayoutSortable, LayoutItem } from './LayoutSortable';
-import { LayoutEditToggle } from './LayoutEditToggle';
-import { useLayoutEditing } from '../hooks/useLayoutEditing';
-import { useInsightSettings, updateInsights } from '../hooks/useInsightSettings';
-import { MusicSophia } from './MusicSophia';
-import { MusicHelios } from './MusicHelios';
-import { MusicAtlas } from './MusicAtlas';
-import { applyAtlas, atlasDB } from '../utils/music-atlas';
-import { MusicAtmosphere } from './MusicAtmosphere';
-import { applyAtmosphere, type AtmosphereSnapshot } from '../utils/music-atmosphere';
-import { MusicChronos } from './MusicChronos';
-import { MusicConstellations } from './MusicConstellations';
-import { MusicDiscoveries } from './MusicDiscoveries';
-import { MusicExplorer } from './MusicExplorer';
-import { deriveContext } from '../utils/music-context';
-import { useMoodEntries } from '../utils/mood-db';
-import { MusicMetadata } from './MusicMetadata';
-import { importSpotifyArchive } from '../utils/spotify-archive';
-import { importSpotify } from '../utils/spotify-history';
-import { syncMusicHistory } from '../utils/music-sync';
-import { MusicProviderCenter } from './MusicProviderCenter';
-import { reconcileSpotifyPlayback } from '../utils/music-reconciliation';
+import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
+import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
+import { useLayoutEditing } from '../../../hooks/useLayoutEditing';
+import { useInsightSettings, updateInsights } from '../../../hooks/useInsightSettings';
+import { MusicSophia } from '../../music/components/MusicSophia';
+import { MusicHelios } from '../../../components/MusicHelios';
+import { MusicAtlas } from '../../../components/MusicAtlas';
+import { applyAtlas, atlasDB } from '../../../utils/music-atlas';
+import { MusicAtmosphere } from '../../../components/MusicAtmosphere';
+import { applyAtmosphere, type AtmosphereSnapshot } from '../../../utils/music-atmosphere';
+import { MusicChronos } from '../../../components/MusicChronos';
+import { MusicConstellations } from '../../../components/MusicConstellations';
+import { MusicDiscoveries } from '../../../components/MusicDiscoveries';
+import { MusicExplorer } from '../../music/components/MusicExplorer';
+import { deriveContext } from '../../../utils/music-context';
+import { useMoodEntries } from '../../../utils/mood-db';
+import { MusicMetadata } from '../../../components/MusicMetadata';
+import { importSpotifyArchive } from '../../../utils/spotify-archive';
+import { importSpotify } from '../../../utils/spotify-history';
+import { syncMusicHistory } from '../../../utils/music-sync';
+import { MusicProviderCenter } from '../../../components/MusicProviderCenter';
+import { reconcileSpotifyPlayback } from '../../../utils/music-reconciliation';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -28,7 +28,7 @@ import {
   manualListening,
   saveListening,
   importListening,
-} from '../utils/music-insights-local';
+} from '../../../utils/music-insights-local';
 export function MusicInsights() {
   const settings = useInsightSettings();
   const editing = useLayoutEditing();
