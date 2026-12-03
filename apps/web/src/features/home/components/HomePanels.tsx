@@ -1,30 +1,23 @@
-import { useLayoutEditing } from '../hooks/useLayoutEditing';
-import { LayoutEditToggle } from '../components/LayoutEditToggle';
-import { LayoutSortable, LayoutItem } from '../components/LayoutSortable';
-import { reorderWidgets, widgets as widgetDefinitions } from '../hooks/useModules';
-import { AstroWidget } from '../components/LunarCalendar';
-import { FaithWidget } from '../components/FaithWidget';
-import { MoodTrendsWidget } from '../components/MoodTrends';
-import { MoodWidget } from '../components/MoodWidget';
-import { useModules, moduleForPath, type WidgetId } from '../hooks/useModules';
-import { useState, type ReactNode } from 'react';
-import { isPreview } from '../utils/preview';
-import { WeatherCard } from '../components/WeatherCard';
+import { AstroWidget } from '../../../components/LunarCalendar';
+import { FaithWidget } from '../../../components/FaithWidget';
+import { MoodTrendsWidget } from '../../../components/MoodTrends';
+import { MoodWidget } from '../../../components/MoodWidget';
+import { moduleForPath, type WidgetId } from '../../../hooks/useModules';
+import { type ReactNode } from 'react';
+import { isPreview } from '../../../utils/preview';
+import { WeatherCard } from '../../../components/WeatherCard';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowUpRight,
   BookOpen,
   CalendarDays,
   Cross,
-  Flower2,
   Layers,
-  Plus,
   Search,
   MoonStar,
 } from 'lucide-react';
-import { localDay } from '../utils/timeline';
-import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../features/timeline/components/MemoryList';
+import { localDay } from '../../../utils/timeline';
+import { MemoryList } from '../../timeline/components/MemoryList';
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dimensions = [
@@ -72,27 +65,9 @@ const dimensions = [
   },
 ] as const;
 
-export function Home() {
-  const state = useMemories();
-  const { modules, widgets, order, sizes } = useModules();
-  const now = new Date();
-  const today = localDay(now, zone);
-  const [selected, setSelected] = useState(today);
-  const editing = useLayoutEditing();
-  const [layoutError, setLayoutError] = useState('');
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(now);
-    date.setDate(now.getDate() + i - 6);
-    return { date, key: localDay(date, zone) };
-  });
-  const current = state.memories.filter((m) => localDay(m.createdAt, zone) === selected);
-  const monthly = state.memories.filter(
-    (m) => localDay(m.createdAt, zone).slice(0, 7) === today.slice(0, 7),
-  );
-  const cultural = state.memories
-    .filter((m) => m.tags.includes('cultura') || m.tags.includes('spotify'))
-    .slice(0, 3);
-  const fragments = state.memories.filter((m) => m.tags.includes('herbário')).slice(0, 2);
+import type { useHomeDashboard } from '../hooks/useHomeDashboard';
+export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
+ const { state, modules, widgets, today, selected, setSelected, days, current, monthly, cultural, fragments } = dashboard;
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
@@ -223,73 +198,5 @@ export function Home() {
       </section>
     ),
   };
-  return (
-    <div className="space-y-7">
-      <section className="jardim-hero">
-        <div className="relative z-10">
-          <p className="jardim-eyebrow">
-            {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </p>
-          <h1 className="jardim-editorial mt-3 text-4xl sm:text-5xl">
-            Seu jardim,
-            <br />
-            hoje.
-          </h1>
-          <p className="mt-3 max-w-64 text-sm opacity-80">
-            Tudo aquilo que você vive. Tudo aquilo que te transforma.
-          </p>
-          {modules.diary && (
-            <Link
-              to="/diary"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-3 text-sm font-semibold [color:var(--jardim-brand)]"
-            >
-              <Plus className="size-4" /> Nova memória
-            </Link>
-          )}
-        </div>
-        <Flower2 aria-hidden="true" className="jardim-hero-flower" strokeWidth={0.65} />
-      </section>
-      <div className="flex items-center justify-between">
-        <LayoutEditToggle />
-        <Link
-          to="/settings"
-          search={{ section: 'organization' }}
-          className="text-xs text-muted-foreground underline"
-        >
-          Personalizar dashboard
-        </Link>
-      </div>
-      {layoutError && <p role="alert">{layoutError}</p>}
-      <LayoutSortable
-        order={order.filter((id) => Boolean(panels[id]))}
-        onChange={(next) => {
-          try {
-            const visible = new Set(next);
-            let index = 0;
-            reorderWidgets(order.map((id) => (visible.has(id) ? next[index++] : id)));
-            setLayoutError('');
-          } catch {
-            setLayoutError('Não foi possível salvar o layout.');
-          }
-        }}
-      >
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          {order.map((id) => {
-            const content = panels[id];
-            return content ? (
-              <LayoutItem
-                key={id}
-                id={id}
-                enabled={editing}
-                label={widgetDefinitions.find((w) => w.id === id)?.label ?? id}
-                className={sizes[id] === 'half' ? 'min-w-0' : 'min-w-0 sm:col-span-2'}
-              >
-                {content}
-              </LayoutItem>
-            ) : null;
-          })}
-        </div>
-      </LayoutSortable>
-    </div>
-  );
+ return panels;
 }

@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-router';
 import { parseTimelineSearch, type TimelineSearch } from '../../utils/timeline-context';
 import { normalizeTag } from '../../utils/hashtags';
-import { Home } from '../../pages/Home';
+import { Home } from '../../features/home/pages/Home';
 export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const home = createRoute({ getParentRoute: () => parent, path: '/', component: Home });
   const timeline = createRoute({
