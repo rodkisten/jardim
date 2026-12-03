@@ -6,6 +6,7 @@ import { AstroOracle } from '../components/AstroOracle';
 import { LunarCalendar } from '../components/LunarCalendar';
 import { AstroCompare } from '../components/AstroCompare';
 import { AstroCityPicker } from '../components/AstroCityPicker';
+import { AstroProfileFields } from '../components/AstroProfileFields';
 import { historicalOffsets } from '../utils/astro-geography';
 import { CelestialLibrary } from '../components/CelestialLibrary';
 import { SkyChart } from '../components/SkyChart';
@@ -172,91 +173,13 @@ export function Astro() {
               }))
             }
           />
-          {(
-            [
-              { key: 'name', label: 'Nome', type: 'text', required: true },
-              { key: 'birthDate', label: 'Data de nascimento', type: 'date', required: true },
-              { key: 'birthTime', label: 'Horário (opcional)', type: 'time', required: false },
-              { key: 'city', label: 'Cidade de nascimento', type: 'text', required: true },
-              { key: 'latitude', label: 'Latitude (opcional)', type: 'text', required: false },
-              { key: 'longitude', label: 'Longitude (opcional)', type: 'text', required: false },
-              {
-                key: 'timezone',
-                label: 'Fuso IANA (ex. America/Sao_Paulo)',
-                type: 'text',
-                required: false,
-              },
-              {
-                key: 'utcOffset',
-                label: 'Offset UTC histórico, ex. -03:00',
-                type: 'text',
-                required: false,
-              },
-            ] as const
-          ).filter(f=>['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
-            <label key={f.key} className="block text-sm">
-              {f.label}
-              <input
-                className={input}
-                type={f.type}
-                required={f.required}
-                value={form[f.key]}
-                onChange={(e) =>
-                  setForm((old) => ({
-                    ...old,
-                    [f.key]: e.target.value,
-                    ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
-                      ? { utcOffset: '' }
-                      : {}),
-                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
-                  }))
-                }
-              />
-            </label>
-          ))}
-          <details className="astro-advanced"><summary>Coordenadas e fuso horário</summary><div className="space-y-3 pt-3">          {(
-            [
-              { key: 'name', label: 'Nome', type: 'text', required: true },
-              { key: 'birthDate', label: 'Data de nascimento', type: 'date', required: true },
-              { key: 'birthTime', label: 'Horário (opcional)', type: 'time', required: false },
-              { key: 'city', label: 'Cidade de nascimento', type: 'text', required: true },
-              { key: 'latitude', label: 'Latitude (opcional)', type: 'text', required: false },
-              { key: 'longitude', label: 'Longitude (opcional)', type: 'text', required: false },
-              {
-                key: 'timezone',
-                label: 'Fuso IANA (ex. America/Sao_Paulo)',
-                type: 'text',
-                required: false,
-              },
-              {
-                key: 'utcOffset',
-                label: 'Offset UTC histórico, ex. -03:00',
-                type: 'text',
-                required: false,
-              },
-            ] as const
-          ).filter(f=>!['name','birthDate','birthTime','city'].includes(f.key)).map((f) => (
-            <label key={f.key} className="block text-sm">
-              {f.label}
-              <input
-                className={input}
-                type={f.type}
-                required={f.required}
-                value={form[f.key]}
-                onChange={(e) =>
-                  setForm((old) => ({
-                    ...old,
-                    [f.key]: e.target.value,
-                    ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(f.key)
-                      ? { utcOffset: '' }
-                      : {}),
-                    ...(f.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
-                  }))
-                }
-              />
-            </label>
-          ))}
-</div></details>
+          <AstroProfileFields form={form} setForm={setForm} />
+          <details className="astro-advanced">
+            <summary>Coordenadas e fuso horário</summary>
+            <div className="space-y-3 pt-3">
+              <AstroProfileFields form={form} setForm={setForm} advanced />
+            </div>
+          </details>
           {form.timezone && form.birthDate && form.birthTime && (
             <div className="space-y-2 text-xs">
               {offsets.length ? (
