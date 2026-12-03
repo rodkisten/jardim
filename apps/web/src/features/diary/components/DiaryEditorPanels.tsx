@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
 import { EditorContent } from '@tiptap/react';
-import { MarkdownEditor } from '../../../components/MarkdownEditor';
+import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../../components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../../components/HashtagEditorSuggestions';
 import { setUpdateBlocker } from '../../../utils/update-guard';

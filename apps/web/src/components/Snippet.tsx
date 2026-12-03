@@ -1,4 +1,4 @@
-import { MarkdownEditor } from './MarkdownEditor';
+import { MarkdownEditor } from '../features/editor/components/MarkdownEditor';
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { Button } from '@rodkisten/girassol/react';

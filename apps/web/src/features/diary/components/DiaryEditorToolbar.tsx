@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import type { ContextType, Dispatch, SetStateAction } from 'react';
-import type { MediaContext } from '../../../components/MediaNode';
+import type { MediaContext } from '../../media/components/MediaNode';
 import type { useWritingPreferences } from '../hooks/useWritingPreferences';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
 import { createDiaryFormattingTools } from '../lib/diary-formatting-tools';

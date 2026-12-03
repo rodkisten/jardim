@@ -1,16 +1,16 @@
-import { useHashtagCatalog } from '../hooks/useHashtagCatalog';
-import { inlineHashtagAtCursor, suggestHashtags } from '../utils/hashtag-suggestions';
+import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
+import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
 import { syntaxTree } from '@codemirror/language';
-import { transferFiles } from '../utils/transfer-files';
+import { transferFiles } from '../../../utils/transfer-files';
 import { DropdownMenu } from 'radix-ui';
 import { ChevronDown } from 'lucide-react';
-import { culturalLink } from '../utils/cultural-link';
+import { culturalLink } from '../../../utils/cultural-link';
 import { culturalMarker } from './CulturalEmbedNode';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
-import { diagnoseInWorker, formatInWorker } from '../utils/markdown-worker-client';
+import { diagnoseInWorker, formatInWorker } from '../../../utils/markdown-worker-client';
 import { Button } from '@rodkisten/girassol/react';
 import { LanguageDescription } from '@codemirror/language';
-import { markdownCommands, formatSelection } from '../utils/markdown-commands';
+import { markdownCommands, formatSelection } from '../../../utils/markdown-commands';
 import { useEffect, useRef, useState } from 'react';
 import { Compartment, EditorState } from '@codemirror/state';
 import {

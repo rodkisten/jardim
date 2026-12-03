@@ -10,7 +10,7 @@ import { transferFiles } from '../../../utils/transfer-files';
 import '../../../components/rich-content.css';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { mediaMarker } from '../../../utils/markdown-media';
-import { MediaContext } from '../../../components/MediaNode';
+import { MediaContext } from '../../media/components/MediaNode';
 import { useEditor } from '@tiptap/react';
 import type { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../../../utils/draft';

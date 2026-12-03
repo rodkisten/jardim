@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import type { ContextType, Dispatch, SetStateAction } from 'react';
-import type { MediaContext } from '../../../components/MediaNode';
+import type { MediaContext } from '../../media/components/MediaNode';
 import type { useDiaryActiveSnippet } from '../hooks/useDiaryActiveSnippet';
 import { Button } from '@rodkisten/girassol/react';
 import { languages, Snippet } from '../../../components/Snippet';

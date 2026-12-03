@@ -7,8 +7,8 @@ import TextAlign from '@tiptap/extension-text-align';
 import Typography from '@tiptap/extension-typography';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { CulturalEmbedNode } from '../../../components/CulturalEmbedNode';
-import { MediaNode } from '../../../components/MediaNode';
+import { CulturalEmbedNode } from '../../editor/components/CulturalEmbedNode';
+import { MediaNode } from '../../media/components/MediaNode';
 import type { Draft } from '../../../utils/draft';
 import { normalizeSocialBlocks } from './normalize-social-blocks';
 

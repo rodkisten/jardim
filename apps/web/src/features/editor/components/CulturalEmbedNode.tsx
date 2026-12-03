@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
-import { CulturalCard } from './CulturalCard';
+import { CulturalCard } from '../../../components/CulturalCard';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import {
@@ -13,16 +13,16 @@ import {
   Play,
 } from 'lucide-react';
 import { Plugin, TextSelection } from '@tiptap/pm/state';
-import { safeWebUrl } from '../utils/link-preview';
-import { LinkCard } from './LinkPreviews';
-import { embedUrl, culturalLink } from '../utils/cultural-link';
+import { safeWebUrl } from '../../../utils/link-preview';
+import { LinkCard } from '../../../components/LinkPreviews';
+import { embedUrl, culturalLink } from '../../../utils/cultural-link';
 
 import {
   socialMarkerPrefix,
   parseSocialMarker,
   serializeSocialMarker,
-} from '../utils/social-marker';
-export { culturalMarker } from '../utils/social-marker';
+} from '../../../utils/social-marker';
+export { culturalMarker } from '../../../utils/social-marker';
 
 export function SocialPreview({ href, mode }: { href: string; mode?: unknown }) {
   const url = safeWebUrl(href);

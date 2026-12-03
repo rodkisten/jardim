@@ -1,4 +1,4 @@
-import { moveBlockTo } from '../utils/block-operations';
+import { moveBlockTo } from '../../../utils/block-operations';
 import { DropdownMenu } from 'radix-ui';
 import {
   MoreHorizontal,
@@ -14,11 +14,11 @@ import {
   mediaMarkerPlacement,
   mediaWidth,
   resizeMediaWidth,
-} from '../utils/markdown-media';
+} from '../../../utils/markdown-media';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
-import type { ComposerAttachment } from '../utils/composer-store';
+import type { ComposerAttachment } from '../../../utils/composer-store';
 export const MediaContext = createContext<ComposerAttachment[]>([]);
 export const MediaReplaceContext = createContext<
   ((id: string, file: File) => Promise<void>) | null
