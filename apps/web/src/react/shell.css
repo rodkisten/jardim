@@ -1,191 +1,55 @@
+/* ==========================================================================
+   1. Typography & Font Face
+   ========================================================================== */
 @font-face {
   font-family: 'Mona Sans';
   src: url('../assets/mona-sans.woff2?inline') format('woff2');
   font-weight: 200 900;
   font-display: swap;
 }
-.jardim-skeleton {
-  background: var(--muted);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .jardim-skeleton { animation: jardim-pulse 1.6s ease-in-out infinite; }
-  @keyframes jardim-pulse { 50% { opacity: .48; } }
-  .jardim-nav-link, .jardim-filter { transition: background-color .15s, color .15s; }
-}
-.jardim-header {
-  padding-top: max(8px, env(safe-area-inset-top));
-}
-/* Jardim owns its typography independently of the shared Girassol theme. */
+
 :root {
   --jardim-font-editorial: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-font-interface: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-heading-weight: 600;
   --jardim-display-weight: 700;
 }
+
 .jardim-shell {
   font-family: var(--jardim-font-interface);
   --font-sans: var(--jardim-font-interface);
   --font-serif: var(--jardim-font-editorial);
 }
-.jardim-shell :is(h1,h2,h3,h4,h5,h6),
+
+.jardim-shell :is(h1, h2, h3, h4, h5, h6),
 .jardim-editorial {
   font-family: var(--jardim-font-editorial);
   font-weight: var(--jardim-heading-weight);
   letter-spacing: -0.035em;
 }
-h1.jardim-editorial,
-.jardim-header .jardim-editorial {
+
+:is(h1.jardim-editorial, .jardim-header .jardim-editorial) {
   font-weight: var(--jardim-display-weight);
 }
+
 .jardim-eyebrow {
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
-.jardim-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 28px 24px;
-  border-radius: 28px;
-  background: var(--jardim-brand);
-  background: linear-gradient(135deg, var(--jardim-brand), color-mix(in srgb, var(--jardim-brand) 96%, var(--jardim-brand-ink)));
-  color: var(--jardim-brand-ink);
-}
-.jardim-hero-flower {
-  position: absolute;
-  right: -45px;
-  bottom: -65px;
-  width: 260px;
-  height: 260px;
-  opacity: 0.24;
-  transform: rotate(-18deg);
-  pointer-events: none;
-}
-.jardim-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 0;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  color: var(--muted-foreground);
-  background: var(--card);
-}
-.jardim-day[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-color: transparent;
-}
-.jardim-dimension {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 132px;
-  padding: 16px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--dimension) 14%, var(--card));
-  color: var(--foreground);
-  border: 1px solid color-mix(in srgb, var(--dimension) 25%, var(--border));
-}
-.jardim-dimension svg {
-  color: var(--dimension);
-}
-[data-tone='faith'] {
-  --dimension: #b99b69;
-}
-[data-tone='culture'] {
-  --dimension: #a99acb;
-}
-[data-tone='memory'] {
-  --dimension: #94b3ca;
-}
-[data-tone='interior'] {
-  --dimension: #d4a69e;
-}
-.jardim-nav {
-  z-index: 30;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: min(calc(100% - 24px), 580px);
-  padding: 3px;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px #0002;
-}
-.jardim-main {
-  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
-}
-.jardim-create, .jardim-explore {
-  z-index: 29;
-  bottom: calc(58px + max(8px, env(safe-area-inset-bottom)));
-}
-.jardim-create { right: max(16px, calc((100vw - 580px) / 2)); }
-.jardim-explore { left: max(16px, calc((100vw - 580px) / 2)); }
-.jardim-explore > div { left: 0; right: auto; }
-.jardim-explore summary::-webkit-details-marker { display: none; }
-.jardim-nav-link { -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) {
-  .jardim-nav-link:not(.jardim-nav-active):hover { background: var(--jardim-brand-soft); }
-}
-.jardim-nav-active {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .jardim-dimension,
-  .jardim-day {
-    transition:
-      background 0.18s,
-      border-color 0.18s;
-  }
-}
 
-.jardim-section-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  border-radius: 26px;
-  background: color-mix(in srgb, var(--dimension) 16%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--dimension) 35%, var(--border));
-}
-.jardim-filter {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 12px;
-}
-.jardim-filter[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-color: transparent;
-}
-
-[data-tone='astro'] {
-  --dimension: #a78bfa;
-}
-.astro-panel {
-  background: #21192e;
-  color: #e6d7fa;
-  border-color: #443553;
-}
-.astro-panel input {
-  color: #e6d7fa;
-  background: #171320;
-  border-color: #443553;
-}
-
+/* ==========================================================================
+   2. Base Brand & Surface Tokens
+   ========================================================================== */
 :root {
   --jardim-brand: #f6d45e;
   --jardim-brand-ink: #171717;
   --jardim-brand-soft: color-mix(in oklab, var(--jardim-brand) 12%, var(--card));
   --jardim-brand-border: color-mix(in oklab, var(--jardim-brand) 30%, var(--border));
+  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, black);
 }
+
 :root[data-theme] {
   --primary: var(--jardim-brand);
   --primary-foreground: var(--jardim-brand-ink);
@@ -196,37 +60,27 @@ h1.jardim-editorial,
   --sidebar-ring: var(--jardim-brand);
 }
 
-.text-primary {
-  color: var(--jardim-brand-readable);
-}
-.jardim-nav-active.text-primary,
-.bg-primary.text-primary {
-  color: var(--primary-foreground);
-}
-
-/* Brand-derived surfaces. Semantic and dimension-specific colors remain independent. */
-:root {
-  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, black);
-}
 :root[data-theme='light'] {
   --jardim-neutral-background: #fafafa;
-  --jardim-neutral-card: #fff;
+  --jardim-neutral-card: #ffffff;
   --jardim-neutral-muted: #f1f1f1;
   --jardim-neutral-border: #dedede;
-  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, black);
+  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, black);
 }
+
 :root[data-theme='dark'] {
   --jardim-neutral-background: #141414;
   --jardim-neutral-card: #1d1d1d;
   --jardim-neutral-muted: #292929;
   --jardim-neutral-border: #383838;
-  --jardim-brand-readable: color-mix(in srgb, var(--jardim-brand) 40%, white);
+  --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, white);
 }
+
 :root:is([data-theme='light'], [data-theme='dark']) {
-  --background: color-mix(in srgb, var(--jardim-brand) 2%, var(--jardim-neutral-background));
-  --card: color-mix(in srgb, var(--jardim-brand) 3%, var(--jardim-neutral-card));
-  --muted: color-mix(in srgb, var(--jardim-brand) 7%, var(--jardim-neutral-muted));
-  --border: color-mix(in srgb, var(--jardim-brand) 12%, var(--jardim-neutral-border));
+  --background: color-mix(in oklab, var(--jardim-brand) 2%, var(--jardim-neutral-background));
+  --card: color-mix(in oklab, var(--jardim-brand) 3%, var(--jardim-neutral-card));
+  --muted: color-mix(in oklab, var(--jardim-brand) 7%, var(--jardim-neutral-muted));
+  --border: color-mix(in oklab, var(--jardim-brand) 12%, var(--jardim-neutral-border));
   --sidebar: var(--card);
   --sidebar-accent: var(--muted);
   --sidebar-border: var(--border);
@@ -234,89 +88,71 @@ h1.jardim-editorial,
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-ring: var(--jardim-brand-readable);
 }
-.jardim-shell :where(button, a, input, textarea, select):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-@media (hover: hover) {
-  .jardim-day:not([aria-pressed='true']):hover,
-  .jardim-filter:not([aria-pressed='true']):hover {
-    background: var(--jardim-brand-soft);
-    border-color: var(--jardim-brand-border);
-  }
+
+body {
+  transition:
+    background-color var(--j-motion-medium, 350ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--j-motion-fast, 250ms) ease;
 }
 
-/* Floating actions yield to content while scrolling down. Focus always restores them. */
-.jardim-create, .jardim-explore { transition: opacity 150ms ease, transform 250ms cubic-bezier(.22,1,.36,1); }
-.jardim-shell[data-actions-hidden="true"] :is(.jardim-create,.jardim-explore):not(:focus-within) { opacity: 0; transform: translateY(10px); pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .jardim-create, .jardim-explore { transition: none; }
-  .jardim-shell[data-actions-hidden="true"] :is(.jardim-create,.jardim-explore) { opacity: 1; transform: none; pointer-events: auto; }
+.text-primary {
+  color: var(--jardim-brand-readable);
 }
 
-/* The shared selection surface follows the configured navigation order. */
-.jardim-nav[data-sliding="true"] { isolation: isolate; }
-.jardim-nav[data-sliding="true"]::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  top: 3px; bottom: 3px; left: 3px;
-  width: calc((100% - 6px) / var(--nav-count));
-  border-radius: 10px; background: var(--color-primary, var(--primary));
-  transform: translateX(calc(var(--nav-index) * 100%));
-  transition: transform 350ms cubic-bezier(.22,1,.36,1);
+:is(.jardim-nav-active, .bg-primary).text-primary {
+  color: var(--primary-foreground);
 }
-.jardim-nav[data-sliding="true"] .jardim-nav-active { background: transparent; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .jardim-nav[data-sliding="true"]::before { transition: none; } }
 
-/* Route-scoped palettes live on the root so portaled overlays inherit them too. */
-:root[data-area='astro'] { --jardim-brand: #7c3aed; --area-tint: #5b21b6; }
-:root[data-area='faith'] { --jardim-brand: #d9b28a; --area-tint: #93603b; }
-:root[data-area='diary'] { --jardim-brand: #e4a5b7; --area-tint: #a64e70; }
+/* ==========================================================================
+   3. Dimension Tones
+   ========================================================================== */
+[data-tone='faith']    { --dimension: #b99b69; }
+[data-tone='culture']  { --dimension: #a99acb; }
+[data-tone='memory']   { --dimension: #94b3ca; }
+[data-tone='interior'] { --dimension: #d4a69e; }
+[data-tone='astro']    { --dimension: #a78bfa; }
+
+/* ==========================================================================
+   4. Route-Scoped Palettes (Area Overrides)
+   ========================================================================== */
+:root[data-area='faith']     { --jardim-brand: #d9b28a; --area-tint: #93603b; }
+:root[data-area='diary']     { --jardim-brand: #e4a5b7; --area-tint: #a64e70; }
 :root[data-area='herbarium'] { --jardim-brand: #9bc9a6; --area-tint: #397a56; }
-:root[data-area='culture'] { --jardim-brand: #92c5e7; --area-tint: #39799c; }
+:root[data-area='culture']   { --jardim-brand: #92c5e7; --area-tint: #39799c; }
+
+:root[data-theme='light'][data-area]:not([data-area='garden']) {
+  --background: color-mix(in oklab, var(--area-tint) 6%, #ffffff);
+  --card: color-mix(in oklab, var(--area-tint) 3%, #ffffff);
+  --muted: color-mix(in oklab, var(--area-tint) 9%, #f5f5f5);
+  --border: color-mix(in oklab, var(--area-tint) 22%, #dddddd);
+}
+
 :root[data-theme='dark'][data-area]:not([data-area='garden']) {
-  --background: color-mix(in srgb, var(--area-tint) 18%, #141414);
-  --card: color-mix(in srgb, var(--area-tint) 22%, #1d1d1d);
-  --muted: color-mix(in srgb, var(--area-tint) 24%, #292929);
-  --border: color-mix(in srgb, var(--area-tint) 35%, #383838);
+  --background: color-mix(in oklab, var(--area-tint) 18%, #141414);
+  --card: color-mix(in oklab, var(--area-tint) 22%, #1d1d1d);
+  --muted: color-mix(in oklab, var(--area-tint) 24%, #292929);
+  --border: color-mix(in oklab, var(--area-tint) 35%, #383838);
   --foreground: #f3edf5;
 }
-:root[data-theme='light'][data-area]:not([data-area='garden']) {
-  --background: color-mix(in srgb, var(--area-tint) 6%, #fff);
-  --card: color-mix(in srgb, var(--area-tint) 3%, #fff);
-  --muted: color-mix(in srgb, var(--area-tint) 9%, #f5f5f5);
-  --border: color-mix(in srgb, var(--area-tint) 22%, #ddd);
-}
-:root[data-area='astro'] .jardim-shell {
-  background-image: radial-gradient(ellipse at 75% 0%, color-mix(in srgb, var(--jardim-brand) 12%, transparent), transparent 45%);
-  background-repeat: no-repeat;
-  background-size: 100% 560px;
-}
-:root[data-area='astro'] .astro-panel { background: var(--card); color: var(--foreground); border-color: var(--border); }
-:root[data-area='astro'] .astro-panel input { color: var(--foreground); background: var(--background); border-color: var(--border); }
-@media (prefers-reduced-motion: no-preference) {
-  body { transition: background-color 350ms cubic-bezier(.22,1,.36,1), color 250ms ease; }
-}
 
-:root[data-area='astro'] { --primary:#7c3aed; --primary-foreground:#fff; --ring:#8b5cf6; }
-:root[data-area='astro'][data-theme='dark'] { --background:#130b23; --card:#211331; --muted:#302043; --border:#493364; --jardim-brand-readable:#b99aff; }
-:root[data-area='astro'][data-theme='light'] { --jardim-brand-readable:#5b21b6; }
-
-/* Eclipse: keep route chrome neutral, reserve violet for actions. */
-:root[data-area='astro'] {--jardim-brand:#6d28d9;--jardim-brand-ink:#fff;--primary:#6d28d9;--primary-foreground:#fff;--sidebar-primary:#6d28d9;--sidebar-primary-foreground:#fff;--g-accent:var(--jardim-brand-readable);--ring:#8b5cf6;}
-:root[data-area='astro'][data-theme='dark'] {--background:#09070f;--card:#15101f;--muted:#20172e;--border:#30253e;--foreground:#f7f3ff;--muted-foreground:#aaa0b9;--jardim-brand-readable:#b59ae9;--popover:#15101f;--popover-foreground:#f7f3ff;}
-:root[data-area='astro'] .jardim-shell {background-image:none;background-color:var(--background);color:var(--foreground);}
-:root[data-area='astro'] .jardim-header {background:var(--background)!important;color:var(--foreground)!important;border-color:var(--border);}
-:root[data-area='astro'] .jardim-nav {background:var(--card);border-color:var(--border);}
-:root[data-area='astro'] .jardim-create {background:var(--primary);color:var(--primary-foreground);}
-:root[data-area='astro'] .astro-panel {background:transparent;border-color:transparent;box-shadow:none;}
-/* Use graphite surfaces in the diary and faith sections, without changing Astro. */
-:root[data-area='faith'], :root[data-area='diary'] {
+/* Faith & Diary: Graphite surfaces with warm brand highlight */
+:root:is([data-area='faith'], [data-area='diary']) {
   --jardim-brand: #f6d45e;
   --jardim-brand-ink: #161616;
   --primary: var(--jardim-brand);
   --primary-foreground: var(--jardim-brand-ink);
 }
-:root[data-theme='dark']:is([data-area='faith'],[data-area='diary']) {
+
+:root[data-theme='light']:is([data-area='faith'], [data-area='diary']) {
+  --background: #fafaf9;
+  --card: #ffffff;
+  --muted: #f0f0ee;
+  --border: #dededa;
+  --foreground: #222325;
+  --muted-foreground: #6c7075;
+}
+
+:root[data-theme='dark']:is([data-area='faith'], [data-area='diary']) {
   --background: #15171a;
   --card: #1e2024;
   --muted: #292b30;
@@ -325,16 +161,308 @@ h1.jardim-editorial,
   --muted-foreground: #a8abb1;
   --jardim-brand-readable: #f6d45e;
 }
-:root[data-theme='light']:is([data-area='faith'],[data-area='diary']) {
-  --background: #fafaf9;
-  --card: #ffffff;
-  --muted: #f0f0ee;
-  --border: #dededa;
-  --foreground: #222325;
-  --muted-foreground: #6c7075;
-}
-:root[data-area='diary'] .jardim-create,
-:root[data-area='diary'] .jardim-explore { display: none; }
-.jardim-editor-toolbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.jardim-editor-toolbar::-webkit-scrollbar { display: none; }
 
+:root[data-area='diary'] :is(.jardim-create, .jardim-explore) {
+  display: none;
+}
+
+/* Astro (Eclipse): Neutral route chrome, violet reserved for actions */
+:root[data-area='astro'] {
+  --jardim-brand: #6d28d9;
+  --jardim-brand-ink: #ffffff;
+  --primary: #6d28d9;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #6d28d9;
+  --sidebar-primary-foreground: #ffffff;
+  --g-accent: var(--jardim-brand-readable);
+  --ring: #8b5cf6;
+  --jardim-brand-readable: #5b21b6;
+}
+
+:root[data-area='astro'][data-theme='dark'] {
+  --background: #09070f;
+  --card: #15101f;
+  --muted: #20172e;
+  --border: #30253e;
+  --foreground: #f7f3ff;
+  --muted-foreground: #aaa0b9;
+  --popover: #15101f;
+  --popover-foreground: #f7f3ff;
+  --jardim-brand-readable: #b59ae9;
+}
+
+:root[data-area='astro'] .jardim-shell {
+  background-image: none;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:root[data-area='astro'] .jardim-header {
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border);
+}
+
+:root[data-area='astro'] .jardim-nav {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-area='astro'] .jardim-create {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:root[data-area='astro'] .astro-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-area='astro'] .astro-panel input {
+  color: var(--foreground);
+  background: var(--background);
+  border-color: var(--border);
+}
+
+/* ==========================================================================
+   5. Layout & Shell
+   ========================================================================== */
+.jardim-header {
+  padding-block-start: max(8px, env(safe-area-inset-top));
+}
+
+.jardim-main {
+  padding-block-end: calc(7.5rem + env(safe-area-inset-bottom));
+}
+
+.jardim-skeleton {
+  background: var(--muted);
+}
+
+.jardim-shell :where(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   6. Navigation & Floating Actions
+   ========================================================================== */
+.jardim-nav {
+  z-index: 30;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 580px);
+  padding: 3px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.13);
+}
+
+.jardim-nav-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jardim-nav-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Sliding Active Pill (Integrated with Motion Tokens) */
+.jardim-nav[data-sliding='true'] {
+  isolation: isolate;
+}
+
+.jardim-nav[data-sliding='true']::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / var(--nav-count));
+  border-radius: 10px;
+  background: var(--color-primary, var(--primary));
+  translate: calc(var(--nav-index) * 100%) 0;
+  transition: translate var(--j-motion-medium, 350ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.jardim-nav[data-sliding='true'] .jardim-nav-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Floating Actions */
+.jardim-create,
+.jardim-explore {
+  z-index: 29;
+  inset-block-end: calc(58px + max(8px, env(safe-area-inset-bottom)));
+  transition:
+    opacity var(--j-motion-quick, 150ms) ease,
+    translate var(--j-motion-fast, 250ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.jardim-create {
+  inset-inline-end: max(16px, calc((100vw - 580px) / 2));
+}
+
+.jardim-explore {
+  inset-inline-start: max(16px, calc((100vw - 580px) / 2));
+}
+
+.jardim-explore > div {
+  inset-inline: 0 auto;
+}
+
+.jardim-explore summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Yield to scroll unless focused (uses `translate` to compose cleanly with `:active` scale) */
+.jardim-shell[data-actions-hidden='true'] :is(.jardim-create, .jardim-explore):not(:focus-within) {
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   7. Components (Hero, Cards, Filters, Calendar Days, Toolbar)
+   ========================================================================== */
+.jardim-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 28px 24px;
+  border-radius: 28px;
+  background: linear-gradient(
+    135deg,
+    var(--jardim-brand),
+    color-mix(in oklab, var(--jardim-brand) 96%, var(--jardim-brand-ink))
+  );
+  color: var(--jardim-brand-ink);
+}
+
+.jardim-hero-flower {
+  position: absolute;
+  inset-inline-end: -45px;
+  inset-block-end: -65px;
+  width: 260px;
+  height: 260px;
+  opacity: 0.24;
+  rotate: -18deg;
+  pointer-events: none;
+}
+
+.jardim-section-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 26px;
+  background: color-mix(in oklab, var(--dimension) 16%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--dimension) 35%, var(--border));
+}
+
+.jardim-dimension {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 132px;
+  padding: 16px;
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--dimension) 14%, var(--card));
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--dimension) 25%, var(--border));
+  transition:
+    background-color var(--j-motion-quick, 150ms) ease,
+    border-color var(--j-motion-quick, 150ms) ease;
+}
+
+.jardim-dimension svg {
+  color: var(--dimension);
+}
+
+.jardim-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-block: 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  color: var(--muted-foreground);
+  background: var(--card);
+  transition:
+    background-color var(--j-motion-quick, 150ms) ease,
+    border-color var(--j-motion-quick, 150ms) ease,
+    color var(--j-motion-quick, 150ms) ease;
+}
+
+.jardim-filter {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  transition:
+    background-color var(--j-motion-quick, 150ms) ease,
+    border-color var(--j-motion-quick, 150ms) ease,
+    color var(--j-motion-quick, 150ms) ease;
+}
+
+:is(.jardim-day, .jardim-filter)[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+@media (hover: hover) {
+  .jardim-nav-link:not(.jardim-nav-active):hover,
+  :is(.jardim-day, .jardim-filter):not([aria-pressed='true']):hover {
+    background: var(--jardim-brand-soft);
+    border-color: var(--jardim-brand-border);
+  }
+}
+
+.astro-panel {
+  background: #21192e;
+  color: #e6d7fa;
+  border-color: #443553;
+}
+
+.astro-panel input {
+  color: #e6d7fa;
+  background: #171320;
+  border-color: #443553;
+}
+
+.jardim-editor-toolbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.jardim-editor-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   8. Accessibility (Reduced Motion)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .jardim-create,
+  .jardim-explore,
+  .jardim-dimension,
+  .jardim-day,
+  .jardim-filter,
+  .jardim-nav[data-sliding='true']::before {
+    transition: none;
+  }
+
+  .jardim-shell[data-actions-hidden='true'] :is(.jardim-create, .jardim-explore) {
+    opacity: 1;
+    translate: none;
+    pointer-events: auto;
+  }
+}
