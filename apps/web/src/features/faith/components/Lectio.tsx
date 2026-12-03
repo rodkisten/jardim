@@ -1,5 +1,5 @@
-import { db as garden } from '../utils/db';
-import { LectioStudy } from './LectioStudy';
+import { db as garden } from '../../../utils/db';
+import { LectioStudy } from '../../../components/LectioStudy';
 import { useEffect, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { BookOpen, Heart, Sunrise, Sprout, Brain } from 'lucide-react';

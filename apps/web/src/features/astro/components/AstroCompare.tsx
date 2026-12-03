@@ -1,9 +1,9 @@
-import { AstroIcon, aspectIcon } from './AstroIcon';
+import { AstroIcon, aspectIcon } from '../../../components/AstroIcon';
 import { DualSkyChart } from './DualSkyChart';
 import { useNavigate,useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { type AstroProfile } from '../utils/astro-db';
-import { crossAspects, localProvider } from '../utils/astro-providers';
+import { type AstroProfile } from '../../../utils/astro-db';
+import { crossAspects, localProvider } from '../../../utils/astro-providers';
 export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; instant: string }) {
   const search=useSearch({from:'/astro'});
   const navigate=useNavigate({from:'/astro'});

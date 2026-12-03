@@ -1,6 +1,6 @@
 import { Button, Input } from '@rodkisten/girassol/react';
 import { ChevronRight } from 'lucide-react';
-import { LiturgicalSeason } from '../../../components/FaithLibrary';
+import { LiturgicalSeason } from './FaithLibrary';
 import { text, today } from '../../../utils/faith';
 import type { useFaithPage } from '../hooks/useFaithPage';
 import { faithDestinations } from '../lib/destinations';

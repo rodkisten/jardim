@@ -19,7 +19,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { GripVertical, ListTree, X, MoreHorizontal } from 'lucide-react';
-import { moveBlockTo, editBlock } from '../utils/block-operations';
+import { moveBlockTo, editBlock } from '../../../utils/block-operations';
 import { Button } from '@rodkisten/girassol/react';
 
 type Block = { index: number; pos: number; type: string; label: string };

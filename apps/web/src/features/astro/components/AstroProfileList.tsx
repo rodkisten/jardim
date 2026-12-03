@@ -2,7 +2,7 @@ import { Sun } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import type { AstroProfile } from '../../../utils/astro-db';
 import { deleteAstroProfile } from '../services/astro-profile';
-import { SkyChart } from '../../../components/SkyChart';
+import { SkyChart } from './SkyChart';
 
 export function AstroProfileList({
   profiles,

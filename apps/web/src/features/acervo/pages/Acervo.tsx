@@ -1,5 +1,5 @@
 import { SurfacePanels } from '../../../components/SurfacePanels';
-import { CultureDiscovery } from '../../../components/CultureDiscovery';
+import { CultureDiscovery } from '../components/CultureDiscovery';
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Film, Headphones, Music, Palette, ArrowUpRight } from 'lucide-react';
 import { DimensionNotes } from '../../../components/DimensionNotes';

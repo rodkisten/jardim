@@ -4,10 +4,10 @@ import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
 import { ArrowUp, ArrowDown, Copy, Trash2, Plus, MoreHorizontal, ImagePlus } from 'lucide-react';
 import { DropdownMenu, Popover } from 'radix-ui';
-import { embedUrl } from '../utils/cultural-link';
-import { safeWebUrl } from '../utils/link-preview';
-import { editBlock } from '../utils/block-operations';
-import type { ComposerAttachment } from '../utils/composer-store';
+import { embedUrl } from '../../../utils/cultural-link';
+import { safeWebUrl } from '../../../utils/link-preview';
+import { editBlock } from '../../../utils/block-operations';
+import type { ComposerAttachment } from '../../../utils/composer-store';
 export function BlockMenu({
   editor,
   attachments,

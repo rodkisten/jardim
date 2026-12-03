@@ -2,8 +2,8 @@ import 'photoswipe/style.css';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { ImagePlus, Video, Mic, Square, Trash2, Paperclip } from 'lucide-react';
-import { type ComposerAttachment } from '../utils/composer-store';
-import { setUpdateBlocker } from '../utils/update-guard';
+import { type ComposerAttachment } from '../../../utils/composer-store';
+import { setUpdateBlocker } from '../../../utils/update-guard';
 function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
   const [url, setUrl] = useState('');
   const [fallback, setFallback] = useState(false);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { glyphs } from '../utils/astro-engine';
-import { type SkyResult, type crossAspects } from '../utils/astro-providers';
+import { glyphs } from '../../../utils/astro-engine';
+import { type SkyResult, type crossAspects } from '../../../utils/astro-providers';
 type Props = {
   left: SkyResult;
   right: SkyResult;

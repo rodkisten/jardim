@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { syncDB, stageCloudDeletion } from '../utils/cloud-sync';
+import { syncDB, stageCloudDeletion } from '../../../utils/cloud-sync';
 import { useState } from 'react';
-import { useAutoSyncConsent, setAutoSyncEnabled } from '../utils/cloud-sync-auto';
-import { captureLocalChanges } from '../utils/cloud-sync-capture';
-import { hydrateCloudRecords } from '../utils/cloud-sync-hydration';
-import { CloudConflictReview } from './CloudConflictReview';
+import { useAutoSyncConsent, setAutoSyncEnabled } from '../../../utils/cloud-sync-auto';
+import { captureLocalChanges } from '../../../utils/cloud-sync-capture';
+import { hydrateCloudRecords } from '../../../utils/cloud-sync-hydration';
+import { CloudConflictReview } from '../../../components/CloudConflictReview';
 import { Cloud, RefreshCw } from 'lucide-react';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
-import { useCloudSync, stageLocalRecords } from '../utils/cloud-sync-orchestrator';
+import { useCloudSync, stageLocalRecords } from '../../../utils/cloud-sync-orchestrator';
 export function CloudSyncCenter() {
   const [consent, setConsent] = useState(false);
   const automatic = useAutoSyncConsent();

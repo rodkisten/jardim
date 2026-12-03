@@ -1,4 +1,4 @@
-import { CloudSyncCenter } from '../../../components/CloudSyncCenter';
+import { CloudSyncCenter } from './CloudSyncCenter';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { Link } from '@tanstack/react-router';
 export function PrivacySettings() {

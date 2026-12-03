@@ -4,9 +4,9 @@ import { Link } from '@tanstack/react-router';
 import { BookOpen, Film, Search } from 'lucide-react';
 import { z } from '@rodkisten/jardim-contracts';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { db } from '../utils/db';
-import { useMemories } from '../hooks/useMemories';
-import { integrationRequest, Results, Status } from '../utils/integrations';
+import { db } from '../../../utils/db';
+import { useMemories } from '../../../hooks/useMemories';
+import { integrationRequest, Results, Status } from '../../../utils/integrations';
 
 type Discovery = {
   id: string;

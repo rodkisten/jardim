@@ -7,8 +7,8 @@ import { createDiaryFormattingTools } from '../lib/diary-formatting-tools';
 import { Type, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Button } from '@rodkisten/girassol/react';
-import { BlockMenu } from '../../../components/BlockMenu';
-import { BlockOutline } from '../../../components/BlockOutline';
+import { BlockMenu } from '../../editor/components/BlockMenu';
+import { BlockOutline } from '../../editor/components/BlockOutline';
 import { TableTools } from '../../../components/TableTools';
 
 type Props = {
