@@ -151,7 +151,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.limit
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Insights'), 'Insights'),
+    component: lazyRouteComponent(() => import('../../features/insights/pages/Insights'), 'Insights'),
   });
 
   return [faith, acervo, astro, herbarium, mood, insights] as const;

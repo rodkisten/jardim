@@ -43,7 +43,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
     component: lazyRouteComponent(() => import('../../pages/Search'), 'SearchMemories'),
   });
   const LazyMemoryDetail = lazyRouteComponent(
-    () => import('../../pages/MemoryDetail'),
+    () => import('../../features/memory/pages/MemoryDetail'),
     'MemoryDetail',
   );
   const detail = createRoute({
