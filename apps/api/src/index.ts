@@ -26,6 +26,7 @@ import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules'
 import { media } from './media';
 import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
+import { activityList, activityOverview } from './activity';
 import { Push } from '@rodkisten/jardim-contracts';
 import { findReceipts, findSession } from '@rodkisten/jardim-database';
 import { cookie, equalSecret, hash, sessionToken, SESSION_AGE_SECONDS } from './auth';
@@ -142,6 +143,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const automatedTxt = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/);
   if (automatedTxt && request.method === 'GET')
     return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
+  if (path === '/v2/activity' && request.method === 'GET') return activityList(env,url);
+  if (path === '/v2/activity/overview' && request.method === 'GET') return activityOverview(env);
   if (path === '/v2/inbox' && request.method === 'GET') return listInbox(env);
   const inboxDecision = path.match(/^\/v2\/inbox\/([a-f0-9-]{36})$/);
   if (inboxDecision && request.method === 'POST') {
