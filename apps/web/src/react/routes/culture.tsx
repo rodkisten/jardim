@@ -101,7 +101,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.day
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Mood'), 'Mood'),
+    component: lazyRouteComponent(() => import('../../features/mood/pages/Mood'), 'Mood'),
   });
   const insights = createRoute({
     getParentRoute: () => parent,
