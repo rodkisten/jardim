@@ -74,7 +74,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.time
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../pages/Astro'), 'Astro'),
+    component: lazyRouteComponent(() => import('../../features/astro/pages/Astro'), 'Astro'),
   });
   const herbarium = createRoute({
     getParentRoute: () => parent,

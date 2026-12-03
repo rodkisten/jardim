@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { searchCities, type AstroCity } from '../utils/astro-geography';
+import { searchCities, type AstroCity } from '../../../utils/astro-geography';
 export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => void }) {
   const [text, setText] = useState(''),
     [query, setQuery] = useState('');
