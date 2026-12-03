@@ -1,7 +1,7 @@
-import { useInsightSettings } from '../hooks/useInsightSettings';
+import { useInsightSettings } from '../../../hooks/useInsightSettings';
 import { useMemo, useState } from 'react';
-import { musicNodes, neighbors } from '../utils/music-constellations';
-import type { LocalListening } from '../utils/music-insights-local';
+import { musicNodes, neighbors } from '../../../utils/music-constellations';
+import type { LocalListening } from '../../../utils/music-insights-local';
 const labels = { mood: 'Humor', weather: 'Clima', season: 'Estação', moonSign: 'Lua' };
 export function MusicConstellations({ rows }: { rows: readonly LocalListening[] }) {
   const settings = useInsightSettings();

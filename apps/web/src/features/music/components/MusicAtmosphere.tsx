@@ -4,7 +4,7 @@ import {
   loadAtmosphere,
   clearAtmosphere,
   type AtmosphereSnapshot,
-} from '../utils/music-atmosphere';
+} from '../../../utils/music-atmosphere';
 export function MusicAtmosphere({
   onApply,
 }: {

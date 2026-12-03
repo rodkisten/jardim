@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { atlasDB, savePeriod, type AtlasPeriod } from '../utils/music-atlas';
+import { atlasDB, savePeriod, type AtlasPeriod } from '../../../utils/music-atlas';
 export function MusicAtlas({
   enabled,
   onEnabled,

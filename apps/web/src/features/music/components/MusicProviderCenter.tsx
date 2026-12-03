@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button } from '@rodkisten/girassol/react';
 import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
-import { musicDB } from '../utils/music-insights-local';
+import { musicDB } from '../../../utils/music-insights-local';
 import { z } from 'zod';
 
 const providers = [

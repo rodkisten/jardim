@@ -1,8 +1,8 @@
-import { useInsightSettings } from '../hooks/useInsightSettings';
+import { useInsightSettings } from '../../../hooks/useInsightSettings';
 import { useMemo, useState } from 'react';
-import type { LocalListening } from '../utils/music-insights-local';
-import type { AtlasPeriod } from '../utils/music-atlas';
-import { solarProfile } from '../utils/music-helios';
+import type { LocalListening } from '../../../utils/music-insights-local';
+import type { AtlasPeriod } from '../../../utils/music-atlas';
+import { solarProfile } from '../../../utils/music-helios';
 export function MusicHelios({
   rows,
   periods,

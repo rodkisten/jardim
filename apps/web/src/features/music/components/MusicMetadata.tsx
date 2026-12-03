@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Input } from '@rodkisten/girassol/react';
-import { findRecordings, spotifyTrack, type RecordingCandidate } from '../utils/music-metadata';
+import { findRecordings, spotifyTrack, type RecordingCandidate } from '../../../utils/music-metadata';
 export function MusicMetadata({
   title,
   artist,

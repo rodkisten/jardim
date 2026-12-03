@@ -1,8 +1,8 @@
-import { useInsightSettings } from '../hooks/useInsightSettings';
+import { useInsightSettings } from '../../../hooks/useInsightSettings';
 import { useMemo, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
-import { discoverMusic } from '../utils/music-discoveries';
-import type { LocalListening } from '../utils/music-insights-local';
+import { discoverMusic } from '../../../utils/music-discoveries';
+import type { LocalListening } from '../../../utils/music-insights-local';
 const labels = { mood: 'Humor', weather: 'Clima', season: 'Estação', moonSign: 'Lua' };
 export function MusicDiscoveries({ rows }: { rows: readonly LocalListening[] }) {
   const settings = useInsightSettings();

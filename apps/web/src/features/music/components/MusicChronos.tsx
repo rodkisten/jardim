@@ -1,8 +1,8 @@
-import { useInsightSettings } from '../hooks/useInsightSettings';
+import { useInsightSettings } from '../../../hooks/useInsightSettings';
 import { useMemo, useState } from 'react';
 import { Input } from '@rodkisten/girassol/react';
-import { chronos, timeFormatter } from '../utils/music-chronos';
-import type { LocalListening } from '../utils/music-insights-local';
+import { chronos, timeFormatter } from '../../../utils/music-chronos';
+import type { LocalListening } from '../../../utils/music-insights-local';
 const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
   const settings = useInsightSettings();
