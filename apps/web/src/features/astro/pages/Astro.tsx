@@ -7,7 +7,7 @@ import { useSurfaceLayout, reorderSurface } from '../../../hooks/useSurfaceLayou
 import { useAstroProfiles } from '../../../utils/astro-db';
 import { AstroOracle } from '../../../components/AstroOracle';
 import { LunarCalendar } from '../../../components/LunarCalendar';
-import { AstroCompare } from '../../../components/AstroCompare';
+import { AstroCompare } from '../components/AstroCompare';
 import { CelestialLibrary } from '../../../components/CelestialLibrary';
 import { AstroHeader } from '../components/AstroHeader';
 import { AstroNavigation } from '../components/AstroNavigation';
