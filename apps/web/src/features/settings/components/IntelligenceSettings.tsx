@@ -2,7 +2,7 @@ import { OraclePromptSettings } from '../../../components/OraclePromptSettings';
 import { CulturalEnrichmentPanel } from '../../../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../../../hooks/useInsightSettings';
 import { InsightSettingsPanel } from '../../../components/InsightSettingsPanel';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
+import { Card, CardContent } from '@rodkisten/girassol/react';
 export function IntelligenceSettings() {
  const settings = useInsightSettings();
  return (

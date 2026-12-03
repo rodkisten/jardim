@@ -16,7 +16,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   const inboxRoute = createRoute({
     getParentRoute: () => parent,
     path: '/inbox',
-    component: lazyRouteComponent(() => import('../../pages/Inbox'), 'Inbox'),
+    component: lazyRouteComponent(() => import('../../features/inbox/pages/Inbox'), 'Inbox'),
   });
   const activity = createRoute({
     getParentRoute: () => parent,

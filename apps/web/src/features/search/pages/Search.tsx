@@ -1,29 +1,11 @@
-import { MemoryConstellation } from '../components/MemoryConstellation';
-import { matchesHashtag } from '../utils/hashtags';
-import { SemanticSearch } from '../components/SemanticSearch';
-import { useModules } from '../hooks/useModules';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { MemoryConstellation } from '../../../components/MemoryConstellation';
+import { SemanticSearch } from '../../../components/SemanticSearch';
 import { Search } from 'lucide-react';
 import { Input } from '@rodkisten/girassol/react';
-import { localDay, selectMemories } from '../utils/timeline';
-import { useMemories } from '../hooks/useMemories';
-import { MemoryList } from '../features/timeline/components/MemoryList';
-const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+import { MemoryList } from '../../../features/timeline/components/MemoryList';
+import { useSearchPage } from '../hooks/useSearchPage';
 export function SearchMemories() {
-  const preferences = useModules();
-  const state = useMemories();
-  const { q: query = '', tag, view } = useSearch({ from: '/search' });
-  const navigate = useNavigate({ from: '/search' });
-  const setQuery = (q: string) =>
-    void navigate({ search: (old) => ({ ...old, q: q || undefined }), replace: true });
-  const matching = selectMemories(state.memories, {
-    period: 'all',
-    source: 'all',
-    anchor: localDay(new Date(), zone),
-    query,
-    timeZone: zone,
-  });
-  const memories = matching.filter(memory => !tag || matchesHashtag(memory, tag));
+ const { preferences, state, query, tag, view, navigate, setQuery, matching, memories } = useSearchPage();
   return (
     <div className="space-y-4">
       <h1 className="jardim-editorial text-2xl">Buscar</h1>

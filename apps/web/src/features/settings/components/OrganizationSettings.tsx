@@ -1,6 +1,6 @@
 import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
 import { ModuleSettings } from '../../../components/ModuleSettings';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
+import { Card, CardContent } from '@rodkisten/girassol/react';
 import { Link } from '@tanstack/react-router';
 export function OrganizationSettings() {
  return (
