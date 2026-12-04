@@ -1,4 +1,4 @@
-import { youtubeVideo, myActivityCard, parseTakeoutJson } from '@rodkisten/jardim-capture';
+import { youtubeVideo, myActivityCard, parseTakeoutJson, parseMediaExport } from '@rodkisten/jardim-capture';
 declare function GM_getValue<T>(key: string, fallback: T): T;
 declare function GM_setValue(key: string, value: unknown): void;
 declare function GM_listValues(): string[];
@@ -14,7 +14,7 @@ declare function GM_xmlhttpRequest(input: {
   onerror: () => void;
   ontimeout: () => void;
 }): void;
-type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity' | 'youtube_history'; product?: string; detail?: string };
+type Capture = { id: string; title: string; url: string; observedAt: string; source?: 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix'; product?: string; detail?: string };
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
 let sending = false;
 let lastRequestBody = '';
@@ -119,6 +119,56 @@ async function importTakeoutFiles(files: File[]) {
     alert(GM_getValue('jardim.status',''));
   }
 }
+
+function pickMediaCsv() {
+  if (!GM_getValue('jardim.enabled', false) || !GM_getValue('jardim.token', '')) {
+    alert('Conecte e ative a captura primeiro.');
+    return;
+  }
+  const provider = location.hostname.endsWith('netflix.com') ? 'netflix' : 'imdb';
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.csv,text/csv';
+  picker.multiple = true;
+  picker.onchange = () => { void importMediaFiles(Array.from(picker.files || []), provider); };
+  picker.click();
+}
+async function importMediaFiles(files: File[], provider: 'imdb' | 'netflix') {
+  if (takeoutImporting) return;
+  takeoutImporting = true;
+  let added = 0;
+  try {
+    for (const file of files) {
+      if (file.size > 32 * 1024 * 1024) throw Error('Arquivo acima de 32 MiB.');
+      for (const record of parseMediaExport(await file.text(), provider)) {
+        if (!GM_getValue('jardim.enabled', false)) throw Error('Importação pausada.');
+        const date = new Date(record.date);
+        if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now()) continue;
+        const observedAt = date.toISOString();
+        const product = provider === 'imdb' ? 'IMDb' : 'Netflix';
+        const detail = (record.title + (record.rating ? ' · ' + record.rating + '/10' : '')).slice(0, 500);
+        const url = record.externalId ? 'https://www.imdb.com/title/' + record.externalId + '/' : 'https://www.netflix.com/viewingactivity';
+        const id = await activityId([provider, record.kind, observedAt, detail, url]);
+        if (GM_getValue<Capture | null>('jardim.event.' + id, null)) continue;
+        if (queue().length >= 900) {
+          await flush();
+          if (queue().length >= 900) throw Error('Fila cheia. Registros anteriores preservados.');
+        }
+        const event: Capture = { id, source: provider, title: record.title.slice(0, 160), observedAt, product, detail, url };
+        GM_setValue('jardim.event.' + id, event);
+        added++;
+      }
+    }
+    status(added + ' registros de mídia enfileirados.');
+    await flush();
+  } catch (error) {
+    status(error instanceof Error ? error.message : 'Falha na importação CSV');
+  } finally {
+    takeoutImporting = false;
+    alert(GM_getValue('jardim.status', ''));
+  }
+}
+GM_registerMenuCommand('Jardim · importar CSV IMDb/Netflix', pickMediaCsv);
 
 type ImportState = {
   running: boolean;
@@ -371,7 +421,7 @@ function mountCaptureDock() {
   .fab{background:#f4ce54;color:#171711;font:600 13px system-ui;border:0;border-radius:24px;padding:12px 16px}
   section{width:min(340px,calc(100vw - 24px));max-height:65dvh;overflow:auto;background:#191918;color:#f4f4ef;border:1px solid #42423d;border-radius:14px;padding:14px;margin-bottom:8px;box-shadow:0 8px 32px #0009;font:13px/1.5 system-ui}
   [hidden]{display:none!important} small{color:#aaa} .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px} p{overflow-wrap:anywhere} .status{color:#f4ce54}
-  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.2</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
+  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.2</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="media">Importar CSV</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
   const panel=shadow.querySelector('section')!;
   const fab=shadow.querySelector<HTMLButtonElement>('.fab')!;
   const button=(id:string)=>shadow.querySelector<HTMLButtonElement>('#'+id)!;
@@ -391,6 +441,7 @@ function mountCaptureDock() {
     button('start').disabled=!connected||!enabled||state.running||location.hostname!=='myactivity.google.com';
     button('stop').disabled=!state.running;
     button('takeout').disabled=!connected||!enabled||takeoutImporting;
+    button('media').disabled=!connected||!enabled||takeoutImporting||!/(^|\.)(imdb|netflix)\.com$/.test(location.hostname);
     button('retry').disabled=!connected||!enabled||sending;
     if (!shadow.querySelector<HTMLElement>('#debug')!.hidden) {
       const pretty=(raw:string)=>{try{return JSON.stringify(JSON.parse(raw),null,2);}catch{return raw;}};
@@ -406,6 +457,7 @@ function mountCaptureDock() {
   button('start').onclick=startHistoricalImport;
   button('stop').onclick=()=>stopHistoricalImport();
   button('takeout').onclick=pickTakeout;
+  button('media').onclick=pickMediaCsv;
   button('payload').onclick=()=>{const debug=shadow.querySelector<HTMLElement>('#debug')!;debug.hidden=!debug.hidden;render();};
   button('copy').onclick=()=>{if(lastRequestBody)void navigator.clipboard.writeText(lastRequestBody).then(()=>{button('copy').textContent='Copiado';},()=>{button('copy').textContent='Falha ao copiar';});};
   button('retry').onclick=()=>{retryAt=0;void flush();};
