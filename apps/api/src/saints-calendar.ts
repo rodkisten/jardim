@@ -40,7 +40,8 @@ export async function saintCalendar(url: URL, db: D1Database, fetcher: typeof fe
       .bind(key, JSON.stringify(data), Date.now()).run();
     if (!data.complete && cached) return new Response(cached.payload, { headers: { ...headers, 'Content-Type': 'application/json' } });
     return Response.json(data, { headers });
-  } catch {
+  } catch (error) {
+    console.warn('faith.saints.month_failed', { year, month, message: error instanceof Error ? error.message : 'Unknown error' });
     return cached
       ? new Response(cached.payload, { headers: { ...headers, 'Content-Type': 'application/json' } })
       : Response.json({ error: 'Calendário indisponível' }, { status: 503 });

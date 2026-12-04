@@ -32,7 +32,7 @@ export function calendarLink(href: string, date: string): string | null {
     const url = new URL(href, origin);
     const expected = params(date);
     if (url.origin !== origin || !url.pathname.startsWith('/santo/')) return null;
-    return [...expected].every(([key, value]) => url.searchParams.get(key) === value)
+    return [...expected].every(([key, value]) => /^\d+$/.test(url.searchParams.get(key) ?? '') && Number(url.searchParams.get(key)) === Number(value))
       ? url.href : null;
   } catch {
     return null;
@@ -95,7 +95,10 @@ export async function saintsForDate(date: string, fetcher: typeof fetch, db?: D1
     await new HTMLRewriter().on('a[href]', { element(element) {
       link ??= calendarLink(element.getAttribute('href') ?? '', date);
     } }).transform(await html(landing, fetcher)).text();
-    if (!link) return cached ?? unavailable;
+    if (!link) {
+      console.warn('faith.saints.calendar_link_missing', { date });
+      return cached ?? { ...unavailable, reason: 'Nenhum link correspondente à data encontrado na Canção Nova.' };
+    }
     const articleUrl: string = link;
     let title = '';
     let heading = '';
@@ -114,7 +117,8 @@ export async function saintsForDate(date: string, fetcher: typeof fetch, db?: D1
         .bind(date, JSON.stringify(result), Date.now()).run();
     } catch { /* The validated result is still usable. */ }
     return result;
-  } catch {
+  } catch (error) {
+    console.warn('faith.saints.source_failed', { date, message: error instanceof Error ? error.message : 'Unknown error' });
     return cached ?? unavailable;
   }
 }
