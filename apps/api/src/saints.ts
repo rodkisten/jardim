@@ -38,9 +38,22 @@ export function calendarLink(href: string, date: string): string | null {
     return null;
   }
 }
+export async function saintSourceFetch(input: RequestInfo | URL, init?: RequestInit, fetcher: typeof fetch = fetch): Promise<Response> {
+  let url = new URL(input instanceof Request ? input.url : input.toString());
+  for (let hop = 0; hop < 5; hop++) {
+    if (url.origin !== origin) throw Error('Unexpected saint source origin');
+    const response = await fetcher(url.href, { ...init, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location) throw Error('Missing redirect location');
+    url = new URL(location, url);
+  }
+  throw Error('Too many saint source redirects');
+}
 async function html(url: string, fetcher: typeof fetch) {
   const { bytes } = await fetchBoundedBytes(url, {
-    fetcher, init: { redirect: 'error' }, maxBytes: 2 * 1024 * 1024, timeoutMs: 10000,
+    fetcher: (input, init) => saintSourceFetch(input, init, fetcher), maxBytes: 2 * 1024 * 1024, timeoutMs: 10000,
   });
   return new Response(new TextDecoder().decode(bytes), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

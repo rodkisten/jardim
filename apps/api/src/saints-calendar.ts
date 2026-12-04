@@ -1,4 +1,4 @@
-import { calendarLink } from './saints';
+import { calendarLink, saintSourceFetch } from './saints';
 import { fetchBoundedBytes } from './external';
 
 const origin = 'https://santo.cancaonova.com';
@@ -25,7 +25,7 @@ export async function saintCalendar(url: URL, db: D1Database, fetcher: typeof fe
   try {
     const query = new URLSearchParams({ sAno: String(year), sMes: String(month), sDia: '1' });
     const { bytes } = await fetchBoundedBytes(origin + '/?' + query, {
-      fetcher, init: { redirect: 'error' }, maxBytes: 2 * 1024 * 1024, timeoutMs: 10000,
+      fetcher: (input, init) => saintSourceFetch(input, init, fetcher), maxBytes: 2 * 1024 * 1024, timeoutMs: 10000,
     });
     const links = new Map<string, string>();
     await new HTMLRewriter().on('a[href]', { element(element) {
