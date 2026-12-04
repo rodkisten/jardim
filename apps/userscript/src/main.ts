@@ -52,7 +52,7 @@ function toggleCapture() {
   GM_setValue('jardim.enabled', enabled);
   alert(
     enabled
-      ? 'Captura ativada no YouTube e Google My Activity.'
+      ? 'Captura ativada no YouTube, Google My Activity, IMDb e Netflix.'
       : 'Captura pausada. A fila foi preservada.',
   );
   if (!enabled) stopHistoricalImport('Captura pausada.');
@@ -301,9 +301,31 @@ async function scanMyActivity() {
   }
 }
 
+let netflixSession = '';
+function observeNetflix() {
+  const match = location.pathname.match(/^\/watch\/(\d+)$/);
+  if (!match) { netflixSession = ''; return; }
+  const video = document.querySelector('video');
+  if (!video || video.paused || video.ended || video.currentTime < 30) return;
+  const watchId = match[1];
+  if (netflixSession === watchId || queue().length >= 1000) return;
+  const title = (document.querySelector('[data-uia="video-title"]')?.textContent || document.title)
+    .trim().slice(0, 160);
+  if (!title || /^Netflix$/i.test(title)) return;
+  const event: Capture = {
+    id: crypto.randomUUID(), source: 'netflix', product: 'Netflix',
+    title, detail: title, observedAt: new Date().toISOString(),
+    url: 'https://www.netflix.com/watch/' + watchId,
+  };
+  GM_setValue('jardim.event.' + event.id, event);
+  netflixSession = watchId;
+  void flush();
+}
+
 function observe() {
   if (!GM_getValue('jardim.enabled', false)) return;
   if (location.hostname === 'myactivity.google.com') { void scanMyActivity(); return; }
+  if (location.hostname === 'www.netflix.com') { observeNetflix(); return; }
   const video = youtubeVideo(location.href);
   if (!video) {
     lastPage = '';
@@ -421,7 +443,7 @@ function mountCaptureDock() {
   .fab{background:#f4ce54;color:#171711;font:600 13px system-ui;border:0;border-radius:24px;padding:12px 16px}
   section{width:min(340px,calc(100vw - 24px));max-height:65dvh;overflow:auto;background:#191918;color:#f4f4ef;border:1px solid #42423d;border-radius:14px;padding:14px;margin-bottom:8px;box-shadow:0 8px 32px #0009;font:13px/1.5 system-ui}
   [hidden]{display:none!important} small{color:#aaa} .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px} p{overflow-wrap:anywhere} .status{color:#f4ce54}
-  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.4.2</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="media">Importar CSV</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
+  </style><section hidden><strong>Jardim · Captura</strong> <small>v0.5.0</small><p class="status" role="status"></p><p id="metrics"></p><p id="sync"></p><p id="message"></p><div class="actions"><button id="connect">Conectar</button><button id="toggle">Ativar</button><button id="start">Importar histórico</button><button id="stop">Pausar importação</button><button id="takeout">Importar JSON</button><button id="media">Importar CSV</button><button id="retry">Sincronizar</button><button id="payload">Ver payload</button></div><div id="debug" hidden><p><strong>Último POST /v1/events/batch</strong></p><small>Dados privados. Nenhum token é exibido.</small><pre id="request" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><p id="http"></p><pre id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#111;padding:8px;font:11px monospace"></pre><button id="copy">Copiar payload</button></div></section><button class="fab" aria-expanded="false">Jardim</button>`;
   const panel=shadow.querySelector('section')!;
   const fab=shadow.querySelector<HTMLButtonElement>('.fab')!;
   const button=(id:string)=>shadow.querySelector<HTMLButtonElement>('#'+id)!;
