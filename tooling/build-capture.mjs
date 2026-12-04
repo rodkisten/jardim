@@ -4,13 +4,15 @@ import { mkdir } from 'node:fs/promises';
 const root = fileURLToPath(new URL('../', import.meta.url));
 await mkdir(root + 'dist/web/downloads', { recursive: true });
 const metadata = `// ==UserScript==
-// @name         Jardim · YouTube + Google My Activity
+// @name         Jardim · YouTube + Google My Activity + IMDb + Netflix
 // @namespace    https://jardim.migos.club
-// @version      0.4.2
+// @version      0.5.0
 // @description  Captura consentida de YouTube e Google My Activity, com fila privada.
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://myactivity.google.com/*
+// @match        https://www.imdb.com/*
+// @match        https://www.netflix.com/*
 // @grant        GM_getValue
 // @grant        GM_listValues
 // @grant        GM_deleteValue
