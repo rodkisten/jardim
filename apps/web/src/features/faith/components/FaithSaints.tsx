@@ -10,15 +10,17 @@ export function FaithSaints({ data }: { data?: FaithData }) {
           {data?.saints.items?.length ? (
             data.saints.items.map((saint, i) => (
               <article key={i} className="space-y-2 border-t border-border pt-3">
-                {typeof saint.image === 'string' && saint.image.startsWith('https://') && (
+                {saint.artwork && (
                   <img
-                    src={saint.image}
+                    src={saint.artwork.url}
                     alt={text(saint.name)}
                     loading="lazy"
                     referrerPolicy="no-referrer"
                     className="max-h-80 w-full rounded-xl object-contain bg-muted/30"
                   />
                 )}
+                {saint.artwork && <a href={saint.artwork.page} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground">{saint.artwork.credit} · {saint.artwork.license} · Wikimedia Commons</a>}
+                {saint.sourceUrl && <a href={saint.sourceUrl} target="_blank" rel="noreferrer" className="block text-sm text-primary">Biografia e oração · Canção Nova</a>}
                 <h3 className="jardim-editorial text-2xl">{text(saint.name)}</h3>
                 <p className="whitespace-pre-wrap font-serif text-lg leading-relaxed">
                   {text(saint.biography)}

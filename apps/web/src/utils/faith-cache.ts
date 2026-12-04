@@ -21,7 +21,9 @@ export async function getFaith(date: string, signal: AbortSignal): Promise<Faith
     const data = (await r.json()) as FaithData;
     if (data.date !== date || !data.readings || !data.rosary || !data.calendar || !data.saints)
       throw Error('Liturgia inválida');
-    if (data.readings.status === 'available') {
+    if (data.readings.status === 'available' || data.saints.status === 'available') {
+      if (cached && data.readings.status !== 'available') data.readings = cached.readings;
+      if (cached && data.saints.status !== 'available') data.saints = cached.saints;
       await db.days.put(data).catch(() => undefined);
       return data;
     }

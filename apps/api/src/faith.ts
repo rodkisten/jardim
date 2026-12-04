@@ -1,4 +1,5 @@
 import { externalJson } from './external';
+import { saintsForDate } from './saints';
 /** Personal Catholic resources for Jardim. No external text is presented as verified liturgy. */
 const mysteries = {
   joyful: [
@@ -95,7 +96,7 @@ async function resource(
     return unavailable(name);
   }
 }
-export async function faith(url: URL, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function faith(url: URL, fetcher: typeof fetch = fetch, db?: D1Database): Promise<Response> {
   const path = url.pathname.replace(/\/$/, '') || '/faith';
   const suffix = path.slice('/faith'.length);
   const explicit = /^\/(\d{4}-\d{2}-\d{2})$/.exec(suffix)?.[1];
@@ -131,15 +132,14 @@ export async function faith(url: URL, fetcher: typeof fetch = fetch): Promise<Re
     mes: String(month),
     ano: String(year),
   }).toString();
-  const saintsUrl = `https://api.ordinarium.com.br/santo-do-dia/dia=${day}&mes=${month}`;
   const needsReadings =
     suffix === '' || !!explicit || suffix === '/readings' || suffix === '/calendar';
   const needsSaints = suffix === '' || !!explicit || suffix === '/saints';
-  const [liturgy, saintsRaw] = await Promise.all([
+  const [liturgy, saints] = await Promise.all([
     needsReadings
       ? resource(liturgyUrl.toString(), 'readings', fetcher)
       : Promise.resolve(unavailable('readings')),
-    needsSaints ? resource(saintsUrl, 'saints', fetcher) : Promise.resolve(unavailable('saints')),
+    needsSaints ? saintsForDate(date, fetcher, db) : Promise.resolve(unavailable('saints')),
   ]);
   const readings =
     liturgy.status === 'available' && record(liturgy.data) && record(liturgy.data.leituras)
@@ -158,23 +158,6 @@ export async function faith(url: URL, fetcher: typeof fetch = fetch): Promise<Re
           liturgicalSeason: liturgy.data.tempo ?? liturgy.data.tempoLiturgico ?? null,
         }
       : { date, status: 'unavailable', reason: 'Calendário litúrgico indisponível.' };
-  const saints =
-    saintsRaw.status === 'available' &&
-    record(saintsRaw.data) &&
-    Array.isArray(saintsRaw.data.results)
-      ? {
-          status: 'available',
-          source: saintsRaw.source,
-          items: saintsRaw.data.results.filter(record).map((s) => ({
-            name: s.nome ?? null,
-            image: typeof s.imagem === 'string' && /^https:\/\//.test(s.imagem) ? s.imagem : null,
-            biography: s.historia ?? null,
-            reflection: s.reflexao ?? null,
-            prayer: s.oracao ?? null,
-            imageLicense: 'unverified',
-          })),
-        }
-      : unavailable('saints');
   const result =
     suffix === '/rosary'
       ? rosary

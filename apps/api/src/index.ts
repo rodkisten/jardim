@@ -202,7 +202,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       request.method === 'POST' ? ((await limitedBody(request, 12000)) ?? '') : '',
     );
   if ((path === '/faith' || path.startsWith('/faith/')) && request.method === 'GET')
-    return faith(url);
+    return faith(url, fetch, env.DB);
   if (path.startsWith('/faith/') || path === '/faith')
     return json({ error: 'Método inválido' }, 405);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);

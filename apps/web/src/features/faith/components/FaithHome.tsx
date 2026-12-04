@@ -49,6 +49,7 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
                 <path d="M25 92h230M65 82l35-15m115 15-35-15" stroke="currentColor" opacity=".25" />
               </svg>
             )}
+            {data?.saints.items?.map((saint) => <div key={saint.sourceUrl ?? text(saint.name)} className="mb-3 text-sm"><p>{text(saint.name)}</p>{saint.artwork && <a href={saint.artwork.page} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground">{saint.artwork.credit} · {saint.artwork.license} · Wikimedia Commons</a>}</div>)}
             <p className="jardim-eyebrow">
               {text(data?.calendar.liturgicalSeason) || 'Liturgia do dia'}
             </p>

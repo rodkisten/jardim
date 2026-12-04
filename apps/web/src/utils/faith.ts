@@ -66,7 +66,7 @@ export type FaithData = {
   readings: { status: string; items?: unknown };
   saints: {
     status: string;
-    items?: { name?: unknown; image?: unknown; biography?: unknown; prayer?: unknown }[];
+    items?: { name?: unknown; image?: unknown; biography?: unknown; prayer?: unknown; sourceUrl?: string; artwork?: { url: string; page: string; credit: string; license: string } | null }[];
   };
   rosary: { type: string; mysteries: string[]; prayers: Record<string, string> };
 };

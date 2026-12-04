@@ -57,8 +57,8 @@ export function useFaithPage() {
     rosary = query.data?.rosary ?? { type: key, mysteries: mysteries[key], prayers };
   const data = query.data;
   const saintImage = data?.saints.items?.find((saint) =>
-    text(saint.image).startsWith('https://'),
-  )?.image;
+    Boolean(saint.artwork),
+  )?.artwork?.url;
   const liturgicalColor = text(data?.calendar.color).toLowerCase();
   const tone =
     (
