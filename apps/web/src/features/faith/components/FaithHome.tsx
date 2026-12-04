@@ -1,5 +1,6 @@
 import { Button, Input } from '@rodkisten/girassol/react';
 import { ChevronRight } from 'lucide-react';
+import { SaintArtwork } from './SaintArtwork';
 import { LiturgicalSeason } from './FaithLibrary';
 import { text, today } from '../../../utils/faith';
 import type { useFaithPage } from '../hooks/useFaithPage';
@@ -22,10 +23,11 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
               className="pointer-events-none absolute -right-8 -top-12 -z-10 size-56 rounded-full bg-primary/10 blur-3xl"
             />
             {typeof saintImage === 'string' ? (
-              <img
-                src={saintImage}
+              <SaintArtwork
+                date={date}
+                index={data?.saints.items?.findIndex(saint => saint.artwork?.url === saintImage) ?? 0}
+                original={saintImage}
                 alt=""
-                referrerPolicy="no-referrer"
                 className="mb-5 h-48 w-full rounded-xl object-cover object-top"
               />
             ) : (

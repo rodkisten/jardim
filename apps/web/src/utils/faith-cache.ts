@@ -2,12 +2,27 @@ import Dexie, { type Table } from 'dexie';
 import type { FaithData } from './faith';
 class FaithDB extends Dexie {
   days!: Table<FaithData, string>;
+  images!: Table<{ key: string; blob: Blob }, string>;
   constructor() {
     super('jardim-faith');
     this.version(1).stores({ days: 'date' });
+    this.version(2).stores({ days: 'date', images: 'key' });
   }
 }
 const db = new FaithDB();
+
+export async function getSaintArtwork(date: string, index: number, original: string, signal: AbortSignal) {
+  const cached = await db.images.get(original).catch(() => undefined);
+  if (cached) return cached.blob;
+  const query = new URLSearchParams({ date, index: String(index) });
+  const response = await fetch('/faith/saints/image?' + query, { signal, credentials: 'same-origin' });
+  if (!response.ok || !/^image\/(jpeg|png|webp|gif)$/.test(response.headers.get('content-type') ?? ''))
+    throw Error('Imagem indisponível');
+  const blob = await response.blob();
+  if (blob.size > 8 * 1024 * 1024) throw Error('Imagem muito grande');
+  await db.images.put({ key: original, blob }).catch(() => undefined);
+  return blob;
+}
 export async function getFaith(date: string, signal: AbortSignal): Promise<FaithData> {
   const cached = await db.days.get(date).catch(() => undefined);
   if (!navigator.onLine && cached) return cached;

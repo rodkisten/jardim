@@ -1,5 +1,6 @@
 import { Card, CardContent } from '@rodkisten/girassol/react';
 import { Heart } from 'lucide-react';
+import { SaintArtwork } from './SaintArtwork';
 import { text, type FaithData } from '../../../utils/faith';
 export function FaithSaints({ data }: { data?: FaithData }) {
   return (
@@ -11,11 +12,11 @@ export function FaithSaints({ data }: { data?: FaithData }) {
             data.saints.items.map((saint, i) => (
               <article key={i} className="space-y-2 border-t border-border pt-3">
                 {saint.artwork && (
-                  <img
-                    src={saint.artwork.url}
+                  <SaintArtwork
+                    date={data.date}
+                    index={i}
+                    original={saint.artwork.url}
                     alt={text(saint.name)}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
                     className="max-h-80 w-full rounded-xl object-contain bg-muted/30"
                   />
                 )}

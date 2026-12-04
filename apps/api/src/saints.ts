@@ -20,6 +20,7 @@ const daySchema = z.object({
   items: z.array(saintSchema).min(1),
 });
 type SaintDay = z.infer<typeof daySchema>;
+export { daySchema };
 const unavailable = { status: 'unavailable', items: [], reason: 'Santo do dia indisponível na fonte.' };
 
 function params(date: string) {
