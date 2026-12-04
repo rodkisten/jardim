@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { calendarLink } from '../apps/api/src/saints';
+import { datesInMonth } from '../apps/api/src/saints-calendar';
+
+it('preserves leap days and year boundaries', () => {
+  expect(datesInMonth(2024, 2)).toHaveLength(29);
+  expect(datesInMonth(2026, 2)).toHaveLength(28);
+  expect(datesInMonth(2026, 12).at(-1)).toBe('2026-12-31');
+});
 
 describe('Canção Nova calendar links', () => {
   it('requires the entire selected date', () => {

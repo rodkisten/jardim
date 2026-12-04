@@ -97,8 +97,15 @@ export async function saintsForDate(date: string, fetcher: typeof fetch, db?: D1
     if (!link) return cached ?? unavailable;
     const articleUrl: string = link;
     let title = '';
-    await new HTMLRewriter().on('h1', { text(chunk) { title += chunk.text; } })
+    let heading = '';
+    await new HTMLRewriter()
+      .on('meta[property="og:title"]', { element(element) {
+        title = element.getAttribute('content') ?? '';
+      } })
+      .on('article h1, main h1', { text(chunk) { heading += chunk.text; } })
       .transform(await html(articleUrl, fetcher)).text();
+    title = (heading.trim() || title).replace(/\s*[-–|]\s*Santo do Dia\s*$/i, '');
+    if (!title || title === 'Santo do Dia') return cached ?? unavailable;
     const saint = saintSchema.parse({ name: title.trim(), sourceUrl: articleUrl, artwork: await artwork(title.trim(), fetcher) });
     const result = daySchema.parse({ status: 'available', source: origin, items: [saint] });
     try {
