@@ -13,7 +13,7 @@ export function FaithSaints({ data }: { data?: FaithData }) {
               <article key={i} className="space-y-2 border-t border-border pt-3">
                 {saint.artwork && (
                   <SaintArtwork
-                    date={data.date}
+                    date={data?.date ?? ''}
                     index={i}
                     original={saint.artwork.url}
                     alt={text(saint.name)}

@@ -25,7 +25,7 @@ export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> 
       />
     ),
     calendar: (
-      <FaithCalendar data={data} />
+      <FaithCalendar data={data} date={date} onSelect={state.setDate} />
     ),
     rosary: <Rosarium key={date + rosary.type} date={date} rosary={rosary} />,
     readings: (

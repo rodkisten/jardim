@@ -1,15 +1,43 @@
 import Dexie, { type Table } from 'dexie';
 import type { FaithData } from './faith';
+import { z } from '@rodkisten/jardim-contracts';
+
+const monthSchema = z.object({
+  year: z.number().int(),
+  month: z.number().int().min(1).max(12),
+  complete: z.boolean(),
+  days: z.array(z.object({ date: z.string(), sourceUrl: z.string().url().nullable() })).max(31),
+});
+type SaintMonth = z.infer<typeof monthSchema>;
 class FaithDB extends Dexie {
   days!: Table<FaithData, string>;
   images!: Table<{ key: string; blob: Blob }, string>;
+  months!: Table<{ key: string; data: SaintMonth }, string>;
   constructor() {
     super('jardim-faith');
     this.version(1).stores({ days: 'date' });
     this.version(2).stores({ days: 'date', images: 'key' });
+    this.version(3).stores({ days: 'date', images: 'key', months: 'key' });
   }
 }
 const db = new FaithDB();
+
+export async function getSaintMonth(year: number, month: number, signal: AbortSignal) {
+  const key = year + '-' + month;
+  const cached = await db.months.get(key).catch(() => undefined);
+  if (!navigator.onLine && cached) return cached.data;
+  try {
+    const response = await fetch('/faith/saints/calendar?' + new URLSearchParams({ year: String(year), month: String(month) }), { signal });
+    if (!response.ok) throw Error('Calendário indisponível');
+    const data = monthSchema.parse(await response.json());
+    if (data.year !== year || data.month !== month) throw Error('Calendário incorreto');
+    if (data.complete) await db.months.put({ key, data }).catch(() => undefined);
+    return data.complete ? data : cached?.data ?? data;
+  } catch (error) {
+    if (cached && !signal.aborted) return cached.data;
+    throw error;
+  }
+}
 
 export async function getSaintArtwork(date: string, index: number, original: string, signal: AbortSignal) {
   const cached = await db.images.get(original).catch(() => undefined);
