@@ -2,6 +2,8 @@ import type { Source } from './types';
 export const labels: Record<Source, string> = {
   google_my_activity: 'Google My Activity',
   youtube_history: 'YouTube',
+  imdb: 'IMDb',
+  netflix: 'Netflix',
 };
 export const dateTime = (value: string) =>
   new Date(value).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
