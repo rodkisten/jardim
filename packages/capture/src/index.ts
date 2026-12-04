@@ -47,3 +47,6 @@ export function myActivityCard(card: Element, now = Date.now()) {
   }
   return {day,time:match[0],product,detail,url,observedAt:observed.toISOString()};
 }
+
+export { parseMediaCsv, parseMediaExport } from './media-csv';
+export type { MediaExportRecord } from './media-csv';
