@@ -12,11 +12,11 @@ import type { useMemoryDetail } from '../hooks/useMemoryDetail';
 type Model = ReturnType<typeof useMemoryDetail>;
 export function MemoryDetailBody({ memory, hashtagIndex }: { memory: NonNullable<Model['memory']>; hashtagIndex: Model['hashtagIndex'] }) { return (<>
             <p className="text-xs text-muted-foreground">
-              {new Date(memory.createdAt).toLocaleString('pt-BR')}
+              {new Date(memory.createdAt).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
             <h1
               style={{ viewTransitionName: memoryTransitionName(memory.id) }}
-              className="jardim-memory-transition-title jardim-editorial break-words text-4xl"
+              className="jardim-memory-transition-title jardim-editorial break-words text-2xl leading-tight sm:text-3xl"
             >
               {memory.title}
             </h1>

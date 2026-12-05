@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { DropdownMenu } from 'radix-ui';
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useKeyboardInset } from '../../../utils/use-keyboard-inset';
 import { TagInput } from '../../../components/TagInput';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -73,13 +75,18 @@ export function MemoryActions({
   return (
     <section className="space-y-3">
       {mode === 'idle' ? (
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={edit}>
-            Editar
-          </Button>
-          <Button variant="outline" onClick={() => setMode('delete')}>
-            Excluir
-          </Button>
+        <div className="flex justify-end">
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" aria-label="Ações da memória" className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><Ellipsis className="size-5" /></button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg">
+                <DropdownMenu.Item onSelect={edit} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"><Pencil className="size-4" /> Editar</DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => setMode('delete')} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Excluir</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       ) : (
         <div

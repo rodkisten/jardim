@@ -23,10 +23,10 @@ export function PetalasReader({ children }: { children: ReactNode }) {
     void readerDb.preferences.put({ id: 'default', ...next }).catch(() => setError(true));
   }
   return <section className="petalas-reader-wrap">
-    <div className="flex items-center justify-end gap-2 pb-2">
-      <button type="button" className="min-h-11 rounded-lg px-3 text-sm" aria-pressed={reader === 'focus'} onClick={() => void navigate({ search: old => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }) })}>{reader === 'focus' ? 'Sair do foco' : 'Modo foco'}</button>
+    <div className="flex items-center justify-end gap-1 pb-1">
+      <button type="button" className="min-h-10 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted" aria-pressed={reader === 'focus'} onClick={() => void navigate({ search: old => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }) })}>{reader === 'focus' ? 'Sair do foco' : 'Modo foco'}</button>
       <Popover.Root open={reader === 'settings'} onOpenChange={open => void navigate({ search: old => ({ ...old, reader: open ? 'settings' : undefined }), replace: true })}>
-        <Popover.Trigger asChild><button type="button" aria-label="Aparência da leitura" className="min-h-11 min-w-11 rounded-lg border border-border font-semibold">Aa</button></Popover.Trigger>
+        <Popover.Trigger asChild><button type="button" aria-label="Aparência da leitura" className="min-h-10 min-w-10 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted">Aa</button></Popover.Trigger>
         <Popover.Portal><Popover.Content align="end" sideOffset={8} collisionPadding={12} className="petalas-settings z-50 w-[min(320px,calc(100vw-24px))] space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl">
           <h2 className="jardim-editorial text-xl">Aparência da leitura</h2>
           <fieldset disabled={!ready} className="space-y-4">
