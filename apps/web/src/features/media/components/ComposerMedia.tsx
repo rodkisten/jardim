@@ -1,4 +1,5 @@
 import 'photoswipe/style.css';
+import { voiceConstraints, voiceRecorderOptions } from '../audio/capture';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { ImagePlus, Video, Mic, Square, Trash2, Paperclip } from 'lucide-react';
@@ -115,16 +116,15 @@ export function ComposerMedia({
     starting.current = true;
     setUpdateBlocker('voice-recording', true);
     try {
-      const input = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const input = await navigator.mediaDevices.getUserMedia({ audio: voiceConstraints });
       if (!mounted.current) {
         input.getTracks().forEach((t) => t.stop());
         return;
       }
       stream.current = input;
-      const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) =>
-        MediaRecorder.isTypeSupported(t),
-      );
-      const instance = new MediaRecorder(input, mime ? { mimeType: mime } : undefined);
+      const instance = new MediaRecorder(input, voiceRecorderOptions((type) =>
+        MediaRecorder.isTypeSupported(type),
+      ));
       recorder.current = instance;
       const chunks: Blob[] = [];
       let bytes = 0;
