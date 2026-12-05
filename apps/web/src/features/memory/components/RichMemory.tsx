@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { gardenMarkdownParts, hasGardenMarkdown, renderMarkdown } from '../../../utils/markdown-engine';
+import { hasGardenMarkdown, renderMarkdown } from '../../../utils/markdown-engine';
 import { HashtagText } from '../../../components/Hashtag';
 import { LinkPreviews } from '../../../components/LinkPreviews';
 import { nodes } from '../lib/rich-node-utils';
 import { RichNode } from './RichNode';
 import '../../../components/rich-content.css';
 import { GardenMarkdown, GardenScope } from '../../garden-ui/GardenMarkdown';
+import { GardenTimelinePreview } from '../../garden-ui/GardenTimelinePreview';
 export function RichMemory({
   memory,
   preview = false,
@@ -42,10 +43,7 @@ export function RichMemory({
       <div className={"jardim-rich-content prose max-w-none min-w-0 break-words" + (preview ? " jardim-memory-preview" : "")}>
         {gardenMarkdown ? (
           preview ? (
-            <div className="space-y-2 font-sans text-sm">
-              {gardenMarkdownParts(source).filter(part => part.type === 'html').slice(0, 1).map((part, index) => part.type === 'html' && <div key={index} className="line-clamp-3" dangerouslySetInnerHTML={{ __html: part.html }} />)}
-              <p className="text-xs text-muted-foreground">{gardenMarkdownParts(source).filter(part => part.type === 'garden').length} blocos Garden UI · abra para interagir</p>
-            </div>
+            <GardenTimelinePreview source={source} />
           ) : (
             <GardenMarkdown
               source={source}
