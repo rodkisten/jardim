@@ -90,7 +90,8 @@ export function Shell() {
   const activeModule = moduleForPath(pathname);
   const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
   const shouldHideActions = actionsHidden && !editing && !exploring;
-  const canShowCreateAction = !editing && pathname !== '/diary' && preferences.modules.diary;
+  const readingNote = pathname.startsWith('/memories/');
+  const canShowCreateAction = !readingNote && !editing && pathname !== '/diary' && preferences.modules.diary;
 
   return (
     <div
@@ -119,7 +120,7 @@ export function Shell() {
 
       <BottomNavigation pathname={pathname} editing={editing} />
       <FloatingCreateAction visible={canShowCreateAction} />
-      <ModuleExplorer exploring={exploring} />
+      {(!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
     </div>
   );
 }

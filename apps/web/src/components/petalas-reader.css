@@ -14,6 +14,9 @@
 .petalas-reader .jardim-rich-content :is(h1,h2,h3,h4,h5,h6) { font-family: var(--jardim-font-editorial); font-weight: 600; }
 .petalas-reader .jardim-rich-content h1 { font-weight: 700; }
 .petalas-reader .jardim-rich-content > :first-child { margin-top: 0; }
+.petalas-reader .jardim-rich-content > div:first-child > :first-child { margin-top: 0; }
+.petalas-reader .jardim-rich-content :is(h1,h2,h3,h4,h5,h6) { color: var(--reader-ink); }
+.petalas-reader .jardim-rich-content { --tw-prose-headings: var(--reader-ink); }
 .petalas-reader .jardim-rich-content > :last-child { margin-bottom: 0; }
 .petalas-reader[data-focus="true"] { min-height: 65dvh; }
 .jardim-memory-detail:has(.petalas-reader[data-focus="true"]) .petalas-extras { display: none; }

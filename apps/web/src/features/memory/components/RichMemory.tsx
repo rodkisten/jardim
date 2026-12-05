@@ -16,6 +16,14 @@ export function RichMemory({
   preview?: boolean;
   compactSpotify?: boolean;
 }) {
+  const source = useMemo(() => {
+    const body = memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim();
+    if (preview || memory.richDocument) return body;
+    const heading = /^#\s+([^\n]+)\r?\n/.exec(body);
+    if (!heading) return body;
+    const normalize = (value: string) => value.trim().replace(/\s+[—–-]\s+\d{2}\/\d{2}\/\d{4}$/, '').normalize('NFC').toLocaleLowerCase('pt-BR');
+    return normalize(heading[1] ?? '') === normalize(memory.title) ? body.slice(heading[0].length).trimStart() : body;
+  }, [memory.body, memory.title, memory.richDocument, preview]);
   const oracleMarkdown =
     !memory.richDocument && memory.tags.includes('oráculo') && memory.tags.includes('ia');
   const gardenMarkdown = useMemo(
@@ -25,9 +33,9 @@ export function RichMemory({
   const safeHtml = useMemo(
     () =>
       oracleMarkdown
-        ? renderMarkdown(memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim())
+        ? renderMarkdown(source)
         : '',
-    [oracleMarkdown, memory.body],
+    [oracleMarkdown, source],
   );
   return (
     <GardenScope.Provider value={preview ? undefined : memory.id}>
@@ -39,7 +47,7 @@ export function RichMemory({
             </p>
           ) : (
             <GardenMarkdown
-              source={memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()}
+              source={source}
               scope={memory.id}
             />
           )
