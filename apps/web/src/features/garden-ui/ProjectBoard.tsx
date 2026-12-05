@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -17,10 +18,10 @@ export function GardenLinks({ links }: { links: Links }) {
           asChild
           variant="outline"
           size="sm"
-          className="min-h-11 whitespace-normal"
+          className="garden-ui-touch whitespace-normal"
         >
           <a href={link.url} target="_blank" rel="noopener noreferrer">
-            {link.label} ↗
+            {link.label} <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </Button>
       ))}
@@ -36,21 +37,21 @@ export function ProjectBoard({ items }: { items: Project[] }) {
 
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1 sm:col-span-2">
+      <div className="garden-ui-project-grid">
+        <label className="garden-ui-field garden-ui-project-search">
           <span className="text-xs font-medium">Pesquisar projetos</span>
           <Input
-            className="min-h-11"
+            className="garden-ui-project-input"
             type="search"
             value={query}
             placeholder="Projeto, pendência ou tecnologia"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <label className="grid gap-1">
+        <label className="garden-ui-field">
           <span className="text-xs font-medium">Prioridade</span>
           <select
-            className="min-h-11 min-w-0 rounded-md border bg-background px-3"
+            className="px-3"
             value={priority}
             onChange={(event) => setPriority(event.target.value)}
           >
@@ -60,10 +61,10 @@ export function ProjectBoard({ items }: { items: Project[] }) {
             ))}
           </select>
         </label>
-        <label className="grid gap-1">
+        <label className="garden-ui-field">
           <span className="text-xs font-medium">Status</span>
           <select
-            className="min-h-11 min-w-0 rounded-md border bg-background px-3"
+            className="px-3"
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
@@ -93,35 +94,51 @@ export function ProjectBoard({ items }: { items: Project[] }) {
           </Button>
         )}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="garden-ui-project-grid">
         {filtered.map((item) => (
-          <article key={item.id} className="min-w-0 space-y-2 rounded-lg border border-border p-3">
+          <article key={item.id} className="garden-ui-inset space-y-2">
             <div className="flex flex-wrap items-center gap-1">
-              <Badge variant={item.priority === 'P0' ? 'destructive' : 'outline'}>
+              <Badge
+                variant="outline"
+                className="garden-ui-badge"
+                data-tone={
+                  item.priority === 'P0' ? 'error' : item.priority === 'P1' ? 'warning' : 'pending'
+                }
+              >
                 {item.priority}
               </Badge>
               <Badge
-                variant={
+                variant="outline"
+                className="garden-ui-badge"
+                data-tone={
                   item.status === 'bloqueado'
-                    ? 'destructive'
+                    ? 'error'
                     : item.status === 'concluído'
-                      ? 'default'
-                      : 'secondary'
+                      ? 'success'
+                      : item.status === 'em andamento'
+                        ? 'info'
+                        : item.status === 'aguardando'
+                          ? 'warning'
+                          : 'pending'
                 }
               >
                 {item.status}
               </Badge>
             </div>
-            <h3 className="break-words font-semibold">{item.name}</h3>
+            <h3 className="garden-ui-project-title break-words font-semibold">{item.name}</h3>
             <p className="break-words text-sm text-muted-foreground">{item.description}</p>
             {item.details && (
-              <details className="rounded-md border p-2">
+              <details className="rounded-md border border-border p-2">
                 <summary className="cursor-pointer font-medium">
                   Evidências e próximos passos
                 </summary>
                 <div
-                  className="prose prose-sm max-w-none break-words"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(item.details) }}
+                  className="garden-ui-copy break-words"
+                  dangerouslySetInnerHTML={{
+                    __html: renderMarkdown(
+                      item.details.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+                    ),
+                  }}
                 />
               </details>
             )}
@@ -130,7 +147,7 @@ export function ProjectBoard({ items }: { items: Project[] }) {
         ))}
       </div>
       {!filtered.length && (
-        <p className="rounded-lg border border-dashed p-4 text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border p-4 text-muted-foreground">
           Nenhum item corresponde aos filtros.
         </p>
       )}

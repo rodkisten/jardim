@@ -209,7 +209,13 @@ export function parseGardenBlock(
       : {
           ok: false,
           message: result.error.issues
-            .map((issue) => [issue.path.join('.'), issue.message].filter(Boolean).join(': '))
+            .map((issue) => {
+              if (issue.path[0] === 'type' && issue.code === 'invalid_union')
+                return 'Tipo de card não suportado.';
+              if (issue.path[0] === 'version') return 'Versão do card não suportada.';
+              const path = issue.path.join('.');
+              return path ? `Campo inválido: ${path}.` : 'Estrutura ou valores do card inválidos.';
+            })
             .slice(0, 4)
             .join(' · '),
         };

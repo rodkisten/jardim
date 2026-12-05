@@ -20,6 +20,16 @@ describe('Garden UI v1', () => {
     expect(blocks[21]?.ok).toBe(false);
     expect(blocks[22]?.ok).toBe(true);
   });
+  it('shows concise Portuguese fallbacks for invalid block types, versions and JSON', () => {
+    expect(parseGardenBlock('{"version":1,"type":"unknown","id":"demo"}')).toEqual({
+      ok: false,
+      message: 'Tipo de card não suportado.',
+    });
+    expect(
+      parseGardenBlock('{"version":2,"type":"metric","id":"demo","title":"X","value":2}'),
+    ).toEqual({ ok: false, message: 'Versão do card não suportada.' });
+    expect(parseGardenBlock('{')).toEqual({ ok: false, message: 'JSON inválido.' });
+  });
   it('never interprets a garden fence inside another code block', () => {
     expect(hasGardenMarkdown('~~~~text\n```garden\n{}\n```\n~~~~')).toBe(false);
   });

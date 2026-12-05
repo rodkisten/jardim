@@ -19,6 +19,7 @@
 - [x] Kitchen sink versionado em `tests/fixtures/garden-ui-kitchen-sink.txt`: 20 exemplos de cards e controles, gráficos, calendário, tabelas e cenários de erro; testes unitários do contrato.
 - [x] Renderização em memórias Markdown e blocos de código TipTap, prévia interativa no editor e persistência local de checklist, contador e formulário por memória/bloco.
 - [x] Estado Garden UI separado do Markdown, migração local preservada, fila Cloud com opt-in próprio, revisão CAS, reconciliação e resolução de conflitos por memória/bloco.
+- [x] Polimento visual dos cards: tokens Girassol isolados da tipografia do diário, controles Radix/shadcn, gráficos com legendas e eixos, grid responsivo e feedback localizado.
 - [ ] Validar o fluxo completo entre dois dispositivos no Safari/iPhone e integrações de mídia além dos links.
 
 - [x] Radar de projetos com pesquisa insensível a acentos, filtros combináveis por prioridade/status, evidências expansíveis e botões de navegação HTTPS.
