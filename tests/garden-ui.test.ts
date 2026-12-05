@@ -49,3 +49,56 @@ describe('Garden UI v1', () => {
     expect(parseGardenBlock(source({ type: 'metric', title: 'x', value: 0 })).ok).toBe(true);
   });
 });
+
+describe('Garden UI project radar', () => {
+  const source = (data: object) => JSON.stringify({ version: 1, id: 'radar', ...data });
+  const project = {
+    id: 'one',
+    name: 'Projeto',
+    priority: 'P0',
+    status: 'bloqueado',
+    description: 'Validação',
+  };
+  it('validates radar items and rejects duplicate identities or unsafe links', () => {
+    const data = { type: 'project-board', title: 'Radar', items: [project] };
+    expect(parseGardenBlock(source(data)).ok).toBe(true);
+    expect(parseGardenBlock(source({ ...data, items: [project, project] })).ok).toBe(false);
+    expect(parseGardenBlock(source({ ...data, items: [{ ...project, priority: 'P9' }] })).ok).toBe(
+      false,
+    );
+    expect(
+      parseGardenBlock(
+        source({
+          ...data,
+          items: [{ ...project, links: [{ label: 'x', url: 'javascript:alert(1)' }] }],
+        }),
+      ).ok,
+    ).toBe(false);
+  });
+  it('validates only declarative diagrams and HTTPS link buttons', () => {
+    expect(
+      parseGardenBlock(
+        source({
+          type: 'diagram',
+          title: 'Processo',
+          language: 'mermaid',
+          content: 'flowchart TD\n A --> B',
+        }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      parseGardenBlock(
+        source({ type: 'diagram', title: 'Processo', language: 'javascript', content: 'alert(1)' }),
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseGardenBlock(
+        source({
+          type: 'links',
+          title: 'Links',
+          items: [{ label: 'Docs', url: 'https://example.org' }],
+        }),
+      ).ok,
+    ).toBe(true);
+  });
+});

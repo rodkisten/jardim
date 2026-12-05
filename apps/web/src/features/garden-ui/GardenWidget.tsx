@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { TechnicalContent } from '../../components/TechnicalContent';
+import { ProjectBoard, GardenLinks } from './ProjectBoard';
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Progress } from '../../components/ui/progress';
@@ -432,6 +434,24 @@ function Calendar({ block }: { block: Extract<GardenBlock, { type: 'calendar' }>
 }
 function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'project-board':
+      return (
+        <Frame title={block.title}>
+          <ProjectBoard items={block.items} />
+        </Frame>
+      );
+    case 'links':
+      return (
+        <Frame title={block.title}>
+          <GardenLinks links={block.items} />
+        </Frame>
+      );
+    case 'diagram':
+      return (
+        <Frame title={block.title}>
+          <TechnicalContent language={block.language} source={block.content} />
+        </Frame>
+      );
     case 'metric':
       return <Metric block={block} />;
     case 'reflection':

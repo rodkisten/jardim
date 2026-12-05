@@ -21,6 +21,9 @@
 - [x] Estado Garden UI separado do Markdown, migração local preservada, fila Cloud com opt-in próprio, revisão CAS, reconciliação e resolução de conflitos por memória/bloco.
 - [ ] Validar o fluxo completo entre dois dispositivos no Safari/iPhone e integrações de mídia além dos links.
 
+- [x] Radar de projetos com pesquisa insensível a acentos, filtros combináveis por prioridade/status, evidências expansíveis e botões de navegação HTTPS.
+- [x] Blocos declarativos `diagram` (Mermaid com o renderizador técnico restrito) e `links` (botões de navegação). Os filtros são temporários; checklists usam a persistência Garden UI existente, inclusive o opt-in Cloud.
+
 Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie. Ative a sincronização de cards em Configurações → Privacidade → Jardim Cloud; o envio manual ou automático usa a fila existente. Valores grandes demais permanecem locais e conflitos exigem escolha explícita.
 
 ## Primeira entrega · 12/11/2026

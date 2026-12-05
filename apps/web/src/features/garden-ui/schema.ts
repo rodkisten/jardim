@@ -54,10 +54,48 @@ const grid = z.object({
 const unique = (values: { id: string }[]) =>
   new Set(values.map((v) => v.id)).size === values.length;
 
+const link = z.object({ label: text, url: https });
+export const projectStatuses = [
+  'em andamento',
+  'bloqueado',
+  'aguardando',
+  'concluído',
+  'sem novidades',
+] as const;
+export const projectPriorities = ['P0', 'P1', 'P2', 'P3'] as const;
+const project = z.object({
+  id,
+  name: text,
+  priority: z.enum(projectPriorities),
+  status: z.enum(projectStatuses),
+  description: text,
+  details: text.optional(),
+  links: items(link).max(12).optional(),
+});
+
 export const GardenBlock = z.discriminatedUnion('type', [
   metric,
   reflection,
   grid,
+  z.object({
+    ...common,
+    type: z.literal('project-board'),
+    title,
+    items: items(project).refine(unique),
+  }),
+  z.object({
+    ...common,
+    type: z.literal('links'),
+    title,
+    items: items(link).min(1),
+  }),
+  z.object({
+    ...common,
+    type: z.literal('diagram'),
+    title,
+    language: z.literal('mermaid'),
+    content: text,
+  }),
   z.object({
     ...common,
     type: z.literal('checklist'),
