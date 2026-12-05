@@ -1,3 +1,4 @@
+import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
 import Highlight from '@tiptap/extension-highlight';
@@ -18,6 +19,7 @@ export function createDiaryExtensions() {
       MediaNode,
       CulturalEmbedNode,
       Markdown,
+      GardenCodeViews,
       Highlight,
       TaskList,
       TaskItem.configure({ nested: true }),

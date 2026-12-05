@@ -123,7 +123,7 @@ export function MemoryActions({
           {mode === 'delete' && <div className="flex gap-2">
             <Button
               className="flex-1 sm:flex-none"
-              disabled={busy || (mode === 'edit' && !draft)}
+              disabled={busy}
               onClick={() => void apply()}
             >
               {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
