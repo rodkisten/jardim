@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { gardenTemplates, createGardenBlock, normalizeBlockQuery } from '../../garden-ui/catalog';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
@@ -32,15 +33,9 @@ export function BlockMenu({
     },
   });
   const query = manual ? filter : (slash?.query ?? '');
-  const gardenTemplates = [
-    {label:'Garden · Métrica', block:{type:'metric',title:'Métrica',value:12}},
-    {label:'Garden · Progresso', block:{type:'progress',title:'Progresso',value:50,max:100}},
-    {label:'Garden · Gráfico', block:{type:'chart',title:'Gráfico',variant:'bar',data:[{label:'A',value:10},{label:'B',value:20}]}},
-    {label:'Garden · Reflexão', block:{type:'reflection',title:'Reflexão',content:'Escreva aqui'}},
-    {label:'Garden · Calendário', block:{type:'calendar',month:new Date().toISOString().slice(0,7),events:[]}},
-  ];
+
   const entries = [
-    ...gardenTemplates.map(({label,block}) => ({label,run:()=>editor.chain().focus().insertContent({type:'codeBlock',attrs:{language:'garden'},content:[{type:'text',text:JSON.stringify({version:1,id:crypto.randomUUID(),...block},null,2)}]}).run()})),
+    ...gardenTemplates.map(template => ({label:'Garden · '+template.category+' · '+template.label,run:()=>editor.chain().focus().insertContent({type:'codeBlock',attrs:{language:'garden'},content:[{type:'text',text:JSON.stringify(createGardenBlock(template),null,2)}]}).run()})),
     { label: 'Texto', run: () => editor.chain().focus().setParagraph().run() },
     { label: 'Título 1', run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
     { label: 'Título 2', run: () => editor.chain().focus().setHeading({ level: 2 }).run() },
@@ -110,7 +105,7 @@ export function BlockMenu({
             .insertContent({ type: 'jardimMedia', attrs: { id: a.id } })
             .run(),
       })),
-  ].filter((x) => x.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  ].filter((x) => normalizeBlockQuery(x.label).includes(normalizeBlockQuery(query)));
   const [dismissed, setDismissed] = useState<string | null>(null);
   const slashKey = slash ? slash.from + ':' + slash.to + ':' + slash.query : null;
   useEffect(() => {
