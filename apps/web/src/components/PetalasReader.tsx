@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { readerDb, readerDefaults, normalizeReader, type ReaderPreferences } from '../utils/reader-preferences';
 import './petalas-reader.css';
 
-export function PetalasReader({ children }: { children: ReactNode }) {
+export function PetalasReader({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   const [prefs, setPrefs] = useState(readerDefaults);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
@@ -23,7 +23,7 @@ export function PetalasReader({ children }: { children: ReactNode }) {
     void readerDb.preferences.put({ id: 'default', ...next }).catch(() => setError(true));
   }
   return <section className="petalas-reader-wrap">
-    <div className="flex items-center justify-end gap-1 pb-1">
+    <div className="flex items-center justify-end gap-1 border-b border-border/50 pb-1" >
       <button type="button" className="min-h-10 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted" aria-pressed={reader === 'focus'} onClick={() => void navigate({ search: old => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }) })}>{reader === 'focus' ? 'Sair do foco' : 'Modo foco'}</button>
       <Popover.Root open={reader === 'settings'} onOpenChange={open => void navigate({ search: old => ({ ...old, reader: open ? 'settings' : undefined }), replace: true })}>
         <Popover.Trigger asChild><button type="button" aria-label="Aparência da leitura" className="min-h-10 min-w-10 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted">Aa</button></Popover.Trigger>
@@ -40,6 +40,7 @@ export function PetalasReader({ children }: { children: ReactNode }) {
           <Popover.Close className="min-h-11 w-full rounded-lg bg-primary text-primary-foreground text-sm">Concluir</Popover.Close>
         </Popover.Content></Popover.Portal>
       </Popover.Root>
+      {actions}
     </div>
     <div className="petalas-reader petalas-paper" data-paper={prefs.paper} data-font={prefs.font} data-focus={reader === 'focus'} style={{ '--reader-size': prefs.size + 'px', '--reader-leading': prefs.leading } as CSSProperties}>{children}</div>
   </section>;

@@ -14,15 +14,15 @@ export function MemoryDetailBody({ memory, hashtagIndex }: { memory: NonNullable
             <p className="text-xs text-muted-foreground">
               {new Date(memory.createdAt).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
-            <h1
+            {memory.title.trim() && <h1
               style={{ viewTransitionName: memoryTransitionName(memory.id) }}
               className="jardim-memory-transition-title jardim-editorial break-words text-2xl leading-tight sm:text-3xl"
             >
               {memory.title}
-            </h1>
+            </h1>}
             <div className="jardim-memory-body">
               <MemoryActions key={memory.id} memory={memory}>
-                <HashtagMemories.Provider value={hashtagIndex}><PetalasReader><RichMemory memory={memory} /></PetalasReader></HashtagMemories.Provider>
+                {(actions) => <><HashtagMemories.Provider value={hashtagIndex}><PetalasReader actions={actions}><RichMemory memory={memory} /></PetalasReader></HashtagMemories.Provider>
                 <div className="petalas-extras space-y-3">
                 <SentioPanel key={memory.id} memory={memory} />
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -35,6 +35,6 @@ export function MemoryDetailBody({ memory, hashtagIndex }: { memory: NonNullable
                 <div className="flex flex-wrap gap-1">
                   {memoryHashtags(memory).map(tag => <Hashtag key={tag} tag={tag} label={'#'+tag} index={hashtagIndex}/>)}
                 </div>
-              </div></MemoryActions>
+              </div></>}</MemoryActions>
             </div>
 </>); }

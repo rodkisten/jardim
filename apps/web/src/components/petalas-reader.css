@@ -5,7 +5,7 @@
 .petalas-paper[data-paper="oled"] { --reader-bg: #000; --reader-ink: #e9e9e9; --reader-accent: #f5d16b; }
 .petalas-paper { background: var(--reader-bg); color: var(--reader-ink); }
 .petalas-paper[aria-pressed="true"] { outline: 2px solid var(--reader-accent); outline-offset: 2px; }
-.petalas-reader { border-radius: 16px; padding: clamp(4px, 2vw, 20px); min-width: 0; overflow-wrap: anywhere; }
+.petalas-reader { border-radius: 16px; padding: 12px 0; min-width: 0; overflow-wrap: anywhere; }
 .petalas-reader[data-font="editorial"] { --reader-font: 'Fraunces Variable', Georgia, serif; }
 .petalas-reader[data-font="sans"] { --reader-font: 'Inter Variable', system-ui, sans-serif; }
 .petalas-reader[data-font="literary"] { --reader-font: Palatino, Georgia, serif; }
@@ -13,6 +13,8 @@
 .petalas-reader .jardim-rich-content { font-family: var(--reader-font); font-size: var(--reader-size); line-height: var(--reader-leading); --foreground: var(--reader-ink); --primary: var(--reader-accent); --muted: color-mix(in srgb,var(--reader-ink) 8%,var(--reader-bg)); --muted-foreground: var(--reader-ink); --border: color-mix(in srgb,var(--reader-ink) 25%,var(--reader-bg)); }
 .petalas-reader .jardim-rich-content :is(h1,h2,h3,h4,h5,h6) { font-family: var(--jardim-font-editorial); font-weight: 600; }
 .petalas-reader .jardim-rich-content h1 { font-weight: 700; }
+.petalas-reader .jardim-rich-content > :first-child { margin-top: 0; }
+.petalas-reader .jardim-rich-content > :last-child { margin-bottom: 0; }
 .petalas-reader[data-focus="true"] { min-height: 65dvh; }
 .jardim-memory-detail:has(.petalas-reader[data-focus="true"]) .petalas-extras { display: none; }
 .petalas-reader .jardim-rich-content details { font-size: .875em; line-height: 1.55; }

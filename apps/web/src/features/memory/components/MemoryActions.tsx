@@ -15,7 +15,7 @@ export function MemoryActions({
   children,
 }: {
   memory: Memory;
-  children?: import('react').ReactNode;
+  children?: import('react').ReactNode | ((actions: import('react').ReactNode) => import('react').ReactNode);
 }) {
   const [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
@@ -72,10 +72,8 @@ export function MemoryActions({
       setBusy(false);
     }
   }
-  return (
-    <section className="space-y-3">
-      {mode === 'idle' ? (
-        <div className="flex justify-end">
+  const actions = (
+        <div className="flex shrink-0 justify-end">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button type="button" aria-label="Ações da memória" className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><Ellipsis className="size-5" /></button>
@@ -88,7 +86,10 @@ export function MemoryActions({
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         </div>
-      ) : (
+  );
+  return (
+    <section className="min-w-0 space-y-2">
+      {mode === 'idle' ? null : (
         <div
           className={
             mode === 'edit'
@@ -142,7 +143,7 @@ export function MemoryActions({
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {mode === 'idle' && children}
+      {mode === 'idle' && (typeof children === 'function' ? children(actions) : <>{actions}{children}</>)}
     </section>
   );
 }
