@@ -1,5 +1,6 @@
 import 'photoswipe/style.css';
 import { AudioPlayer } from '../audio/AudioPlayer';
+import { AudioTranscript } from '../audio/AudioTranscript';
 import { voiceConstraints, voiceRecorderOptions } from '../audio/capture';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
@@ -221,6 +222,7 @@ export function ComposerMedia({
               className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2"
             >
               <MediaPreview attachment={attachment} />
+              {attachment.blob.type.startsWith('audio/') && <AudioTranscript blob={attachment.blob} />}
               <div className="mt-2 flex min-w-0 items-center gap-1">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs" title={attachment.name}>
