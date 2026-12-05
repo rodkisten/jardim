@@ -18,7 +18,7 @@ export function RichMemory({
 }) {
   const source = useMemo(() => {
     const body = memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim();
-    if (preview || memory.richDocument) return body;
+    if (preview || (memory.richDocument && !hasGardenMarkdown(body))) return body;
     const heading = /^#\s+([^\n]+)\r?\n/.exec(body);
     if (!heading) return body;
     const normalize = (value: string) => value.trim().replace(/\s+[—–-]\s+\d{2}\/\d{2}\/\d{4}$/, '').normalize('NFC').toLocaleLowerCase('pt-BR');
@@ -27,7 +27,7 @@ export function RichMemory({
   const oracleMarkdown =
     !memory.richDocument && memory.tags.includes('oráculo') && memory.tags.includes('ia');
   const gardenMarkdown = useMemo(
-    () => !memory.richDocument && hasGardenMarkdown(memory.body),
+    () => hasGardenMarkdown(memory.body),
     [memory.richDocument, memory.body],
   );
   const safeHtml = useMemo(

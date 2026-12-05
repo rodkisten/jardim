@@ -98,6 +98,17 @@ export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
   return parts;
 }
 
+/** Remove only matching top-level fenced blocks, preserving unrelated source bytes. */
+export function removeGardenBlocks(source: string, matches: (value: string) => boolean): string {
+  const ranges = parser.parse(source).children.flatMap(node => {
+    if (node.type !== 'code' || node.lang !== 'garden' || !matches(node.value)) return [];
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    return start === undefined || end === undefined ? [] : [{ start, end }];
+  });
+  return ranges.reverse().reduce((body, range) => body.slice(0, range.start) + body.slice(range.end), source);
+}
+
 export function hasGardenMarkdown(source: string): boolean {
   return (
     source.includes('garden') &&

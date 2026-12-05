@@ -35,7 +35,7 @@ export function DiaryEditor({
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
   const markdownState = useDiaryMarkdownState(
-    !draft.document && hasGardenMarkdown(draft.body) ? draft.body : null,
+    hasGardenMarkdown(draft.body) ? draft.body : null,
   );
   const { markdown, applying } = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
