@@ -6,7 +6,7 @@ export default {
     env: { ASSETS: { fetch(request: Request): Promise<Response> } },
   ): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/faith' || url.pathname.startsWith('/faith/')) {
+    if (url.pathname.startsWith('/faith/') || (url.pathname === '/faith' && !request.headers.get('accept')?.includes('text/html'))) {
       if (request.method !== 'GET')
         return new Response(null, { status: 405, headers: { Allow: 'GET' } });
       return faith(url);

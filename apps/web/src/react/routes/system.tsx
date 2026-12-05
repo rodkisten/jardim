@@ -22,10 +22,10 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
     getParentRoute: () => parent,
     path: '/activity',
     validateSearch: (search: Record<string, unknown>): {
-      q?: string; source?: 'google_my_activity' | 'youtube_history'; product?: string;
+      q?: string; source?: 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix'; product?: string;
     } => ({
       q: typeof search.q === 'string' ? search.q.slice(0,100) : undefined,
-      source: search.source === 'google_my_activity' || search.source === 'youtube_history' ? search.source : undefined,
+      source: search.source === 'google_my_activity' || search.source === 'youtube_history' || search.source === 'imdb' || search.source === 'netflix' ? search.source : undefined,
       product: typeof search.product === 'string' ? search.product.slice(0,80) : undefined,
     }),
     component: lazyRouteComponent(() => import('../../features/activity/pages/Activity'), 'ActivityPage'),

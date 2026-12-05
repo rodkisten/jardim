@@ -111,6 +111,20 @@ jobs:
         run: |
           code="$(curl --retry 12 --retry-all-errors --retry-delay 10 -sS -o /dev/null -w '%{http_code}' "https://pr${PR}.jardim.migos.club/v2/integrations")"
           test "$code" = 401
+      - name: Verify live saint data
+        if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
+        env:
+          PREVIEW_PASSWORD: ${{ secrets.JARDIM_PREVIEW_PASSWORD }}
+        run: |
+          set -euo pipefail
+          base="https://pr${PR}.jardim.migos.club"
+          cookies="$(mktemp)"
+          trap 'rm -f "$cookies"' EXIT
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H "Origin: $base" --data-urlencode "password=$PREVIEW_PASSWORD" "$base/auth/login")"
+          test "$code" = 303
+          day="$(TZ=America/Sao_Paulo date +%F)"
+          curl -fsS --max-time 60 -b "$cookies" "$base/faith/saints?date=$day" | jq -e 'if .status == "available" then {status, names: [.items[].name], artwork: [.items[].artwork != null]} else {status, reason} end | ., (.status == "available")'
+          curl -fsS --max-time 60 -b "$cookies" "$base/faith/saints/calendar?year=${day:0:4}&month=${day:5:2}" | jq -e '{complete, linked: ([.days[] | select(.sourceUrl != null)] | length)} | ., .complete'
       - name: Update preview comment
         env:
           GH_TOKEN: ${{ github.token }}

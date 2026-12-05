@@ -59,6 +59,8 @@ export function ActivityArchive({
             <option value="">Todas as origens</option>
             <option value="google_my_activity">Google My Activity</option>
             <option value="youtube_history">YouTube</option>
+            <option value="imdb">IMDb</option>
+            <option value="netflix">Netflix</option>
           </select>
         </label>
         <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3">

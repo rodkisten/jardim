@@ -7,6 +7,7 @@ export function FaithWidget({ date }: { date: string }) {
     queryKey: ['faith', date],
     queryFn: ({ signal }) => getFaith(date, signal),
     staleTime: 3600000,
+    networkMode: 'always', 
   });
   return (
     <Link
@@ -16,6 +17,7 @@ export function FaithWidget({ date }: { date: string }) {
       <Cross className="size-6 text-primary" />
       <div>
         <h2 className="jardim-editorial text-xl">Liturgia diária</h2>
+        {query.data?.saints.items?.map((saint, index) => typeof saint.name === 'string' && <p key={saint.sourceUrl ?? index} className="text-sm">{saint.name}</p>)}
         <p className="text-xs text-muted-foreground">
           {query.isPending
             ? 'Carregando…'

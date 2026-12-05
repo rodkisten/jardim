@@ -9,6 +9,8 @@ import { ingestInbox, listInbox, decideInbox } from './inbox';
 import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
+import { saintCalendar } from './saints-calendar';
+import { saintImage } from './saints-image';
 import { preferences } from './preferences';
 import {
   integrationStatus,
@@ -201,9 +203,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
       request.method,
       request.method === 'POST' ? ((await limitedBody(request, 12000)) ?? '') : '',
     );
-  if ((path === '/faith' || path.startsWith('/faith/')) && request.method === 'GET')
-    return faith(url);
-  if (path.startsWith('/faith/') || path === '/faith')
+  if (path === '/faith/saints/image' && request.method === 'GET') return saintImage(url, env.DB, env.MEDIA);
+  if (path === '/faith/saints/calendar' && request.method === 'GET') return saintCalendar(url, env.DB);
+  if ((path.startsWith('/faith/') || (path === '/faith' && !request.headers.get('accept')?.includes('text/html'))) && request.method === 'GET') 
+    return faith(url, fetch, env.DB);
+  if (path.startsWith('/faith/') || (path === '/faith' && request.method !== 'GET' && request.method !== 'HEAD'))
     return json({ error: 'Método inválido' }, 405);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
