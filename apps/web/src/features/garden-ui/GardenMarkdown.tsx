@@ -7,10 +7,27 @@ export function readTheme(source: string) {
   try { const value: unknown = JSON.parse(source); return themeSchema.safeParse(value); } catch { return undefined; }
 }
 export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
-  const tokens: Record<string, string> = { '--primary': theme.primary, '--primary-foreground': theme.primaryForeground, '--ring': theme.primary, '--jardim-brand-readable': theme.primary, '--chart-1': theme.primary, '--reader-accent': theme.primary, '--reader-ink': theme.foreground ?? theme.primary };
-  const optional = { '--card': theme.card, '--card-foreground': theme.foreground, '--foreground': theme.foreground, '--muted': theme.muted, '--muted-foreground': theme.mutedForeground, '--border': theme.border };
-  for (const [key, value] of Object.entries(optional)) if (value) tokens[key] = value;
-  theme.chart?.forEach((color, index) => { tokens[`--chart-${index + 2}`] = color; });
+  const palette = {
+    primary: theme.primary,
+    'primary-foreground': theme.primaryForeground,
+    foreground: theme.foreground ?? theme.primary,
+    card: theme.card ?? 'var(--background)',
+    'card-foreground': theme.foreground ?? theme.primary,
+    muted: theme.muted ?? 'color-mix(in srgb, var(--garden-card) 85%, var(--garden-foreground))',
+    'muted-foreground': theme.mutedForeground ?? theme.foreground ?? theme.primary,
+    border: theme.border ?? 'color-mix(in srgb, var(--garden-foreground) 25%, var(--garden-card))',
+    ring: theme.primary,
+  };
+  const tokens: Record<string,string> = {};
+  for (const [key,value] of Object.entries(palette)) {
+    tokens['--garden-'+key] = value;
+    tokens['--'+key] = 'var(--garden-'+key+')';
+  }
+  tokens['--jardim-brand-readable'] = theme.primary;
+  tokens['--reader-ink'] = palette.foreground;
+  tokens['--reader-accent'] = theme.primary;
+  tokens['--chart-1'] = theme.primary;
+  theme.chart?.forEach((color,index)=>{tokens['--chart-'+(index+2)] = color;});
   return tokens as CSSProperties;
 }
 import { gardenMarkdownParts } from '../../utils/markdown-engine';
@@ -47,7 +64,7 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
           ids.add(id);
         }
         return (
-          <div key={typeof id === 'string' ? 'widget:' + id : i} className="not-prose min-w-0" style={style}>
+          <div key={typeof id === 'string' ? 'widget:' + id : i} className="not-prose min-w-0 garden-theme-scope" style={style}>
             <GardenWidget source={part.source} scope={scope} />
           </div>
         );

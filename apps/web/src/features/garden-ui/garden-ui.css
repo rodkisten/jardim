@@ -1,11 +1,11 @@
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
 .garden-ui-card {
-  --garden-line: var(--border);
+  --garden-line: var(--garden-border, var(--border));
   --garden-subtle: color-mix(in oklab, var(--card) 65%, var(--muted));
   border: 1px solid var(--garden-line);
   border-radius: 14px;
-  background: var(--card);
-  color: var(--foreground);
+  background: var(--garden-card, var(--card));
+  color: var(--garden-foreground, var(--foreground));
   font-family: var(--jardim-font-interface, system-ui, sans-serif);
   font-size: 14px;
   line-height: 1.45;
@@ -62,7 +62,7 @@
   text-underline-offset: 3px;
 }
 .garden-ui-card .garden-ui-kpi {
-  color: var(--primary);
+  color: var(--garden-primary, var(--primary));
   font-size: clamp(24px, 5vw, 30px);
   line-height: 1.15;
   font-weight: 600;
