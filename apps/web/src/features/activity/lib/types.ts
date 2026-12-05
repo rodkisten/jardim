@@ -1,4 +1,4 @@
-export type Source = 'google_my_activity' | 'youtube_history';
+export type Source = 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix';
 export type ActivityRecord = {
   id: string; source: Source; product: string; detail: string;
   observedAt: string; receivedAt: string; url: string; device: string | null;

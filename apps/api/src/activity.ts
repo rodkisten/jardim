@@ -13,7 +13,7 @@ export async function activityList(env: Env, url: URL) {
   const q = queryText(url.searchParams.get('q'), 100);
   const product = queryText(url.searchParams.get('product'), 80);
   const source = queryText(url.searchParams.get('source'), 40);
-  if (source && source !== 'youtube_history' && source !== 'google_my_activity')
+  if (source && !['youtube_history', 'google_my_activity', 'imdb', 'netflix'].includes(source))
     return Response.json({ error: 'Origem inválida' }, { status: 400 });
   const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
   if (!Number.isInteger(limit)) return Response.json({ error: 'Limite inválido' }, { status: 400 });

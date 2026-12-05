@@ -7,7 +7,7 @@ const Event = z
     title: z.string().trim().min(1).max(160),
     observedAt: z.iso.datetime(),
     url: z.string().max(256),
-    source: z.enum(['google_my_activity', 'youtube_history']).optional(),
+    source: z.enum(['google_my_activity', 'youtube_history', 'imdb', 'netflix']).optional(),
     product: z.string().trim().min(1).max(80).optional(),
     detail: z.string().trim().min(1).max(500).optional(),
   })
@@ -37,6 +37,10 @@ export async function ingest(request: Request, env: Env, text: string) {
   }));
   if (events.some(event => {
     if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
+    if (event.source === 'imdb') return event.product !== 'IMDb' || !event.detail ||
+      !/^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/.test(event.url);
+    if (event.source === 'netflix') return event.product !== 'Netflix' || !event.detail ||
+      !/^https:\/\/www\.netflix\.com\/(viewingactivity|watch\/\d+)$/.test(event.url);
     if (event.source === 'youtube_history') return !event.product || !event.detail ||
       (event.url !== 'https://myactivity.google.com/myactivity' && !event.video);
     if (event.source !== 'google_my_activity') return !event.video || Boolean(event.product || event.detail);
@@ -67,7 +71,7 @@ export async function ingest(request: Request, env: Env, text: string) {
         event.video?.url ?? event.url,
       ),
     );
-    if (event.source === 'google_my_activity' || event.source === 'youtube_history') {
+    if (event.source) {
       statements.push(
         env.DB.prepare(
           'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) AND NOT EXISTS(SELECT 1 FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=?) ON CONFLICT DO NOTHING',
@@ -86,10 +90,8 @@ export async function ingest(request: Request, env: Env, text: string) {
         event.id,
         event.id,
         event.title,
-        event.source === 'google_my_activity'
-          ? `Google My Activity · ${event.product}\n${event.detail}\n${event.url}`
-          : `Vídeo observado no YouTube\n${event.video!.url}`,
-        JSON.stringify(event.source === 'google_my_activity' ? ['google-my-activity', 'captura', event.product!] : ['youtube', 'captura']),
+        `Vídeo observado no YouTube\n${event.video!.url}`,
+        JSON.stringify(['youtube', 'captura']),
         event.observedAt,
         event.id,
         device.id,
