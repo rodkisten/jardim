@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { type GardenBlock } from './schema';
 
-import { format, Frame } from './widget-shared';
+import { Frame } from './widget-shared';
 export function Calendar({ block }: { block: Extract<GardenBlock, { type: 'calendar' }> }) {
   const [selectedDate, setSelected] = useState(
     block.events.find((e) => e.date.startsWith(block.month))?.date ?? block.month + '-01',
