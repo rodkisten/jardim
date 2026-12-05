@@ -7,7 +7,7 @@ export function readTheme(source: string) {
   try { const value: unknown = JSON.parse(source); return themeSchema.safeParse(value); } catch { return undefined; }
 }
 export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
-  const tokens: Record<string, string> = { '--primary': theme.primary, '--primary-foreground': theme.primaryForeground, '--ring': theme.primary };
+  const tokens: Record<string, string> = { '--primary': theme.primary, '--primary-foreground': theme.primaryForeground, '--ring': theme.primary, '--jardim-brand-readable': theme.primary, '--chart-1': theme.primary, '--reader-accent': theme.primary, '--reader-ink': theme.foreground ?? theme.primary };
   const optional = { '--card': theme.card, '--card-foreground': theme.foreground, '--foreground': theme.foreground, '--muted': theme.muted, '--muted-foreground': theme.mutedForeground, '--border': theme.border };
   for (const [key, value] of Object.entries(optional)) if (value) tokens[key] = value;
   theme.chart?.forEach((color, index) => { tokens[`--chart-${index + 2}`] = color; });

@@ -62,6 +62,7 @@
   text-underline-offset: 3px;
 }
 .garden-ui-card .garden-ui-kpi {
+  color: var(--primary);
   font-size: clamp(24px, 5vw, 30px);
   line-height: 1.15;
   font-weight: 600;
