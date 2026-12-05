@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
-import { EditorContent } from '@tiptap/react';
+import { EditorContent, useEditorState } from '@tiptap/react';
+import { useMemo } from 'react';
 import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
@@ -27,7 +28,13 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
     conversionPending,
     setConversionPending,
   } = markdownState;
-  const theme = gardenMarkdownParts(markdown ?? editor.getMarkdown()).flatMap(part => { if(part.type !== 'garden') return []; const result=readTheme(part.source); return result?.success ? [result.data] : []; })[0];
+  const visualSource = useEditorState({ editor, selector: ({ editor }) => editor.getMarkdown() });
+  const source = markdown ?? visualSource;
+  const theme = useMemo(() => gardenMarkdownParts(source).flatMap(part => {
+    if (part.type !== 'garden') return [];
+    const result = readTheme(part.source);
+    return result?.success ? [result.data] : [];
+  })[0], [source]);
   return (
     <>
       {conversionPending && (
