@@ -1,3 +1,4 @@
+import { PublishedTranscript } from '../features/media/audio/PublishedTranscript';
 import { mediaCache, cacheMetadata, pruneMetadata } from '../utils/media-cache';
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause } from 'lucide-react';
@@ -116,6 +117,13 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
           </div>
         </div>
       </div>
+      <PublishedTranscript id={id} url={url} time={time} onSeek={(seconds) => {
+        const el = audio.current;
+        if (el && Number.isFinite(el.duration)) {
+          el.currentTime = Math.min(seconds, el.duration);
+          setTime(el.currentTime);
+        }
+      }} />
       {error && (
         <p role="alert" className="text-xs">
           {error}
