@@ -1,6 +1,6 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { RichMemory } from '../RichMemory';
-import { SpotifyTimelineRow } from '../../../../components/SpotifyTimelineRow';
+import { MemoryTrackList } from './MemoryTrackList';
 import { SpotifyEmbed } from '../../../../components/SpotifyEmbed';
 import { LinkPreviews } from '../../../../components/LinkPreviews';
 import { spotifyTracks } from '../../../../utils/timeline-spotify';
@@ -11,7 +11,7 @@ export function MemoryCardBody({ memory, compact, timeline, structured, spotify,
         {!compact && !structured && spotify && !timeline && <SpotifyEmbed value={spotify} />}
         {timeline &&
           !structured &&
-          spotifyTracks(memory).map((href) => <SpotifyTimelineRow key={href} href={href} />)}
+          <MemoryTrackList tracks={spotifyTracks(memory)} />}
         {!compact && !structured && excerpt && (
           <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
             {excerpt}

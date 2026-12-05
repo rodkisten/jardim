@@ -61,7 +61,7 @@ export function MemoryCard({
               ? 'break-words text-sm font-medium'
               : album
                 ? 'jardim-editorial break-words text-base'
-                : 'jardim-editorial break-words text-xl'
+                : 'jardim-editorial break-words text-lg'
           }
         >
           <Link
