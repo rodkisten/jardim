@@ -4,6 +4,7 @@ export const transcriptSchema = z.object({
   text: z.string(),
   vtt: z.string().optional(),
   segments: z.array(z.unknown()).optional(),
+  edited: z.boolean().optional(),
 });
 export type Transcript = z.infer<typeof transcriptSchema>;
 export type TranscriptionProvider = 'cloud' | 'local';

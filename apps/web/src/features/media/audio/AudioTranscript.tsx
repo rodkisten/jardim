@@ -26,7 +26,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
         setMediaKey(mediaId);
         const saved = await composer.transcripts.get(mediaId);
         if (controller.signal.aborted) return;
-        if (mode !== 'local' && !saved?.pending && attempt === 0) {
+        if (mode !== 'local' && !saved?.pending && !saved?.edited && attempt === 0) {
           const remote = await readRemoteTranscript(mediaId, controller.signal).catch(() => undefined);
           if (controller.signal.aborted) return;
           if (remote) {
@@ -35,7 +35,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
             return;
           }
         }
-        if (saved && attempt === 0) {
+        if (saved && (attempt === 0 || saved.edited)) {
           setText(saved.text);
           setState('done');
           return;
@@ -44,9 +44,14 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
           blob, mediaId, mode, model, signal: controller.signal,
         });
         if (!controller.signal.aborted) {
-          await composer.transcripts.put({ id: mediaId, ...result.transcript, updatedAt: Date.now(), pending: true });
+          const retained = await composer.transaction('rw', composer.transcripts, async () => {
+            const current = await composer.transcripts.get(mediaId);
+            if (current?.edited || controller.signal.aborted) return current?.text;
+            await composer.transcripts.put({ id: mediaId, ...result.transcript, updatedAt: Date.now(), pending: true, edited: false });
+            return result.transcript.text;
+          });
           if (controller.signal.aborted) return;
-          setText(result.transcript.text);
+          setText(retained ?? result.transcript.text);
           setState('done');
         }
       } catch (cause) {
@@ -80,7 +85,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
       {state === 'done' && <textarea aria-label="Editar transcrição" className="w-full rounded border bg-background p-2 text-base" rows={4} value={text} onChange={(event) => {
         const next = event.target.value;
         setText(next);
-        void composer.transcripts.update(mediaKey, { text: next, updatedAt: Date.now(), pending: true }).catch(() => setError('Não foi possível salvar a edição local.'));
+        void composer.transcripts.update(mediaKey, { text: next, updatedAt: Date.now(), pending: true, edited: true }).catch(() => setError('Não foi possível salvar a edição local.'));
       }} />}
       {state === 'done' && error && <p role="alert">{error}</p>}
       {state === 'error' && <p role="alert">{error}</p>}

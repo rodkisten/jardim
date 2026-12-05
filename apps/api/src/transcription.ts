@@ -5,6 +5,7 @@ const transcript = z.object({
   text: z.string().max(200000),
   vtt: z.string().optional(),
   segments: z.array(z.unknown()).optional(),
+  edited: z.boolean().optional(),
 });
 export async function transcriptResource(request: Request, env: Env, id: string): Promise<Response> {
   if (!z.uuid().safeParse(id).success) return Response.json({error:'ID inválido'}, {status:400});
@@ -23,7 +24,17 @@ export async function transcriptResource(request: Request, env: Env, id: string)
     try { value = JSON.parse(body); } catch { return new Response(null,{status:400}); }
     const parsed = transcript.safeParse(value);
     if (!parsed.success) return new Response(null,{status:400});
-    await env.MEDIA.put(key, JSON.stringify(parsed.data), {httpMetadata:{contentType:'application/json'}});
+    // TODO: versioned conditional writes and explicit conflict resolution across devices.
+    // Generated text must never replace a manually edited sidecar.
+    const target = parsed.data.edited ? key : 'transcriptions/v1/' + id;
+    if (!parsed.data.edited) {
+      await env.MEDIA.put(target, JSON.stringify(parsed.data), {
+        onlyIf: { etagDoesNotMatch: '*' },
+        httpMetadata: { contentType: 'application/json' },
+      });
+    } else {
+      await env.MEDIA.put(target, JSON.stringify(parsed.data), {httpMetadata:{contentType:'application/json'}});
+    }
     return Response.json(parsed.data);
   }
   return new Response(null,{status:405});

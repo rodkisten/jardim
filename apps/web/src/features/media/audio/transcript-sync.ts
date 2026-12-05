@@ -18,7 +18,7 @@ export function flushTranscripts(): Promise<void> {
         const response = await fetch(endpoint(row.id), {
           method: 'PUT', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: row.text, segments: row.segments, vtt: row.vtt }),
+          body: JSON.stringify({ text: row.text, segments: row.segments, vtt: row.vtt, edited: row.edited ?? false }),
           signal: AbortSignal.timeout(15000),
         });
         if (!response.ok) continue;
