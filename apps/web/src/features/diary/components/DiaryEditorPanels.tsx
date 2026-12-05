@@ -4,6 +4,8 @@ import { EditorContent } from '@tiptap/react';
 import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
+import { GardenMarkdown } from '../../garden-ui/GardenMarkdown';
+import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
 type Props = {
@@ -15,7 +17,16 @@ type Props = {
 };
 
 export function DiaryEditorPanels({ editor, immersive, markdownState, insert, onFiles }: Props) {
-  const { markdown, setMarkdown, split, markdownError, blocker, conversionPending, setConversionPending, previewHtml } = markdownState;
+  const {
+    markdown,
+    setMarkdown,
+    split,
+    markdownError,
+    blocker,
+    conversionPending,
+    setConversionPending,
+    previewHtml,
+  } = markdownState;
   return (
     <>
       {conversionPending && (
@@ -57,10 +68,16 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
         {(markdown === null || split) && (
           <div className="min-w-0">
             {split && markdown !== null ? (
-              <div
-                className="jardim-rich-content prose max-w-none p-3"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
-              />
+              hasGardenMarkdown(markdown) ? (
+                <div className="jardim-rich-content prose max-w-none p-3">
+                  <GardenMarkdown source={markdown} />
+                </div>
+              ) : (
+                <div
+                  className="jardim-rich-content prose max-w-none p-3"
+                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                />
+              )
             ) : (
               <>
                 <EditorContent
@@ -74,7 +91,6 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           </div>
         )}
       </div>
-
     </>
   );
 }

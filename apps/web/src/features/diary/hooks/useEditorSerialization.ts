@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 
 export function useEditorSerialization(onChange: (body: string, document: RichDocument) => void) {
@@ -13,7 +14,10 @@ export function useEditorSerialization(onChange: (body: string, document: RichDo
     if (!instance || instance.isDestroyed) return;
     pendingEditor.current = null;
     const parsed = RichDocument.safeParse(instance.getJSON());
-    if (parsed.success) onChangeRef.current(instance.getText(), parsed.data);
+    if (parsed.success) {
+      const markdown = instance.getMarkdown();
+      onChangeRef.current(hasGardenMarkdown(markdown) ? markdown : instance.getText(), parsed.data);
+    }
   }, []);
   useEffect(() => {
     const onHidden = () => {

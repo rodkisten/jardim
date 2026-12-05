@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { GardenScope } from '../../garden-ui/GardenMarkdown';
+import { GardenWidget } from '../../garden-ui/GardenWidget';
 import { HashtagText } from '../../../components/Hashtag';
 import { mediaWidth } from '../../../utils/markdown-media';
 import { culturalLink } from '../../../utils/cultural-link';
@@ -21,6 +23,7 @@ export function RichNode({
   preview?: boolean;
   compactSpotify?: boolean;
 }): ReactNode {
+  const gardenScope = useContext(GardenScope);
   const children =
     depth >= 12
       ? null
@@ -39,7 +42,12 @@ export function RichNode({
     case 'text': {
       let value: ReactNode =
         typeof node.text === 'string' ? node.text.slice(0, preview ? 500 : 20000) : '';
-      if (!preview && typeof value === 'string' && !nodes(node.marks).some(mark => mark.type === 'code' || mark.type === 'link')) value = <HashtagText text={value}/>;
+      if (
+        !preview &&
+        typeof value === 'string' &&
+        !nodes(node.marks).some((mark) => mark.type === 'code' || mark.type === 'link')
+      )
+        value = <HashtagText text={value} />;
       for (const mark of nodes(node.marks)) {
         switch (mark.type) {
           case 'bold':
@@ -194,6 +202,15 @@ export function RichNode({
           <p className="text-xs text-muted-foreground">
             Bloco de código · abra a memória para visualizar
           </p>
+        );
+      if (attrs(node).language === 'garden')
+        return (
+          <GardenWidget
+            source={nodes(node.content)
+              .map((n) => (typeof n.text === 'string' ? n.text : ''))
+              .join('')}
+            scope={gardenScope}
+          />
         );
       if (['mermaid', 'math', 'latex'].includes(String(attrs(node).language)))
         return (

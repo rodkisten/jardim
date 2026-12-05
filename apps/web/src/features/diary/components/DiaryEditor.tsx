@@ -9,6 +9,7 @@ import { useWritingPreferences } from '../hooks/useWritingPreferences';
 import { transferFiles } from '../../../utils/transfer-files';
 import '../../../components/rich-content.css';
 import { useContext, useEffect, useRef, useState } from 'react';
+import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { mediaMarker } from '../../../utils/markdown-media';
 import { MediaContext } from '../../media/components/MediaNode';
 import { useEditor } from '@tiptap/react';
@@ -33,7 +34,9 @@ export function DiaryEditor({
   filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
-  const markdownState = useDiaryMarkdownState();
+  const markdownState = useDiaryMarkdownState(
+    !draft.document && hasGardenMarkdown(draft.body) ? draft.body : null,
+  );
   const { markdown, applying } = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
@@ -139,9 +142,32 @@ export function DiaryEditor({
           if (files.length) onFiles?.(files);
         }}
       />
-      <DiaryEditorToolbar editor={editor} attachments={attachments} preferences={preferences} markdownState={markdownState} setInsert={setInsert} language={language} onFiles={onFiles} choosePhoto={choosePhoto} />
-      <DiaryEditorPanels editor={editor} immersive={immersive} markdownState={markdownState} insert={insert} onFiles={onFiles} />
-      <DiaryEditorExtras editor={editor} attachments={attachments} markdown={markdown} setInsert={setInsert} language={language} setLanguage={setLanguage} activeSnippet={activeSnippet} />
+      <DiaryEditorToolbar
+        editor={editor}
+        attachments={attachments}
+        preferences={preferences}
+        markdownState={markdownState}
+        setInsert={setInsert}
+        language={language}
+        onFiles={onFiles}
+        choosePhoto={choosePhoto}
+      />
+      <DiaryEditorPanels
+        editor={editor}
+        immersive={immersive}
+        markdownState={markdownState}
+        insert={insert}
+        onFiles={onFiles}
+      />
+      <DiaryEditorExtras
+        editor={editor}
+        attachments={attachments}
+        markdown={markdown}
+        setInsert={setInsert}
+        language={language}
+        setLanguage={setLanguage}
+        activeSnippet={activeSnippet}
+      />
     </div>
   );
 }

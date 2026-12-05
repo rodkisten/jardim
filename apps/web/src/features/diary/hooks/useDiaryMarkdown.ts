@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import { recordPerformance } from '../../../utils/editor-performance';
-import { markdownRoundTripMatches } from '../../../utils/markdown-engine';
+import { hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
 import { renderInWorker } from '../../../utils/markdown-worker-client';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
-export function useDiaryMarkdownState() {
-  const [markdown, setMarkdown] = useState<string | null>(null);
-  const [split, setSplit] = useState(false),
+export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
+  const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
+  const [split, setSplit] = useState(initialMarkdown !== null),
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
@@ -29,11 +29,29 @@ export function useDiaryMarkdownState() {
       active = false;
     };
   }, [split, previewSource]);
-  return { markdown, setMarkdown, split, setSplit, markdownError, setMarkdownError, blocker, applying, conversionPending, setConversionPending, setPreviewSource, previewHtml };
+  return {
+    markdown,
+    setMarkdown,
+    split,
+    setSplit,
+    markdownError,
+    setMarkdownError,
+    blocker,
+    applying,
+    conversionPending,
+    setConversionPending,
+    setPreviewSource,
+    previewHtml,
+  };
 }
 
-export function useDiaryMarkdownConversion(editor: Editor | null, state: ReturnType<typeof useDiaryMarkdownState>, onChange: (body: string, document: RichDocument) => void) {
-  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError } = state;
+export function useDiaryMarkdownConversion(
+  editor: Editor | null,
+  state: ReturnType<typeof useDiaryMarkdownState>,
+  onChange: (body: string, document: RichDocument) => void,
+) {
+  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError } =
+    state;
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
@@ -69,7 +87,7 @@ export function useDiaryMarkdownConversion(editor: Editor | null, state: ReturnT
         }
         setMarkdownError('');
         setUpdateBlocker('markdown:' + blocker, false);
-        onChange(editor.getText(), parsed.data);
+        onChange(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
       } catch (error) {
         editor.commands.setContent(previous, { emitUpdate: false });
         setMarkdownError(error instanceof Error ? error.message : String(error));

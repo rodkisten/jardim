@@ -70,3 +70,37 @@ export function markdownRoundTripMatches(source: string, converted: string): boo
     JSON.stringify(parser.parse(value), (key, item) => (key === 'position' ? undefined : item));
   return normalize(source) === normalize(converted);
 }
+
+export type GardenMarkdownPart =
+  { type: 'html'; html: string } | { type: 'garden'; source: string };
+
+/** Only actual top-level fenced garden blocks are executable as declarative widgets.
+ * Preserve Markdown references by retaining definitions when rendering each segment.
+ */
+export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
+  const tree = parser.parse(source);
+  const definitions = tree.children.filter((node) => node.type === 'definition');
+  const parts: GardenMarkdownPart[] = [];
+  let pending: typeof tree.children = [];
+  const flush = () => {
+    if (!pending.length) return;
+    const segment = { ...tree, children: [...pending, ...definitions] };
+    parts.push({ type: 'html', html: html.stringify(html.runSync(segment)) });
+    pending = [];
+  };
+  for (const node of tree.children) {
+    if (node.type === 'code' && node.lang === 'garden') {
+      flush();
+      parts.push({ type: 'garden', source: node.value });
+    } else if (node.type !== 'definition') pending.push(node);
+  }
+  flush();
+  return parts;
+}
+
+export function hasGardenMarkdown(source: string): boolean {
+  return (
+    source.includes('garden') &&
+    parser.parse(source).children.some((node) => node.type === 'code' && node.lang === 'garden')
+  );
+}

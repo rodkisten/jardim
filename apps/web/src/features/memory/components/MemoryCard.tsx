@@ -5,6 +5,7 @@ import type { TimelineSearch } from '../../../utils/timeline-context';
 import { timelineKind } from '../../../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../../../utils/memory-transition';
 import { culturalLink } from '../../../utils/cultural-link';
+import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { useState } from 'react';
 import { extractLinks } from '../../../utils/link-preview';
 import { Link } from '@tanstack/react-router';
@@ -32,7 +33,7 @@ export function MemoryCard({
   const attachments = [...new Set(attachmentIds(memory.body))];
   const links = extractLinks(body);
   const spotify = links.find((link) => culturalLink(link)?.provider === 'Spotify');
-  const structured = !!memory.richDocument?.content?.length;
+  const structured = !!memory.richDocument?.content?.length || hasGardenMarkdown(memory.body);
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
     <Card
@@ -47,7 +48,13 @@ export function MemoryCard({
       }
     >
       <CardContent className={compact ? 'space-y-1 px-1' : album ? 'space-y-2 px-2' : 'space-y-3'}>
-        <MemoryCardHeader memory={memory} context={context} canPreview={!compact && !structured && links.some((link) => link !== spotify)} showPreview={showPreview} togglePreview={() => setShowPreview((old) => !old)} />
+        <MemoryCardHeader
+          memory={memory}
+          context={context}
+          canPreview={!compact && !structured && links.some((link) => link !== spotify)}
+          showPreview={showPreview}
+          togglePreview={() => setShowPreview((old) => !old)}
+        />
         <h3
           className={
             compact
@@ -62,7 +69,7 @@ export function MemoryCard({
             className="flex items-start justify-between gap-2"
             to="/memories/$id"
             params={{ id: memory.id }}
-                search={{ context }}
+            search={{ context }}
           >
             <span
               className="jardim-memory-transition-title"
@@ -73,8 +80,26 @@ export function MemoryCard({
             <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
-        <MemoryCardBody {...{ memory, compact, timeline, structured, spotify, excerpt, attachments, links, showPreview }} />
-        <MemoryCardFooter memory={memory} context={context} compact={compact} attachments={attachments} links={links} />
+        <MemoryCardBody
+          {...{
+            memory,
+            compact,
+            timeline,
+            structured,
+            spotify,
+            excerpt,
+            attachments,
+            links,
+            showPreview,
+          }}
+        />
+        <MemoryCardFooter
+          memory={memory}
+          context={context}
+          compact={compact}
+          attachments={attachments}
+          links={links}
+        />
       </CardContent>
     </Card>
   );

@@ -1,0 +1,459 @@
+# 🌻 Garden UI — Kitchen Sink v0.1
+
+Fixture experimental. Todos os valores e estados são demonstrativos, não um diário factual. Os blocos `garden` são uma proposta de contrato, ainda não implementada.
+
+## 01. metric
+
+```garden
+{
+  "version": 1,
+  "id": "demo-01",
+  "type": "metric",
+  "title": "Espaço ocupado na VPS",
+  "before": 88,
+  "after": 40,
+  "unit": "%"
+}
+```
+
+## 02. checklist
+
+```garden
+{
+  "version": 1,
+  "id": "demo-02",
+  "type": "checklist",
+  "title": "Sementes para amanhã",
+  "items": [
+    {
+      "id": "orb",
+      "label": "Validar Orb",
+      "checked": true
+    },
+    {
+      "id": "x2",
+      "label": "Corrigir X2",
+      "checked": false
+    },
+    {
+      "id": "garden",
+      "label": "Atualizar Jardim",
+      "checked": false
+    }
+  ]
+}
+```
+
+## 03. chart
+
+```garden
+{
+  "version": 1,
+  "id": "demo-03",
+  "type": "chart",
+  "title": "Atividade semanal (simulada)",
+  "variant": "bar",
+  "data": [
+    {
+      "label": "Seg",
+      "value": 3
+    },
+    {
+      "label": "Ter",
+      "value": 8
+    },
+    {
+      "label": "Qua",
+      "value": 5
+    },
+    {
+      "label": "Qui",
+      "value": 9
+    },
+    {
+      "label": "Sex",
+      "value": 4
+    }
+  ]
+}
+```
+
+## 04. timeline
+
+```garden
+{
+  "version": 1,
+  "id": "demo-04",
+  "type": "timeline",
+  "items": [
+    {
+      "date": "2026-12-01",
+      "title": "Raízes"
+    },
+    {
+      "date": "2026-12-04",
+      "title": "Espaço entre comandos"
+    }
+  ]
+}
+```
+
+## 05. music
+
+```garden
+{
+  "version": 1,
+  "id": "demo-05",
+  "type": "music",
+  "title": "Paciência",
+  "artist": "Lenine",
+  "url": "https://open.spotify.com/search/Lenine%20Paci%C3%AAncia"
+}
+```
+
+## 06. project-status
+
+```garden
+{
+  "version": 1,
+  "id": "demo-06",
+  "type": "project-status",
+  "items": [
+    {
+      "name": "Orb",
+      "status": "success",
+      "description": "Exemplo de estado"
+    },
+    {
+      "name": "X2",
+      "status": "warning",
+      "description": "Validação pendente"
+    },
+    {
+      "name": "Jardim",
+      "status": "pending",
+      "description": "Aguardando teste"
+    }
+  ]
+}
+```
+
+## 07. accordion
+
+```garden
+{
+  "version": 1,
+  "id": "demo-07",
+  "type": "accordion",
+  "items": [
+    {
+      "title": "Reflexão",
+      "content": "Nem toda evolução exige acrescentar algo."
+    },
+    {
+      "title": "Detalhes",
+      "content": "Conteúdo **Markdown** dentro do card."
+    }
+  ]
+}
+```
+
+## 08. form
+
+```garden
+{
+  "version": 1,
+  "id": "demo-08",
+  "type": "form",
+  "title": "Check-in",
+  "fields": [
+    {
+      "id": "energy",
+      "type": "slider",
+      "label": "Energia",
+      "min": 0,
+      "max": 10,
+      "default": 5
+    },
+    {
+      "id": "note",
+      "type": "textarea",
+      "label": "Nota"
+    },
+    {
+      "id": "mood",
+      "type": "select",
+      "label": "Atmosfera",
+      "options": [
+        "Calma",
+        "Curiosidade",
+        "Cansaço"
+      ]
+    }
+  ],
+  "action": "save-local"
+}
+```
+
+## 09. calendar
+
+```garden
+{
+  "version": 1,
+  "id": "demo-09",
+  "type": "calendar",
+  "month": "2026-12",
+  "events": [
+    {
+      "date": "2026-12-04",
+      "title": "Diário"
+    }
+  ]
+}
+```
+
+## 10. reflection
+
+```garden
+{
+  "version": 1,
+  "id": "demo-10",
+  "type": "reflection",
+  "title": "Entrelinhas",
+  "content": "O tempo recuperado também pode ser tempo para viver."
+}
+```
+
+## 11. progress
+
+```garden
+{
+  "version": 1,
+  "id": "demo-11",
+  "type": "progress",
+  "title": "Progresso demonstrativo",
+  "value": 65,
+  "max": 100
+}
+```
+
+## 12. table
+
+```garden
+{
+  "version": 1,
+  "id": "demo-12",
+  "type": "table",
+  "columns": [
+    "Projeto",
+    "Estado"
+  ],
+  "rows": [
+    [
+      "Orb",
+      "Em validação"
+    ],
+    [
+      "Jardim",
+      "Em desenvolvimento"
+    ]
+  ]
+}
+```
+
+## 13. gallery
+
+```garden
+{
+  "version": 1,
+  "id": "demo-13",
+  "type": "gallery",
+  "items": [
+    {
+      "alt": "Imagem ainda não anexada",
+      "caption": "Placeholder de teste"
+    }
+  ]
+}
+```
+
+## 14. grid
+
+```garden
+{
+  "version": 1,
+  "id": "demo-14",
+  "type": "grid",
+  "columns": 2,
+  "children": [
+    {
+      "type": "metric",
+      "title": "Testes",
+      "value": 42
+    },
+    {
+      "type": "reflection",
+      "title": "Nota",
+      "content": "Layout responsivo."
+    }
+  ]
+}
+```
+
+## 15. tabs
+
+```garden
+{
+  "version": 1,
+  "id": "demo-15",
+  "type": "tabs",
+  "items": [
+    {
+      "label": "Hoje",
+      "content": "Conteúdo de hoje"
+    },
+    {
+      "label": "Amanhã",
+      "content": "Próximos passos"
+    }
+  ]
+}
+```
+
+## 16. callout
+
+```garden
+{
+  "version": 1,
+  "id": "demo-16",
+  "type": "callout",
+  "variant": "warning",
+  "title": "Atenção",
+  "content": "Dados demonstrativos."
+}
+```
+
+## 17. code
+
+```garden
+{
+  "version": 1,
+  "id": "demo-17",
+  "type": "code",
+  "language": "bash",
+  "content": "printf \"%s\\n\" \"Olá, Jardim\""
+}
+```
+
+## 18. counter
+
+```garden
+{
+  "version": 1,
+  "id": "demo-18",
+  "type": "counter",
+  "title": "Contador local",
+  "initial": 0,
+  "min": 0,
+  "max": 10
+}
+```
+
+## 19. chart
+
+```garden
+{
+  "version": 1,
+  "id": "demo-19",
+  "type": "chart",
+  "title": "Distribuição simulada",
+  "variant": "pie",
+  "data": [
+    {
+      "label": "Código",
+      "value": 60
+    },
+    {
+      "label": "Estudo",
+      "value": 25
+    },
+    {
+      "label": "Outros",
+      "value": 15
+    }
+  ]
+}
+```
+
+## 20. chart
+
+```garden
+{
+  "version": 1,
+  "id": "demo-20",
+  "type": "chart",
+  "title": "Evolução simulada",
+  "variant": "line",
+  "data": [
+    {
+      "label": "1",
+      "value": 1
+    },
+    {
+      "label": "2",
+      "value": 4
+    },
+    {
+      "label": "3",
+      "value": 9
+    },
+    {
+      "label": "4",
+      "value": 16
+    },
+    {
+      "label": "5",
+      "value": 25
+    },
+    {
+      "label": "6",
+      "value": 36
+    },
+    {
+      "label": "7",
+      "value": 49
+    }
+  ]
+}
+```
+
+## Casos de tolerância a falhas
+
+### Tipo desconhecido
+
+```garden
+{"version":1,"id":"unknown","type":"unknown-widget"}
+```
+
+### JSON inválido
+
+```garden
+{"type": "metric",}
+```
+
+### Conteúdo não confiável (deve ser texto, nunca executado)
+
+```garden
+{"version":1,"id":"unsafe","type":"reflection","content":"<script>alert(1)</script>"}
+```
+
+## Critérios de aceite
+
+- [ ] Markdown comum permanece intacto.
+- [ ] Blocos válidos renderizam sem recarregar a página.
+- [ ] Erros ficam isolados no bloco.
+- [ ] IDs estáveis preservam estado por entrada após reload.
+- [ ] Nenhum HTML ou JavaScript arbitrário é executado.
+- [ ] Layout funciona no iPhone, sem overflow horizontal.
+- [ ] Exportação TXT preserva os blocos originais.
+- [ ] Estado offline sincroniza sem duplicar registros.

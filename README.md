@@ -13,6 +13,15 @@
 - [x] Download autenticado do original em outro dispositivo e testes de rejeição de arquivos ativos, conflitos, autenticação e retomada após falha.
 - [ ] Migração completa de rascunhos, preferências, outros bancos Dexie e auditoria de dados efetivamente persistidos na nuvem. O armazenamento local não deve ser apagado.
 
+### Camaleão · Garden UI v1 (05/12/2026)
+
+- [x] Blocos `garden` no Markdown com validação Zod, mensagens isoladas para JSON inválido e catálogo fechado (sem execução de código arbitrário).
+- [x] Kitchen sink versionado em `tests/fixtures/garden-ui-kitchen-sink.txt`: 20 exemplos de cards e controles, gráficos, calendário, tabelas e cenários de erro; testes unitários do contrato.
+- [x] Renderização em memórias Markdown e blocos de código TipTap, prévia interativa no editor e persistência local de checklist, contador e formulário por memória/bloco.
+- [ ] Sincronizar o estado das interações com a nuvem; concluir testes manuais no Safari/iPhone e integrações de mídia além dos links.
+
+Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie, neste dispositivo.
+
 ## Primeira entrega · 12/11/2026
 
 Acesse **https://jardim.migos.club**. Autenticação inicial por senha no Worker, **sem Cloudflare Access**, conforme solicitado. A senha de produção fica exclusivamente no secret `JARDIM_PASSWORD`; não está no repositório. Sessões aleatórias de sete dias, cookies HttpOnly/Secure/SameSite, revogação no logout, validação de origem e limite de tentativas por IP.
