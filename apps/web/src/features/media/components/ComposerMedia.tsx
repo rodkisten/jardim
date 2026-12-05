@@ -1,4 +1,5 @@
 import 'photoswipe/style.css';
+import { AudioPlayer } from '../audio/AudioPlayer';
 import { voiceConstraints, voiceRecorderOptions } from '../audio/capture';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
@@ -63,7 +64,7 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
       />
     );
   if (type.startsWith('audio/'))
-    return <audio src={url} controls preload="metadata" className="w-full" />;
+    return <AudioPlayer src={url} />;
   return null;
 }
 export function ComposerMedia({
@@ -87,6 +88,7 @@ export function ComposerMedia({
     starting = useRef(false);
   const [recording, setRecording] = useState(false),
     [seconds, setSeconds] = useState(0);
+  const [paused, setPaused] = useState(false);
   const callback = useRef(onFiles);
   callback.current = onFiles;
   const error = useRef(onError);
@@ -103,7 +105,7 @@ export function ComposerMedia({
     mounted.current = true;
     return () => {
       mounted.current = false;
-      if (recorder.current?.state === 'recording') recorder.current.stop();
+      if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
       cleanup();
     };
   }, []);
@@ -147,6 +149,7 @@ export function ComposerMedia({
         cleanup();
         if (mounted.current) {
           setRecording(false);
+          setPaused(false);
           if (!failed && blob.size)
             callback.current([
               new File([blob], 'voz-' + Date.now() + (type === 'audio/mp4' ? '.m4a' : '.webm'), {
@@ -158,7 +161,7 @@ export function ComposerMedia({
       instance.start(500);
       setSeconds(0);
       setRecording(true);
-      timer.current = setInterval(() => setSeconds((s) => s + 1), 1000);
+      timer.current = setInterval(() => setSeconds((s) => s + (instance.state === 'recording' ? 1 : 0)), 1000);
     } catch (e) {
       cleanup();
       if (mounted.current)
@@ -191,6 +194,18 @@ export function ComposerMedia({
             ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
             : 'Gravar áudio'}
         </Button>
+        {recording && (
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            const instance = recorder.current;
+            if (instance?.state === 'recording') {
+              instance.pause();
+              setPaused(true);
+            } else if (instance?.state === 'paused') {
+              instance.resume();
+              setPaused(false);
+            }
+          }}>{paused ? 'Continuar' : 'Pausar'}</Button>
+        )}
         <Button type="button" variant="ghost" size="sm" onClick={() => audio.current?.click()}>
           <Paperclip className="size-4" /> Áudio
         </Button>
