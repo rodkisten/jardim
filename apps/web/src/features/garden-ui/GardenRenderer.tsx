@@ -1,0 +1,51 @@
+import type { GardenBlock } from './schema';
+import { Metric } from './Metric';
+import { Chart } from './Chart';
+import { Interactive } from './Interactive';
+import { Tabs } from './Tabs';
+import { Calendar } from './Calendar';
+import { CodeWidget } from './CodeWidget';
+import { CalloutWidget } from './CalloutWidget';
+import { GalleryWidget } from './GalleryWidget';
+import { TableWidget } from './TableWidget';
+import { ProgressWidget } from './ProgressWidget';
+import { AccordionWidget } from './AccordionWidget';
+import { ProjectStatusWidget } from './ProjectStatusWidget';
+import { MusicWidget } from './MusicWidget';
+import { TimelineWidget } from './TimelineWidget';
+import { GridWidget } from './GridWidget';
+import { ReflectionWidget } from './ReflectionWidget';
+import { DiagramWidget } from './DiagramWidget';
+import { LinksWidget } from './LinksWidget';
+import { ProjectBoardWidget } from './ProjectBoardWidget';
+export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
+  switch (block.type) {
+    case 'project-board': return <ProjectBoardWidget block={block}/>;
+    case 'links': return <LinksWidget block={block}/>;
+    case 'diagram': return <DiagramWidget block={block}/>;
+    case 'metric':
+      return <Metric block={block} />;
+    case 'reflection': return <ReflectionWidget block={block}/>;
+    case 'grid': return <GridWidget block={block}/>;
+    case 'checklist':
+    case 'counter':
+    case 'form':
+      return <Interactive block={block} scope={scope} />;
+    case 'chart':
+      return <Chart block={block} />;
+    case 'tabs':
+      return <Tabs block={block} />;
+    case 'calendar':
+      return <Calendar block={block} />;
+    case 'timeline': return <TimelineWidget block={block}/>;
+    case 'music': return <MusicWidget block={block}/>;
+    case 'project-status': return <ProjectStatusWidget block={block}/>;
+    case 'accordion': return <AccordionWidget block={block}/>;
+    case 'progress': return <ProgressWidget block={block}/>;
+    case 'table': return <TableWidget block={block}/>;
+    case 'gallery': return <GalleryWidget block={block}/>;
+    case 'callout': return <CalloutWidget block={block}/>;
+    case 'code': return <CodeWidget block={block}/>;
+      );
+  }
+}
