@@ -41,7 +41,7 @@ export function createLocalTranscriber(
             const parsed = transcriptSchema.safeParse(data.result);
             if (parsed.success) resolve(parsed.data);
             else reject(new Error('Transcrição inválida'));
-          } else reject(new Error('Falha na transcrição local'));
+          } else reject(new Error(typeof data?.message === 'string' ? data.message : 'Falha na transcrição local'));
         };
         const samples = audio.slice();
         try {
