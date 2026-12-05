@@ -56,3 +56,12 @@
 [data-writing-font] .cm-content { font-size: var(--jardim-writing-size, 18px); }
 .jardim-rich-content :where(input, textarea, select) { font-size: max(16px, 1rem); }
 .jardim-rich-content [data-drag-handle] { touch-action: none; }
+
+[data-writing-font] .jardim-rich-content.jardim-memory-preview, .jardim-rich-content.jardim-memory-preview {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.jardim-memory-preview > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.jardim-memory-preview > :first-child { margin-top: 0; }
+.jardim-memory-preview > :last-child { margin-bottom: 0; }

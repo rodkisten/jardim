@@ -10,7 +10,7 @@ import { GardenMarkdown, GardenScope } from '../../garden-ui/GardenMarkdown';
 export function RichMemory({
   memory,
   preview = false,
-  compactSpotify: _compactSpotify = false,
+  compactSpotify = false,
 }: {
   memory: Memory;
   preview?: boolean;
@@ -39,7 +39,7 @@ export function RichMemory({
   );
   return (
     <GardenScope.Provider value={preview ? undefined : memory.id}>
-      <div className="jardim-rich-content prose max-w-none min-w-0 break-words">
+      <div className={"jardim-rich-content prose max-w-none min-w-0 break-words" + (preview ? " jardim-memory-preview" : "")}>
         {gardenMarkdown ? (
           preview ? (
             <div className="space-y-2 font-sans text-sm">
@@ -60,7 +60,7 @@ export function RichMemory({
                 .filter((node) => node.type !== 'paragraph' || nodes(node.content).length > 0)
                 .slice(0, 3)
             : nodes(memory.richDocument.content)
-          ).map((node, i) => <RichNode key={i} node={node} preview={preview} />)
+          ).map((node, i) => <RichNode key={i} node={node} preview={preview} compactSpotify={compactSpotify} />)
         ) : (
           <p>
             <HashtagText text={memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()} />

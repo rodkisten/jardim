@@ -101,7 +101,7 @@ export function Shell() {
     >
       {!noteEditing && <AppHeader insights={preferences.modules.insights} />}
 
-      <main className="jardim-main px-4 pt-1 sm:px-8">
+      <main className={"jardim-main px-4 pt-1 sm:px-8" + (noteEditing ? "" : " pb-[calc(7rem+env(safe-area-inset-bottom))]") }>
         {!noteEditing && <SyncStatus />}
 
         {editing && (
@@ -119,7 +119,7 @@ export function Shell() {
         )}
       </main>
 
-      {!noteEditing && <BottomNavigation pathname={pathname} editing={editing} />}
+      {!readingNote && <BottomNavigation pathname={pathname} editing={editing} />}
       <FloatingCreateAction visible={canShowCreateAction} />
       {!noteEditing && (!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
     </div>
