@@ -33,9 +33,9 @@ export const GardenCodeViews = Extension.create({
       dom.contentEditable='false';
       const root=createRoot(dom);
       let current=node;
-      const render=()=>root.render(<Preview source={current.textContent} save={value=>{
+      const render=()=>root.render(<Preview key={current.textContent} source={current.textContent} save={value=>{
         const pos=getPos();
-        if(typeof pos!=='number')return;
+        if(typeof pos!=='number'||!view.editable)return;
         view.dispatch(view.state.tr.insertText(value,pos+1,pos+current.nodeSize-1));
       }}/>);
       render();
