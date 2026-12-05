@@ -1,7 +1,7 @@
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
 .garden-ui-card {
   --garden-line: var(--garden-border, var(--border));
-  --garden-subtle: color-mix(in oklab, var(--card) 65%, var(--muted));
+  --garden-subtle: color-mix(in oklab, var(--garden-card, var(--card)) 65%, var(--garden-muted, var(--muted)));
   border: 1px solid var(--garden-line);
   border-radius: 14px;
   background: var(--garden-card, var(--card));
@@ -21,7 +21,7 @@
   align-items: center;
   gap: 0.55rem;
   padding: 12px 14px 0;
-  color: var(--foreground);
+  color: var(--garden-foreground, var(--foreground));
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.015em;
@@ -30,7 +30,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
 }
 .garden-ui-content {
   display: flex;
@@ -53,11 +53,11 @@
   margin-bottom: 0;
 }
 .garden-ui-card .garden-ui-copy :is(h1, h2, h3, h4, h5, h6) {
-  color: var(--foreground);
+  color: var(--garden-foreground, var(--foreground));
   font-family: inherit;
 }
 .garden-ui-card .garden-ui-copy a {
-  color: var(--jardim-brand-readable, var(--primary));
+  color: var(--jardim-brand-readable, var(--garden-primary, var(--primary)));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -71,7 +71,7 @@
 }
 .garden-ui-card .garden-ui-caption {
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
   line-height: 1.4;
 }
 .garden-ui-card .garden-ui-inset {
@@ -83,14 +83,14 @@
 }
 .garden-ui-card [data-slot='progress'] {
   height: 6px;
-  background: var(--muted);
+  background: var(--garden-muted, var(--muted));
 }
 .garden-ui-card [data-slot='progress-indicator'] {
   border-radius: inherit;
   transition: transform 220ms ease;
 }
 .garden-ui-card :is(button, a, input, textarea, select, summary):focus-visible {
-  outline: 2px solid var(--ring, var(--primary));
+  outline: 2px solid var(--ring, var(--garden-primary, var(--primary)));
   outline-offset: 2px;
 }
 .garden-ui-card [data-slot='button'][data-variant='outline'] {
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
   min-height: 16px;
 }
 .garden-ui-card .garden-ui-status svg {
@@ -170,13 +170,13 @@
   height: 19px;
   flex: none;
   border-radius: 5px;
-  border: 1px solid color-mix(in oklab, var(--foreground) 35%, var(--garden-line));
+  border: 1px solid color-mix(in oklab, var(--garden-foreground, var(--foreground)) 35%, var(--garden-line));
   background: var(--background);
 }
 .garden-ui-card .garden-ui-checkbox[data-state='checked'] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-color: var(--primary);
+  background: var(--garden-primary, var(--primary));
+  color: var(--garden-primary-foreground, var(--primary-foreground));
+  border-color: var(--garden-primary, var(--primary));
 }
 .garden-ui-card .garden-ui-field {
   display: flex;
@@ -193,7 +193,7 @@
 }
 .garden-ui-card .garden-ui-field :is(textarea, select) {
   font-size: 16px;
-  color: var(--foreground);
+  color: var(--garden-foreground, var(--foreground));
   border: 1px solid var(--garden-line);
   border-radius: 8px;
   width: 100%;
@@ -222,32 +222,32 @@
   height: 6px;
   border-radius: 99px;
   flex: 1;
-  background: var(--muted);
+  background: var(--garden-muted, var(--muted));
   overflow: hidden;
 }
 .garden-ui-card .garden-ui-slider-range {
   height: 100%;
   position: absolute;
-  background: var(--primary);
+  background: var(--garden-primary, var(--primary));
   border-radius: inherit;
 }
 .garden-ui-card .garden-ui-slider-thumb {
   display: block;
   width: 19px;
   height: 19px;
-  border: 2px solid var(--primary);
-  background: var(--card);
+  border: 2px solid var(--garden-primary, var(--primary));
+  background: var(--garden-card, var(--card));
   border-radius: 50%;
   box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
 }
 .garden-ui-card .garden-ui-slider-thumb:focus-visible {
-  outline: 2px solid var(--ring, var(--primary));
+  outline: 2px solid var(--ring, var(--garden-primary, var(--primary)));
   outline-offset: 4px;
 }
 .garden-ui-card .garden-ui-field-value {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  background: var(--muted);
+  background: var(--garden-muted, var(--muted));
   border-radius: 6px;
   padding: 2px 7px;
 }
@@ -273,8 +273,8 @@
   padding: 2px;
 }
 .garden-ui-card .garden-ui-day[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--garden-primary, var(--primary));
+  color: var(--garden-primary-foreground, var(--primary-foreground));
   font-weight: 650;
 }
 .garden-ui-card .garden-ui-event-dot {
@@ -319,7 +319,7 @@
 }
 .garden-ui-card .garden-ui-accordion-trigger svg {
   flex: none;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
   transition: transform 180ms ease;
 }
 .garden-ui-card .garden-ui-accordion-trigger[data-state='open'] svg {
@@ -345,7 +345,7 @@
 .garden-ui-card .garden-ui-table th {
   background: var(--garden-subtle);
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
 }
 .garden-ui-card .garden-ui-table tr + tr > td,
 .garden-ui-card .garden-ui-table tbody tr:first-child > td {
@@ -375,12 +375,12 @@
 }
 .garden-ui-card .garden-ui-badge {
   color: var(--garden-tone);
-  background: color-mix(in oklab, var(--garden-tone) 11%, var(--card));
+  background: color-mix(in oklab, var(--garden-tone) 11%, var(--garden-card, var(--card)));
   border: 1px solid color-mix(in oklab, var(--garden-tone) 22%, var(--garden-line));
 }
 .garden-ui-card,
 .garden-ui-card [data-tone] {
-  --garden-tone: var(--muted-foreground);
+  --garden-tone: var(--garden-muted-foreground, var(--muted-foreground));
 }
 .garden-ui-card[data-tone='info'],
 .garden-ui-card [data-tone='info'] {
@@ -427,11 +427,11 @@
 }
 .garden-ui-card .garden-ui-chart text {
   font-family: inherit;
-  fill: var(--muted-foreground);
+  fill: var(--garden-muted-foreground, var(--muted-foreground));
   font-size: 10px;
 }
 .garden-ui-card .garden-ui-chart .garden-ui-chart-center {
-  fill: var(--foreground);
+  fill: var(--garden-foreground, var(--foreground));
   font-weight: 600;
   font-size: 24px;
 }
@@ -453,13 +453,13 @@
   padding: 4px 8px;
   min-height: 34px;
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: var(--garden-muted-foreground, var(--muted-foreground));
   text-align: left;
 }
 .garden-ui-card .garden-ui-chart-choice[aria-pressed='true'] {
   border-color: var(--garden-line);
   background: var(--garden-subtle);
-  color: var(--foreground);
+  color: var(--garden-foreground, var(--foreground));
 }
 .garden-ui-card .garden-ui-chart-swatch {
   width: 8px;
@@ -484,7 +484,7 @@
   height: 8px;
   margin-top: 5px;
   border-radius: 100%;
-  background: var(--primary);
+  background: var(--garden-primary, var(--primary));
   z-index: 1;
 }
 .garden-ui-card .garden-ui-timeline-marker:not([data-last='true'])::after {
@@ -549,5 +549,5 @@
 .garden-ui-card .garden-ui-project-title {
   margin-block: 0;
   font-size: 14px;
-  color: var(--foreground);
+  color: var(--garden-foreground, var(--foreground));
 }
