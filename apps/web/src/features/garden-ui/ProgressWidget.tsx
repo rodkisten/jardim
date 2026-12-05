@@ -48,6 +48,4 @@ export function ProgressWidget({block}:{block:Extract<GardenBlock,{type:'progres
           <Progress aria-label={block.title} value={percentage} />
         </Frame>
       );
-    }
-
 }

@@ -46,6 +46,5 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
     case 'gallery': return <GalleryWidget block={block}/>;
     case 'callout': return <CalloutWidget block={block}/>;
     case 'code': return <CodeWidget block={block}/>;
-      );
   }
 }
