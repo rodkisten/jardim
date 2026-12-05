@@ -16,6 +16,10 @@ permissions:
   ai:
     skills: true
 
+  onnxruntime-node:
+    build: false
+  protobufjs:
+    build: true
 skills:
   dirs:
     - .agent/skills
