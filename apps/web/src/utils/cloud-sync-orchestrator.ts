@@ -1,3 +1,5 @@
+import { gardenSyncEnabled } from './garden-sync-consent';
+import { gardenCollection, reconcileGardenState } from './garden-sync';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
@@ -35,7 +37,10 @@ export async function reconcilePageSet(
   });
 }
 // Stage new records only when the caller has authorized synchronization.
-export async function stageLocalRecords(collection: 'astro_profiles' | 'oracle_prompts', allowed:()=>boolean=()=>true) {
+export async function stageLocalRecords(
+  collection: 'astro_profiles' | 'oracle_prompts',
+  allowed: () => boolean = () => true,
+) {
   if (!navigator.locks) throw new Error('Lock unavailable');
   return navigator.locks.request('jardim-cloud-sync', async () => {
     const rows =
@@ -83,12 +88,19 @@ export function useCloudSync(enabled: boolean) {
   const sync = useMutation({
     mutationFn: async () => {
       if (!enabled || !(await syncStatus()).ready) throw new Error('Cloud sync unavailable');
+      const gardenAllowed = () => enabled && gardenSyncEnabled();
+      const gardenComplete =
+        !gardenAllowed() || (await reconcilePageSet(gardenCollection, gardenAllowed));
+      if (gardenComplete && gardenAllowed()) await reconcileGardenState(gardenAllowed);
       const result = await flushSync();
       const complete = await Promise.all([
         reconcilePageSet('astro_profiles'),
         reconcilePageSet('oracle_prompts'),
       ]);
-      return { ...result, complete: complete.every(Boolean) };
+      const gardenAfter =
+        !gardenAllowed() || (await reconcilePageSet(gardenCollection, gardenAllowed));
+      if (gardenAfter && gardenAllowed()) await reconcileGardenState(gardenAllowed);
+      return { ...result, complete: complete.every(Boolean) && gardenComplete && gardenAfter };
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ['cloud-sync', 'status'] });

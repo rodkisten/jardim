@@ -1,3 +1,4 @@
+import { gardenSyncEnabled } from './garden-sync-consent';
 import { matchesAcknowledgement } from './cloud-sync-equality';
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ export const collections = [
   'music_listening',
   'music_checkpoints',
   'composer_drafts',
+  'garden_interactions',
 ] as const;
 export type Collection = (typeof collections)[number];
 export type Mutation = {
@@ -32,7 +34,10 @@ const remoteRecord = z.object({
 });
 const pageSchema = z.object({ records: z.array(remoteRecord), nextAfterId: z.string().nullable() });
 type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
+export type GardenValues = Record<string, string | number | boolean>;
+export type GardenSaved = { key: string; values: GardenValues | null };
 class SyncDB extends Dexie {
+  garden!: Table<GardenSaved, string>;
   outbox!: Table<Pending, string>;
   remote!: Table<Remote, [Collection, string]>;
   archive!: Table<Pending & { archivedAt: number }, string>;
@@ -47,6 +52,7 @@ class SyncDB extends Dexie {
     this.version(2).stores({ archive: 'key,archivedAt,[collection+id]' });
     this.version(3).stores({ baseline: '[collection+id],collection' });
     this.version(4).stores({ cursors: 'collection' });
+    this.version(5).stores({ garden: 'key' });
   }
 }
 export const syncDB = new SyncDB();
@@ -87,10 +93,19 @@ export async function flushSync(allowed: () => boolean = () => true) {
       if (item.state !== 'pending') blocked.add(identity);
     }
     for (const item of pending
-      .filter((item) => item.state === 'pending' && item.nextAt <= Date.now())
+      .filter(
+        (item) =>
+          item.state === 'pending' &&
+          item.nextAt <= Date.now() &&
+          (item.collection !== 'garden_interactions' || gardenSyncEnabled()),
+      )
       .slice(0, 100)) {
       const identity = JSON.stringify([item.collection, item.id]);
-      if (blocked.has(identity)) continue;
+      if (
+        blocked.has(identity) ||
+        (item.collection === 'garden_interactions' && !gardenSyncEnabled())
+      )
+        continue;
       blocked.add(identity);
       if (!allowed()) break;
       const { collection, id, expectedRevision, deleted, payload } = item;
@@ -123,7 +138,8 @@ export async function flushSync(allowed: () => boolean = () => true) {
           if (!response.ok) throw new Error('Sync unavailable');
           result = z.object({ record: remoteRecord }).parse(await response.json());
         }
-        if (result.record.id !== id || !matchesAcknowledgement(item,result.record)) throw new Error('Unexpected acknowledgement');
+        if (result.record.id !== id || !matchesAcknowledgement(item, result.record))
+          throw new Error('Unexpected acknowledgement');
         await syncDB.transaction('rw', syncDB.outbox, syncDB.remote, syncDB.baseline, async () => {
           const remote = await syncDB.remote.get([collection, id]);
           const baseline = await syncDB.baseline.get([collection, id]);

@@ -1,3 +1,5 @@
+import { useGardenSyncConsent } from '../../garden-ui/state';
+import { setGardenSyncEnabled } from '../../../utils/garden-sync-consent';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { syncDB, stageCloudDeletion } from '../../../utils/cloud-sync';
 import { useState } from 'react';
@@ -11,6 +13,7 @@ import { useCloudSync, stageLocalRecords } from '../../../utils/cloud-sync-orche
 export function CloudSyncCenter() {
   const [consent, setConsent] = useState(false);
   const automatic = useAutoSyncConsent();
+  const garden = useGardenSyncConsent();
   const [staging, setStaging] = useState(false);
   const [message, setMessage] = useState('');
   const { status, pending, conflicts, paused, cached, sync } = useCloudSync(true);
@@ -191,6 +194,24 @@ export function CloudSyncCenter() {
           alterações reconhecidas, baixar registros e aplicar atualizações remotas seguras aos dados
           locais enquanto o Jardim estiver aberto. A autorização anterior precisa ser renovada.
           Desative a qualquer momento; pedidos já enviados podem terminar.
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={garden}
+            disabled={!garden && (!consent || busy)}
+            onChange={(event) => {
+              try {
+                setGardenSyncEnabled(event.target.checked);
+              } catch {
+                setMessage('Não foi possível salvar a autorização dos cards.');
+              }
+            }}
+          />
+          Sincronizar também as respostas dos cards Garden UI (checklists, contadores e formulários,
+          incluindo texto pessoal). Quando ativo, o envio manual ou automático usa a mesma fila
+          privada. Desative a qualquer momento.
         </label>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <p>Pausados: {paused ?? '…'}</p>

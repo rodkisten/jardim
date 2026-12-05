@@ -178,7 +178,7 @@ function Interactive({
   const state = useGardenState(scope, block.id);
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState<Record<string, string | number>>({});
-  if (!state.ready) return <Frame title={block.title}>Carregando estado…</Frame>;
+  if (!state.ready) return <Frame title={block.title}>{state.error || 'Carregando estado…'}</Frame>;
   if (block.type === 'checklist') {
     const checked = (item: (typeof block.items)[number]) =>
       typeof state.values[item.id] === 'boolean' ? state.values[item.id] === true : item.checked;
@@ -202,21 +202,29 @@ function Interactive({
             <input
               type="checkbox"
               checked={checked(item)}
-              onChange={(e) => state.update({ ...state.values, [item.id]: e.target.checked })}
+              onChange={(e) => state.update({ [item.id]: e.target.checked })}
             />
             <span className={checked(item) ? 'line-through text-muted-foreground' : ''}>
               {item.label}
             </span>
           </label>
         ))}
-        {state.error && <div role="alert">{state.error}</div>}
+        {state.error ? (
+          <div role="alert">{state.error}</div>
+        ) : (
+          state.syncState && (
+            <div role="status" className="text-xs text-muted-foreground">
+              {state.syncState}
+            </div>
+          )
+        )}
       </Frame>
     );
   }
   if (block.type === 'counter') {
-    const stored = state.values.count;
-    const value =
+    const readCount = (stored: unknown) =>
       typeof stored === 'number' ? Math.max(block.min, Math.min(block.max, stored)) : block.initial;
+    const value = readCount(state.values.count);
     return (
       <Frame title={block.title}>
         <div className="flex items-center justify-center gap-4">
@@ -225,7 +233,11 @@ function Interactive({
             variant="outline"
             aria-label="Diminuir"
             disabled={value <= block.min}
-            onClick={() => state.update({ count: value - 1 })}
+            onClick={() =>
+              state.update((current) => ({
+                count: Math.max(block.min, readCount(current.count) - 1),
+              }))
+            }
           >
             −
           </Button>
@@ -237,12 +249,24 @@ function Interactive({
             variant="outline"
             aria-label="Aumentar"
             disabled={value >= block.max}
-            onClick={() => state.update({ count: value + 1 })}
+            onClick={() =>
+              state.update((current) => ({
+                count: Math.min(block.max, readCount(current.count) + 1),
+              }))
+            }
           >
             +
           </Button>
         </div>
-        {state.error && <div role="alert">{state.error}</div>}
+        {state.error ? (
+          <div role="alert">{state.error}</div>
+        ) : (
+          state.syncState && (
+            <div role="status" className="text-xs text-muted-foreground">
+              {state.syncState}
+            </div>
+          )
+        )}
       </Frame>
     );
   }
@@ -311,17 +335,19 @@ function Interactive({
             void state
               .update(Object.fromEntries(block.fields.map((f) => [f.id, get(f)])))
               .then((saved) => {
-                if (saved)
+                if (saved) {
+                  setDraft({});
                   setNotice(
                     scope ? 'Guardado neste dispositivo.' : 'Alterações aplicadas na prévia.',
                   );
+                }
               });
           }}
         >
           Guardar
         </Button>
         <div role="status" className="text-xs text-muted-foreground">
-          {state.error || notice}
+          {state.error || state.syncState || notice}
         </div>
       </div>
     </Frame>

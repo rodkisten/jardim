@@ -1,3 +1,5 @@
+import { gardenSyncEnabled, gardenSyncEvent } from './garden-sync-consent';
+import { gardenCollection, reconcileGardenState } from './garden-sync';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { hydrateCloudRecords } from './cloud-sync-hydration';
@@ -61,11 +63,16 @@ export function useCloudAutoSync() {
             if (!allowed()) return;
             await stageLocalRecords('oracle_prompts', allowed);
             if (!allowed()) return;
-            if (await reconcilePageSet('oracle_history',allowed)) await syncReadings(allowed);
+            if (await reconcilePageSet('oracle_history', allowed)) await syncReadings(allowed);
             if (!allowed()) return;
             await captureLocalChanges();
             if (!allowed()) return;
+            const gardenAllowed = () => allowed() && gardenSyncEnabled();
+            if (gardenAllowed() && (await reconcilePageSet(gardenCollection, gardenAllowed)))
+              await reconcileGardenState(gardenAllowed);
             await flushSync(allowed);
+            if (gardenAllowed() && (await reconcilePageSet(gardenCollection, gardenAllowed)))
+              await reconcileGardenState(gardenAllowed);
             if (!allowed()) return;
             await reconcilePageSet('astro_profiles', allowed);
             if (allowed()) await reconcilePageSet('oracle_prompts', allowed);
@@ -84,12 +91,14 @@ export function useCloudAutoSync() {
     };
     const timer = window.setInterval(trigger, 60000);
     window.addEventListener('online', trigger);
+    window.addEventListener(gardenSyncEvent, trigger);
     document.addEventListener('visibilitychange', trigger);
     trigger();
     return () => {
       stopped = true;
       window.clearInterval(timer);
       window.removeEventListener('online', trigger);
+      window.removeEventListener(gardenSyncEvent, trigger);
       document.removeEventListener('visibilitychange', trigger);
     };
   }, [enabled, client]);

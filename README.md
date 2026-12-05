@@ -18,9 +18,10 @@
 - [x] Blocos `garden` no Markdown com validação Zod, mensagens isoladas para JSON inválido e catálogo fechado (sem execução de código arbitrário).
 - [x] Kitchen sink versionado em `tests/fixtures/garden-ui-kitchen-sink.txt`: 20 exemplos de cards e controles, gráficos, calendário, tabelas e cenários de erro; testes unitários do contrato.
 - [x] Renderização em memórias Markdown e blocos de código TipTap, prévia interativa no editor e persistência local de checklist, contador e formulário por memória/bloco.
-- [ ] Sincronizar o estado das interações com a nuvem; concluir testes manuais no Safari/iPhone e integrações de mídia além dos links.
+- [x] Estado Garden UI separado do Markdown, migração local preservada, fila Cloud com opt-in próprio, revisão CAS, reconciliação e resolução de conflitos por memória/bloco.
+- [ ] Validar o fluxo completo entre dois dispositivos no Safari/iPhone e integrações de mídia além dos links.
 
-Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie, neste dispositivo.
+Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie. Ative a sincronização de cards em Configurações → Privacidade → Jardim Cloud; o envio manual ou automático usa a fila existente. Valores grandes demais permanecem locais e conflitos exigem escolha explícita.
 
 ## Primeira entrega · 12/11/2026
 

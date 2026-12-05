@@ -145,3 +145,18 @@ export const mediaTypes = [
   'video/quicktime',
   'video/x-m4v',
 ] as const;
+
+// Interaction data is separate from the original Markdown, scoped by memory and block.
+export const GardenInteractionValues = z.record(
+  z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
+  z.union([z.string().max(12000), z.number().finite(), z.boolean()]),
+);
+export const GardenInteractionPayload = z.object({ values: GardenInteractionValues }).strict();
+const gardenInteractionKey = z.tuple([z.uuid(), z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)]);
+export function validGardenInteractionKey(key: string) {
+  try {
+    return gardenInteractionKey.safeParse(JSON.parse(key)).success;
+  } catch {
+    return false;
+  }
+}

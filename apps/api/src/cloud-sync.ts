@@ -1,4 +1,8 @@
-import { z } from '@rodkisten/jardim-contracts';
+import {
+  z,
+  GardenInteractionPayload,
+  validGardenInteractionKey,
+} from '@rodkisten/jardim-contracts';
 export const SyncCollection = z.enum([
   'astro_profiles',
   'oracle_prompts',
@@ -6,6 +10,7 @@ export const SyncCollection = z.enum([
   'music_listening',
   'music_checkpoints',
   'composer_drafts',
+  'garden_interactions',
 ]);
 export const SyncMutation = z
   .object({
@@ -16,7 +21,13 @@ export const SyncMutation = z
     deleted: z.boolean(),
     payload: z.record(z.string(), z.unknown()).nullable(),
   })
-  .refine((value) => (value.deleted ? value.payload === null : value.payload !== null));
+  .refine((value) => (value.deleted ? value.payload === null : value.payload !== null))
+  .refine(
+    (value) =>
+      value.collection !== 'garden_interactions' ||
+      (validGardenInteractionKey(value.id) &&
+        (value.deleted || GardenInteractionPayload.safeParse(value.payload).success)),
+  );
 export const SyncPull = z.object({
   collection: SyncCollection,
   afterId: z.string().max(200).default(''),

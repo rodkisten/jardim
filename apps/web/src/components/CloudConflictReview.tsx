@@ -10,7 +10,13 @@ export function CloudConflictReview({ disabled }: { disabled: boolean }) {
     async () =>
       Promise.all(
         (await syncDB.outbox.where('state').anyOf('conflict', 'paused').toArray()).map(
-          async (item) => ({ item, remote: await syncDB.remote.get([item.collection, item.id]) }),
+          async (item) => ({
+            item:
+              item.collection === 'garden_interactions'
+                ? { ...item, payload: { values: (await syncDB.garden.get(item.id))?.values ?? {} } }
+                : item,
+            remote: await syncDB.remote.get([item.collection, item.id]),
+          }),
         ),
       ),
     [],
@@ -31,7 +37,8 @@ export function CloudConflictReview({ disabled }: { disabled: boolean }) {
     <section className="space-y-3 border-t border-border pt-3">
       <h3 className="font-medium">Conflitos da nuvem</h3>
       <p className="text-xs text-muted-foreground">
-        Pausar mantém a versão local e bloqueia novos envios deste registro até revisão. Preparar
+        Para cards, usar a nuvem arquiva a versão local e aplica a remota. Nos demais registros,
+        pausar mantém a versão local e bloqueia novos envios deste registro até revisão. Preparar
         local permite nova tentativa, inclusive pelo ciclo automático autorizado. Cópias arquivadas:{' '}
         {archived ?? '…'}.
       </p>
@@ -75,7 +82,9 @@ export function CloudConflictReview({ disabled }: { disabled: boolean }) {
               disabled={disabled || busy || !remote}
               onClick={() => remote && void resolve(item.key, remote.revision, 'remote')}
             >
-              Pausar envio local
+              {item.collection === 'garden_interactions'
+                ? 'Usar versão da nuvem'
+                : 'Pausar envio local'}
             </Button>
           </div>
         </details>
