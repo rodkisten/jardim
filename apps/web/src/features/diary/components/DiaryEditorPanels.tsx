@@ -4,6 +4,8 @@ import { EditorContent } from '@tiptap/react';
 import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
+import { readTheme, themeStyle } from '../../garden-ui/GardenMarkdown';
+import { gardenMarkdownParts } from '../../../utils/markdown-engine';
 import { GardenThemeStudio } from '../../garden-ui/GardenThemeStudio';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
@@ -25,6 +27,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
     conversionPending,
     setConversionPending,
   } = markdownState;
+  const theme = gardenMarkdownParts(markdown ?? editor.getMarkdown()).flatMap(part => { if(part.type !== 'garden') return []; const result=readTheme(part.source); return result?.success ? [result.data] : []; })[0];
   return (
     <>
       {conversionPending && (
@@ -65,7 +68,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           </div>
         )}
         {(markdown === null || split) && (
-          <div className="min-w-0">
+          <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
                 <EditorContent
                   className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"

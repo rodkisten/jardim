@@ -6,7 +6,7 @@ export const themeSchema = z.object({ type: z.literal('theme'), primary: hex, pr
 export function readTheme(source: string) {
   try { const value: unknown = JSON.parse(source); return themeSchema.safeParse(value); } catch { return undefined; }
 }
-function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
+export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
   const tokens: Record<string, string> = { '--primary': theme.primary, '--primary-foreground': theme.primaryForeground, '--ring': theme.primary };
   const optional = { '--card': theme.card, '--card-foreground': theme.foreground, '--foreground': theme.foreground, '--muted': theme.muted, '--muted-foreground': theme.mutedForeground, '--border': theme.border };
   for (const [key, value] of Object.entries(optional)) if (value) tokens[key] = value;
