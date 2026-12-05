@@ -27,6 +27,14 @@
 
 Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie. Ative a sincronização de cards em Configurações → Privacidade → Jardim Cloud; o envio manual ou automático usa a fila existente. Valores grandes demais permanecem locais e conflitos exigem escolha explícita.
 
+### Feed privado de atividades · 05/12/2026
+
+- [x] Cards com identidade do conteúdo, destino original, previews Open Graph/oEmbed e thumbnails reaproveitando o serviço de links e o cache Dexie existentes.
+- [x] GitHub: arquivos e pastas mantêm seu caminho e compartilham a imagem do repositório; vídeos, música, filmes, publicações e artigos têm apresentação própria.
+- [x] Enriquecimento sob demanda conforme a rolagem, respeitando as preferências de cards ricos e provedores. Links ambíguos exigem toque, e capturas de conta ou buscas privadas não são consultadas automaticamente.
+- [x] Feed em rolagem contínua com paginação, filtros e detalhes técnicos recolhidos, sem alterar o histórico original.
+- [ ] Validar a aparência das imagens reais no Safari/iPhone. Exportações Netflix sem identidade pública não recebem um pôster presumido.
+
 ## Primeira entrega · 12/11/2026
 
 Acesse **https://jardim.migos.club**. Autenticação inicial por senha no Worker, **sem Cloudflare Access**, conforme solicitado. A senha de produção fica exclusivamente no secret `JARDIM_PASSWORD`; não está no repositório. Sessões aleatórias de sete dias, cookies HttpOnly/Secure/SameSite, revogação no logout, validação de origem e limite de tentativas por IP.
