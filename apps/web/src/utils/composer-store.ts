@@ -24,7 +24,7 @@ type StoredDraft = Omit<ComposerSnapshot, 'attachments'> & {
 type StoredAttachment = ComposerAttachment & { id: string };
 
 export class ComposerDB extends Dexie {
-  transcripts!: Table<{id: string; text: string; updatedAt: number}, string>;
+  transcripts!: Table<{id: string; text: string; updatedAt: number; pending?: boolean; segments?: unknown[]; vtt?: string}, string>;
   drafts!: Table<StoredDraft, string>;
   attachments!: Table<StoredAttachment, string>;
   generations!: Table<{id:'current';revision:string}, string>;

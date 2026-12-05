@@ -3,6 +3,7 @@ import { composer } from '../../../utils/composer-store';
 import { Button } from '@rodkisten/girassol/react';
 import { draftMediaId } from '../../../utils/composer-cloud-media';
 import { runTranscription, type TranscriptionMode } from './transcription-engine';
+import { flushTranscripts, readRemoteTranscript } from './transcript-sync';
 import type { LocalModel } from './local-transcriber';
 
 export function AudioTranscript({ blob }: { blob: Blob }) {
@@ -13,6 +14,13 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
   const [text, setText] = useState('');
   const [mediaKey, setMediaKey] = useState('');
   const [error, setError] = useState('');
+  useEffect(() => {
+    const retry = () => { void flushTranscripts().catch(() => undefined); };
+    retry();
+    window.addEventListener('online', retry);
+    const timer = window.setInterval(retry, 15000);
+    return () => { window.removeEventListener('online', retry); window.clearInterval(timer); };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     setState('running');
@@ -25,6 +33,15 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
         setMediaKey(mediaId);
         const saved = await composer.transcripts.get(mediaId);
         if (controller.signal.aborted) return;
+        if (mode !== 'local' && !saved?.pending && attempt === 0) {
+          const remote = await readRemoteTranscript(mediaId, controller.signal).catch(() => undefined);
+          if (controller.signal.aborted) return;
+          if (remote) {
+            await composer.transcripts.put({ id: mediaId, ...remote, updatedAt: Date.now(), pending: false });
+            if (!controller.signal.aborted) { setText(remote.text); setState('done'); }
+            return;
+          }
+        }
         if (saved && attempt === 0) {
           setText(saved.text);
           setState('done');
@@ -34,7 +51,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
           blob, mediaId, mode, model, signal: controller.signal,
         });
         if (!controller.signal.aborted) {
-          await composer.transcripts.put({ id: mediaId, text: result.transcript.text, updatedAt: Date.now() });
+          await composer.transcripts.put({ id: mediaId, ...result.transcript, updatedAt: Date.now(), pending: true });
           if (controller.signal.aborted) return;
           setText(result.transcript.text);
           setState('done');
@@ -70,7 +87,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
       {state === 'done' && <textarea aria-label="Editar transcrição" className="w-full rounded border bg-background p-2 text-base" rows={4} value={text} onChange={(event) => {
         const next = event.target.value;
         setText(next);
-        void composer.transcripts.put({ id: mediaKey, text: next, updatedAt: Date.now() }).catch(() => setError('Não foi possível salvar a edição local.'));
+        void composer.transcripts.update(mediaKey, { text: next, updatedAt: Date.now(), pending: true }).catch(() => setError('Não foi possível salvar a edição local.'));
       }} />}
       {state === 'done' && error && <p role="alert">{error}</p>}
       {state === 'error' && <p role="alert">{error}</p>}
