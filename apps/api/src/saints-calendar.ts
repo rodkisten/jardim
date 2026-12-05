@@ -34,7 +34,7 @@ export async function saintCalendar(url: URL, db: D1Database, fetcher: typeof fe
         const link = calendarLink(href, date);
         if (link) links.set(date, link);
       }
-    } }).transform(new Response(new TextDecoder().decode(bytes))).text();
+    } }).transform(new Response(new TextDecoder().decode(bytes), { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).text();
     const data = { year, month, complete: links.size === dates.length, days: dates.map(date => ({ date, sourceUrl: links.get(date) ?? null })) };
     if (data.complete) await db.prepare('INSERT INTO faith_saint_months(month,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(month) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at')
       .bind(key, JSON.stringify(data), Date.now()).run();
