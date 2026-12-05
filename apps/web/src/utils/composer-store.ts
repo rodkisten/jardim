@@ -24,6 +24,7 @@ type StoredDraft = Omit<ComposerSnapshot, 'attachments'> & {
 type StoredAttachment = ComposerAttachment & { id: string };
 
 export class ComposerDB extends Dexie {
+  transcripts!: Table<{id: string; text: string; updatedAt: number}, string>;
   drafts!: Table<StoredDraft, string>;
   attachments!: Table<StoredAttachment, string>;
   generations!: Table<{id:'current';revision:string}, string>;
@@ -45,6 +46,7 @@ export class ComposerDB extends Dexie {
         await drafts.put({ ...metadata, attachmentIds: attachments.map((a) => a.id) });
       });
     this.version(3).stores({ drafts: 'id', attachments: 'id', generations: 'id' });
+    this.version(4).stores({ drafts: 'id', attachments: 'id', generations: 'id', transcripts: 'id' });
   }
 }
 export const composer = new ComposerDB();

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { composer } from '../../../utils/composer-store';
 import { Button } from '@rodkisten/girassol/react';
 import { draftMediaId } from '../../../utils/composer-cloud-media';
 import { runTranscription, type TranscriptionMode } from './transcription-engine';
@@ -10,6 +11,7 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'running' | 'done' | 'error'>('running');
   const [text, setText] = useState('');
+  const [mediaKey, setMediaKey] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
@@ -19,10 +21,21 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
     void (async () => {
       try {
         const mediaId = await draftMediaId(blob);
+        if (controller.signal.aborted) return;
+        setMediaKey(mediaId);
+        const saved = await composer.transcripts.get(mediaId);
+        if (controller.signal.aborted) return;
+        if (saved && attempt === 0) {
+          setText(saved.text);
+          setState('done');
+          return;
+        }
         const result = await runTranscription({
           blob, mediaId, mode, model, signal: controller.signal,
         });
         if (!controller.signal.aborted) {
+          await composer.transcripts.put({ id: mediaId, text: result.transcript.text, updatedAt: Date.now() });
+          if (controller.signal.aborted) return;
           setText(result.transcript.text);
           setState('done');
         }
@@ -54,7 +67,12 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
         </select>
       </label>}
       {state === 'running' && <p role="status">Transcrevendo áudio…</p>}
-      {state === 'done' && <p className="whitespace-pre-wrap break-words">{text || 'Nenhuma fala detectada.'}</p>}
+      {state === 'done' && <textarea aria-label="Editar transcrição" className="w-full rounded border bg-background p-2 text-base" rows={4} value={text} onChange={(event) => {
+        const next = event.target.value;
+        setText(next);
+        void composer.transcripts.put({ id: mediaKey, text: next, updatedAt: Date.now() }).catch(() => setError('Não foi possível salvar a edição local.'));
+      }} />}
+      {state === 'done' && error && <p role="alert">{error}</p>}
       {state === 'error' && <p role="alert">{error}</p>}
       {state === 'error' && <Button type="button" size="sm" variant="outline" onClick={() => setAttempt(n => n + 1)}>Tentar novamente</Button>}
     </section>
