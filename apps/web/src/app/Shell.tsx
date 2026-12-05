@@ -91,6 +91,7 @@ export function Shell() {
   const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
   const shouldHideActions = actionsHidden && !editing && !exploring;
   const readingNote = pathname.startsWith('/memories/');
+  const noteEditing = useRouterState({ select: state => state.location.pathname.startsWith('/memories/') && new URLSearchParams(state.location.searchStr).get('mode') === 'edit' });
   const canShowCreateAction = !readingNote && !editing && pathname !== '/diary' && preferences.modules.diary;
 
   return (
@@ -98,10 +99,10 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? 'true' : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      <AppHeader insights={preferences.modules.insights} />
+      {!noteEditing && <AppHeader insights={preferences.modules.insights} />}
 
       <main className="jardim-main px-4 pt-1 sm:px-8">
-        <SyncStatus />
+        {!noteEditing && <SyncStatus />}
 
         {editing && (
           <div className="mb-3 flex justify-end">
@@ -118,9 +119,9 @@ export function Shell() {
         )}
       </main>
 
-      <BottomNavigation pathname={pathname} editing={editing} />
+      {!noteEditing && <BottomNavigation pathname={pathname} editing={editing} />}
       <FloatingCreateAction visible={canShowCreateAction} />
-      {(!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
+      {!noteEditing && (!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
     </div>
   );
 }

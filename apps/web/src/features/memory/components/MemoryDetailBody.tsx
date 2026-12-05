@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router';
 import { PetalasReader } from '../../../components/PetalasReader';
 import { memoryTransitionName } from '../../../utils/memory-transition';
 import { SentioPanel } from '../../../components/SentioPanel';
@@ -10,11 +11,11 @@ import { Attachment } from '../../../components/Attachment';
 import { attachmentIds } from '../../../utils/attachments';
 import type { useMemoryDetail } from '../hooks/useMemoryDetail';
 type Model = ReturnType<typeof useMemoryDetail>;
-export function MemoryDetailBody({ memory, hashtagIndex }: { memory: NonNullable<Model['memory']>; hashtagIndex: Model['hashtagIndex'] }) { return (<>
+export function MemoryDetailBody({ memory, hashtagIndex }: { memory: NonNullable<Model['memory']>; hashtagIndex: Model['hashtagIndex'] }) { const { mode } = useSearch({ from: '/memories/$id' }); return (<>
             <p className="text-xs text-muted-foreground">
               {new Date(memory.createdAt).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
-            {memory.title.trim() && <h1
+            {mode !== 'edit' && memory.title.trim() && <h1
               style={{ viewTransitionName: memoryTransitionName(memory.id) }}
               className="jardim-memory-transition-title jardim-editorial break-words text-2xl leading-tight sm:text-3xl"
             >

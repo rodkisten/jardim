@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
-import { useKeyboardInset } from '../../../utils/use-keyboard-inset';
+import { ChevronLeft, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { TagInput } from '../../../components/TagInput';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -24,7 +23,6 @@ export function MemoryActions({
   const { mode = 'idle' } = useSearch({ from: '/memories/$id' });
   const setMode = (value: 'idle' | 'edit' | 'delete') =>
     void navigate({ search: (old) => ({ ...old, mode: value === 'idle' ? undefined : value }) });
-  const keyboardInset = useKeyboardInset(mode === 'edit');
   useEffect(() => {
     if (mode !== 'edit') {
       setDraft(null);
@@ -93,15 +91,16 @@ export function MemoryActions({
         <div
           className={
             mode === 'edit'
-              ? 'min-w-0 space-y-3 pb-24 sm:rounded-xl sm:border sm:border-border sm:p-3'
+              ? 'min-w-0 space-y-3 pb-8'
               : 'space-y-3 rounded-xl border border-border p-3'
           }
         >
           {mode === 'edit' && draft ? (
             <>
+              <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/50 bg-background/95 py-2 backdrop-blur"><Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}><ChevronLeft className="size-4"/> Cancelar</Button><span className="text-xs text-muted-foreground">Editar nota</span><Button disabled={busy} onClick={() => void apply()}>{busy ? 'Salvando…' : 'Concluir'}</Button></header>
               <Input
                 aria-label="Título"
-                className="text-base"
+                className="jardim-editorial border-0 bg-transparent px-0 text-xl shadow-none focus-visible:ring-0"
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
@@ -121,14 +120,7 @@ export function MemoryActions({
           ) : (
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
-          <div
-            style={mode === 'edit' && keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
-            className={
-              mode === 'edit'
-                ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3'
-                : 'flex gap-2'
-            }
-          >
+          {mode === 'delete' && <div className="flex gap-2">
             <Button
               className="flex-1 sm:flex-none"
               disabled={busy || (mode === 'edit' && !draft)}
@@ -139,7 +131,7 @@ export function MemoryActions({
             <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>
               Cancelar
             </Button>
-          </div>
+          </div>}
         </div>
       )}
       {error && <p role="alert">{error}</p>}
