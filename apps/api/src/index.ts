@@ -26,7 +26,7 @@ import {
 import { weather } from './weather';
 import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules';
 import { media } from './media';
-import { transcribeMedia } from './transcription';
+import { transcribeMedia, transcriptResource } from './transcription';
 import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
 import { activityList, activityOverview } from './activity';
@@ -279,6 +279,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (capsule && request.method === 'GET') return readCapsule(env, capsule[1]);
   const transcription = path.match(/^\/v2\/media\/([a-f0-9-]{36})\/transcription$/);
   if (transcription && request.method === 'POST') return transcribeMedia(env, transcription[1]);
+  if (transcription) return transcriptResource(request, env, transcription[1]);
   const originalMedia = path.match(/^\/v2\/media\/([a-f0-9-]{36})\/original$/);
   if (originalMedia) return media(request, env, originalMedia[1], true);
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
