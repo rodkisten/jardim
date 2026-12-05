@@ -48,7 +48,7 @@ export function parseMediaExport(input: string, provider: MediaExportRecord['pro
   const ratingIndex = columns.indexOf('your rating');
   const dateIndex = columns.indexOf(provider === 'netflix' ? 'date' : ratingIndex >= 0 ? 'date rated' : 'created');
   if (titleIndex < 0 || dateIndex < 0 || (provider === 'imdb' && idIndex < 0)) throw new Error('Unsupported media CSV headers');
-  return rows.flatMap(row => {
+  return rows.flatMap<MediaExportRecord>(row => {
     const title = row[titleIndex]?.trim();
     const date = row[dateIndex]?.trim();
     if (!title || !date) return [];
