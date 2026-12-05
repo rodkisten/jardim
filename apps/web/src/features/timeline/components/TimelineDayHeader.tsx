@@ -5,7 +5,7 @@ export function TimelineDayHeader({ group, full, first, mode }: { group: Group; 
   return (<>
           {first &&
             (mode ? (
-              <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 py-2 backdrop-blur">
+              <header className="flex items-center gap-3 border-b border-border bg-background py-2">
                 <time
                   dateTime={group.key}
                   className="jardim-editorial text-4xl leading-none text-primary"
@@ -34,7 +34,7 @@ export function TimelineDayHeader({ group, full, first, mode }: { group: Group; 
               <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>
             ))}
           {!first && mode && (
-            <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 py-1 text-xs text-muted-foreground backdrop-blur">
+            <header className="flex items-center justify-between border-b border-border py-1 text-xs text-muted-foreground">
               <time dateTime={group.key}>
                 {new Intl.DateTimeFormat('pt-BR', {
                   day: 'numeric',

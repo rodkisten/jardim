@@ -10,7 +10,7 @@ export function useMemoryListLayout(memories: Memory[], mode: 'editorial' | 'com
   const chunks = useMemo(
     () =>
       groups.flatMap((group) => {
-        const size = mode ? 24 : Math.max(1, group.memories.length);
+        const size = mode === 'compact' ? 24 : Math.max(1, group.memories.length);
         return Array.from({ length: Math.ceil(group.memories.length / size) }, (_, index) => ({
           group: { ...group, memories: group.memories.slice(index * size, (index + 1) * size) },
           full: group,
@@ -20,7 +20,8 @@ export function useMemoryListLayout(memories: Memory[], mode: 'editorial' | 'com
       }),
     [groups, mode],
   );
-  const virtual = Boolean(mode && (groups.length > 12 || chunks.length > groups.length));
+  // Rich cards and asynchronous embeds need natural document flow.
+  const virtual = mode === 'compact' && (groups.length > 12 || chunks.length > groups.length);
   const windowList = useWindowVirtualizer({
     count: chunks.length,
     enabled: virtual,

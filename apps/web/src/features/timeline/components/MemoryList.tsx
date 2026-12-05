@@ -34,7 +34,7 @@ export function MemoryList({
   return (
     <div
       ref={root}
-      className={virtual ? 'relative' : 'space-y-7'}
+      className={virtual ? 'relative' : 'space-y-5'}
       style={virtual ? { height: windowList.getTotalSize() } : undefined}
     >
       {rendered.map(({ group, item, full, first, key }) => (

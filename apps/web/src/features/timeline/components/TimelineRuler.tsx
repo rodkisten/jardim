@@ -40,7 +40,7 @@ export function TimelineRuler({
   return (
     <aside
       className={
-        'timeline-ruler fixed right-2 top-1/2 z-30 flex -translate-y-1/2 items-center gap-1 rounded-full border border-border bg-card/95 p-1 shadow-sm backdrop-blur ' +
+        'timeline-ruler fixed right-3 top-3 z-30 hidden md:flex items-center gap-1 rounded-full border border-border bg-card/95 p-1 shadow-sm backdrop-blur ' +
         (visible ? 'timeline-ruler-visible' : '')
       }
       aria-label="Navegação temporal"
