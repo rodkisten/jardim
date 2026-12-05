@@ -2,8 +2,8 @@ import { createContext, useMemo, type CSSProperties } from 'react';
 import { z } from 'zod';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const themeSchema = z.object({ type: z.literal('theme'), primary: hex, primaryForeground: hex, card: hex.optional(), foreground: hex.optional(), muted: hex.optional(), mutedForeground: hex.optional(), border: hex.optional(), chart: z.array(hex).max(4).optional() }).strict();
-function readTheme(source: string) {
+export const themeSchema = z.object({ type: z.literal('theme'), primary: hex, primaryForeground: hex, card: hex.optional(), foreground: hex.optional(), muted: hex.optional(), mutedForeground: hex.optional(), border: hex.optional(), chart: z.array(hex).max(4).optional() }).strict();
+export function readTheme(source: string) {
   try { const value: unknown = JSON.parse(source); return themeSchema.safeParse(value); } catch { return undefined; }
 }
 function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {

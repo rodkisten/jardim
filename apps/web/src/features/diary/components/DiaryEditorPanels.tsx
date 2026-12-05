@@ -4,6 +4,7 @@ import { EditorContent } from '@tiptap/react';
 import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
+import { GardenThemeStudio } from '../../garden-ui/GardenThemeStudio';
 import { GardenMarkdown } from '../../garden-ui/GardenMarkdown';
 import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { setUpdateBlocker } from '../../../utils/update-guard';
@@ -53,6 +54,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
       >
         {markdown !== null && (
           <div className="min-w-0">
+            <GardenThemeStudio source={markdown} onChange={setMarkdown} />
             <MarkdownEditor
               value={markdown}
               onChange={(source) => {
