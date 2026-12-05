@@ -1,6 +1,7 @@
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import './shadcn.css';
+import { TranscriptSync } from '../features/media/audio/TranscriptSync';
 import { PwaStatus } from '../components/PwaStatus';
 import { initializeAccent } from '../hooks/useAccent';
 import { initializeTheme } from '../hooks/useTheme';
@@ -26,6 +27,7 @@ createRoot(root).render(
     <PostHogProvider client={posthog}>
       <QueryClientProvider client={queryClient}>
         <PwaStatus />
+        <TranscriptSync />
         <RouterProvider router={router} />
       </QueryClientProvider>
     </PostHogProvider>

@@ -3,7 +3,7 @@ import { composer } from '../../../utils/composer-store';
 import { Button } from '@rodkisten/girassol/react';
 import { draftMediaId } from '../../../utils/composer-cloud-media';
 import { runTranscription, type TranscriptionMode } from './transcription-engine';
-import { flushTranscripts, readRemoteTranscript } from './transcript-sync';
+import { readRemoteTranscript } from './transcript-sync';
 import type { LocalModel } from './local-transcriber';
 
 export function AudioTranscript({ blob }: { blob: Blob }) {
@@ -14,13 +14,6 @@ export function AudioTranscript({ blob }: { blob: Blob }) {
   const [text, setText] = useState('');
   const [mediaKey, setMediaKey] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => {
-    const retry = () => { void flushTranscripts().catch(() => undefined); };
-    retry();
-    window.addEventListener('online', retry);
-    const timer = window.setInterval(retry, 15000);
-    return () => { window.removeEventListener('online', retry); window.clearInterval(timer); };
-  }, []);
   useEffect(() => {
     const controller = new AbortController();
     setState('running');
