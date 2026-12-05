@@ -5,8 +5,6 @@ import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
 import { GardenThemeStudio } from '../../garden-ui/GardenThemeStudio';
-import { GardenMarkdown } from '../../garden-ui/GardenMarkdown';
-import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
 type Props = {
@@ -26,7 +24,6 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
     blocker,
     conversionPending,
     setConversionPending,
-    previewHtml,
   } = markdownState;
   return (
     <>
@@ -69,19 +66,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
         )}
         {(markdown === null || split) && (
           <div className="min-w-0">
-            {split && markdown !== null ? (
-              hasGardenMarkdown(markdown) ? (
-                <div className="jardim-rich-content prose max-w-none p-3">
-                  <GardenMarkdown source={markdown} />
-                </div>
-              ) : (
-                <div
-                  className="jardim-rich-content prose max-w-none p-3"
-                  dangerouslySetInnerHTML={{ __html: previewHtml }}
-                />
-              )
-            ) : (
-              <>
+            <>
                 <EditorContent
                   className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
                   editor={editor}
@@ -89,7 +74,6 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
                 <SelectionToolbar editor={editor} />
                 <HashtagEditorSuggestions editor={editor} />
               </>
-            )}
           </div>
         )}
       </div>

@@ -38,6 +38,8 @@ export function DiaryEditor({
     hasGardenMarkdown(draft.body) ? draft.body : null,
   );
   const { markdown, applying } = markdownState;
+  const liveState = useRef(markdownState);
+  liveState.current = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
@@ -74,6 +76,10 @@ export function DiaryEditor({
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
+      const state = liveState.current;
+      if (state.markdown !== null && state.split) {
+        state.setMarkdown(editor.getMarkdown());
+      }
       pendingEditor.current = editor;
       if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
       // Keep ProseMirror responsive: serialize only once after the typing burst.
@@ -82,6 +88,9 @@ export function DiaryEditor({
     onBlur: () => publishLatest(),
   });
   useDiaryMarkdownConversion(editor, markdownState, onChange);
+  useEffect(() => {
+    editor?.setEditable(markdown === null || (markdownState.split && !markdownState.conversionPending && !markdownState.markdownError));
+  }, [editor, markdown, markdownState.split, markdownState.conversionPending, markdownState.markdownError]);
   useEffect(() => {
     if (!noteId || !editor) return;
     const listener = (event: Event) => {

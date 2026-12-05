@@ -63,7 +63,7 @@ export function DiaryEditorToolbar({ editor, attachments, preferences, markdownS
                         setInsert(undefined);
                         setMarkdown(editor.getMarkdown());
                       }
-                      editor.setEditable(false);
+                      editor.setEditable(mode === 'Split');
                       setSplit(mode === 'Split');
                     }}
                   >
