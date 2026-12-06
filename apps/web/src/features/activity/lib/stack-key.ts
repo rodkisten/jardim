@@ -1,3 +1,4 @@
+import { culturalLink } from '../../../utils/cultural-link';
 import type { ActivityRecord } from './types';
 
 export function githubRepository(url: string): string | undefined {
@@ -16,5 +17,9 @@ export function githubRepository(url: string): string | undefined {
 export function activityStackKey(item: ActivityRecord): string | undefined {
   if (!item.url) return undefined;
   const repository = githubRepository(item.url);
+  if (item.product.toLowerCase() === 'youtube') {
+    const video = culturalLink(item.url);
+    return video?.provider === 'YouTube' ? video.href : undefined;
+  }
   return repository ? 'github:' + repository : JSON.stringify([item.source, item.product, item.url]);
 }

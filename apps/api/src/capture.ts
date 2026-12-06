@@ -48,7 +48,7 @@ export async function ingest(request: Request, env: Env, text: string) {
   const parsed = Batch.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Eventos inválidos' }, { status: 400 });
   const events = parsed.data.events.map(event => ({
-    ...event, video: event.source === 'google_my_activity' ? null : youtubeVideo(event.url),
+    ...event, video: event.source === 'google_my_activity' && event.product?.toLowerCase() !== 'youtube' ? null : youtubeVideo(event.url),
   }));
   if (events.some(event => {
     if (event.mediaMetadata && event.source !== 'imdb') return true;
@@ -63,7 +63,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     if (!event.product || !event.detail) return true;
     try {
       const url = new URL(event.url);
-      return url.protocol !== 'https:' || Boolean(url.username || url.password || url.search || url.hash);
+      return url.protocol !== 'https:' || Boolean(url.username || url.password || (!event.video && url.search) || url.hash);
     } catch { return true; }
   })) return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
   const alreadyStored = new Set<string>();

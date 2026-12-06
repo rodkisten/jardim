@@ -63,13 +63,13 @@ export function youtubeVideo(url: string): { readonly id: string; readonly url: 
     return null;
   }
 
-  const allowedHosts = new Set(['www.youtube.com', 'm.youtube.com', 'youtube.com']);
+  const allowedHosts = new Set(['www.youtube.com', 'm.youtube.com', 'youtube.com', 'youtu.be']);
   if (!allowedHosts.has(parsed.hostname.toLowerCase())) return null;
 
   const id =
     parsed.pathname === '/watch'
       ? parsed.searchParams.get('v')
-      : parsed.pathname.match(/^\/shorts\/([^/]+)$/)?.[1];
+      : parsed.pathname.match(parsed.hostname === 'youtu.be' ? /^\/([^/]+)\/?$/ : /^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1];
 
   if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
 
@@ -168,7 +168,9 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
   }
 
   const rawHref = card.querySelector('[jsname="eLJrl"][href]')?.getAttribute('href') ?? null;
-  const url = sanitizeActivityUrl(rawHref);
+  const url = product.toLowerCase() === 'youtube'
+    ? Array.from(detailEl.querySelectorAll('a[href]'), anchor => sanitizeActivityUrl(anchor.getAttribute('href'))).find(href => youtubeVideo(href)) ?? sanitizeActivityUrl(rawHref)
+    : sanitizeActivityUrl(rawHref);
 
   return Object.freeze({
     day,
