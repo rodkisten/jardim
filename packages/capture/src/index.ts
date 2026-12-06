@@ -1,3 +1,7 @@
+export { parseTakeoutJson } from './takeout';
+export { parseMediaCsv, parseMediaExport } from './media-csv';
+export type { MediaExportRecord } from './media-csv';
+
 export interface MyActivityRecord {
   readonly day: string;
   readonly time: string;
@@ -8,16 +12,36 @@ export interface MyActivityRecord {
   readonly isPotentiallyTruncated: boolean;
 }
 
+export interface ExtractionDiagnostics {
+  readonly candidateNodesFound: number;
+  readonly validRecordsCount: number;
+  readonly skippedMalformedCount: number;
+  readonly duplicatesRemovedCount: number;
+  readonly truncatedRecordsCount: number;
+  readonly dateRange: {
+    readonly oldestObservedAt: string | null;
+    readonly newestObservedAt: string | null;
+  };
+  readonly isIntegrityValid: boolean;
+  readonly warnings: readonly string[];
+}
+
+export interface ActivityBatchResult {
+  readonly records: readonly MyActivityRecord[];
+  readonly diagnostics: ExtractionDiagnostics;
+}
+
 const SAFE_MAX_PRODUCT_LEN = 120;
-const SAFE_MAX_DETAIL_LEN = 4096; // Evita cortar pesquisas ou títulos longos, protegendo apenas contra payloads gigantes
-const SAFE_MAX_URL_LEN = 2048;    // Padrão seguro de navegadores modernos (evita truncar paths longos)
+const SAFE_MAX_DETAIL_LEN = 4096;
+const SAFE_MAX_URL_LEN = 2048;
+const MAX_CARDS_PER_BATCH = 50_000;
 const DEFAULT_ACTIVITY_URL = 'https://myactivity.google.com/myactivity';
 
 /** Remove caracteres de controle invisíveis e normaliza espaços sem cortar o conteúdo. */
 function sanitizeText(raw: string | null | undefined, maxLen: number): string {
   if (!raw) return '';
   return raw
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '') // Remove caracteres de controle
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
@@ -61,7 +85,6 @@ function sanitizeActivityUrl(rawHref: string | null): string {
   try {
     let link = new URL(rawHref.trim(), DEFAULT_ACTIVITY_URL);
 
-    // Desembrulha redirecionamentos do Google (/url?q=...) com validação estrita
     if (
       (link.hostname === 'www.google.com' || link.hostname === 'google.com') &&
       link.pathname === '/url'
@@ -71,16 +94,13 @@ function sanitizeActivityUrl(rawHref: string | null): string {
       link = new URL(target);
     }
 
-    // Exige HTTPS puro, sem credenciais ou portas não padrão
     if (link.protocol !== 'https:' || link.username || link.password || link.port) {
       return DEFAULT_ACTIVITY_URL;
     }
 
-    // Se for um vídeo do YouTube, aplica a canonicalização estrita
     const yt = youtubeVideo(link.href);
     if (yt) return yt.url;
 
-    // Remove query strings e hashes (onde ficam tokens de rastreamento/sessão), mantendo o pathname íntegro
     link.search = '';
     link.hash = '';
 
@@ -103,7 +123,6 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
   const productEl = card.querySelector('[jsname="eo0svb"]');
   const detailEl = card.querySelector('[jsname="r4nke"]');
 
-  // Garante que o cartão não está parcialmente carregado (lazy/skeleton DOM)
   if (!timeEl || !productEl || !detailEl) return null;
 
   const match = timeEl.textContent?.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
@@ -114,7 +133,6 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
     SAFE_MAX_PRODUCT_LEN
   );
 
-  // Prioriza aria-label ou title caso o texto visível no DOM esteja truncado com "..."
   const visibleDetail = sanitizeText(detailEl.textContent, SAFE_MAX_DETAIL_LEN);
   const fullLabelDetail = sanitizeText(
     detailEl.getAttribute('aria-label') || detailEl.getAttribute('title'),
@@ -126,13 +144,11 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
 
   if (!product || !detail) return null;
 
-  // Sinaliza se o texto veio truncado da própria interface do Google (ex: termina com reticências)
   const isPotentiallyTruncated =
     detail.endsWith('...') ||
     detail.endsWith('…') ||
     detail.length >= SAFE_MAX_DETAIL_LEN;
 
-  // Validação rigorosa de calendário (previne datas inválidas como 20260230)
   const year = Number(day.slice(0, 4));
   const month = Number(day.slice(4, 6));
   const date = Number(day.slice(6, 8));
@@ -161,5 +177,147 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
     url,
     observedAt: observed.toISOString(),
     isPotentiallyTruncated,
+  });
+}
+
+function buildRecordFingerprint(record: MyActivityRecord): string {
+  return `${record.day}|${record.time}|${record.product}|${record.detail}|${record.url}`;
+}
+
+function resolveCardContainer(anchorNode: Element): Element | null {
+  const dayBlock = anchorNode.closest('[data-date]');
+  if (!dayBlock) return null;
+
+  let current: Element | null = anchorNode.parentElement;
+  while (current && current !== dayBlock) {
+    const hasTime = current.querySelector('[jsname="vjl09e"]') !== null;
+    const hasProduct = current.querySelector('[jsname="eo0svb"]') !== null;
+    const hasDetail = current.querySelector('[jsname="r4nke"]') !== null;
+
+    if (hasTime && hasProduct && hasDetail) {
+      const detailCount = current.querySelectorAll('[jsname="r4nke"]').length;
+      return detailCount === 1 ? current : null;
+    }
+    current = current.parentElement;
+  }
+
+  return null;
+}
+
+/** Coleta todos os cartões visíveis sem duplicatas e valida a integridade do lote. */
+export function extractAllActivityCards(
+  root: ParentNode = document,
+  now = Date.now()
+): ActivityBatchResult {
+  const warnings: string[] = [];
+
+  if (!root || typeof root.querySelectorAll !== 'function') {
+    return Object.freeze({
+      records: Object.freeze([]),
+      diagnostics: Object.freeze({
+        candidateNodesFound: 0,
+        validRecordsCount: 0,
+        skippedMalformedCount: 0,
+        duplicatesRemovedCount: 0,
+        truncatedRecordsCount: 0,
+        dateRange: Object.freeze({ oldestObservedAt: null, newestObservedAt: null }),
+        isIntegrityValid: false,
+        warnings: Object.freeze(['O nó raiz fornecido é inválido.']),
+      }),
+    });
+  }
+
+  const detailAnchors = Array.from(root.querySelectorAll('[data-date] [jsname="r4nke"]'));
+
+  if (detailAnchors.length > MAX_CARDS_PER_BATCH) {
+    warnings.push(
+      `Limite de segurança atingido: apenas os primeiros ${MAX_CARDS_PER_BATCH} itens foram processados.`
+    );
+  }
+
+  const uniqueCardElements = new Set<Element>();
+  let unresolvedContainers = 0;
+
+  for (const anchor of detailAnchors.slice(0, MAX_CARDS_PER_BATCH)) {
+    const cardEl = resolveCardContainer(anchor);
+    if (cardEl) {
+      uniqueCardElements.add(cardEl);
+    } else {
+      unresolvedContainers++;
+    }
+  }
+
+  const seenFingerprints = new Set<string>();
+  const validRecords: MyActivityRecord[] = [];
+  let skippedMalformedCount = unresolvedContainers;
+  let duplicatesRemovedCount = 0;
+  let truncatedRecordsCount = 0;
+
+  for (const cardEl of uniqueCardElements) {
+    const parsed = myActivityCard(cardEl, now);
+    if (!parsed) {
+      skippedMalformedCount++;
+      continue;
+    }
+
+    const fingerprint = buildRecordFingerprint(parsed);
+    if (seenFingerprints.has(fingerprint)) {
+      duplicatesRemovedCount++;
+      continue;
+    }
+
+    seenFingerprints.add(fingerprint);
+    if (parsed.isPotentiallyTruncated) {
+      truncatedRecordsCount++;
+    }
+    validRecords.push(parsed);
+  }
+
+  validRecords.sort((a, b) => b.observedAt.localeCompare(a.observedAt));
+
+  const totalDayHeaders = root.querySelectorAll('[data-date]').length;
+
+  if (totalDayHeaders > 0 && validRecords.length === 0) {
+    warnings.push(
+      'Cabeçalhos de data foram encontrados, mas nenhum cartão válido foi extraído. Os seletores jsname podem ter mudado.'
+    );
+  }
+
+  if (skippedMalformedCount > 0) {
+    warnings.push(
+      `${skippedMalformedCount} cartão(ões) foram ignorados por estarem incompletos ou ainda carregando no DOM.`
+    );
+  }
+
+  if (truncatedRecordsCount > 0) {
+    warnings.push(
+      `${truncatedRecordsCount} registro(s) possuem sinais de truncamento na origem (reticências ou limite máximo).`
+    );
+  }
+
+  const newestObservedAt = validRecords.length > 0 ? validRecords[0].observedAt : null;
+  const oldestObservedAt =
+    validRecords.length > 0 ? validRecords[validRecords.length - 1].observedAt : null;
+
+  const malformedRatio =
+    uniqueCardElements.size > 0 ? skippedMalformedCount / uniqueCardElements.size : 0;
+  const isIntegrityValid =
+    validRecords.length > 0 && malformedRatio < 0.1 && unresolvedContainers === 0;
+
+  return Object.freeze({
+    records: Object.freeze(validRecords),
+    diagnostics: Object.freeze({
+      candidateNodesFound: detailAnchors.length,
+      validRecordsCount: validRecords.length,
+      skippedMalformedCount,
+      duplicatesRemovedCount,
+      truncatedRecordsCount,
+      dateRange: Object.freeze({
+        oldestObservedAt,
+        newestObservedAt,
+      }),
+      isIntegrityValid,
+      warnings: Object.freeze(warnings),
+    }),
   });
 }
