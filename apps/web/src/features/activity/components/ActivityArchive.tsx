@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { ActivityStack } from './ActivityStack';
+import { activityStackKey } from '../lib/stack-key';
 import { feedStacks } from '../../../utils/feed-stacks';
 import { formatNumber } from '../lib/formatting';
 import type { ActivityRecord, Overview, ActivityPageData, Source } from '../lib/types';
@@ -110,7 +111,7 @@ export function ActivityArchive({
         </div>
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
-          {feedStacks(items, (item) => item.url ? JSON.stringify([item.source, item.product, item.url]) : undefined, (item) => item.observedAt).map((stack) => (
+          {feedStacks(items, activityStackKey, (item) => item.observedAt).map((stack) => (
             <div
               key={stack[0]!.id}
               className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
