@@ -280,9 +280,24 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
               : '';
 
         if (title) {
+          let description = typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '';
+          if (target.hostname === 'open.spotify.com' && /^\/track\/[A-Za-z0-9]{22}\/?$/.test(target.pathname)) {
+            try {
+              const page = await fetchPreviewResource(target, fetcher, {
+                signal: AbortSignal.timeout(5000),
+                headers: { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' },
+              });
+              if (page.response.ok && page.response.headers.get('content-type')?.includes('text/html')) {
+                const metadata = await extractMetadataWithRewriter(page.response);
+                description = metadata.description || description;
+              } else await page.response.body?.cancel();
+            } catch {
+              // Preserve the successful oEmbed response when HTML is unavailable.
+            }
+          }
           return Response.json({
             title: decodeMetadata(title).slice(0, 240),
-            description: typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '',
+            description,
             host: target.hostname,
             image:
               typeof data.thumbnail_url === 'string'
