@@ -35,7 +35,7 @@ export function ActivityContent({
       : metadata?.description;
   const body = (
     <>
-      <ActivityThumbnail kind={presentation.kind} image={metadata?.image} loading={loading} icon={site.metadata?.icon ?? metadata?.icon} />
+      <ActivityThumbnail kind={presentation.kind} wide={presentation.provider === 'YouTube'} image={metadata?.image} loading={loading} icon={site.metadata?.icon ?? metadata?.icon} />
       <span className="min-w-0 flex-1 space-y-1">
         <span className="flex items-start gap-1.5">
           <span className="line-clamp-3 min-w-0 flex-1 break-words text-sm font-semibold leading-snug sm:text-base">
@@ -69,7 +69,7 @@ export function ActivityContent({
   return (
     <div ref={ref} className="min-w-0 space-y-2"><div ref={site.ref} className="h-px" />
       <div className="flex min-w-0 items-start gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>
+        <div className={presentation.provider === 'YouTube' ? 'flex min-w-0 flex-1 flex-col gap-2' : 'flex min-w-0 flex-1 items-start gap-3'}>{body}</div>
         <ActivityActions item={item} href={presentation.href} />
       </div>
       {allowed && !active && (

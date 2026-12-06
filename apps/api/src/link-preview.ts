@@ -200,9 +200,16 @@ export function resolveMetadata(meta: Record<string, string>, titleText = '') {
   return { title, description, image, icon, favicon: meta['link:icon'] ?? meta['link:apple'] ?? '' };
 }
 
+function youtubeThumbnail(target: URL): string | undefined {
+  const host = target.hostname.replace(/^www\./, '');
+  const id = host === 'youtu.be' ? target.pathname.split('/')[1] : host === 'youtube.com' || host === 'm.youtube.com' ? target.searchParams.get('v') ?? /^\/(?:shorts|embed|live)\/([^/]+)/.exec(target.pathname)?.[1] : undefined;
+  return id && /^[\w-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : undefined;
+}
+
 const OEMBED_ENDPOINTS: Record<string, string> = {
   'www.youtube.com': 'https://www.youtube.com/oembed',
   'youtube.com': 'https://www.youtube.com/oembed',
+  'm.youtube.com': 'https://www.youtube.com/oembed',
   'youtu.be': 'https://www.youtube.com/oembed',
   'open.spotify.com': 'https://open.spotify.com/oembed',
   'twitter.com': 'https://publish.twitter.com/oembed',
@@ -310,13 +317,20 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
             title: decodeMetadata(title).slice(0, 240),
             description,
             host: target.hostname,
-            image:
-              typeof data.thumbnail_url === 'string'
-                ? await loadImage(data.thumbnail_url, target.href, fetcher)
-                : undefined,
+            image: await loadImage(
+              youtubeThumbnail(target) ?? (typeof data.thumbnail_url === 'string' ? data.thumbnail_url : ''),
+              target.href,
+              fetcher,
+            ),
           });
         }
       }
+    }
+
+    const thumbnail = !preview && youtubeThumbnail(target);
+    if (thumbnail) {
+      const image = await loadImage(thumbnail, target.href, fetcher);
+      if (image) return Response.json({ title: target.hostname, description: '', host: target.hostname, image });
     }
 
     // 2. Busca o HTML seguindo redirecionamentos na borda

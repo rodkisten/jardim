@@ -27,11 +27,13 @@ const icons = {
 
 export function ActivityThumbnail({
   kind,
+  wide = false,
   image,
   loading,
   icon,
 }: {
   kind: ActivityPresentation['kind'];
+  wide?: boolean;
   image?: Blob;
   loading: boolean;
   icon?: Blob;
@@ -57,7 +59,7 @@ export function ActivityThumbnail({
     return () => URL.revokeObjectURL(url);
   }, [icon]);
   const size =
-    kind === 'poster'
+    wide ? 'aspect-video w-full' : kind === 'poster'
       ? 'aspect-[2/3] w-20 sm:w-24'
       : kind === 'music'
         ? 'aspect-square w-24 sm:w-28'
