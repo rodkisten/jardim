@@ -17,7 +17,7 @@ try {
  await writeFile(join(stage,'package.json'),JSON.stringify({
   name:'@rodkisten/girassol-overview',version:source.version,type:'module',
   exports:{'.':'./src/index.ts','./schema':'./src/schema.ts'},
-  files:['src'],peerDependencies:{react:source.peerDependencies.react,zod:contracts.dependencies.zod}
+  files:['src'],peerDependencies:{react:source.peerDependencies.react},dependencies:{zod:contracts.dependencies.zod}
  },null,2));
  execFileSync('npm',['pack','--pack-destination',output],{cwd:stage,stdio:'inherit'});
 } finally {await rm(stage,{recursive:true,force:true});}
