@@ -1,6 +1,6 @@
 export { parseTakeoutJson } from './takeout';
-export { parseMediaCsv, parseMediaExport } from './media-csv';
-export type { MediaExportRecord } from './media-csv';
+export { parseMediaCsv, parseMediaExport, parseMediaExportBatch } from './media-csv';
+export type { MediaBatchResult, MediaExportRecord } from './media-csv';
 
 export interface MyActivityRecord {
   readonly day: string;
