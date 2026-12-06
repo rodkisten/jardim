@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OverviewPayload } from './overview/schema';
 
 const text = z.string().max(12000);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
@@ -74,6 +75,7 @@ const project = z.object({
 });
 
 export const GardenBlock = z.discriminatedUnion('type', [
+  OverviewPayload.extend(common),
   metric,
   reflection,
   grid,
@@ -201,9 +203,11 @@ export type GardenBlock = z.infer<typeof GardenBlock>;
 export function parseGardenBlock(
   source: string,
 ): { ok: true; block: GardenBlock } | { ok: false; message: string } {
-  if (source.length > 64000) return { ok: false, message: 'Bloco excede o limite de tamanho.' };
+  if (source.length > 1000000) return { ok: false, message: 'Bloco excede o limite de tamanho.' };
   try {
-    const result = GardenBlock.safeParse(JSON.parse(source));
+    const raw = JSON.parse(source);
+    if (raw?.type !== 'overview' && source.length > 64000) return { ok: false, message: 'Bloco excede o limite de tamanho.' };
+    const result = GardenBlock.safeParse(raw?.type === 'overview' ? { ...raw, version: raw.version ?? 1, id: raw.id ?? 'rodlog-overview' } : raw);
     return result.success
       ? { ok: true, block: result.data }
       : {

@@ -1,3 +1,4 @@
+import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
 import { Metric } from './Metric';
 import { Chart } from './Chart';
@@ -20,6 +21,7 @@ import { LinksWidget } from './LinksWidget';
 import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'overview': return <OverviewWidget block={block}/>;
     case 'project-board': return <ProjectBoardWidget block={block}/>;
     case 'links': return <LinksWidget block={block}/>;
     case 'diagram': return <DiagramWidget block={block}/>;

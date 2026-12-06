@@ -1,6 +1,7 @@
 import { GardenBlock } from './schema';
 type Template = {label:string;category:string;block:Record<string,unknown>};
 export const gardenTemplates: Template[] = [
+ {label:'Overview',category:'DevTools',block:{type:'overview',schema_version:1,title:'Command overview',status:'unknown',components:[]}},
  {label:'Métrica',category:'Dados',block:{type:'metric',title:'Métrica',value:12,unit:''}},
  {label:'Progresso',category:'Dados',block:{type:'progress',title:'Progresso',value:50,max:100}},
  {label:'Gráfico',category:'Dados',block:{type:'chart',title:'Gráfico',variant:'bar',data:[{label:'A',value:10},{label:'B',value:20}]}},
@@ -30,7 +31,6 @@ export function normalizeBlockQuery(value:string){return value.normalize('NFD').
 
 // Planned components are discoverable but cannot be inserted until their schema and renderer exist.
 export const gardenPlannedTemplates = [
-  { type: 'overview', label: 'Overview', category: 'DevTools', status: 'todo', disabled: true },
   { type: 'metric-grid', label: 'MetricGrid', category: 'DevTools', status: 'todo', disabled: true },
   { type: 'test-results', label: 'TestResults', category: 'DevTools', status: 'todo', disabled: true },
   { type: 'dependency-changes', label: 'DependencyChanges', category: 'DevTools', status: 'todo', disabled: true },
