@@ -68,7 +68,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                 }
               >
                 {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
-                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} />
+                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} />
                 ) : (
                   <MemoryCard
                     context={context}
