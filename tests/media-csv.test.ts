@@ -32,3 +32,17 @@ test('preserves IMDb list entries with optional personal ratings', () => {
   expect(records[1]).toMatchObject({ kind: 'list', date: '2020-01-01' });
   expect(records[1].rating).toBeUndefined();
 });
+
+test('preserves rich IMDb list metadata without conflating rating and creation dates', () => {
+  const [record] = parseMediaExport(
+    'Const,Created,Title,Original Title,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors,Your Rating,Date Rated\ntt1234567,2020-01-01,Example,Original,Movie,8.2,120,2019,"Drama, Comedy",100,2019-01-01,Director,9,2021-01-01',
+    'imdb'
+  );
+  expect(record.rating).toBe(9);
+  expect(record.metadata).toEqual({
+    originalTitle: 'Original', titleType: 'Movie', imdbRating: 8.2,
+    runtimeMinutes: 120, year: 2019, genres: ['Drama', 'Comedy'],
+    votes: 100, releaseDate: '2019-01-01', directors: ['Director'],
+    addedDate: '2020-01-01', ratedDate: '2021-01-01',
+  });
+});
