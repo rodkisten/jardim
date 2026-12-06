@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { musicDB, type LocalListening } from '../../../utils/music-insights-local';
 import type { TimelineSearch } from '../../../utils/timeline-context';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { timelineKind } from '../../../utils/timeline-presentation';
@@ -8,6 +9,15 @@ import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
+  const [listening, setListening] = useState<Map<string, LocalListening>>(new Map());
+  useEffect(() => {
+    let active = true;
+    const ids = [...new Set(memories.flatMap(timelineMediaLinks).map((href) => /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1]).filter((id): id is string => !!id))];
+    void musicDB.listening.where('trackId').anyOf(ids.map((id) => 'spotify:track:' + id)).toArray().then((rows) => {
+      if (active) setListening(new Map(rows.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)).map((row) => [row.trackId, row])));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [memories]);
   return (
           <div
             className={
@@ -21,7 +31,12 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
             {feedStacks(memories, (memory) => {
               if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo')) return undefined;
               const links = timelineMediaLinks(memory);
-              return links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? (links.length === 1 ? links[0] : undefined);
+              const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
+              if (explicit) return explicit;
+              if (links.length !== 1) return undefined;
+              const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(links[0]!)?.[1];
+              const row = id ? listening.get('spotify:track:' + id) : undefined;
+              return row?.albumId ? 'album:' + row.albumId : row?.album ? JSON.stringify(['album', row.artist, row.album]) : links[0];
             }, (memory) => memory.createdAt).map((stack, index) => {
               const memory = stack[0]!;
               return (
