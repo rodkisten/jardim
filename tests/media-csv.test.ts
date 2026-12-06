@@ -10,14 +10,14 @@ test('parses BOM, CRLF, quoted commas, escaped quotes and multiline fields', () 
 
 test('normalizes IMDb ratings and ignores invalid IDs', () => {
   expect(parseMediaExport('Const,Your Rating,Date Rated,Title\ntt1234567,9,2026-01-01,Example\ninvalid,7,2026-01-01,Other', 'imdb')).toEqual([
-    { provider: 'imdb', title: 'Example', date: '2026-01-01', externalId: 'tt1234567', kind: 'rating', rating: 9 },
+    { provider: 'imdb', title: 'Example', date: '2026-01-01', externalId: 'tt1234567', kind: 'rating', rating: 9, observedAt: '2026-01-01T12:00:00.000Z', isPotentiallyTruncated: false },
   ]);
 });
 
 test('normalizes IMDb lists and Netflix viewing history', () => {
   expect(parseMediaExport('Const,Created,Title\ntt1234567,2026-01-01,Example', 'imdb')[0].kind).toBe('list');
   expect(parseMediaExport('Title,Date\n"Series, Episode 1",12/1/26', 'netflix')).toEqual([
-    { provider: 'netflix', title: 'Series, Episode 1', date: '12/1/26', kind: 'view' },
+    { provider: 'netflix', title: 'Series, Episode 1', date: '2026-01-12', kind: 'view', observedAt: '2026-01-12T12:00:00.000Z', isPotentiallyTruncated: false },
   ]);
   expect(() => parseMediaExport('Unknown,Date\nExample,2026-01-01', 'netflix')).toThrow();
 });
