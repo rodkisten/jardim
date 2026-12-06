@@ -1,7 +1,7 @@
 /** Private read-only activity archive. Session authentication happens in the main router. */
 type ActivityRow = {
   id: string; source: string; product: string; detail: string; observedAt: string;
-  receivedAt: string; url: string; device: string | null;
+  receivedAt: string; url: string; device: string | null; mediaMetadata: string | null;
 };
 function queryText(value: string | null, max: number) {
   return (value || '').trim().slice(0, max);
@@ -45,11 +45,14 @@ export async function activityList(env: Env, url: URL) {
   const where = filters.length ? 'WHERE ' + filters.join(' AND ') : '';
   const rows = await env.DB.prepare(
     `SELECT a.id,a.source,a.product,a.detail,a.observed_at AS observedAt,
-      a.received_at AS receivedAt,a.url,d.name AS device
+      a.received_at AS receivedAt,a.url,d.name AS device,a.media_metadata AS mediaMetadata
       FROM activity_records a LEFT JOIN capture_devices d ON d.id=a.device_id
       ${where} ORDER BY a.observed_at DESC,a.id DESC LIMIT ?`,
   ).bind(...bindings,limit+1).all<ActivityRow>();
-  const items = rows.results.slice(0,limit);
+  const items = rows.results.slice(0,limit).map(({ mediaMetadata, ...row }) => ({
+    ...row,
+    ...(mediaMetadata ? { mediaMetadata: JSON.parse(mediaMetadata) as unknown } : {}),
+  }));
   const last = items.at(-1);
   return Response.json({ items, nextCursor: rows.results.length > limit && last
     ? JSON.stringify({ observedAt: last.observedAt,id: last.id }) : null });
