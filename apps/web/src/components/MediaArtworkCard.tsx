@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { Music2, Video } from 'lucide-react';
 import { loadLink } from '../utils/link-cache';
 import { musicDB } from '../utils/music-insights-local';
-export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify' }: { href: string; title?: string; subtitle?: string; provider?: string }) {
+export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify', lookupListening = true }: { href: string; title?: string; subtitle?: string; provider?: string; lookupListening?: boolean }) {
   const [metadata, setMetadata] = useState<{ title: string; image?: Blob }>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
   useEffect(() => {
     let active = true;
     setListening(undefined);
     const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1];
-    if (id) void musicDB.listening.where('trackId').equals('spotify:track:' + id).first().then((row) => { if (active) setListening(row); }).catch(() => {});
+    if (id && lookupListening && !subtitle) void musicDB.listening.where('trackId').equals('spotify:track:' + id).first().then((row) => { if (active) setListening(row); }).catch(() => {});
     return () => { active = false; };
-  }, [href]);
+  }, [href, lookupListening, subtitle]);
   const [image, setImage] = useState('');
   const [color, setColor] = useState('rgb(42, 42, 48)');
   useEffect(() => {

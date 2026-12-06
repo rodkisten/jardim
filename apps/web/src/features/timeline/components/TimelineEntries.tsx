@@ -71,7 +71,8 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
               const row = resolveListening(memory);
               if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
               const preview = albums.get(links[0]!);
-              return row?.albumId ? 'album:' + row.albumId : row?.album ? JSON.stringify(['album', row.artist, row.album]) : preview ? JSON.stringify(['album', preview.artist, preview.album]) : links[0];
+              const album = row?.album ? { artist: row.artist, album: row.album } : preview;
+              return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : links[0];
             }, (memory) => memory.createdAt).map((stack, index) => {
               const memory = stack[0]!;
               return (
