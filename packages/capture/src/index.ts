@@ -206,7 +206,7 @@ function resolveCardContainer(anchorNode: Element): Element | null {
 
 /** Coleta todos os cartões visíveis sem duplicatas e valida a integridade do lote. */
 export function extractAllActivityCards(
-  root: ParentNode = document,
+  root: Pick<ParentNode, 'querySelectorAll'> = document,
   now = Date.now()
 ): ActivityBatchResult {
   const warnings: string[] = [];
