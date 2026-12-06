@@ -1,3 +1,5 @@
+import { stripControlCharacters } from './sanitize';
+
 export { parseTakeoutJson } from './takeout';
 export { parseMediaCsv, parseMediaExport, parseMediaExportBatch } from './media-csv';
 export type { MediaBatchResult, MediaExportRecord } from './media-csv';
@@ -40,8 +42,7 @@ const DEFAULT_ACTIVITY_URL = 'https://myactivity.google.com/myactivity';
 /** Remove caracteres de controle invisíveis e normaliza espaços sem cortar o conteúdo. */
 function sanitizeText(raw: string | null | undefined, maxLen: number): string {
   if (!raw) return '';
-  return raw
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+  return stripControlCharacters(raw)
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
