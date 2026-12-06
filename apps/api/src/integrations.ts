@@ -318,8 +318,9 @@ export async function spotifyRecentHistory(
               id: z.string().nullable(),
               name: z.string(),
               artists: z.array(z.object({ name: z.string() })),
-              album: z.object({ name: z.string() }).optional(),
+              album: z.object({ name: z.string(), id: z.string().optional() }).optional(),
             }),
+            context: z.object({ uri: z.string().optional() }).nullish(),
           }),
         )
         .max(50),

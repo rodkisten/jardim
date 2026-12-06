@@ -13,17 +13,22 @@ const trackSchema = z.object({
   external_ids: z.object({ isrc: z.string().optional() }).optional(),
 });
 
+export async function fetchSpotifyTrack(id: string, signal: AbortSignal) {
+  if (!/^[A-Za-z0-9]{22}$/.test(id)) throw Error('Invalid Spotify ID');
+  const response = await fetchProtocol('/v2/spotify/track?id=' + id, { signal });
+  if (response.status === 429 || response.status === 503) throw new ProviderRetry(60_000);
+  if (!response.ok) throw Error('Spotify metadata unavailable');
+  const track = trackSchema.parse(await response.json());
+  if (track.id !== id) throw Error('Spotify identity mismatch');
+  return track;
+}
+
 export const spotifyProvider: CulturalProvider = {
   id: 'spotify',
   supports: (work) => work.identity.provider === 'spotify' && work.identity.kind === 'track',
   async enrich(work, signal) {
     const id = work.identity.externalId;
-    if (!/^[A-Za-z0-9]{22}$/.test(id)) throw Error('Invalid Spotify ID');
-    const response = await fetchProtocol('/v2/spotify/track?id=' + id, { signal });
-    if (response.status === 429 || response.status === 503) throw new ProviderRetry(60_000);
-    if (!response.ok) throw Error('Spotify metadata unavailable');
-    const track = trackSchema.parse(await response.json());
-    if (track.id !== id) throw Error('Spotify identity mismatch');
+    const track = await fetchSpotifyTrack(id, signal);
     const provenance = {
       provider: 'spotify',
       retrievedAt: new Date().toISOString(),

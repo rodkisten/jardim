@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { fetchSpotifyTrack } from '../../../utils/music-providers';
 import { loadLink } from '../../../utils/link-cache';
 import { spotifyPreviewAlbum } from '../../../utils/spotify-preview-album';
 import { musicDB, type LocalListening } from '../../../utils/music-insights-local';
@@ -31,6 +32,13 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
       const found = new Map<string, { artist: string; album: string }>();
       for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
         await Promise.all(urls.slice(i, i + 6).map(async (href) => {
+          try {
+            const track = await fetchSpotifyTrack(href.split('/').pop()!, controller.signal);
+            found.set(href, { artist: track.artists.map((artist) => artist.name).join(', '), album: track.album.name });
+            return;
+          } catch {
+            if (controller.signal.aborted) return;
+          }
           const preview = await loadLink(href, controller.signal);
           const album = spotifyPreviewAlbum(preview?.description);
           if (album) found.set(href, album);
