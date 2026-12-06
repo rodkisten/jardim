@@ -29,17 +29,18 @@ export function createGardenBlock(template:Template){
 }
 export function normalizeBlockQuery(value:string){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();}
 
-// Planned components are discoverable but cannot be inserted until their schema and renderer exist.
+// These components render inside Overview; standalone insertion remains disabled.
+export const gardenOverviewComponentTypes = ['metric-grid','test-results','dependency-changes','security-audit','build-steps','diagnostics','stack-trace','duration-chart','cache-stats','log-viewer','command-result'] as const;
 export const gardenPlannedTemplates = [
-  { type: 'metric-grid', label: 'MetricGrid', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'test-results', label: 'TestResults', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'dependency-changes', label: 'DependencyChanges', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'security-audit', label: 'SecurityAudit', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'build-steps', label: 'BuildSteps', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'diagnostics', label: 'Diagnostics', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'stack-trace', label: 'StackTrace', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'duration-chart', label: 'DurationChart', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'cache-stats', label: 'CacheStats', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'log-viewer', label: 'LogViewer', category: 'DevTools', status: 'todo', disabled: true },
-  { type: 'command-result', label: 'CommandResult', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'metric-grid', label: 'MetricGrid', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'test-results', label: 'TestResults', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'dependency-changes', label: 'DependencyChanges', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'security-audit', label: 'SecurityAudit', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'build-steps', label: 'BuildSteps', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'diagnostics', label: 'Diagnostics', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'stack-trace', label: 'StackTrace', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'duration-chart', label: 'DurationChart', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'cache-stats', label: 'CacheStats', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'log-viewer', label: 'LogViewer', category: 'DevTools', status: 'embedded', disabled: true },
+  { type: 'command-result', label: 'CommandResult', category: 'DevTools', status: 'embedded', disabled: true },
 ] as const;

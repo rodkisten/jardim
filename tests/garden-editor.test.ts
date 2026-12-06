@@ -30,12 +30,12 @@ describe('Garden editor preservation',()=>{
  it('normalizes accent insensitive searches',()=>expect(normalizeBlockQuery('Gráfico')).toBe('grafico'));
 });
 
-it('registers planned DevTools without enabling insertion', () => {
+it('registers embedded DevTools without standalone insertion', () => {
  expect(gardenPlannedTemplates).toHaveLength(11);
  expect(new Set(gardenPlannedTemplates.map(t => t.type)).size).toBe(11);
  for (const template of gardenPlannedTemplates) {
   expect(template.disabled).toBe(true);
-  expect(template.status).toBe('todo');
+  expect(template.status).toBe('embedded');
   expect(gardenTemplates.some(t => t.block.type === template.type)).toBe(false);
  }
 });

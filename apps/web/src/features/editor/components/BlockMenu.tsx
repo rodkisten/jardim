@@ -35,7 +35,7 @@ export function BlockMenu({
   const query = manual ? filter : (slash?.query ?? '');
 
   const entries: { label: string; run: () => unknown; disabled?: boolean }[] = [
-    ...gardenPlannedTemplates.map(template => ({ label: 'Garden · '+template.category+' · '+template.label+' · TODO', disabled: template.disabled, run: () => undefined })),
+    ...gardenPlannedTemplates.map(template => ({ label: 'Garden · '+template.category+' · '+template.label+' · Overview', disabled: template.disabled, run: () => undefined })),
     ...gardenTemplates.map(template => ({label:'Garden · '+template.category+' · '+template.label,run:()=>editor.chain().focus().insertContent({type:'codeBlock',attrs:{language:'garden'},content:[{type:'text',text:JSON.stringify(createGardenBlock(template),null,2)}]}).run()})),
     { label: 'Texto', run: () => editor.chain().focus().setParagraph().run() },
     { label: 'Título 1', run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
