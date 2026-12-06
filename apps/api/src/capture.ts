@@ -1,6 +1,19 @@
 import { z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 import { youtubeVideo } from '@rodkisten/jardim-capture';
+const MediaMetadata = z.object({
+  originalTitle: z.string().max(4096).optional(),
+  titleType: z.string().max(4096).optional(),
+  imdbRating: z.number().min(0).max(10).optional(),
+  runtimeMinutes: z.number().int().min(1).max(100000).optional(),
+  year: z.number().int().min(1800).max(2200).optional(),
+  genres: z.array(z.string().max(4096)).max(2048).optional(),
+  directors: z.array(z.string().max(4096)).max(2048).optional(),
+  votes: z.number().int().nonnegative().optional(),
+  releaseDate: z.iso.date().optional(),
+  addedDate: z.iso.date().optional(),
+  ratedDate: z.iso.date().optional(),
+}).strict();
 const Event = z
   .object({
     id: z.uuid(),
@@ -10,6 +23,8 @@ const Event = z
     source: z.enum(['google_my_activity', 'youtube_history', 'imdb', 'netflix']).optional(),
     product: z.string().trim().min(1).max(80).optional(),
     detail: z.string().trim().min(1).max(500).optional(),
+    isPotentiallyTruncated: z.boolean().optional(),
+    mediaMetadata: MediaMetadata.optional(),
   })
   .strict();
 const Batch = z.object({ events: z.array(Event).min(1).max(25) }).strict();
@@ -36,6 +51,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     ...event, video: event.source === 'google_my_activity' ? null : youtubeVideo(event.url),
   }));
   if (events.some(event => {
+    if (event.mediaMetadata && event.source !== 'imdb') return true;
     if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
     if (event.source === 'imdb') return event.product !== 'IMDb' || !event.detail ||
       !/^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/.test(event.url);
