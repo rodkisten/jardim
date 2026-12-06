@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gardenTemplates, createGardenBlock, normalizeBlockQuery } from '../apps/web/src/features/garden-ui/catalog';
+import { gardenTemplates, gardenPlannedTemplates, createGardenBlock, normalizeBlockQuery } from '../apps/web/src/features/garden-ui/catalog';
 import { parseGardenBlock } from '../apps/web/src/features/garden-ui/schema';
 import { gardenMarkdownParts, formatMarkdown, markdownRoundTripMatches } from '../apps/web/src/utils/markdown-engine';
 
@@ -28,4 +28,14 @@ describe('Garden editor preservation',()=>{
   expect(markdownRoundTripMatches(fence({type:'theme',primary:'#BBA1EF'})+'\n\n'+fence(block),fence(block))).toBe(false);
  });
  it('normalizes accent insensitive searches',()=>expect(normalizeBlockQuery('Gráfico')).toBe('grafico'));
+});
+
+it('registers planned DevTools without enabling insertion', () => {
+ expect(gardenPlannedTemplates).toHaveLength(12);
+ expect(new Set(gardenPlannedTemplates.map(t => t.type)).size).toBe(12);
+ for (const template of gardenPlannedTemplates) {
+  expect(template.disabled).toBe(true);
+  expect(template.status).toBe('todo');
+  expect(gardenTemplates.some(t => t.block.type === template.type)).toBe(false);
+ }
 });

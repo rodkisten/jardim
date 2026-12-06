@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { gardenTemplates, createGardenBlock, normalizeBlockQuery } from '../../garden-ui/catalog';
+import { gardenTemplates, gardenPlannedTemplates, createGardenBlock, normalizeBlockQuery } from '../../garden-ui/catalog';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
@@ -34,7 +34,8 @@ export function BlockMenu({
   });
   const query = manual ? filter : (slash?.query ?? '');
 
-  const entries = [
+  const entries: { label: string; run: () => unknown; disabled?: boolean }[] = [
+    ...gardenPlannedTemplates.map(template => ({ label: 'Garden · '+template.category+' · '+template.label+' · TODO', disabled: template.disabled, run: () => undefined })),
     ...gardenTemplates.map(template => ({label:'Garden · '+template.category+' · '+template.label,run:()=>editor.chain().focus().insertContent({type:'codeBlock',attrs:{language:'garden'},content:[{type:'text',text:JSON.stringify(createGardenBlock(template),null,2)}]}).run()})),
     { label: 'Texto', run: () => editor.chain().focus().setParagraph().run() },
     { label: 'Título 1', run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
@@ -114,7 +115,7 @@ export function BlockMenu({
   const open = manual || (!!slash && slashKey !== dismissed);
   function choose(i: number) {
     const entry = entries[i];
-    if (!entry) return;
+    if (!entry || entry.disabled) return;
     if (slash && !manual)
       editor.chain().focus().deleteRange({ from: slash.from, to: slash.to }).run();
     entry.run();
@@ -237,8 +238,9 @@ export function BlockMenu({
               <button
                 key={entry.label}
                 type="button"
+                disabled={entry.disabled}
                 className={
-                  'block w-full rounded p-2 text-left text-sm ' + (i === index ? 'bg-muted' : '')
+                  'block w-full rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' + (i === index ? 'bg-muted' : '')
                 }
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}

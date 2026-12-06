@@ -27,3 +27,19 @@ export function createGardenBlock(template:Template){
  return GardenBlock.parse({version:1,id:crypto.randomUUID(),...template.block});
 }
 export function normalizeBlockQuery(value:string){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();}
+
+// Planned components are discoverable but cannot be inserted until their schema and renderer exist.
+export const gardenPlannedTemplates = [
+  { type: 'overview', label: 'Overview', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'metric-grid', label: 'MetricGrid', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'test-results', label: 'TestResults', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'dependency-changes', label: 'DependencyChanges', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'security-audit', label: 'SecurityAudit', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'build-steps', label: 'BuildSteps', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'diagnostics', label: 'Diagnostics', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'stack-trace', label: 'StackTrace', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'duration-chart', label: 'DurationChart', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'cache-stats', label: 'CacheStats', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'log-viewer', label: 'LogViewer', category: 'DevTools', status: 'todo', disabled: true },
+  { type: 'command-result', label: 'CommandResult', category: 'DevTools', status: 'todo', disabled: true },
+] as const;
