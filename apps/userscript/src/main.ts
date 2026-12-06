@@ -3,6 +3,7 @@ import {
   extractAllActivityCards,
   parseTakeoutJson,
   parseMediaExportBatch,
+  type MediaBatchResult,
 } from '@rodkisten/jardim-capture';
 
 declare function GM_getValue<T>(key: string, fallback: T): T;
@@ -30,6 +31,7 @@ type Capture = {
   product?: string;
   detail?: string;
   isPotentiallyTruncated?: boolean;
+  mediaMetadata?: MediaBatchResult['records'][number]['metadata'];
 };
 
 const endpoint = 'https://jardim.migos.club/v1/events/batch';
@@ -236,6 +238,7 @@ async function importMediaFiles(files: File[], provider: 'imdb' | 'netflix') {
           detail,
           url,
           isPotentiallyTruncated: record.isPotentiallyTruncated,
+          ...(record.metadata ? { mediaMetadata: record.metadata } : {}),
         };
         GM_setValue('jardim.event.' + id, event);
         added++;
