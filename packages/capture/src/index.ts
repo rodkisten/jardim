@@ -114,7 +114,7 @@ function sanitizeActivityUrl(rawHref: string | null): string {
 
 /** Extract only visible Google My Activity card metadata, preventing truncated items. */
 export function myActivityCard(card: Element, now = Date.now()): MyActivityRecord | null {
-  if (!(card instanceof Element)) return null;
+  if (!card || card.nodeType !== 1 || typeof card.closest !== 'function' || typeof card.querySelector !== 'function') return null;
 
   const dayContainer = card.closest('[data-date]');
   const day = dayContainer?.getAttribute('data-date')?.trim() || '';
