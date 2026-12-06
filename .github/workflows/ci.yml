@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -23,7 +24,11 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@rodkisten'
       - uses: rodkisten/github/src/console-run@main
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           command: pnpm install --frozen-lockfile
       - name: Lint

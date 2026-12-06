@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: jardim-production-deploy
@@ -35,9 +36,13 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@rodkisten'
 
       - name: Install dependencies
         uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           command: pnpm install --frozen-lockfile
 
