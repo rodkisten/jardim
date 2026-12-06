@@ -60,8 +60,10 @@ export function MediaArtworkCard({ href, title, provider = 'Spotify' }: { href: 
                 }
                 const dominant = [...bins].sort((a, b) => b[1] - a[1])[0];
                 if (dominant) setColor('rgb(' + dominant[0] + ')');
-              } catch { /* Keep the neutral fallback. */ }
-            }
+              } catch {
+                /* Keep the neutral fallback. */
+              }
+            }}
           />
         )}
       </span>
