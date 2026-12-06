@@ -1,3 +1,4 @@
+import { stripControlCharacters } from './sanitize';
 import { youtubeVideo } from './index';
 
 export type TakeoutActivity = {
@@ -28,8 +29,7 @@ const MAX_TAKEOUT_ITEMS = 250_000;
 
 /** Remove caracteres de controle invisíveis e normaliza espaços sem truncar conteúdo válido. */
 function sanitizeText(raw: string, maxLen: number): string {
-  return raw
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+  return stripControlCharacters(raw)
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
