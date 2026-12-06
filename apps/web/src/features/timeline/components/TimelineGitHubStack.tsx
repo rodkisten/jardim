@@ -1,6 +1,6 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
 import type { TimelineSearch } from '../../../utils/timeline-context';
-import { ChevronDown, Github } from 'lucide-react';
+import { ChevronDown, Layers } from 'lucide-react';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 import { githubStackKey } from '../../../utils/timeline-github';
 
@@ -12,7 +12,7 @@ export function TimelineGitHubStack({ memories, context, compact, album, timelin
       <MemoryCard memory={first} {...{ context, compact, album, timeline }} />
       <details className="group rounded-xl border border-border bg-card px-3 py-2">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
-          <Github className="size-4 shrink-0" aria-hidden="true" />
+          <Layers className="size-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 break-words">{githubStackKey(first)?.slice(7)} · {memories.length} atividades</span>
           <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>

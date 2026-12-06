@@ -14,6 +14,17 @@ import { timelineMediaLinks } from '../../../utils/timeline-spotify';
 import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
+function isMedia(memory: Memory) {
+  return memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo');
+}
+function isGitHubStack(stack: Memory[]) {
+  return stack.length > 1 && !!githubStackKey(stack[0]!);
+}
+function entryClass(memory: Memory, mode: Mode) {
+  return mode === 'album' && ['music', 'video', 'media', 'reflection'].includes(timelineKind(memory))
+    ? 'col-span-2 min-w-0'
+    : 'min-w-0';
+}
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
   const listening = useLiveQuery(async () => {
     const ids = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')).map((href) => 'spotify:track:' + href.split('/').pop()))];
@@ -89,15 +100,12 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                 style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
                 className={
                   'timeline-entry ' +
-                  (mode === 'album' &&
-                  ['music', 'video', 'media', 'reflection'].includes(timelineKind(memory))
-                    ? 'col-span-2 min-w-0'
-                    : 'min-w-0')
+                  entryClass(memory, mode)
                 }
               >
-                {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
+                {isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
                   <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} previewAlbum={albums.get(timelineMediaLinks(memory)[0] ?? '')} />
-                ) : stack.length > 1 && githubStackKey(memory) ? (
+                ) : isGitHubStack(stack) ? (
                   <TimelineGitHubStack memories={stack} context={context} compact={compact} album={mode === 'album'} timeline={!!mode} />
                 ) : (
                   <MemoryCard
