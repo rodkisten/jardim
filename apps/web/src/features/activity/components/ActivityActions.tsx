@@ -15,7 +15,7 @@ export function ActivityActions({ item, href }: { item: ActivityRecord; href?: s
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label="Ações da atividade" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Ellipsis className="size-5" /></button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="bg-card text-card-foreground border-border shadow-xl">
         {href && <DropdownMenuItem asChild><a href={href} target="_blank" rel="noopener noreferrer"><ArrowUpRight /> Abrir</a></DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => setOpen(true)}><Info /> Detalhes da captura</DropdownMenuItem>
       </DropdownMenuContent>

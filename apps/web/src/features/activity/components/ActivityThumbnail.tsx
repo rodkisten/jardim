@@ -29,12 +29,12 @@ export function ActivityThumbnail({
   kind,
   image,
   loading,
-  href,
+  icon,
 }: {
   kind: ActivityPresentation['kind'];
   image?: Blob;
   loading: boolean;
-  href?: string;
+  icon?: Blob;
 }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
@@ -49,7 +49,13 @@ export function ActivityThumbnail({
 
   const Icon = icons[kind];
   const [failedIcon, setFailedIcon] = useState('');
-  const favicon = href ? new URL('/favicon.ico', href).href : '';
+  const [favicon, setFavicon] = useState('');
+  useEffect(() => {
+    if (!icon) { setFavicon(''); return; }
+    const url = URL.createObjectURL(icon);
+    setFavicon(url);
+    return () => URL.revokeObjectURL(url);
+  }, [icon]);
   const size =
     kind === 'poster'
       ? 'aspect-[2/3] w-20 sm:w-24'

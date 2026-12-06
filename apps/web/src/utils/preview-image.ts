@@ -1,6 +1,6 @@
 export function decodePreviewImage(value: unknown): Blob | undefined {
   if (typeof value !== 'string' || value.length > 1_398_160) return undefined;
-  const match = /^data:(image\/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)$/.exec(value);
+  const match = /^data:(image\/(?:jpeg|png|webp|avif|gif|svg\+xml|x-icon|vnd\.microsoft\.icon));base64,([A-Za-z0-9+/=]+)$/.exec(value);
   if (!match) return undefined;
   try {
     const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));

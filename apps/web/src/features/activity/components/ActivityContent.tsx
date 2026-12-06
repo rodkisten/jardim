@@ -21,6 +21,8 @@ export function ActivityContent({
     !isPreview && richCards && providers[presentation.provider] && Boolean(presentation.previewUrl);
   const active = allowed && Boolean(presentation.automatic || requested);
   const { ref, metadata, loading } = useActivityPreview(presentation.previewUrl, active);
+  const origin = presentation.href ? new URL(presentation.href).origin + '/' : undefined;
+  const site = useActivityPreview(origin, Boolean(origin));
   const title =
     presentation.context || presentation.kind === 'repository'
       ? presentation.title
@@ -33,7 +35,7 @@ export function ActivityContent({
       : metadata?.description;
   const body = (
     <>
-      <ActivityThumbnail kind={presentation.kind} image={metadata?.image} loading={loading} href={presentation.href} />
+      <ActivityThumbnail kind={presentation.kind} image={metadata?.image} loading={loading} icon={site.metadata?.icon ?? metadata?.icon} />
       <span className="min-w-0 flex-1 space-y-1">
         <span className="flex items-start gap-1.5">
           <span className="line-clamp-3 min-w-0 flex-1 break-words text-sm font-semibold leading-snug sm:text-base">
@@ -65,7 +67,7 @@ export function ActivityContent({
     </>
   );
   return (
-    <div ref={ref} className="min-w-0 space-y-2">
+    <div ref={ref} className="min-w-0 space-y-2"><div ref={site.ref} className="h-px" />
       <div className="flex min-w-0 items-start gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>
         <ActivityActions item={item} href={presentation.href} />

@@ -7,6 +7,7 @@ export type LinkMetadata = {
   description: string;
   host: string;
   image?: Blob;
+  icon?: Blob;
   updatedAt: number;
   version?: number;
 };
@@ -40,7 +41,7 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
   if (
     cached &&
     ((!force &&
-      cached.version === (url.startsWith('https://open.spotify.com/track/') ? 5 : 4) &&
+      cached.version === (url.startsWith('https://open.spotify.com/track/') ? 7 : 6) &&
       isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) ||
       !navigator.onLine)
   )
@@ -90,7 +91,8 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     const entry = {
       url,
       image: image ?? cached?.image,
-      version: url.startsWith('https://open.spotify.com/track/') ? 5 : 4,
+      icon: decodePreviewImage(data.icon) ?? cached?.icon,
+      version: url.startsWith('https://open.spotify.com/track/') ? 7 : 6,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),

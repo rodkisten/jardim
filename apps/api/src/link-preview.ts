@@ -102,6 +102,14 @@ async function extractMetadataWithRewriter(response: Response) {
         }
       },
     })
+    .on('link[rel]', {
+      element(el) {
+        const rel = el.getAttribute('rel')?.toLowerCase().split(/\s+/) ?? [];
+        const href = el.getAttribute('href');
+        if (href && rel.includes('icon') && !meta['link:icon']) meta['link:icon'] = href;
+        if (href && rel.includes('apple-touch-icon') && !meta['link:apple']) meta['link:apple'] = href;
+      },
+    })
     .on('title', {
       element() {
         inTitle = true;
@@ -186,7 +194,10 @@ export function resolveMetadata(meta: Record<string, string>, titleText = '') {
     .trim()
     .slice(0, 2048);
 
-  return { title, description, image };
+  const width = Number(meta['og:image:width']);
+  const height = Number(meta['og:image:height']);
+  const icon = meta['og:logo'] ?? meta['og:icon'] ?? (width > 0 && width === height && width <= 512 ? image : '');
+  return { title, description, image, icon, favicon: meta['link:icon'] ?? meta['link:apple'] ?? '' };
 }
 
 const OEMBED_ENDPOINTS: Record<string, string> = {
@@ -337,22 +348,34 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
 
     const metadata = await extractMetadataWithRewriter(response);
     const image = preview ? undefined : await loadImage(metadata.image, finalUrl.href, fetcher);
+    const icon = await resolveSiteIcon(metadata, finalUrl, fetcher);
 
     return Response.json({
       title: metadata.title || finalUrl.hostname,
       description: metadata.description,
       host: finalUrl.hostname,
       image,
+      icon,
     });
   } catch {
     return Response.json({ error: 'Preview indisponível' }, { status: 422 });
   }
 }
 
+async function resolveSiteIcon(metadata: { icon: string; favicon: string }, url: URL, fetcher: typeof fetch) {
+  for (const candidate of new Set([metadata.icon, metadata.favicon, '/favicon.ico'])) {
+    if (!candidate) continue;
+    const icon = await loadImage(candidate, url.href, fetcher, true);
+    if (icon) return icon;
+  }
+  return undefined;
+}
+
 async function loadImage(
   value: string,
   base: string,
   fetcher: typeof fetch,
+  icon = false,
 ): Promise<string | undefined> {
   if (!value) {
     console.info('preview.image', { reason: 'missing_metadata', host: new URL(base).hostname });
@@ -385,6 +408,7 @@ async function loadImage(
       'image/gif',
     ];
 
+    if (icon) allowedTypes.push('image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon');
     if (!response.ok || !allowedTypes.includes(type) || !response.body) {
       report('upstream_rejected', { status: response.status, type, imageHost: imgUrl.hostname });
       return undefined;
