@@ -3,7 +3,7 @@ import {
   youtubeVideo,
   myActivityCard,
   extractAllActivityCards,
-} from './main.js';
+} from '@rodkisten/jardim-capture';
 
 const FIXED_NOW = new Date('2026-12-06T15:00:00.000Z').getTime();
 
