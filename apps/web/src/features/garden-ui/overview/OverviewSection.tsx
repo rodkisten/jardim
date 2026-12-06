@@ -1,3 +1,4 @@
+import { OverviewLogs } from './OverviewLogs';
 import { OverviewBuildSteps } from './OverviewBuildSteps';
 import { OverviewDiagnostics } from './OverviewDiagnostics';
 import type { OverviewComponent } from './schema';
@@ -20,7 +21,7 @@ export function OverviewSection({component:c}:{component:OverviewComponent}) {
  case 'command-result': return <div className="text-sm tabular-nums">{c.duration_ms.toFixed(2)} ms · Exit {c.exit_code??'—'}{c.error&&<p className="break-all text-red-500">{c.error}</p>}</div>;
  case 'security-audit': return <div><OverviewMetrics counts={{vulnerabilidades:c.summary.total}}/>{c.summary.breakdown&&<p className="text-xs text-muted-foreground">{c.summary.breakdown}</p>}</div>;
  case 'stack-trace': return <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{c.frames.join('\n')}</pre>;
- case 'log-viewer': return <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{c.events.map(e=>String(e.text??'')).join('')}{c.truncated?'\n[Logs truncados]':''}</pre>;
+ case 'log-viewer': return <OverviewLogs component={c}/>;
  case 'build-steps': return <OverviewBuildSteps events={c.events}/>;
  case 'diagnostics': return <OverviewDiagnostics events={c.events}/>;
  }
