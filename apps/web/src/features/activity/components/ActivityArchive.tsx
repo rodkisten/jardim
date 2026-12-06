@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import { ActivityEntry } from './ActivityEntry';
+import { ActivityStack } from './ActivityStack';
+import { feedStacks } from '../../../utils/feed-stacks';
 import { formatNumber } from '../lib/formatting';
 import type { ActivityRecord, Overview, ActivityPageData, Source } from '../lib/types';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
@@ -109,12 +110,12 @@ export function ActivityArchive({
         </div>
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
-          {items.map((item) => (
+          {feedStacks(items, (item) => item.url ? JSON.stringify([item.source, item.product, item.url]) : undefined, (item) => item.observedAt).map((stack) => (
             <div
-              key={item.id}
+              key={stack[0]!.id}
               className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
             >
-              <ActivityEntry item={item} />
+              <ActivityStack items={stack} />
             </div>
           ))}
         </div>

@@ -4,6 +4,7 @@ import { loadLink } from '../utils/link-cache';
 export function SpotifyTimelineRow({ href, title }: { href: string; title?: string }) {
   const [metadata, setMetadata] = useState<{ title: string; image?: Blob }>();
   const [image, setImage] = useState('');
+  const [color, setColor] = useState('rgb(42, 42, 48)');
   useEffect(() => {
     const controller = new AbortController();
     void loadLink(href, controller.signal)
@@ -15,6 +16,7 @@ export function SpotifyTimelineRow({ href, title }: { href: string; title?: stri
   }, [href]);
   useEffect(() => {
     setImage('');
+    setColor('rgb(42, 42, 48)');
     if (!metadata?.image) return;
     const url = URL.createObjectURL(metadata.image);
     setImage(url);
@@ -25,9 +27,12 @@ export function SpotifyTimelineRow({ href, title }: { href: string; title?: stri
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted focus-visible:outline focus-visible:outline-primary"
+      className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl p-4 text-white focus-visible:outline focus-visible:outline-primary"
+      style={{ backgroundColor: color }}
     >
-      <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded bg-muted">
+      {image && <img src={image} alt="" className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl" />}
+      <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/60 to-black/30" />
+      <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/30 shadow-lg">
         <Music2 aria-hidden="true" className="size-4 text-muted-foreground" />
         {image && (
           <img
@@ -37,10 +42,33 @@ export function SpotifyTimelineRow({ href, title }: { href: string; title?: stri
             decoding="async"
             className="absolute inset-0 size-full object-cover"
             onError={() => setImage('')}
+            onLoad={(event) => {
+              const canvas = document.createElement('canvas');
+              canvas.width = canvas.height = 16;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return;
+              try {
+                ctx.drawImage(event.currentTarget, 0, 0, 16, 16);
+                const pixels = ctx.getImageData(0, 0, 16, 16).data;
+                const bins = new Map<string, number>();
+                for (let i = 0; i < pixels.length; i += 4) {
+                  if (pixels[i + 3]! < 128) continue;
+                  const rgb = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map((v) => Math.floor(v / 32) * 32 + 16);
+                  const key = rgb.join(', ');
+                  bins.set(key, (bins.get(key) ?? 0) + 1);
+                }
+                const dominant = [...bins].sort((a, b) => b[1] - a[1])[0];
+                if (dominant) setColor('rgb(' + dominant[0] + ')');
+              } catch { /* Keep the neutral fallback. */ }
+            }
           />
         )}
       </span>
-      <span className="min-w-0 truncate">{metadata?.title || title || 'Abrir no Spotify'}</span>
+      <span className="min-w-0 space-y-1">
+        <span className="block text-xs font-medium text-white/70">Spotify</span>
+        <span className="block break-words text-base font-semibold">{title || metadata?.title || 'Abrir no Spotify'}</span>
+        <span className="block text-xs text-white/80">Abrir no Spotify ↗</span>
+      </span>
     </a>
   );
 }
