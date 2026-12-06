@@ -190,8 +190,10 @@ export function parseMediaExportBatch(
   const titleIndex = columns.indexOf('title');
   const idIndex = columns.indexOf('const');
   const ratingIndex = columns.indexOf('your rating');
+  const createdIndex = columns.indexOf('created');
+  const isRatingExport = provider === 'imdb' && createdIndex < 0 && ratingIndex >= 0;
   const dateIndex = columns.indexOf(
-    provider === 'netflix' ? 'date' : ratingIndex >= 0 ? 'date rated' : 'created'
+    provider === 'netflix' ? 'date' : isRatingExport ? 'date rated' : 'created'
   );
 
   if (titleIndex < 0 || dateIndex < 0 || (provider === 'imdb' && idIndex < 0)) {
@@ -257,7 +259,7 @@ export function parseMediaExportBatch(
       continue;
     }
 
-    const kind: MediaExportRecord['kind'] = ratingIndex >= 0 ? 'rating' : 'list';
+    const kind: MediaExportRecord['kind'] = isRatingExport ? 'rating' : 'list';
     const rawRating = ratingIndex >= 0 ? Number(row[ratingIndex]?.trim()) : NaN;
     const validRating =
       Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 10 ? rawRating : undefined;
