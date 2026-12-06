@@ -1,0 +1,109 @@
+import type { Editor } from '@tiptap/core';
+import type { ComposerAttachment } from '../../../utils/composer-store';
+import {
+  gardenTemplates,
+  gardenPlannedTemplates,
+  createGardenBlock,
+  normalizeBlockQuery,
+} from '../../garden-ui/catalog';
+import { embedUrl } from '../../../utils/cultural-link';
+import { safeWebUrl } from '../../../utils/link-preview';
+
+export function createBlockMenuEntries(
+  editor: Editor,
+  attachments: ComposerAttachment[],
+  query: string,
+  onPhoto?: () => void,
+) {
+  const entries: { label: string; run: () => unknown; disabled?: boolean }[] = [
+    ...gardenPlannedTemplates.map((template) => ({
+      label: 'Garden · ' + template.category + ' · ' + template.label + ' · Overview',
+      disabled: template.disabled,
+      run: () => undefined,
+    })),
+    ...gardenTemplates.map((template) => ({
+      label: 'Garden · ' + template.category + ' · ' + template.label,
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'codeBlock',
+            attrs: { language: 'garden' },
+            content: [{ type: 'text', text: JSON.stringify(createGardenBlock(template), null, 2) }],
+          })
+          .run(),
+    })),
+    { label: 'Texto', run: () => editor.chain().focus().setParagraph().run() },
+    { label: 'Título 1', run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
+    { label: 'Título 2', run: () => editor.chain().focus().setHeading({ level: 2 }).run() },
+    { label: 'Título 3', run: () => editor.chain().focus().setHeading({ level: 3 }).run() },
+    { label: 'Lista', run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: 'Lista numerada', run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: 'Checklist', run: () => editor.chain().focus().toggleTaskList().run() },
+    { label: 'Citação', run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: 'Código snippet', run: () => editor.chain().focus().setCodeBlock().run() },
+    {
+      label: 'Tabela',
+      run: () =>
+        editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    },
+    {
+      label: 'Mermaid diagrama',
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'codeBlock',
+            attrs: { language: 'mermaid' },
+            content: [{ type: 'text', text: 'flowchart TD\n  A --> B' }],
+          })
+          .run(),
+    },
+    {
+      label: 'Fórmula matemática KaTeX',
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'codeBlock',
+            attrs: { language: 'math' },
+            content: [{ type: 'text', text: 'E = mc^2' }],
+          })
+          .run(),
+    },
+    {
+      label: 'Link, card ou embed',
+      run: () => {
+        const value = prompt('Cole o endereço do link');
+        const link = value && safeWebUrl(value);
+        if (!link) return false;
+        return editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'jardimCulturalEmbed',
+            attrs: { href: link.href, mode: embedUrl(link.href) ? 'embed' : 'card' },
+          })
+          .run();
+      },
+    },
+    { label: 'Separador', run: () => editor.chain().focus().setHorizontalRule().run() },
+    ...(onPhoto ? [{ label: 'Foto do dispositivo', run: onPhoto }] : []),
+    ...attachments
+      .filter((a) => a.id)
+      .map((a) => ({
+        label: 'Anexo: ' + a.name,
+        run: () =>
+          editor
+            .chain()
+            .focus()
+            .insertContent({ type: 'jardimMedia', attrs: { id: a.id } })
+            .run(),
+      })),
+  ].filter((x) => normalizeBlockQuery(x.label).includes(normalizeBlockQuery(query)));
+
+  return entries;
+}

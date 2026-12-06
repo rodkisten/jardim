@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { gardenTemplates, gardenPlannedTemplates, createGardenBlock, normalizeBlockQuery } from '../../garden-ui/catalog';
+import { createBlockMenuEntries } from './block-menu-entries';
+import { BlockActions } from './BlockActions';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { Button } from '@rodkisten/girassol/react';
-import { ArrowUp, ArrowDown, Copy, Trash2, Plus, MoreHorizontal, ImagePlus } from 'lucide-react';
-import { DropdownMenu, Popover } from 'radix-ui';
-import { embedUrl } from '../../../utils/cultural-link';
-import { safeWebUrl } from '../../../utils/link-preview';
-import { editBlock } from '../../../utils/block-operations';
+import { Plus, ImagePlus } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import type { ComposerAttachment } from '../../../utils/composer-store';
 export function BlockMenu({
   editor,
@@ -34,79 +32,7 @@ export function BlockMenu({
   });
   const query = manual ? filter : (slash?.query ?? '');
 
-  const entries: { label: string; run: () => unknown; disabled?: boolean }[] = [
-    ...gardenPlannedTemplates.map(template => ({ label: 'Garden · '+template.category+' · '+template.label+' · Overview', disabled: template.disabled, run: () => undefined })),
-    ...gardenTemplates.map(template => ({label:'Garden · '+template.category+' · '+template.label,run:()=>editor.chain().focus().insertContent({type:'codeBlock',attrs:{language:'garden'},content:[{type:'text',text:JSON.stringify(createGardenBlock(template),null,2)}]}).run()})),
-    { label: 'Texto', run: () => editor.chain().focus().setParagraph().run() },
-    { label: 'Título 1', run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
-    { label: 'Título 2', run: () => editor.chain().focus().setHeading({ level: 2 }).run() },
-    { label: 'Título 3', run: () => editor.chain().focus().setHeading({ level: 3 }).run() },
-    { label: 'Lista', run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: 'Lista numerada', run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: 'Checklist', run: () => editor.chain().focus().toggleTaskList().run() },
-    { label: 'Citação', run: () => editor.chain().focus().toggleBlockquote().run() },
-    { label: 'Código snippet', run: () => editor.chain().focus().setCodeBlock().run() },
-    {
-      label: 'Tabela',
-      run: () =>
-        editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
-    },
-    {
-      label: 'Mermaid diagrama',
-      run: () =>
-        editor
-          .chain()
-          .focus()
-          .insertContent({
-            type: 'codeBlock',
-            attrs: { language: 'mermaid' },
-            content: [{ type: 'text', text: 'flowchart TD\n  A --> B' }],
-          })
-          .run(),
-    },
-    {
-      label: 'Fórmula matemática KaTeX',
-      run: () =>
-        editor
-          .chain()
-          .focus()
-          .insertContent({
-            type: 'codeBlock',
-            attrs: { language: 'math' },
-            content: [{ type: 'text', text: 'E = mc^2' }],
-          })
-          .run(),
-    },
-    {
-      label: 'Link, card ou embed',
-      run: () => {
-        const value = prompt('Cole o endereço do link');
-        const link = value && safeWebUrl(value);
-        if (!link) return false;
-        return editor
-          .chain()
-          .focus()
-          .insertContent({
-            type: 'jardimCulturalEmbed',
-            attrs: { href: link.href, mode: embedUrl(link.href) ? 'embed' : 'card' },
-          })
-          .run();
-      },
-    },
-    { label: 'Separador', run: () => editor.chain().focus().setHorizontalRule().run() },
-    ...(onPhoto ? [{ label: 'Foto do dispositivo', run: onPhoto }] : []),
-    ...attachments
-      .filter((a) => a.id)
-      .map((a) => ({
-        label: 'Anexo: ' + a.name,
-        run: () =>
-          editor
-            .chain()
-            .focus()
-            .insertContent({ type: 'jardimMedia', attrs: { id: a.id } })
-            .run(),
-      })),
-  ].filter((x) => normalizeBlockQuery(x.label).includes(normalizeBlockQuery(query)));
+  const entries = createBlockMenuEntries(editor, attachments, query, onPhoto);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const slashKey = slash ? slash.from + ':' + slash.to + ':' + slash.query : null;
   useEffect(() => {
@@ -173,41 +99,7 @@ export function BlockMenu({
               <Plus className="size-4" /> <span className="hidden sm:inline">Inserir</span>
             </Button>
           </Popover.Anchor>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="ghost" size="sm" aria-label="Opções do bloco">
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                sideOffset={6}
-                align="start"
-                className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl"
-              >
-                {(
-                  [
-                    { action: 'up', Icon: ArrowUp, label: 'Mover acima' },
-                    { action: 'down', Icon: ArrowDown, label: 'Mover abaixo' },
-                    { action: 'duplicate', Icon: Copy, label: 'Duplicar bloco' },
-                    { action: 'delete', Icon: Trash2, label: 'Excluir bloco' },
-                  ] as const
-                ).map(({ action, Icon, label }) => (
-                  <DropdownMenu.Item
-                    key={action}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
-                    onSelect={() => {
-                      if (action !== 'delete' || confirm('Excluir bloco?'))
-                        editBlock(editor, action);
-                    }}
-                  >
-                    <Icon className="size-4" />
-                    {label}
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+          <BlockActions editor={editor} />
           {onPhoto && (
             <Button type="button" size="sm" variant="ghost" onClick={onPhoto}>
               <ImagePlus className="size-4" /> Foto aqui
@@ -240,7 +132,8 @@ export function BlockMenu({
                 type="button"
                 disabled={entry.disabled}
                 className={
-                  'block w-full rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' + (i === index ? 'bg-muted' : '')
+                  'block w-full rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' +
+                  (i === index ? 'bg-muted' : '')
                 }
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
