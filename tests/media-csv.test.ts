@@ -21,3 +21,14 @@ test('normalizes IMDb lists and Netflix viewing history', () => {
   ]);
   expect(() => parseMediaExport('Unknown,Date\nExample,2026-01-01', 'netflix')).toThrow();
 });
+
+test('preserves IMDb list entries with optional personal ratings', () => {
+  const records = parseMediaExport(
+    'Const,Created,Title,Your Rating,Date Rated\ntt1234567,2020-01-01,Unrated,,\ntt1234568,2020-01-02,Rated,9,2021-01-01',
+    'imdb'
+  );
+  expect(records).toHaveLength(2);
+  expect(records[0]).toMatchObject({ kind: 'list', date: '2020-01-02', rating: 9 });
+  expect(records[1]).toMatchObject({ kind: 'list', date: '2020-01-01' });
+  expect(records[1].rating).toBeUndefined();
+});
