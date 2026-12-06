@@ -29,10 +29,12 @@ export function ActivityThumbnail({
   kind,
   image,
   loading,
+  href,
 }: {
   kind: ActivityPresentation['kind'];
   image?: Blob;
   loading: boolean;
+  href?: string;
 }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
@@ -46,6 +48,8 @@ export function ActivityThumbnail({
   }, [image]);
 
   const Icon = icons[kind];
+  const [failedIcon, setFailedIcon] = useState('');
+  const favicon = href ? new URL('/favicon.ico', href).href : '';
   const size =
     kind === 'poster'
       ? 'aspect-[2/3] w-20 sm:w-24'
@@ -55,10 +59,12 @@ export function ActivityThumbnail({
   if (!src && !loading) {
     return (
       <span
-        className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+        className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
         aria-hidden="true"
       >
-        <Icon className="size-5" />
+        {favicon && failedIcon !== favicon ? (
+          <img src={favicon} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedIcon(favicon)} className="size-6 object-contain" />
+        ) : <Icon className="size-5" />}
       </span>
     );
   }
