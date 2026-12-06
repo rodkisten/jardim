@@ -14,9 +14,9 @@
 }
 :root {
   color-scheme: dark;
-  --background: #191a18;
-  --foreground: #f7e9c7;
-  --card: #242522;
+  --background: #161618;
+  --foreground: #f4f4f5;
+  --card: #1e1e21;
   --primary: #f6d45e;
   --primary-foreground: oklch(0.2 0.025 88);
   --muted: oklch(0.28 0.009 260);
@@ -37,9 +37,9 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --background: #f2eee4;
-  --foreground: #352b21;
-  --card: #fffaf0;
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
   --primary: #e9bd46;
   --primary-foreground: oklch(0.18 0.025 88);
   --muted: oklch(0.94 0.008 88);

@@ -68,22 +68,27 @@
   --jardim-neutral-card: #ffffff;
   --jardim-neutral-muted: #f1f1f1;
   --jardim-neutral-border: #dedede;
+  --foreground: #18181b;
+  --muted-foreground: #52525b;
   --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, black);
 }
 
 :root[data-theme='dark'] {
-  --jardim-neutral-background: #141414;
-  --jardim-neutral-card: #1d1d1d;
-  --jardim-neutral-muted: #292929;
-  --jardim-neutral-border: #383838;
+  --jardim-neutral-background: #161618;
+  --jardim-neutral-card: #1e1e21;
+  --jardim-neutral-muted: #29292d;
+  --jardim-neutral-border: #333339;
+  --foreground: #f4f4f5;
+  --muted-foreground: #a1a1aa;
   --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, white);
 }
 
+/* Route accents must never tint neutral surfaces or body text. */
 :root:is([data-theme='light'], [data-theme='dark']) {
-  --background: color-mix(in oklab, var(--jardim-brand) 2%, var(--jardim-neutral-background));
-  --card: color-mix(in oklab, var(--jardim-brand) 3%, var(--jardim-neutral-card));
-  --muted: color-mix(in oklab, var(--jardim-brand) 7%, var(--jardim-neutral-muted));
-  --border: color-mix(in oklab, var(--jardim-brand) 12%, var(--jardim-neutral-border));
+  --background: var(--jardim-neutral-background);
+  --card: var(--jardim-neutral-card);
+  --muted: var(--jardim-neutral-muted);
+  --border: var(--jardim-neutral-border);
   --sidebar: var(--card);
   --sidebar-accent: var(--muted);
   --sidebar-border: var(--border);
@@ -123,48 +128,6 @@ body {
 :root[data-area='herbarium'] { --jardim-brand: #9bc9a6; --area-tint: #397a56; }
 :root[data-area='culture']   { --jardim-brand: #92c5e7; --area-tint: #39799c; }
 
-:root[data-theme='light'][data-area]:not([data-area='garden']) {
-  --background: color-mix(in oklab, var(--area-tint) 6%, #ffffff);
-  --card: color-mix(in oklab, var(--area-tint) 3%, #ffffff);
-  --muted: color-mix(in oklab, var(--area-tint) 9%, #f5f5f5);
-  --border: color-mix(in oklab, var(--area-tint) 22%, #dddddd);
-}
-
-:root[data-theme='dark'][data-area]:not([data-area='garden']) {
-  --background: color-mix(in oklab, var(--area-tint) 18%, #141414);
-  --card: color-mix(in oklab, var(--area-tint) 22%, #1d1d1d);
-  --muted: color-mix(in oklab, var(--area-tint) 24%, #292929);
-  --border: color-mix(in oklab, var(--area-tint) 35%, #383838);
-  --foreground: #f3edf5;
-}
-
-/* Faith & Diary: Graphite surfaces with warm brand highlight */
-:root:is([data-area='faith'], [data-area='diary']) {
-  --jardim-brand: #f6d45e;
-  --jardim-brand-ink: #161616;
-  --primary: var(--jardim-brand);
-  --primary-foreground: var(--jardim-brand-ink);
-}
-
-:root[data-theme='light']:is([data-area='faith'], [data-area='diary']) {
-  --background: #fafaf9;
-  --card: #ffffff;
-  --muted: #f0f0ee;
-  --border: #dededa;
-  --foreground: #222325;
-  --muted-foreground: #6c7075;
-}
-
-:root[data-theme='dark']:is([data-area='faith'], [data-area='diary']) {
-  --background: #15171a;
-  --card: #1e2024;
-  --muted: #292b30;
-  --border: #393c42;
-  --foreground: #f1f2f4;
-  --muted-foreground: #a8abb1;
-  --jardim-brand-readable: #f6d45e;
-}
-
 :root[data-area='diary'] :is(.jardim-create, .jardim-explore) {
   display: none;
 }
@@ -183,14 +146,6 @@ body {
 }
 
 :root[data-area='astro'][data-theme='dark'] {
-  --background: #09070f;
-  --card: #15101f;
-  --muted: #20172e;
-  --border: #30253e;
-  --foreground: #f7f3ff;
-  --muted-foreground: #aaa0b9;
-  --popover: #15101f;
-  --popover-foreground: #f7f3ff;
   --jardim-brand-readable: #b59ae9;
 }
 
