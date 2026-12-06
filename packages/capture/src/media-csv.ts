@@ -1,3 +1,5 @@
+import { stripControlCharacters } from './sanitize';
+
 export interface MediaExportRecord {
   readonly provider: 'imdb' | 'netflix';
   readonly title: string;
@@ -26,8 +28,7 @@ const SAFE_MAX_TITLE_LEN = 1024;
 /** Remove caracteres de controle e neutraliza possíveis vetores de CSV/Formula Injection. */
 function sanitizeCsvCell(raw: string | undefined, maxLen: number): string {
   if (!raw) return '';
-  let cleaned = raw
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+  let cleaned = stripControlCharacters(raw)
     .replace(/\s+/g, ' ')
     .trim();
 
