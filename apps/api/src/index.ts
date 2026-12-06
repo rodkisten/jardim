@@ -1,3 +1,4 @@
+import { tmdbByImdb } from './tmdb';
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
 import { publishAutomatedDiary, downloadAutomatedDiary } from './automated-diary';
 import { sophiaPlan } from './sophia';
@@ -261,6 +262,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/spotify/start' && request.method === 'POST') return spotifyStart(env);
   if (path === '/v2/spotify/sync' && request.method === 'POST') return syncSpotify(env);
   if (path === '/v2/spotify' && request.method === 'DELETE') return disconnectSpotify(env);
+  if (path === '/v2/tmdb/imdb' && request.method === 'GET') return tmdbByImdb(env, url);
   if (path === '/v2/tmdb/search' && request.method === 'GET') return searchTmdb(env, url);
   if (['/v2/weather', '/v2/weather/search'].includes(path) && request.method === 'GET')
     return weather(url);
