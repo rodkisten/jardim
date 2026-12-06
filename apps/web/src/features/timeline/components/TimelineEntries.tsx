@@ -8,6 +8,8 @@ import type { TimelineSearch } from '../../../utils/timeline-context';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { timelineKind } from '../../../utils/timeline-presentation';
 import { TimelineMediaStack } from './TimelineMediaStack';
+import { TimelineGitHubStack } from './TimelineGitHubStack';
+import { githubStackKey } from '../../../utils/timeline-github';
 import { timelineMediaLinks } from '../../../utils/timeline-spotify';
 import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
@@ -68,7 +70,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
             }
           >
             {feedStacks(memories, (memory) => {
-              if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo')) return undefined;
+              if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo')) return githubStackKey(memory);
               const links = timelineMediaLinks(memory);
               const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
               if (explicit) return explicit;
@@ -95,6 +97,8 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
               >
                 {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
                   <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} previewAlbum={albums.get(timelineMediaLinks(memory)[0] ?? '')} />
+                ) : stack.length > 1 && githubStackKey(memory) ? (
+                  <TimelineGitHubStack memories={stack} context={context} compact={compact} album={mode === 'album'} timeline={!!mode} />
                 ) : (
                   <MemoryCard
                     context={context}
