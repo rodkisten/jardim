@@ -1,0 +1,7 @@
+import type { OverviewComponent } from './schema';
+import { OverviewMetrics } from './OverviewMetrics';
+export function OverviewTests({component}:{component:Extract<OverviewComponent,{type:'test-results'}>}) {
+ const {counts,results}=component;
+ const passed=counts.pass??0,failed=counts.fail??0,total=counts.tests??passed+failed;
+ return <div className="space-y-2"><OverviewMetrics counts={counts}/>{total>0&&<div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={passed+' aprovados, '+failed+' falhas'}><div className="bg-emerald-500" style={{width:Math.min(100,passed/total*100)+'%'}}/><div className="bg-red-500" style={{width:Math.min(100,failed/total*100)+'%'}}/></div>}{!!results?.length&&<details><summary className="cursor-pointer text-xs text-muted-foreground">Ver {results.length} cenários</summary><div className="mt-2 max-h-80 overflow-auto divide-y divide-border">{results.map((row,i)=><div key={i} className="py-2 text-xs"><div className="flex items-start gap-2"><span className={row.passed===true?'text-emerald-500':row.passed===false?'text-red-500':'text-muted-foreground'}>{row.passed===true?'✓':row.passed===false?'×':'·'}</span><code className="min-w-0 flex-1 break-all">{String(row.source??row.name??'Cenário')}</code>{typeof row.ms==='number'&&<span className="shrink-0 tabular-nums text-muted-foreground">{row.ms.toFixed(2)} ms</span>}</div>{typeof row.expected==='string'&&<div className="pl-4 break-all text-muted-foreground">→ {row.expected}</div>}</div>)}</div></details>}</div>;
+}
