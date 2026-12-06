@@ -419,6 +419,20 @@ export async function limitedBody(request: Request, limit: number) {
   return new TextDecoder().decode(joined);
 }
 export default {
+  async scheduled(_controller: ScheduledController, env: Env) {
+    const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
+      .bind('spotify')
+      .first();
+    if (!connected) return;
+    try {
+      const result = await syncSpotify(env);
+      if (!result.ok) throw new Error('Spotify sync failed');
+      console.info('spotify.scheduled_sync', await result.json());
+    } catch {
+      console.error('spotify.scheduled_sync_failed');
+      throw new Error('Scheduled Spotify sync failed');
+    }
+  },
   async fetch(request: Request, env: Env) {
     let response: Response;
     try {

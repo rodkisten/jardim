@@ -357,7 +357,9 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
                 .nullable(),
               name: z.string(),
               artists: z.array(z.object({ name: z.string() })),
+              album: z.object({ id: z.string(), name: z.string() }).optional(),
             }),
+            context: z.object({ uri: z.string().optional() }).nullish(),
           }),
         )
         .max(50),
@@ -389,7 +391,7 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
         id,
         'spotify',
         sourceKey,
-        JSON.stringify({ trackId: event.track.id, title, playedAt: event.played_at }),
+        JSON.stringify({ trackId: event.track.id, title, playedAt: event.played_at, artists: event.track.artists, album: event.track.album, playbackContext: event.context?.uri }),
         new Date().toISOString(),
       ),
       env.DB.prepare(
