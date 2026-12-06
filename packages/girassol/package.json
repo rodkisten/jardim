@@ -7,7 +7,18 @@
     ".": "./src/react/index.ts",
     "./react": "./src/react/index.ts",
     "./react/theme.css": "./src/react/theme.css",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./overview": "./src/react/overview/index.ts",
+    "./overview/OverviewWidget": "./src/react/overview/OverviewWidget.tsx",
+    "./overview/OverviewSection": "./src/react/overview/OverviewSection.tsx",
+    "./overview/OverviewMetrics": "./src/react/overview/OverviewMetrics.tsx",
+    "./overview/OverviewTests": "./src/react/overview/OverviewTests.tsx",
+    "./overview/OverviewDuration": "./src/react/overview/OverviewDuration.tsx",
+    "./overview/OverviewCache": "./src/react/overview/OverviewCache.tsx",
+    "./overview/OverviewBuildSteps": "./src/react/overview/OverviewBuildSteps.tsx",
+    "./overview/OverviewDiagnostics": "./src/react/overview/OverviewDiagnostics.tsx",
+    "./overview/OverviewLogs": "./src/react/overview/OverviewLogs.tsx",
+    "./overview/filters": "./src/react/overview/filters.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0"
