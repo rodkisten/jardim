@@ -25,6 +25,10 @@ function entryClass(memory: Memory, mode: Mode) {
     ? 'col-span-2 min-w-0'
     : 'min-w-0';
 }
+function albumStackKey(row: LocalListening | undefined, preview: { artist: string; album: string } | undefined, href: string) {
+  const album = row?.album ? { artist: row.artist, album: row.album } : preview;
+  return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : href;
+}
 function resolveStackKey(memory: Memory, resolveListening: (memory: Memory) => LocalListening | undefined, albums: Map<string, { artist: string; album: string }>) {
               if (!isMedia(memory)) return githubStackKey(memory);
               const links = timelineMediaLinks(memory);
@@ -33,9 +37,7 @@ function resolveStackKey(memory: Memory, resolveListening: (memory: Memory) => L
               if (links.length !== 1) return undefined;
               const row = resolveListening(memory);
               if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
-              const preview = albums.get(links[0]!);
-              const album = row?.album ? { artist: row.artist, album: row.album } : preview;
-              return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : links[0];
+  return albumStackKey(row, albums.get(links[0]!), links[0]!);
 }
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
   const listening = useLiveQuery(async () => {
