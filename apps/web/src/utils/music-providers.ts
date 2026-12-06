@@ -68,11 +68,12 @@ const spotifyPage = z.object({
     .array(
       z.object({
         played_at: z.string().datetime({ offset: true }),
+        context: z.object({ uri: z.string().optional() }).nullish(),
         track: z.object({
           id: z.string().min(1),
           name: z.string(),
           artists: z.array(z.object({ name: z.string() })).min(1),
-          album: z.object({ name: z.string() }).optional(),
+          album: z.object({ name: z.string(), id: z.string().optional() }).optional(),
         }),
       }),
     )
@@ -111,6 +112,8 @@ async function event(
   title: string,
   artist: string,
   album?: string,
+  albumId?: string,
+  playbackContext?: string,
 ): Promise<LocalListening> {
   return listeningSchema.parse({
     id: await stableId(provider, occurredAt, trackId),
@@ -120,6 +123,8 @@ async function event(
     title,
     artist,
     album,
+    albumId: albumId && /^[A-Za-z0-9]{22}$/.test(albumId) ? albumId : undefined,
+    playbackContext: playbackContext && /^spotify:(album|playlist|show|artist):[A-Za-z0-9]{22}$/.test(playbackContext) ? playbackContext : undefined,
     artistIds: [normalize(artist)],
     localDate: occurredAt.slice(0, 10),
     timeBasis: 'utc',
@@ -138,6 +143,8 @@ export async function normalizeSpotifyRecent(raw: unknown) {
           row.track.name,
           row.track.artists[0].name,
           row.track.album?.name,
+          row.track.album?.id,
+          row.context?.uri,
         ),
       ),
   );
