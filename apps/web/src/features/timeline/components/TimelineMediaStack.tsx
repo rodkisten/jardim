@@ -6,7 +6,7 @@ import { MediaArtworkCard } from '../../../components/MediaArtworkCard';
 import { timelineMediaLinks } from '../../../utils/timeline-spotify';
 import { culturalLink } from '../../../utils/cultural-link';
 
-export function TimelineMediaStack({ memories, listening, resolveListening }: { memories: Memory[]; listening?: LocalListening; resolveListening?: (memory: Memory) => LocalListening | undefined }) {
+export function TimelineMediaStack({ memories, listening, resolveListening, previewAlbum }: { memories: Memory[]; listening?: LocalListening; resolveListening?: (memory: Memory) => LocalListening | undefined; previewAlbum?: { artist: string; album: string } }) {
   const first = memories[0];
   if (!first) return null;
   const links = timelineMediaLinks(first);
@@ -16,9 +16,9 @@ export function TimelineMediaStack({ memories, listening, resolveListening }: { 
   const distinct = new Set(memories.flatMap(timelineMediaLinks).filter((href) => href !== context));
   const stacked = memories.length > 1;
   const isPlaylist = !!context?.includes('/playlist/');
-  const isAlbum = !!context?.includes('/album/') || (stacked && !context && !!listening?.album && distinct.size > 1);
-  const heading = isPlaylist ? undefined : isAlbum ? listening?.album : context || links.length > 1 ? undefined : listening?.title ?? first.title;
-  const subtitle = isPlaylist ? undefined : listening ? [listening.artist, isAlbum ? undefined : listening.album].filter(Boolean).join(' · ') : undefined;
+  const isAlbum = !!context?.includes('/album/') || (stacked && !context && !!(listening?.album || previewAlbum?.album) && distinct.size > 1);
+  const heading = isPlaylist ? undefined : isAlbum ? listening?.album ?? previewAlbum?.album : context || links.length > 1 ? undefined : listening?.title ?? first.title;
+  const subtitle = isPlaylist ? undefined : listening ? [listening.artist, isAlbum ? undefined : listening.album].filter(Boolean).join(' · ') : previewAlbum ? [previewAlbum.artist, isAlbum ? undefined : previewAlbum.album].filter(Boolean).join(' · ') : undefined;
   return (
     <div className="space-y-2">
       <div className={stacked ? 'relative isolate space-y-2 pb-2' : 'space-y-2'}>

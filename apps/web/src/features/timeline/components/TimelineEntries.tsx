@@ -1,4 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { loadLink } from '../../../utils/link-cache';
+import { spotifyPreviewAlbum } from '../../../utils/spotify-preview-album';
 import { musicDB, type LocalListening } from '../../../utils/music-insights-local';
 import type { TimelineSearch } from '../../../utils/timeline-context';
 import type { Memory } from '@rodkisten/jardim-contracts';
@@ -23,6 +25,23 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
       if (active) setListening(grouped);
     }).catch(() => {});
     return () => { active = false; };
+  }, [memories]);
+  const [albums, setAlbums] = useState<Map<string, { artist: string; album: string }>>(new Map());
+  useEffect(() => {
+    const controller = new AbortController();
+    const urls = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')))];
+    void (async () => {
+      const found = new Map<string, { artist: string; album: string }>();
+      for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
+        await Promise.all(urls.slice(i, i + 6).map(async (href) => {
+          const preview = await loadLink(href, controller.signal);
+          const album = spotifyPreviewAlbum(preview?.description);
+          if (album) found.set(href, album);
+        }));
+        if (!controller.signal.aborted) setAlbums(new Map(found));
+      }
+    })().catch(() => {});
+    return () => controller.abort();
   }, [memories]);
   const resolveListening = (memory: Memory) => {
     const href = timelineMediaLinks(memory).find((link) => link.includes('/track/'));
@@ -51,7 +70,8 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
               if (links.length !== 1) return undefined;
               const row = resolveListening(memory);
               if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
-              return row?.albumId ? 'album:' + row.albumId : row?.album ? JSON.stringify(['album', row.artist, row.album]) : links[0];
+              const preview = albums.get(links[0]!);
+              return row?.albumId ? 'album:' + row.albumId : row?.album ? JSON.stringify(['album', row.artist, row.album]) : preview ? JSON.stringify(['album', preview.artist, preview.album]) : links[0];
             }, (memory) => memory.createdAt).map((stack, index) => {
               const memory = stack[0]!;
               return (
@@ -68,7 +88,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                 }
               >
                 {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
-                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} />
+                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} previewAlbum={albums.get(timelineMediaLinks(memory)[0] ?? '')} />
                 ) : (
                   <MemoryCard
                     context={context}

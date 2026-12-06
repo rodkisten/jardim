@@ -41,7 +41,7 @@ export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify' }
       style={{ backgroundColor: color }}
     >
       {image && <img src={image} alt="" className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl" />}
-      <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/60 to-black/30" />
+      <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
       <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/30 shadow-lg">
         {provider === 'Spotify' ? <Music2 aria-hidden="true" className="size-6 text-white/70" /> : <Video aria-hidden="true" className="size-6 text-white/70" />}
         {image && (
