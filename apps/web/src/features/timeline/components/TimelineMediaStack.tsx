@@ -1,3 +1,4 @@
+import type { LocalListening } from '../../../utils/music-insights-local';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { ChevronDown, Layers } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
@@ -5,25 +6,27 @@ import { MediaArtworkCard } from '../../../components/MediaArtworkCard';
 import { timelineMediaLinks } from '../../../utils/timeline-spotify';
 import { culturalLink } from '../../../utils/cultural-link';
 
-export function TimelineMediaStack({ memories }: { memories: Memory[] }) {
+export function TimelineMediaStack({ memories, listening }: { memories: Memory[]; listening?: LocalListening }) {
   const first = memories[0];
   if (!first) return null;
   const links = timelineMediaLinks(first);
-  const context = links.find((href) => /\/(playlist|album|show)\//.test(href));
+  const playlist = listening?.playbackContext?.startsWith('spotify:playlist:') ? 'https://open.spotify.com/playlist/' + listening.playbackContext.split(':')[2] : undefined;
+  const album = memories.length > 1 && listening?.albumId ? 'https://open.spotify.com/album/' + listening.albumId : undefined;
+  const context = links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? playlist ?? album;
   const distinct = new Set(memories.flatMap(timelineMediaLinks).filter((href) => href !== context));
   const stacked = memories.length > 1;
   return (
     <div className="space-y-2">
       <div className={stacked ? 'relative isolate space-y-2 pb-2' : 'space-y-2'}>
         {stacked && <div aria-hidden="true" className="absolute inset-x-3 bottom-0 top-3 -z-10 rounded-2xl border border-border bg-muted" />}
-      {(context ? [context] : links).map((href) => <MediaArtworkCard key={href} href={href} provider={culturalLink(href)?.provider} title={context || links.length > 1 ? undefined : first.title} />)}
+      {(context ? [context] : links).map((href) => <MediaArtworkCard key={href} href={href} provider={culturalLink(href)?.provider} title={playlist ? undefined : stacked && listening?.album ? listening.album : context || links.length > 1 ? undefined : first.title} subtitle={listening ? [listening.artist, stacked && !playlist ? undefined : listening.album].filter(Boolean).join(' · ') : undefined} />)}
       </div>
       {!stacked && <Link to="/memories/$id" params={{ id: first.id }} className="block px-2 text-xs text-muted-foreground"><time dateTime={first.createdAt}>{new Date(first.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time></Link>}
       {stacked && <details className="group rounded-xl border border-border bg-card px-3 py-2">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
           <Layers className="size-4 shrink-0" aria-hidden="true" />
           <span className="flex-1">
-          {memories.length} {memories.length === 1 ? 'registro' : 'registros'}{context && distinct.size > 0 ? ' · ' + distinct.size + ' mídias distintas' : ''}
+          {memories.length} {memories.length === 1 ? 'registro' : 'registros'}{distinct.size > 1 ? ' · ' + distinct.size + ' mídias distintas' : ''}
           </span>
           <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>

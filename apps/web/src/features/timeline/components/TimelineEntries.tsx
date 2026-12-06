@@ -9,15 +9,30 @@ import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
-  const [listening, setListening] = useState<Map<string, LocalListening>>(new Map());
+  const [listening, setListening] = useState<Map<string, LocalListening[]>>(new Map());
   useEffect(() => {
     let active = true;
     const ids = [...new Set(memories.flatMap(timelineMediaLinks).map((href) => /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1]).filter((id): id is string => !!id))];
     void musicDB.listening.where('trackId').anyOf(ids.map((id) => 'spotify:track:' + id)).toArray().then((rows) => {
-      if (active) setListening(new Map(rows.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)).map((row) => [row.trackId, row])));
+      const grouped = new Map<string, LocalListening[]>();
+      for (const row of rows) {
+        const list = grouped.get(row.trackId) ?? [];
+        list.push(row);
+        grouped.set(row.trackId, list);
+      }
+      if (active) setListening(grouped);
     }).catch(() => {});
     return () => { active = false; };
   }, [memories]);
+  const resolveListening = (memory: Memory) => {
+    const href = timelineMediaLinks(memory).find((link) => link.includes('/track/'));
+    const id = href?.split('/').pop();
+    const rows = id ? listening.get('spotify:track:' + id) : undefined;
+    return rows?.reduce<LocalListening | undefined>((best, row) => {
+      const distance = Math.abs(Date.parse(row.occurredAt) - Date.parse(memory.createdAt));
+      return distance <= 30 * 60_000 && (!best || distance < Math.abs(Date.parse(best.occurredAt) - Date.parse(memory.createdAt))) ? row : best;
+    }, undefined);
+  };
   return (
           <div
             className={
@@ -34,8 +49,8 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
               const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
               if (explicit) return explicit;
               if (links.length !== 1) return undefined;
-              const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(links[0]!)?.[1];
-              const row = id ? listening.get('spotify:track:' + id) : undefined;
+              const row = resolveListening(memory);
+              if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
               return row?.albumId ? 'album:' + row.albumId : row?.album ? JSON.stringify(['album', row.artist, row.album]) : links[0];
             }, (memory) => memory.createdAt).map((stack, index) => {
               const memory = stack[0]!;
@@ -53,7 +68,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                 }
               >
                 {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
-                  <TimelineMediaStack memories={stack} />
+                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} />
                 ) : (
                   <MemoryCard
                     context={context}
