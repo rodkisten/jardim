@@ -19,7 +19,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
             }
           >
             {feedStacks(memories, (memory) => {
-              if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube')) return undefined;
+              if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo')) return undefined;
               const links = timelineMediaLinks(memory);
               return links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? (links.length === 1 ? links[0] : undefined);
             }, (memory) => memory.createdAt).map((stack, index) => {
@@ -37,7 +37,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                     : 'min-w-0')
                 }
               >
-                {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube') && timelineMediaLinks(memory).length > 0 ? (
+                {memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo') && timelineMediaLinks(memory).length > 0 ? (
                   <TimelineMediaStack memories={stack} />
                 ) : (
                   <MemoryCard
