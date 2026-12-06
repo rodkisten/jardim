@@ -25,6 +25,18 @@ function entryClass(memory: Memory, mode: Mode) {
     ? 'col-span-2 min-w-0'
     : 'min-w-0';
 }
+function resolveStackKey(memory: Memory, resolveListening: (memory: Memory) => LocalListening | undefined, albums: Map<string, { artist: string; album: string }>) {
+              if (!isMedia(memory)) return githubStackKey(memory);
+              const links = timelineMediaLinks(memory);
+              const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
+              if (explicit) return explicit;
+              if (links.length !== 1) return undefined;
+              const row = resolveListening(memory);
+              if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
+              const preview = albums.get(links[0]!);
+              const album = row?.album ? { artist: row.artist, album: row.album } : preview;
+              return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : links[0];
+}
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
   const listening = useLiveQuery(async () => {
     const ids = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')).map((href) => 'spotify:track:' + href.split('/').pop()))];
@@ -81,16 +93,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
             }
           >
             {feedStacks(memories, (memory) => {
-              if (!memory.tags.some((tag) => tag === 'spotify' || tag === 'youtube' || tag === 'vimeo')) return githubStackKey(memory);
-              const links = timelineMediaLinks(memory);
-              const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
-              if (explicit) return explicit;
-              if (links.length !== 1) return undefined;
-              const row = resolveListening(memory);
-              if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
-              const preview = albums.get(links[0]!);
-              const album = row?.album ? { artist: row.artist, album: row.album } : preview;
-              return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : links[0];
+              return resolveStackKey(memory, resolveListening, albums);
             }, (memory) => memory.createdAt).map((stack, index) => {
               const memory = stack[0]!;
               return (
