@@ -7,8 +7,23 @@ export interface MediaExportRecord {
   readonly observedAt: string;
   readonly externalId?: string;
   readonly rating?: number;
+  readonly metadata?: ImdbMetadata;
   readonly kind: 'rating' | 'list' | 'view';
   readonly isPotentiallyTruncated: boolean;
+}
+
+export interface ImdbMetadata {
+  readonly originalTitle?: string;
+  readonly titleType?: string;
+  readonly imdbRating?: number;
+  readonly runtimeMinutes?: number;
+  readonly year?: number;
+  readonly genres?: readonly string[];
+  readonly directors?: readonly string[];
+  readonly votes?: number;
+  readonly releaseDate?: string;
+  readonly addedDate?: string;
+  readonly ratedDate?: string;
 }
 
 export interface MediaBatchResult {
@@ -100,6 +115,36 @@ function normalizeMediaDate(rawDate: string, now = Date.now()): { date: string; 
     date: normalizedDate,
     observedAt: constructed.toISOString(),
   };
+}
+
+function readImdbMetadata(row: string[], columns: string[], now: number): ImdbMetadata | undefined {
+  const cell = (name: string) => sanitizeCsvCell(row[columns.indexOf(name)], SAFE_MAX_FIELD_LEN);
+  const number = (name: string, min: number, max: number, integer = true) => {
+    const raw = cell(name);
+    const value = Number(raw);
+    return raw && Number.isFinite(value) && value >= min && value <= max &&
+      (!integer || Number.isInteger(value)) ? value : undefined;
+  };
+  const list = (name: string) => {
+    const values = cell(name).split(',').map(value => value.trim()).filter(Boolean);
+    return values.length ? Object.freeze(values) : undefined;
+  };
+  const date = (name: string) => normalizeMediaDate(cell(name), now)?.date;
+  const metadata = {
+    originalTitle: cell('original title') || undefined,
+    titleType: cell('title type') || undefined,
+    imdbRating: number('imdb rating', 0, 10, false),
+    runtimeMinutes: number('runtime (mins)', 1, 100000),
+    year: number('year', 1800, 2200),
+    genres: list('genres'),
+    directors: list('directors'),
+    votes: number('num votes', 0, Number.MAX_SAFE_INTEGER),
+    releaseDate: date('release date'),
+    addedDate: date('created'),
+    ratedDate: date('date rated'),
+  };
+  const defined = Object.fromEntries(Object.entries(metadata).filter(([, value]) => value !== undefined));
+  return Object.keys(defined).length ? Object.freeze(defined) as ImdbMetadata : undefined;
 }
 
 /** Parse CSV exports, including quoted commas, escaped quotes and multiline fields, with strict bounds. */
@@ -264,6 +309,9 @@ export function parseMediaExportBatch(
     const validRating =
       Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 10 ? rawRating : undefined;
 
+    const metadata = columns.includes('original title') || columns.includes('title type')
+      ? readImdbMetadata(row, columns, now)
+      : undefined;
     const fingerprint = `imdb|${externalId}|${kind}|${parsedDate.date}|${validRating ?? ''}`;
     if (seenFingerprints.has(fingerprint)) {
       duplicates++;
@@ -282,6 +330,7 @@ export function parseMediaExportBatch(
         externalId,
         kind,
         ...(validRating !== undefined ? { rating: validRating } : {}),
+        ...(metadata ? { metadata } : {}),
         isPotentiallyTruncated,
       })
     );
