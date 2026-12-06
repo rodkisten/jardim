@@ -1,7 +1,7 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { culturalLink } from './cultural-link';
 import { extractLinks } from './link-preview';
-export function spotifyTracks(memory: Memory) {
+export function spotifyLinks(memory: Memory) {
   const urls = extractLinks(memory.body);
   const visit = (value: unknown, depth = 0) => {
     if (depth > 12 || !value || typeof value !== 'object') return;
@@ -18,8 +18,12 @@ export function spotifyTracks(memory: Memory) {
     ...new Set(
       urls
         .map((url) => culturalLink(url))
-        .filter((link) => link?.provider === 'Spotify' && link.kind === 'track')
+        .filter((link) => link?.provider === 'Spotify' && ['track', 'album', 'playlist', 'episode', 'show'].includes(link.kind))
         .map((link) => link!.href),
     ),
   ];
+}
+
+export function spotifyTracks(memory: Memory) {
+  return spotifyLinks(memory).filter((href) => href.startsWith('https://open.spotify.com/track/'));
 }

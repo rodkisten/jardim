@@ -2,8 +2,9 @@ import type { CSSProperties } from 'react';
 import type { TimelineSearch } from '../../../utils/timeline-context';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { timelineKind } from '../../../utils/timeline-presentation';
-import { SpotifyTimelineRow } from '../../../components/SpotifyTimelineRow';
-import { spotifyTracks } from '../../../utils/timeline-spotify';
+import { TimelineMediaStack } from './TimelineMediaStack';
+import { spotifyLinks } from '../../../utils/timeline-spotify';
+import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
@@ -17,7 +18,13 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                   : 'space-y-1 border-l border-border pl-3'
             }
           >
-            {memories.map((memory, index) => (
+            {feedStacks(memories, (memory) => {
+              if (!memory.tags.includes('spotify')) return undefined;
+              const links = spotifyLinks(memory);
+              return links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? (links.length === 1 ? links[0] : undefined);
+            }, (memory) => memory.createdAt).map((stack, index) => {
+              const memory = stack[0]!;
+              return (
               <div
                 key={memory.id}
                 data-timeline-id={memory.id}
@@ -30,10 +37,8 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                     : 'min-w-0')
                 }
               >
-                {mode && memory.tags.includes('spotify') && spotifyTracks(memory).length > 0 ? (
-                  spotifyTracks(memory).map((href) => (
-                    <SpotifyTimelineRow key={href} href={href} title={memory.title} />
-                  ))
+                {memory.tags.includes('spotify') && spotifyLinks(memory).length > 0 ? (
+                  <TimelineMediaStack memories={stack} />
                 ) : (
                   <MemoryCard
                     context={context}
@@ -44,7 +49,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
                   />
                 )}
               </div>
-            ))}
+            ); })}
           </div>
   );
 }
