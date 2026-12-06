@@ -5,6 +5,7 @@ import type { ActivityRecord } from '../lib/types';
 import { dateTime, labels } from '../lib/formatting';
 import { describeActivity, kindLabels } from '../lib/presentation';
 import { ActivityContent } from './ActivityContent';
+import { TmdbCard } from './TmdbCard';
 import { MediaMetadata } from './MediaMetadata';
 
 export function ActivityEntry({ item }: { item: ActivityRecord }) {
@@ -26,6 +27,7 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
 
       <ActivityContent key={item.url} item={item} presentation={presentation} />
       <MediaMetadata item={item} />
+      {item.source === 'imdb' && <TmdbCard key={item.url} url={item.url} />}
 
       <details className="group border-t border-border/60 pt-2">
         <summary className="flex cursor-pointer list-none items-center gap-1 text-xs text-muted-foreground select-none focus-visible:text-primary">
