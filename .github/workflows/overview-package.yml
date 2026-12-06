@@ -1,0 +1,45 @@
+name: 📦 Girassol · Overview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/girassol/src/react/overview/**'
+      - 'packages/girassol/package.json'
+      - 'packages/contracts/src/overview.ts'
+      - 'packages/contracts/package.json'
+      - 'scripts/pack-overview.mjs'
+      - '.github/workflows/overview-package.yml'
+permissions:
+  contents: read
+concurrency:
+  group: girassol-overview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+      - name: 🟢 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 📦 Pack
+        run: node scripts/pack-overview.mjs
+      - name: 🔍 Verify archive
+        run: |
+          set -euo pipefail
+          archive=$(find dist/overview -name '*.tgz' -print -quit)
+          test -n "$archive"
+          tar -tzf "$archive" | grep -Fx 'package/src/schema.ts'
+          tar -tzf "$archive" | grep -Fx 'package/src/OverviewWidget.tsx'
+          cd dist/overview
+          sha256sum *.tgz > SHA256SUMS
+      - name: ⬆️ Upload private artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: girassol-overview-${{ github.sha }}
+          path: dist/overview/
+          if-no-files-found: error
+          retention-days: 30
