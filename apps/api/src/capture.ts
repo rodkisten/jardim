@@ -97,6 +97,13 @@ export async function ingest(request: Request, env: Env, text: string) {
           event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url,
         ),
       );
+      if (event.mediaMetadata) {
+        statements.push(
+          env.DB.prepare(
+            "UPDATE activity_records SET media_metadata=json_patch(COALESCE(media_metadata,'{}'),?) WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? AND EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?)",
+          ).bind(JSON.stringify(event.mediaMetadata),event.source,event.product!,event.detail!,event.observedAt,event.url,event.id,device.id),
+        );
+      }
       continue;
     }
     statements.push(
