@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { loadLink } from '../../../utils/link-cache';
 import { spotifyPreviewAlbum } from '../../../utils/spotify-preview-album';
 import { musicDB, type LocalListening } from '../../../utils/music-insights-local';
@@ -11,20 +12,16 @@ import { feedStacks } from '../../../utils/feed-stacks';
 import { MemoryCard } from '../../memory/components/MemoryCard';
 type Mode = 'editorial' | 'compact' | 'album' | undefined;
 export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
-  const [listening, setListening] = useState<Map<string, LocalListening[]>>(new Map());
-  useEffect(() => {
-    let active = true;
-    const ids = [...new Set(memories.flatMap(timelineMediaLinks).map((href) => /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1]).filter((id): id is string => !!id))];
-    void musicDB.listening.where('trackId').anyOf(ids.map((id) => 'spotify:track:' + id)).toArray().then((rows) => {
-      const grouped = new Map<string, LocalListening[]>();
-      for (const row of rows) {
-        const list = grouped.get(row.trackId) ?? [];
-        list.push(row);
-        grouped.set(row.trackId, list);
-      }
-      if (active) setListening(grouped);
-    }).catch(() => {});
-    return () => { active = false; };
+  const listening = useLiveQuery(async () => {
+    const ids = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')).map((href) => 'spotify:track:' + href.split('/').pop()))];
+    const rows = await musicDB.listening.where('trackId').anyOf(ids).toArray();
+    const grouped = new Map<string, LocalListening[]>();
+    for (const row of rows) {
+      const list = grouped.get(row.trackId) ?? [];
+      list.push(row);
+      grouped.set(row.trackId, list);
+    }
+    return grouped;
   }, [memories]);
   const [albums, setAlbums] = useState<Map<string, { artist: string; album: string }>>(new Map());
   useEffect(() => {
@@ -46,7 +43,7 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
   const resolveListening = (memory: Memory) => {
     const href = timelineMediaLinks(memory).find((link) => link.includes('/track/'));
     const id = href?.split('/').pop();
-    const rows = id ? listening.get('spotify:track:' + id) : undefined;
+    const rows = id ? listening?.get('spotify:track:' + id) : undefined;
     return rows?.reduce<LocalListening | undefined>((best, row) => {
       const distance = Math.abs(Date.parse(row.occurredAt) - Date.parse(memory.createdAt));
       return distance <= 30 * 60_000 && (!best || distance < Math.abs(Date.parse(best.occurredAt) - Date.parse(memory.createdAt))) ? row : best;
