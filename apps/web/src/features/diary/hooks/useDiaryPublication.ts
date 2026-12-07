@@ -57,7 +57,7 @@ export function useDiaryPublication({
       setError('Corrija o Markdown antes de publicar.');
       return;
     }
-    if (busy || compressionLock.current || pendingImports.current || !current.current) return;
+    if (publishing.current || busy || compressionLock.current || pendingImports.current || !current.current) return;
     publishing.current = true;
     cancelCloud();
     setBusy(true);
