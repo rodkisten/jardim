@@ -8,7 +8,7 @@ import { setUpdateBlocker } from '../../../utils/update-guard';
 
 export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
   const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
-  const [split, setSplit] = useState(initialMarkdown !== null),
+  const [split, setSplit] = useState(false),
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
