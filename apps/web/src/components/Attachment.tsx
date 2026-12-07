@@ -13,6 +13,7 @@ type Media = {
   url: string;
   type: string;
   name: string;
+  displayUrl?: string;
   originalUrl?: string;
   originalName?: string;
 };
@@ -68,7 +69,7 @@ export function Attachment({ id }: { id: string }) {
         if (!response.ok) throw new Error('Anexo ainda não recebido.');
         if (!disposed) {
           const type = response.headers.get('Content-Type') || '';
-          setMedia({ url, type, name: 'anexo' });
+          setMedia({ url, type, name: 'anexo', displayUrl: type === 'image/jpeg' ? url + '?preset=cover' : undefined });
           if (type.startsWith('image/')) {
             const originalResponse = await fetch(originalEndpoint, {
               method: 'HEAD',
@@ -125,7 +126,7 @@ export function Attachment({ id }: { id: string }) {
       {media.type.startsWith('image/') ? (
         <ImageViewer
           key={media.url}
-          url={media.url}
+          url={media.displayUrl ?? media.url}
           name={media.name}
           dimensions={cached}
           onDimensions={(width, height) => {
