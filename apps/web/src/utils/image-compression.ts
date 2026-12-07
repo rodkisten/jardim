@@ -66,6 +66,11 @@ export async function optimizeImage(
     return keep('preserved', 'Formato preservado para evitar perda de animação');
   if (file.type === 'image/webp' && isAnimatedWebp(new Uint8Array(await file.arrayBuffer())))
     return keep('preserved', 'WebP animado preservado');
+  // JPEG uploads retain their original bytes; the authenticated media route
+  // requests a cached Orb derivative for display. Keep the existing size limit
+  // and local fallback for oversized images and unsupported formats.
+  if (file.type === "image/jpeg" && file.size <= 12 * 1024 * 1024)
+    return keep("preserved", "Original preservado; visualização processada na nuvem");
   if (typeof Worker === 'undefined') return keep('fallback', 'Worker indisponível');
   let worker: Worker | undefined;
   try {
