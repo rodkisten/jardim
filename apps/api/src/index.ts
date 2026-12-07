@@ -1,3 +1,4 @@
+import { enrichCapturedPages } from "./page-metadata-jobs";
 import { tmdbByImdb } from './tmdb';
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
 import { publishAutomatedDiary, downloadAutomatedDiary } from './automated-diary';
@@ -432,6 +433,11 @@ export async function limitedBody(request: Request, limit: number) {
 }
 export default {
   async scheduled(_controller: ScheduledController, env: Env) {
+    try {
+      await enrichCapturedPages(env);
+    } catch {
+      console.error("metadata.scheduled_failed");
+    }
     const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
       .bind('spotify')
       .first();
