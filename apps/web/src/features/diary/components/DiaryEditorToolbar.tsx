@@ -24,7 +24,7 @@ type Props = {
 
 export function DiaryEditorToolbar({ editor, attachments, preferences, markdownState, setInsert, language, onFiles, choosePhoto }: Props) {
   const { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton } = preferences;
-  const { markdown, setMarkdown, markdownError, conversionPending } = markdownState;
+  const { markdown, setMarkdown, markdownError, conversionPending, validatedSource } = markdownState;
   const tools = createDiaryFormattingTools(editor, language);
   return (
       <div
@@ -50,15 +50,17 @@ export function DiaryEditorToolbar({ editor, attachments, preferences, markdownS
                 {(['Visual', 'Markdown'] as const).map((mode) => (
                   <DropdownMenu.Item
                     key={mode}
-                    disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
+                    disabled={mode === 'Visual' && markdown !== null && (!!markdownError || conversionPending || validatedSource.current !== markdown)}
                     className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40"
                     onSelect={() => {
                       if (mode === 'Visual') {
+                        if (markdown !== null && validatedSource.current !== markdown) return;
                         editor.setEditable(true);
                         setMarkdown(null);
                         return;
                       }
                       if (markdown === null) {
+                        validatedSource.current = null;
                         setInsert(undefined);
                         setMarkdown(editor.getMarkdown());
                       }
