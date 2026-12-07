@@ -26,6 +26,8 @@ test('prefers Open Graph metadata over Twitter and HTML fallbacks', () => {
     ),
   ).toEqual({
     title: 'Open Graph',
+    icon: '',
+    favicon: '',
     description: 'Description',
     image: 'https://example.com/secure.png',
   });
