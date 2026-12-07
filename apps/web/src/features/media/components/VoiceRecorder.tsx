@@ -10,7 +10,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   const mounted = useRef(true);
   const starting = useRef(false);
   const callbacks = useRef({ onFiles, onError });
-  callbacks.current = { onFiles, onError };
+  useEffect(() => { callbacks.current = { onFiles, onError }; }, [onFiles, onError]);
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'paused' | 'stopping'>('idle');
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
