@@ -15,3 +15,11 @@ worker-configuration.d.ts
 packages/database/src/generated/
 
 .turbo/
+
+# Local AI agent configuration
+/.agent/
+/.agents/
+/.claude/
+/.cursor/
+/.gemini/
+/.github/skills/
