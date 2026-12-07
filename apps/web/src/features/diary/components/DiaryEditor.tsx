@@ -81,9 +81,10 @@ export function DiaryEditor({
     onBlur: () => publishLatest(),
   });
   useDiaryMarkdownConversion(editor, markdownState, onChange);
+  const visualMode = markdown === null;
   useEffect(() => {
-    editor?.setEditable(markdown === null);
-  }, [editor, markdown]);
+    editor?.setEditable(visualMode);
+  }, [editor, visualMode]);
   useEffect(() => {
     if (!noteId || !editor) return;
     const listener = (event: Event) => {
