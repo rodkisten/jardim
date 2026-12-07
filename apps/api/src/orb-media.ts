@@ -4,7 +4,8 @@ type MediaEngineEnv = Env & {
   ORB_MEDIA_TOKEN?: string;
 };
 
-const rasterTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
+// Until the renderer supports animation, only transform known static JPEGs.
+const rasterTypes = new Set(["image/jpeg"]);
 type Preset = "favicon" | "thumbnail" | "preview" | "cover";
 
 export async function renderOrbImage(
@@ -56,6 +57,7 @@ export async function renderOrbImage(
         "Content-Type": "image/webp",
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
+        "X-Jardim-Media-Engine": "orb",
       },
     });
   } catch {
