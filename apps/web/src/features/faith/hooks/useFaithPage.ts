@@ -18,6 +18,9 @@ export function useFaithPage() {
     'notes',
     'calendar',
     'novenas',
+    'formation',
+    'scripture',
+    'library',
   ].includes(search.view ?? '')
     ? search.view!
     : 'home';

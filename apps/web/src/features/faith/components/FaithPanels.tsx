@@ -8,9 +8,13 @@ import type { useFaithPage } from '../hooks/useFaithPage';
 import { FaithReader } from './FaithReader';
 import { FaithSaints } from './FaithSaints';
 import { FaithCalendar } from './FaithCalendar';
+import { FaithPublications } from './FaithPublications';
 export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> }) {
   const { date, navigate, data, rosary, view } = state;
   const panels: Record<string, React.ReactNode> = {
+    formation: <FaithPublications key="formation" tag="fides-et-ratio" empty="As aulas de formação aparecerão aqui." />,
+    scripture: <FaithPublications key="scripture" tag="sacra-scriptura" empty="Nenhuma edição bíblica importada." />,
+    library: <FaithPublications key="library" tag="bibliotheca" empty="Nenhuma publicação no acervo." />,
     novenas: <Novena />,
     prayers: <PrayerLibrary category="saints" />,
     ejaculations: <PrayerLibrary category="short" />,
