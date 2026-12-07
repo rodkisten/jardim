@@ -75,6 +75,24 @@ export async function media(request: Request, env: Env, id: string, original = f
     }
     return Response.json({ id, size, type }, { status: 201 });
   }
+  if (original && request.method === 'GET' && !request.headers.has('Range')) {
+    const query = new URL(request.url).searchParams;
+    if (query.get('optimize') === '1') {
+      const dimension = Number(query.get('dimension'));
+      const quality = Number(query.get('quality'));
+      const format = query.get('format');
+      if (
+        !Number.isInteger(dimension) || dimension < 512 || dimension > 4000 ||
+        !Number.isInteger(quality) || quality < 30 || quality > 95 ||
+        (format !== 'webp' && format !== 'avif')
+      ) return new Response('Opções inválidas', { status: 400 });
+      const source = await env.MEDIA.get(storageKey);
+      if (!source) return new Response('Não encontrado', { status: 404 });
+      return (await renderOrbImage(env, source, 'upload/' + id, {
+        width: dimension, height: dimension, quality, format, fit: 'contain',
+      })) ?? new Response('Renderização indisponível', { status: 503 });
+    }
+  }
   if (!original && request.method === 'GET' && !request.headers.has('Range')) {
     const preset = new URL(request.url).searchParams.get('preset');
     if (preset === 'thumbnail' || preset === 'preview' || preset === 'cover') {

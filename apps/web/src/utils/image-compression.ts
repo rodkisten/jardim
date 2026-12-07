@@ -1,3 +1,4 @@
+import { draftMediaId } from './composer-cloud-media';
 import {
   defaultImageOptions,
   normalizeImageOptions,
@@ -66,11 +67,49 @@ export async function optimizeImage(
     return keep('preserved', 'Formato preservado para evitar perda de animação');
   if (file.type === 'image/webp' && isAnimatedWebp(new Uint8Array(await file.arrayBuffer())))
     return keep('preserved', 'WebP animado preservado');
-  // JPEG uploads retain their original bytes; the authenticated media route
-  // requests a cached Orb derivative for display. Keep the existing size limit
-  // and local fallback for oversized images and unsupported formats.
-  if (file.type === 'image/jpeg' && file.size <= 12 * 1024 * 1024)
-    return keep('preserved', 'Original preservado; visualização processada na nuvem');
+  if (file.type === 'image/jpeg' && file.size <= 24 * 1024 * 1024) {
+    try {
+      const settings = normalizeImageOptions(options);
+      const id = await draftMediaId(file);
+      const url = '/v2/media/' + id + '/original';
+      const uploaded = await fetch(url, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': file.type },
+        body: file,
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!uploaded.ok) throw Error('Upload original: ' + uploaded.status);
+      const query = new URLSearchParams({
+        optimize: '1',
+        dimension: String(Math.min(4000, settings.maxDimension)),
+        quality: String(Math.max(30, Math.min(95, settings.quality))),
+        format: settings.format,
+      });
+      const response = await fetch(url + '?' + query, {
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!response.ok || response.headers.get('X-Jardim-Media-Engine') !== 'orb')
+        throw Error('Orb Media Engine indisponível');
+      const blob = await response.blob();
+      if (!blob.size || blob.type !== 'image/' + settings.format)
+        throw Error('Resposta de mídia inválida');
+      if (blob.size >= file.size) return keep('preserved', 'Original menor que o resultado');
+      if (!(await decodableImage(blob))) throw Error('Imagem não decodificável');
+      return {
+        original: file,
+        file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + settings.format, {
+          type: blob.type,
+          lastModified: file.lastModified,
+        }),
+        status: 'optimized',
+        reason: 'Orb Media Engine',
+      };
+    } catch (error) {
+      return keep('fallback', error instanceof Error ? error.message : 'Falha na nuvem');
+    }
+  }
   if (typeof Worker === 'undefined') return keep('fallback', 'Worker indisponível');
   let worker: Worker | undefined;
   try {

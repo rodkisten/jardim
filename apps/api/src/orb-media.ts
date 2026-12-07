@@ -6,7 +6,13 @@ type MediaEngineEnv = Env & {
 
 // Until the renderer supports animation, only transform known static JPEGs.
 const rasterTypes = new Set(['image/jpeg']);
-type Preset = 'favicon' | 'thumbnail' | 'preview' | 'cover';
+type Preset = 'favicon' | 'thumbnail' | 'preview' | 'cover' | {
+  width: number;
+  height: number;
+  quality: number;
+  format: 'webp' | 'avif';
+  fit: 'contain';
+};
 
 export async function renderOrbImage(
   env: MediaEngineEnv,
@@ -40,7 +46,7 @@ export async function renderOrbImage(
       new Request('https://media.migos.club/v1/image/transform', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + ORB_MEDIA_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, preset }),
+        body: JSON.stringify(typeof preset === 'string' ? { key, preset } : { key, ...preset }),
         redirect: 'manual',
         signal: AbortSignal.timeout(35000),
       }),
@@ -51,22 +57,24 @@ export async function renderOrbImage(
     }
     const payload = (await result.json()) as { url?: string };
     const target = new URL(payload.url ?? '');
+    const format = typeof preset === 'string' ? 'webp' : preset.format;
     if (
       target.origin !== 'https://media-storage.migos.club' ||
-      !/^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.webp$/.test(target.pathname) ||
+      !/^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.(webp|avif)$/.test(target.pathname) ||
+      !target.pathname.endsWith('.' + format) ||
       target.username ||
       target.password ||
       target.hash
     )
       return null;
     const image = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
-    if (!image.ok || image.headers.get('Content-Type')?.split(';')[0] !== 'image/webp') {
+    if (!image.ok || image.headers.get('Content-Type')?.split(';')[0] !== 'image/' + format) {
       await image.body?.cancel();
       return null;
     }
     return new Response(image.body, {
       headers: {
-        'Content-Type': 'image/webp',
+        'Content-Type': 'image/' + format,
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
         'X-Jardim-Media-Engine': 'orb',
