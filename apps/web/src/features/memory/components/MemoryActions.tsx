@@ -8,6 +8,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 import { DiaryEditor } from '../../diary/components/DiaryEditor';
 import { db } from '../../../utils/db';
 import { attachmentIds } from '../../../utils/attachments';
+import { hasMarkdownBlockers } from '../../../utils/update-guard';
 import type { Draft } from '../../../utils/draft';
 export function MemoryActions({
   memory,
@@ -40,6 +41,10 @@ export function MemoryActions({
   }
   async function apply() {
     if (busy) return;
+    if (mode === 'edit' && hasMarkdownBlockers()) {
+      setError('Corrija o Markdown antes de salvar.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
