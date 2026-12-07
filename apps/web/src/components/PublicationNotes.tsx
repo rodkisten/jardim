@@ -30,7 +30,7 @@ const NoteEditor = memo(function NoteEditor({
     [note.title, note.body, note.document],
   );
   const onDocumentChange = useCallback(
-    (body: string, document: RichDocument) => update(note.id, { body, document }),
+    (body: string, document: RichDocument | null) => update(note.id, { body, document }),
     [note.id, update],
   );
   return (

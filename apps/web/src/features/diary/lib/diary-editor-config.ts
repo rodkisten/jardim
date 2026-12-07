@@ -1,3 +1,7 @@
+import { getSchema } from "@tiptap/core";
+import { MarkdownManager } from "@tiptap/markdown";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+import { hasGardenMarkdown, markdownRoundTripMatches } from "../../../utils/markdown-engine";
 import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -47,4 +51,27 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
             })),
           ),
         };
+}
+
+/** Only promote legacy Garden source when the complete editor codec preserves it. */
+export function createDiaryInitialState(draft: Draft) {
+  const extensions = createDiaryExtensions();
+  const fallback = createDiaryContent(draft);
+  if (!hasGardenMarkdown(draft.body)) {
+    return { extensions, content: fallback, markdown: null };
+  }
+  try {
+    const codec = new MarkdownManager({ extensions });
+    const content = codec.parse(draft.body);
+    const schema = getSchema(extensions);
+    schema.nodeFromJSON(content).check();
+    if (RichDocument.safeParse(content).success &&
+        markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
+        (!draft.document || JSON.stringify(draft.document.content) === JSON.stringify(content.content))) {
+      return { extensions, content, markdown: null };
+    }
+  } catch {
+    // Preserve the original source when conversion cannot be proven safe.
+  }
+  return { extensions, content: fallback, markdown: draft.body };
 }

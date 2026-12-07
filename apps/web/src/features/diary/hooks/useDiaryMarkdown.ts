@@ -8,11 +8,12 @@ import { setUpdateBlocker } from '../../../utils/update-guard';
 
 export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
   const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
-  const [split, setSplit] = useState(initialMarkdown !== null),
+  const [split, setSplit] = useState(false),
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
-  const [conversionPending, setConversionPending] = useState(false);
+  const [conversionPending, setConversionPending] = useState(initialMarkdown !== null);
+  const validatedSource = useRef<string | null>(null);
   const [previewSource, setPreviewSource] = useState('');
   const [previewHtml, setPreviewHtml] = useState('');
   useEffect(() => {
@@ -39,6 +40,7 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
     blocker,
     applying,
     conversionPending,
+    validatedSource,
     setConversionPending,
     setPreviewSource,
     previewHtml,
@@ -48,19 +50,22 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
 export function useDiaryMarkdownConversion(
   editor: Editor | null,
   state: ReturnType<typeof useDiaryMarkdownState>,
-  onChange: (body: string, document: RichDocument) => void,
+  onChange: (body: string, document: RichDocument | null) => void,
 ) {
-  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError } =
+  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError, validatedSource } =
     state;
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
+  const latestChange = useRef(onChange);
+  latestChange.current = onChange;
   useEffect(() => {
     if (!editor || markdown === null) return;
     setConversionPending(true);
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
+        validatedSource.current = markdown;
         setPreviewSource(markdown);
         setMarkdownError('');
         setConversionPending(false);
@@ -92,10 +97,13 @@ export function useDiaryMarkdownConversion(
               ' caracteres)',
           );
         }
+        validatedSource.current = markdown;
         setMarkdownError('');
         setUpdateBlocker('markdown:' + blocker, false);
-        onChange(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
+        latestChange.current(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
       } catch (error) {
+        validatedSource.current = null;
+        latestChange.current(markdown, null);
         editor.commands.setContent(previous, { emitUpdate: false });
         setMarkdownError(error instanceof Error ? error.message : String(error));
         setUpdateBlocker('markdown:' + blocker, true);

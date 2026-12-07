@@ -1,8 +1,8 @@
 import type { Editor } from '@tiptap/core';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
 import { EditorContent, useEditorState } from '@tiptap/react';
-import { useDeferredValue, useMemo } from 'react';
-import { MarkdownEditor } from '../../editor/components/MarkdownEditor';
+import { lazy, Suspense, useDeferredValue, useMemo } from 'react';
+const MarkdownEditor = lazy(() => import('../../editor/components/MarkdownEditor').then(module => ({ default: module.MarkdownEditor })));
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
 import { readTheme, themeStyle } from '../../garden-ui/GardenMarkdown';
@@ -22,7 +22,6 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
   const {
     markdown,
     setMarkdown,
-    split,
     markdownError,
     blocker,
     conversionPending,
@@ -54,9 +53,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
       )}
       <div
         className={
-          split && markdown !== null
-            ? 'grid min-w-0 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0'
-            : immersive
+          immersive
               ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6'
               : ''
         }
@@ -64,6 +61,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
         {markdown !== null && (
           <div className="min-w-0">
             <GardenThemeStudio source={markdown} onChange={setMarkdown} />
+            <Suspense fallback={<p className="p-3 text-sm text-muted-foreground">Carregando Markdown…</p>}>
             <MarkdownEditor
               value={markdown}
               onChange={(source) => {
@@ -74,9 +72,10 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
               insert={insert}
               onFiles={onFiles}
             />
+            </Suspense>
           </div>
         )}
-        {(markdown === null || split) && (
+        {(markdown === null) && (
           <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
                 <EditorContent

@@ -4,12 +4,11 @@ import { DiaryEditorExtras } from './DiaryEditorExtras';
 import { useDiaryMarkdownState, useDiaryMarkdownConversion } from '../hooks/useDiaryMarkdown';
 import { useDiaryActiveSnippet } from '../hooks/useDiaryActiveSnippet';
 import { useEditorSerialization } from '../hooks/useEditorSerialization';
-import { createDiaryExtensions, createDiaryContent } from '../lib/diary-editor-config';
+import { createDiaryInitialState } from '../lib/diary-editor-config';
 import { useWritingPreferences } from '../hooks/useWritingPreferences';
 import { transferFiles } from '../../../utils/transfer-files';
 import '../../../components/rich-content.css';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { mediaMarker } from '../../../utils/markdown-media';
 import { MediaContext } from '../../media/components/MediaNode';
 import { useEditor } from '@tiptap/react';
@@ -22,7 +21,7 @@ export function DiaryEditor({
   onFiles,
 }: {
   draft: Draft;
-  onChange: (body: string, document: RichDocument) => void;
+  onChange: (body: string, document: RichDocument | null) => void;
   noteId?: string;
   onFiles?: (files: File[]) => void;
 }) {
@@ -34,17 +33,15 @@ export function DiaryEditor({
   filesCallback.current = onFiles;
   const photoInput = useRef<HTMLInputElement>(null);
   const insertionPosition = useRef<number | null>(null);
-  const markdownState = useDiaryMarkdownState(
-    hasGardenMarkdown(draft.body) ? draft.body : null,
-  );
+  const [initial] = useState(() => createDiaryInitialState(draft));
+  const markdownState = useDiaryMarkdownState(initial.markdown);
   const { markdown, applying } = markdownState;
-  const liveState = useRef(markdownState);
-  liveState.current = markdownState;
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
-    extensions: createDiaryExtensions(),
-    content: createDiaryContent(draft),
+    shouldRerenderOnTransaction: false,
+    extensions: initial.extensions,
+    content: initial.content,
     editorProps: {
       handlePaste: (_view, event) => {
         const files = transferFiles(event.clipboardData);
@@ -76,10 +73,6 @@ export function DiaryEditor({
     },
     onUpdate: ({ editor }) => {
       if (applying.current) return;
-      const state = liveState.current;
-      if (state.markdown !== null && state.split) {
-        state.setMarkdown(editor.getMarkdown());
-      }
       pendingEditor.current = editor;
       if (serializationTimer.current !== null) clearTimeout(serializationTimer.current);
       // Keep ProseMirror responsive: serialize only once after the typing burst.
@@ -89,8 +82,8 @@ export function DiaryEditor({
   });
   useDiaryMarkdownConversion(editor, markdownState, onChange);
   useEffect(() => {
-    editor?.setEditable(markdown === null || (markdownState.split && !markdownState.conversionPending && !markdownState.markdownError));
-  }, [editor, markdown, markdownState.split, markdownState.conversionPending, markdownState.markdownError]);
+    editor?.setEditable(markdown === null);
+  }, [editor, markdown]);
   useEffect(() => {
     if (!noteId || !editor) return;
     const listener = (event: Event) => {
