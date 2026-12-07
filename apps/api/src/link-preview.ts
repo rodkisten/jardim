@@ -170,13 +170,14 @@ export function decodeMetadata(value: string): string {
 }
 
 export function resolveMetadata(meta: Record<string, string>, titleText = '') {
-  const title = decodeMetadata(meta['og:title'] ?? meta['twitter:title'] ?? titleText)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 240);
+  const candidates = [meta["og:title"], meta["twitter:title"], titleText]
+    .map(value => decodeMetadata(value ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const title = (candidates.find(value => !/(?:…|\.{3})\s*$/u.test(value)) ??
+    candidates[0] ?? "").slice(0, 4096);
 
   const description = decodeMetadata(
-    meta['og:description'] ?? meta['twitter:description'] ?? meta.description ?? '',
+    meta['og:description'] || meta['twitter:description'] || meta.description || '',
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -314,7 +315,7 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
             }
           }
           return Response.json({
-            title: decodeMetadata(title).slice(0, 240),
+            title: decodeMetadata(title).slice(0, 4096),
             description,
             host: target.hostname,
             image: await loadImage(
