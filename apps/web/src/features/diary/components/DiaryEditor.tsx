@@ -43,6 +43,7 @@ export function DiaryEditor({
   const [insert, setInsert] = useState<{ text: string; nonce: number }>();
   const [language, setLanguage] = useState('typescript');
   const editor = useEditor({
+    shouldRerenderOnTransaction: false,
     extensions: createDiaryExtensions(),
     content: createDiaryContent(draft),
     editorProps: {
