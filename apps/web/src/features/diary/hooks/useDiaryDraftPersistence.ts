@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { writeComposerJournal, acknowledgeComposerJournal } from "../../../utils/composer-journal";
 import { measureAsync } from '../../../utils/editor-performance';
 import { ComposerConflictError, saveComposer, type ComposerSnapshot } from '../../../utils/composer-store';
 import { setUpdateBlocker } from '../../../utils/update-guard';
@@ -19,6 +20,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
+  const journalToken = useRef<string | undefined>(undefined);
   function flushDraft() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = null;
@@ -26,6 +28,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
     if (conflicted.current) return Promise.reject(new ComposerConflictError());
     if (!value || !dirty.current) return queue.current;
     dirty.current = false;
+    const token = journalToken.current;
     const write = queue.current
       .catch(() => undefined)
       .then(async () => {
@@ -45,6 +48,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
     queue.current = write;
     void write
       .then(() => {
+        acknowledgeComposerJournal(token);
         if (current.current === value) {
           setPending(false);
           onSaved({ ...value, revision: revision.current });
@@ -71,6 +75,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
   const change = useCallback((value: ComposerSnapshot) => {
     if (!mounted.current) return;
     current.current = value;
+    journalToken.current = writeComposerJournal(value, revision.current);
     setSnapshot(value);
     dirty.current = true;
     setPending(true);
