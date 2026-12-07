@@ -62,6 +62,7 @@ export function MarkdownEditor({
   const { candidates } = useHashtagCatalog();
   const [hashtag, setHashtag] = useState<{from:number;to:number;query:string}|null>(null);
   const suggestions = language === 'markdown' && !readOnly && hashtag ? suggestHashtags(candidates, hashtag.query) : [];
+  const emitted = useRef(value);
   callback.current = onChange;
   filesCallback.current = onFiles;
   useEffect(() => {
@@ -122,20 +123,27 @@ export function MarkdownEditor({
           }),
           compartment.current.of(themeExtension(initialTheme())),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) callback.current(update.state.doc.toString());
+            if (update.docChanged) {
+              const next = update.state.doc.toString();
+              emitted.current = next;
+              callback.current(next);
+            }
             if (update.docChanged || update.selectionSet || update.focusChanged) {
               const state = update.state;
               const cursor = state.selection.main;
               if (!update.view.hasFocus || state.readOnly || !cursor.empty) { setHashtag(null); return; }
+              const line = state.doc.lineAt(cursor.head);
+              const match = inlineHashtagAtCursor(state.sliceDoc(line.from, cursor.head));
+              if (!match) { setHashtag(null); return; }
               let node = syntaxTree(state).resolveInner(cursor.head, -1);
               while (node) {
                 if (/Code|Link|URL|Autolink/.test(node.name)) { setHashtag(null); return; }
                 if (!node.parent) break;
                 node = node.parent;
               }
-              const line = state.doc.lineAt(cursor.head);
-              const match = inlineHashtagAtCursor(state.sliceDoc(line.from, cursor.head));
-              setHashtag(match ? {from:cursor.head-match.length,to:cursor.head,query:match.query} : null);
+              const next = { from: cursor.head - match.length, to: cursor.head, query: match.query };
+              setHashtag(previous => previous?.from === next.from &&
+                previous.to === next.to && previous.query === next.query ? previous : next);
             }
           }),
         ],
@@ -216,8 +224,10 @@ export function MarkdownEditor({
   }, [font]);
   useEffect(() => {
     const editor = view.current;
-    if (editor && editor.state.doc.toString() !== value)
+    if (editor && emitted.current !== value) {
+      emitted.current = value;
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
+    }
   }, [value]);
   useEffect(() => {
     const editor = view.current;
