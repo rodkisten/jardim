@@ -20,15 +20,21 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
-  const journalToken = useRef<string | undefined>(undefined);
+  const journalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function checkpoint() {
+    if (journalTimer.current !== null) clearTimeout(journalTimer.current);
+    journalTimer.current = null;
+    const value = current.current;
+    return value && dirty.current ? writeComposerJournal(value, revision.current) : undefined;
+  }
   function flushDraft() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = null;
     const value = current.current;
     if (conflicted.current) return Promise.reject(new ComposerConflictError());
     if (!value || !dirty.current) return queue.current;
+    const token = checkpoint();
     dirty.current = false;
-    const token = journalToken.current;
     const write = queue.current
       .catch(() => undefined)
       .then(async () => {
@@ -75,9 +81,11 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
   const change = useCallback((value: ComposerSnapshot) => {
     if (!mounted.current) return;
     current.current = value;
-    journalToken.current = writeComposerJournal(value, revision.current);
     setSnapshot(value);
     dirty.current = true;
+    if (journalTimer.current === null) {
+      journalTimer.current = setTimeout(checkpoint, 250);
+    }
     setPending(true);
     setUpdateBlocker('composer', true);
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
