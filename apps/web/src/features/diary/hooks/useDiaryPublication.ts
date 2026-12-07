@@ -67,7 +67,11 @@ export function useDiaryPublication({
     try {
       // A durable revision is required before publishing so interrupted retries share an identity.
       await flushDraft();
+      if (current.current !== value) {
+        throw new Error("O rascunho mudou durante o salvamento. Publique novamente.");
+      }
       if (!revision.current) revision.current = await saveComposer(value, undefined, revision.current);
+      const publishedRevision = revision.current;
       const input = prepareMemoryInput(value);
       await db.plant(
         input,
@@ -78,9 +82,13 @@ export function useDiaryPublication({
           original,
           originalName,
         })),
-        revision.current,
+        publishedRevision,
       );
-      await clearComposer(undefined, revision.current);
+      if (current.current !== value) {
+        throw new Error("A versão anterior foi publicada. As alterações recentes foram preservadas.");
+      }
+      await clearComposer(undefined, publishedRevision);
+      if (current.current !== value) return;
       dirty.current = false;
       current.current = null;
       try {
