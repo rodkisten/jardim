@@ -65,6 +65,16 @@ export function useDiaryMarkdownConversion(
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
+        const parsed = RichDocument.safeParse(editor.getJSON());
+        if (parsed.success) {
+          latestChange.current(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
+        } else {
+          validatedSource.current = null;
+          latestChange.current(markdown, null);
+          setMarkdownError("Documento visual inválido.");
+          setConversionPending(false);
+          return;
+        }
         validatedSource.current = markdown;
         setPreviewSource(markdown);
         setMarkdownError('');
