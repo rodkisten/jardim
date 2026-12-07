@@ -21,7 +21,7 @@ export function DiaryEditor({
   onFiles,
 }: {
   draft: Draft;
-  onChange: (body: string, document: RichDocument) => void;
+  onChange: (body: string, document: RichDocument | null) => void;
   noteId?: string;
   onFiles?: (files: File[]) => void;
 }) {
