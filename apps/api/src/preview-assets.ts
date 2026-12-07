@@ -1,0 +1,35 @@
+const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
+const maxBytes = 2 * 1024 * 1024;
+const prefix = "preview-assets/v1/";
+
+/** Store validated raster bytes by content digest, never by a private browsing URL. */
+export async function storePreviewAsset(env: Env, bytes: Uint8Array, type: string) {
+  if (!allowedTypes.has(type) || !bytes.length || bytes.length > maxBytes) return null;
+  const buffer = new Uint8Array(bytes).buffer;
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  await env.MEDIA.put(prefix + id, buffer, {
+    onlyIf: { etagDoesNotMatch: "*" },
+    httpMetadata: { contentType: type },
+  });
+  return "/v2/preview-assets/" + id;
+}
+
+/** Only called after session authentication in the main router. */
+export async function readPreviewAsset(request: Request, env: Env, id: string) {
+  if (!/^[a-f0-9]{64}$/.test(id)) return new Response(null, { status: 404 });
+  const object = request.method === "HEAD"
+    ? await env.MEDIA.head(prefix + id)
+    : await env.MEDIA.get(prefix + id);
+  const type = object?.httpMetadata?.contentType ?? "";
+  if (!object || !allowedTypes.has(type)) return new Response(null, { status: 404 });
+  const headers = {
+    "Content-Type": type,
+    "Content-Length": String(object.size),
+    "X-Content-Type-Options": "nosniff",
+    ETag: object.httpEtag,
+  };
+  if (request.headers.get("If-None-Match") === object.httpEtag)
+    return new Response(null, { status: 304, headers: { ETag: object.httpEtag } });
+  return new Response("body" in object ? (object as R2ObjectBody).body : null, { headers });
+}
