@@ -5,7 +5,11 @@ import { stageComposerDraft } from './composer-cloud-stage';
 
 export const COMPOSER_CLOUD_DELAY = 2000;
 export async function syncComposerGeneration(snapshot: ComposerSnapshot, allowed: () => boolean) {
-  const current = async () => allowed() && (await loadComposer()).revision === snapshot.revision;
+  const current = async () => {
+    if (!allowed()) return false;
+    const persisted = await loadComposer();
+    return allowed() && persisted.revision === snapshot.revision;
+  };
   if (!snapshot.revision || !await current()) return 'stale' as const;
   if (!(await syncStatus()).ready || !await current()) return 'unavailable' as const;
   if (!await reconcilePageSet('composer_drafts', allowed) || !await current()) return 'unavailable' as const;
@@ -13,7 +17,7 @@ export async function syncComposerGeneration(snapshot: ComposerSnapshot, allowed
   if (!snapshot.draft.title && !snapshot.draft.body && !snapshot.draft.tags &&
       !snapshot.draft.document && !snapshot.notes?.length && !snapshot.attachments.length) return 'empty' as const;
   const decision = await stageComposerDraft(snapshot, allowed, current);
-  if (allowed() && (decision === 'stage' || decision === 'wait')) await flushSync(allowed);
+  if ((decision === 'stage' || decision === 'wait') && await current()) await flushSync(allowed);
   return decision;
 }
 export function createComposerCloudScheduler(run: (snapshot: ComposerSnapshot, isCurrent: () => boolean) => Promise<unknown>, onError: (error: unknown) => void) {
