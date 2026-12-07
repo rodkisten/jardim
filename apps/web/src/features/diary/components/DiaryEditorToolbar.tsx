@@ -24,7 +24,7 @@ type Props = {
 
 export function DiaryEditorToolbar({ editor, attachments, preferences, markdownState, setInsert, language, onFiles, choosePhoto }: Props) {
   const { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton } = preferences;
-  const { markdown, setMarkdown, split, setSplit, markdownError, conversionPending } = markdownState;
+  const { markdown, setMarkdown, markdownError, conversionPending } = markdownState;
   const tools = createDiaryFormattingTools(editor, language);
   return (
       <div
@@ -38,7 +38,7 @@ export function DiaryEditorToolbar({ editor, attachments, preferences, markdownS
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button type="button" size="sm" variant="ghost" aria-label="Modo do editor">
-                {markdown === null ? 'Visual' : split ? 'Split' : 'Markdown'}{' '}
+                {markdown === null ? 'Visual' : 'Markdown'}{' '}
                 <ChevronDown className="size-3" />
               </Button>
             </DropdownMenu.Trigger>
@@ -47,7 +47,7 @@ export function DiaryEditorToolbar({ editor, attachments, preferences, markdownS
                 collisionPadding={12}
                 className="z-[100] min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl"
               >
-                {(['Visual', 'Markdown', 'Split'] as const).map((mode) => (
+                {(['Visual', 'Markdown'] as const).map((mode) => (
                   <DropdownMenu.Item
                     key={mode}
                     disabled={mode === 'Visual' && (!!markdownError || conversionPending)}
@@ -56,15 +56,13 @@ export function DiaryEditorToolbar({ editor, attachments, preferences, markdownS
                       if (mode === 'Visual') {
                         editor.setEditable(true);
                         setMarkdown(null);
-                        setSplit(false);
                         return;
                       }
                       if (markdown === null) {
                         setInsert(undefined);
                         setMarkdown(editor.getMarkdown());
                       }
-                      editor.setEditable(mode === 'Split');
-                      setSplit(mode === 'Split');
+                      editor.setEditable(false);
                     }}
                   >
                     {mode}
