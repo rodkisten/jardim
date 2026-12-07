@@ -57,16 +57,16 @@ export function useDiaryMarkdownConversion(
   }, [blocker]);
   useEffect(() => {
     if (!editor || markdown === null) return;
-    if (markdown === editor.getMarkdown()) {
-      setPreviewSource(markdown);
-      setMarkdownError('');
-      setConversionPending(false);
-      setUpdateBlocker('markdown:' + blocker, false);
-      return;
-    }
     setConversionPending(true);
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
+      if (markdown === editor.getMarkdown()) {
+        setPreviewSource(markdown);
+        setMarkdownError('');
+        setConversionPending(false);
+        setUpdateBlocker('markdown:' + blocker, false);
+        return;
+      }
       setPreviewSource(markdown);
       const started = performance.now();
       const previous = editor.getJSON();
