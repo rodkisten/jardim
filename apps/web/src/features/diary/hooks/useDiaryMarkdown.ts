@@ -12,7 +12,8 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
     [markdownError, setMarkdownError] = useState('');
   const blocker = useId(),
     applying = useRef(false);
-  const [conversionPending, setConversionPending] = useState(false);
+  const [conversionPending, setConversionPending] = useState(initialMarkdown !== null);
+  const validatedSource = useRef<string | null>(null);
   const [previewSource, setPreviewSource] = useState('');
   const [previewHtml, setPreviewHtml] = useState('');
   useEffect(() => {
@@ -39,6 +40,7 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
     blocker,
     applying,
     conversionPending,
+    validatedSource,
     setConversionPending,
     setPreviewSource,
     previewHtml,
@@ -50,7 +52,7 @@ export function useDiaryMarkdownConversion(
   state: ReturnType<typeof useDiaryMarkdownState>,
   onChange: (body: string, document: RichDocument) => void,
 ) {
-  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError } =
+  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError, validatedSource } =
     state;
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
@@ -61,6 +63,7 @@ export function useDiaryMarkdownConversion(
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
+        validatedSource.current = markdown;
         setPreviewSource(markdown);
         setMarkdownError('');
         setConversionPending(false);
@@ -92,10 +95,12 @@ export function useDiaryMarkdownConversion(
               ' caracteres)',
           );
         }
+        validatedSource.current = markdown;
         setMarkdownError('');
         setUpdateBlocker('markdown:' + blocker, false);
         onChange(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
       } catch (error) {
+        validatedSource.current = null;
         editor.commands.setContent(previous, { emitUpdate: false });
         setMarkdownError(error instanceof Error ? error.message : String(error));
         setUpdateBlocker('markdown:' + blocker, true);
