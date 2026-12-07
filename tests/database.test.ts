@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createDatabase, findReceipts, findSession } from '@rodkisten/jardim-database';
+import { createDatabase, findReceipts, findSession } from '../packages/database/src/index';
 import { createTestDatabase } from './helpers/d1';
 
 test('Prisma D1 reads the existing migration without changing memory IDs or cursor rowids', async () => {
