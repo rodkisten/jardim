@@ -1,3 +1,4 @@
+import { beginInputSample, endInputSample } from "../../../utils/editor-performance";
 import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
 import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
 import { syntaxTree } from '@codemirror/language';
@@ -124,9 +125,14 @@ export function MarkdownEditor({
           compartment.current.of(themeExtension(initialTheme())),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
-              const next = update.state.doc.toString();
-              emitted.current = next;
-              callback.current(next);
+              const started = beginInputSample();
+              try {
+                const next = update.state.doc.toString();
+                emitted.current = next;
+                callback.current(next);
+              } finally {
+                endInputSample(started);
+              }
             }
             if (update.docChanged || update.selectionSet || update.focusChanged) {
               const state = update.state;
