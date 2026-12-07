@@ -1,9 +1,10 @@
 import 'photoswipe/style.css';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
-import { ImagePlus, Video, Mic, Square, Trash2, Paperclip } from 'lucide-react';
+import { ImagePlus, Video, Trash2, Paperclip } from 'lucide-react';
 import { type ComposerAttachment } from '../../../utils/composer-store';
-import { setUpdateBlocker } from '../../../utils/update-guard';
+import { VoiceRecorder } from './VoiceRecorder';
+import { VoicePlayer } from '../../../components/VoicePlayer';
 function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
   const [url, setUrl] = useState('');
   const [fallback, setFallback] = useState(false);
@@ -62,7 +63,7 @@ function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
       />
     );
   if (type.startsWith('audio/'))
-    return <audio src={url} controls preload="metadata" className="w-full" />;
+    return <VoicePlayer id={attachment.id ?? attachment.name + attachment.lastModified} url={url} />;
   return null;
 }
 export function ComposerMedia({
@@ -79,94 +80,6 @@ export function ComposerMedia({
   const photo = useRef<HTMLInputElement>(null),
     video = useRef<HTMLInputElement>(null),
     audio = useRef<HTMLInputElement>(null);
-  const recorder = useRef<MediaRecorder | null>(null),
-    stream = useRef<MediaStream | null>(null),
-    mounted = useRef(true),
-    timer = useRef<ReturnType<typeof setInterval> | null>(null),
-    starting = useRef(false);
-  const [recording, setRecording] = useState(false),
-    [seconds, setSeconds] = useState(0);
-  const callback = useRef(onFiles);
-  callback.current = onFiles;
-  const error = useRef(onError);
-  error.current = onError;
-  function cleanup() {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-    stream.current?.getTracks().forEach((track) => track.stop());
-    stream.current = null;
-    recorder.current = null;
-    setUpdateBlocker('voice-recording', false);
-  }
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      if (recorder.current?.state === 'recording') recorder.current.stop();
-      cleanup();
-    };
-  }, []);
-  async function record() {
-    if (starting.current || recorder.current) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      audio.current?.click();
-      return;
-    }
-    starting.current = true;
-    setUpdateBlocker('voice-recording', true);
-    try {
-      const input = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mounted.current) {
-        input.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      stream.current = input;
-      const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) =>
-        MediaRecorder.isTypeSupported(t),
-      );
-      const instance = new MediaRecorder(input, mime ? { mimeType: mime } : undefined);
-      recorder.current = instance;
-      const chunks: Blob[] = [];
-      let bytes = 0;
-      let failed = false;
-      instance.ondataavailable = (e) => {
-        if (e.data.size) {
-          chunks.push(e.data);
-          bytes += e.data.size;
-          if (bytes > 11 * 1024 * 1024 && instance.state === 'recording') instance.stop();
-        }
-      };
-      instance.onerror = () => {
-        failed = true;
-        error.current('Não foi possível gravar áudio.');
-        if (instance.state === 'recording') instance.stop();
-      };
-      instance.onstop = () => {
-        const type = (instance.mimeType || chunks[0]?.type || 'audio/mp4').split(';')[0];
-        const blob = new Blob(chunks, { type });
-        cleanup();
-        if (mounted.current) {
-          setRecording(false);
-          if (!failed && blob.size)
-            callback.current([
-              new File([blob], 'voz-' + Date.now() + (type === 'audio/mp4' ? '.m4a' : '.webm'), {
-                type,
-              }),
-            ]);
-        }
-      };
-      instance.start(500);
-      setSeconds(0);
-      setRecording(true);
-      timer.current = setInterval(() => setSeconds((s) => s + 1), 1000);
-    } catch (e) {
-      cleanup();
-      if (mounted.current)
-        error.current(e instanceof Error ? e.message : 'Microfone indisponível.');
-    } finally {
-      starting.current = false;
-    }
-  }
   const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
     onFiles(Array.from(event.target.files ?? []));
     event.target.value = '';
@@ -180,17 +93,7 @@ export function ComposerMedia({
         <Button type="button" variant="outline" size="sm" onClick={() => video.current?.click()}>
           <Video className="size-4" /> Vídeo
         </Button>
-        <Button
-          type="button"
-          variant={recording ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => (recording ? recorder.current?.stop() : void record())}
-        >
-          {recording ? <Square className="size-4" /> : <Mic className="size-4" />}
-          {recording
-            ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-            : 'Gravar áudio'}
-        </Button>
+        <VoiceRecorder onFiles={onFiles} onError={onError} onFallback={() => audio.current?.click()} />
         <Button type="button" variant="ghost" size="sm" onClick={() => audio.current?.click()}>
           <Paperclip className="size-4" /> Áudio
         </Button>
@@ -203,7 +106,7 @@ export function ComposerMedia({
           {attachments.map((attachment, i) => (
             <article
               key={attachment.id ?? attachment.name + attachment.lastModified}
-              className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2"
+              className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2 ${attachment.blob.type.startsWith('audio/') ? 'col-span-full' : ''}`}
             >
               <MediaPreview attachment={attachment} />
               <div className="mt-2 flex min-w-0 items-center gap-1">

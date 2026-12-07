@@ -96,7 +96,7 @@ export function DiaryComposerPanels({
               <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
                 Cole ou arraste arquivos para adicionar à publicação.
               </p>
-              <CompressionPanel
+              {(processing || attachments.some(a => a.blob.type.startsWith('image/'))) && <CompressionPanel
                 options={options}
                 onChange={onOptionsChange}
                 results={results}
@@ -105,7 +105,7 @@ export function DiaryComposerPanels({
                 attachments={attachments}
                 processing={processing}
                 onRecompress={onRecompress}
-              />
+              />}
             </div>
           ),
           attachments: (
