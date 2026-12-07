@@ -16,7 +16,7 @@ export async function syncComposerGeneration(snapshot: ComposerSnapshot, allowed
   if (allowed() && (decision === 'stage' || decision === 'wait')) await flushSync(allowed);
   return decision;
 }
-export function createComposerCloudScheduler(run: (snapshot: ComposerSnapshot) => Promise<unknown>, onError: (error: unknown) => void) {
+export function createComposerCloudScheduler(run: (snapshot: ComposerSnapshot, isCurrent: () => boolean) => Promise<unknown>, onError: (error: unknown) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
   return {
@@ -24,7 +24,10 @@ export function createComposerCloudScheduler(run: (snapshot: ComposerSnapshot) =
       clearTimeout(timer);
       const token = ++generation;
       timer = setTimeout(() => {
-        if (token === generation) void run(snapshot).catch(onError);
+        const isCurrent = () => token === generation;
+        if (isCurrent()) void run(snapshot, isCurrent).catch(error => {
+          if (isCurrent()) onError(error);
+        });
       }, COMPOSER_CLOUD_DELAY);
     },
     cancel() {
