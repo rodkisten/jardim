@@ -1,3 +1,4 @@
+import { renderOrbImage } from "./orb-media";
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
 const maxBytes = 2 * 1024 * 1024;
 const prefix = "preview-assets/v1/";
@@ -18,6 +19,13 @@ export async function storePreviewAsset(env: Env, bytes: Uint8Array, type: strin
 /** Only called after session authentication in the main router. */
 export async function readPreviewAsset(request: Request, env: Env, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) return new Response(null, { status: 404 });
+  if (request.method === "GET" && !request.headers.has("Range")) {
+    const source = await env.MEDIA.get(prefix + id);
+    if (source) {
+      const rendered = await renderOrbImage(env, source, "preview/" + id, "preview");
+      if (rendered) return rendered;
+    }
+  }
   const object = request.method === "HEAD"
     ? await env.MEDIA.head(prefix + id)
     : await env.MEDIA.get(prefix + id);

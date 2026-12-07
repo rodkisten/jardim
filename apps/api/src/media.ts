@@ -1,3 +1,4 @@
+import { renderOrbImage } from "./orb-media";
 import { z, mediaTypes } from '@rodkisten/jardim-contracts';
 const MAX = 12 * 1024 * 1024;
 const ORIGINAL_MAX = 24 * 1024 * 1024;
@@ -66,6 +67,16 @@ export async function media(request: Request, env: Env, id: string, original = f
         : new Response('Arquivo conflitante', { status: 409 });
     }
     return Response.json({ id, size, type }, { status: 201 });
+  }
+  if (!original && request.method === "GET" && !request.headers.has("Range")) {
+    const preset = new URL(request.url).searchParams.get("preset");
+    if (preset === "thumbnail" || preset === "preview" || preset === "cover") {
+      const source = await env.MEDIA.get(storageKey);
+      if (source) {
+        const rendered = await renderOrbImage(env, source, "attachment/" + id, preset);
+        if (rendered) return rendered;
+      }
+    }
   }
   if (request.method === 'GET' || request.method === 'HEAD') {
     const head = await env.MEDIA.head(storageKey);

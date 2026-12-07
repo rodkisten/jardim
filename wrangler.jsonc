@@ -16,7 +16,11 @@
       "migrations_dir": "infra/cloudflare/migrations",
     },
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jardim-media" }],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "jardim-media" },
+    { "binding": "ORB_MEDIA", "bucket_name": "orb-media" },
+  ],
+  "services": [{ "binding": "ORB_MEDIA_API", "service": "orb-media-api" }],
   "routes": [
     {
       "pattern": "jardim.migos.club",
