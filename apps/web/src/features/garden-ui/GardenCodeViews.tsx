@@ -33,7 +33,7 @@ export const GardenCodeViews = Extension.create({
         view.dispatch(view.state.tr.insertText(value,pos+1,pos+current.nodeSize-1));
       }}/>);
       render();
-      return {dom,update(next){if(next.type!==current.type || next.attrs.language!=='garden')return false;current=next;render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},destroy(){queueMicrotask(()=>root.unmount());}};
+      return {dom,update(next){if(next.type!==current.type || next.attrs.language!=='garden')return false;const changed = !current.content.eq(next.content); current=next; if (changed) render(); return true;},stopEvent(){return true;},ignoreMutation(){return true;},destroy(){queueMicrotask(()=>root.unmount());}};
     }}}})];
   }
 });
