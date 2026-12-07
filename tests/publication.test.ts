@@ -13,3 +13,38 @@ test('publication retries commit exactly one memory and delivery operation',asyn
  expect((await db.plant(input,[],key)).id).toBe(a.id);
  } finally {await db.delete();}
 });
+
+import {
+  ComposerDB,
+  ComposerConflictError,
+  loadComposer,
+  saveComposer,
+  clearComposer,
+} from "../apps/web/src/utils/composer-store";
+
+test("publication cleanup cannot erase a newer persisted draft", async () => {
+  const composer = new ComposerDB("publication-draft-" + crypto.randomUUID());
+  const garden = new GardenDB("publication-memory-" + crypto.randomUUID());
+  try {
+    const initial = await loadComposer(composer);
+    const revision = await saveComposer({
+      ...initial,
+      draft: { ...initial.draft, body: "Original" },
+    }, composer);
+    const published = await loadComposer(composer);
+    await garden.plant({ title: "Hoje", body: "Original", tags: [] }, [], revision);
+    const next = await saveComposer({
+      ...published,
+      draft: { ...published.draft, body: "New edit" },
+    }, composer);
+    await expect(clearComposer(composer, revision)).rejects.toBeInstanceOf(
+      ComposerConflictError,
+    );
+    expect((await loadComposer(composer)).revision).toBe(next);
+    expect((await loadComposer(composer)).draft.body).toBe("New edit");
+    expect(await garden.memories.count()).toBe(1);
+  } finally {
+    await composer.delete();
+    await garden.delete();
+  }
+});
