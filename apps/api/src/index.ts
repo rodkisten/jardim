@@ -10,6 +10,7 @@ import { ingestInbox, listInbox, decideInbox } from './inbox';
 import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
+import { publishFaith } from './faith-publications';
 import { saintCalendar } from './saints-calendar';
 import { saintImage } from './saints-image';
 import { preferences } from './preferences';
@@ -50,6 +51,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/inbox/events' && request.method === 'POST') {
     const text = await limitedBody(request, 8192);
     return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
+  }
+  if (path === '/faith/publications' && request.method === 'POST') {
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    const body = await limitedBody(request, 131072);
+    return body === null ? json({ error: 'Publicação muito grande' }, 413) : publishFaith(env, body);
   }
   // Service-authenticated publication is independent from browser sessions and CORS origins.
   const automation = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)$/);
