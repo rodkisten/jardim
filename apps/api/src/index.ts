@@ -52,7 +52,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const text = await limitedBody(request, 8192);
     return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
   }
-  if (path === '/faith/publications' && request.method === 'POST') {
+  if (['/v2/faith/publications', '/faith/publications'].includes(path) && request.method === 'POST') {
     const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
     if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
     const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
@@ -483,3 +483,4 @@ export default {
     return result;
   },
 } satisfies ExportedHandler<Env>;
+
