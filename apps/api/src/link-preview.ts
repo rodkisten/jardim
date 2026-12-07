@@ -142,6 +142,28 @@ async function extractMetadataWithRewriter(response: Response) {
   return resolveMetadata(meta, titleText);
 }
 
+/** Resolve page metadata without downloading any media assets. */
+export async function resolvePageMetadata(rawUrl: string, fetcher: typeof fetch = fetch) {
+  const target = normalizeUrl(rawUrl);
+  if (!target) return null;
+  const { response, finalUrl } = await fetchPreviewResource(target, fetcher, {
+    signal: AbortSignal.timeout(7000),
+    headers: { Accept: "text/html,application/xhtml+xml" },
+  });
+  if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) {
+    await response.body?.cancel();
+    return null;
+  }
+  const metadata = await extractMetadataWithRewriter(response);
+  return {
+    title: metadata.title,
+    description: metadata.description,
+    image: normalizeUrl(metadata.image, finalUrl.href)?.href,
+    icon: normalizeUrl(metadata.icon || metadata.favicon || "/favicon.ico", finalUrl.href)?.href,
+    url: finalUrl.href,
+  };
+}
+
 export function decodeMetadata(value: string): string {
   const names: Record<string, string> = {
     amp: '&',
