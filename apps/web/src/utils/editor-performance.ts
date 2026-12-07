@@ -37,3 +37,24 @@ export function clearPerformanceSamples() {
   snapshot = [];
   for (const listener of listeners) listener();
 }
+
+let lastInputSample = -Infinity;
+export function beginInputSample(): number | undefined {
+  if (!listeners.size) return;
+  const now = performance.now();
+  if (now - lastInputSample < 250) return;
+  lastInputSample = now;
+  return now;
+}
+
+export function endInputSample(started: number | undefined) {
+  if (started === undefined) return;
+  const ended = performance.now();
+  setTimeout(() => {
+    if (!listeners.size) return;
+    samples.push({ name: "codemirror.callback", duration: ended - started, at: Date.now() });
+    if (samples.length > LIMIT) samples.shift();
+    snapshot = [...samples];
+    for (const listener of listeners) listener();
+  }, 0);
+}
