@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MarkdownManager } from "@tiptap/markdown";
-import StarterKit from "@tiptap/starter-kit";
+import { createMarkdownCodec } from "../apps/web/src/features/diary/lib/markdown-codec";
 import { gardenTemplates, createGardenBlock } from "../apps/web/src/features/garden-ui/catalog";
 import { markdownRoundTripMatches } from "../apps/web/src/utils/markdown-engine";
 
-const manager = new MarkdownManager({ extensions: [StarterKit] });
+const manager = createMarkdownCodec();
 const fence = (value: string) => "\x60\x60\x60garden\n" + value + "\n\x60\x60\x60";
 
 describe("TipTap Garden Markdown codec", () => {
