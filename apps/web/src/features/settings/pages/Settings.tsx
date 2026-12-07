@@ -25,9 +25,7 @@ export function SettingsPage() {
         <p className="jardim-eyebrow">Seu espaço, suas escolhas</p>
         <h1 className="jardim-editorial text-3xl">{active?.title ?? 'Configurações'}</h1>
       </header>
-      {!active ? (
-        <SettingsNavigation />
-      ) : null}
+      {!active ? <SettingsNavigation /> : null}
       {active?.id === 'appearance' && <AppearanceSettings />}
       {active?.id === 'organization' && <OrganizationSettings />}
       {active?.id === 'intelligence' && <IntelligenceSettings />}

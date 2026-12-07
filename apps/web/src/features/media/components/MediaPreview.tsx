@@ -60,6 +60,8 @@ export function MediaPreview({ attachment }: { attachment: ComposerAttachment })
       />
     );
   if (type.startsWith('audio/'))
-    return <VoicePlayer id={attachment.id ?? attachment.name + attachment.lastModified} url={url} />;
+    return (
+      <VoicePlayer id={attachment.id ?? attachment.name + attachment.lastModified} url={url} />
+    );
   return null;
 }

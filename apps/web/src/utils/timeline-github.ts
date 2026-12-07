@@ -9,9 +9,12 @@ export function githubStackKey(memory: Memory): string | undefined {
       const url = new URL(href);
       if (url.hostname !== 'github.com') continue;
       const [owner, repo] = url.pathname.split('/').filter(Boolean);
-      if (!owner || !repo || ['settings', 'orgs', 'topics', 'marketplace', 'users'].includes(owner)) continue;
+      if (!owner || !repo || ['settings', 'orgs', 'topics', 'marketplace', 'users'].includes(owner))
+        continue;
       repositories.add(owner.toLowerCase() + '/' + repo.toLowerCase());
-    } catch { continue; }
+    } catch {
+      continue;
+    }
   }
   return repositories.size === 1 ? 'github:' + [...repositories][0] : undefined;
 }

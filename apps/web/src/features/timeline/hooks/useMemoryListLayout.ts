@@ -4,7 +4,12 @@ import { useTimelineLayout } from '../../../hooks/useTimelineLayout';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { groupMemories } from '../../../utils/timeline';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-export function useMemoryListLayout(memories: Memory[], mode: 'editorial' | 'compact' | 'album' | undefined, loading: boolean, error: string | null) {
+export function useMemoryListLayout(
+  memories: Memory[],
+  mode: 'editorial' | 'compact' | 'album' | undefined,
+  loading: boolean,
+  error: string | null,
+) {
   const groups = useMemo(() => groupMemories(memories, zone, 'day'), [memories]);
   const [margin, setMargin] = useState(0);
   const chunks = useMemo(

@@ -1,7 +1,7 @@
-import { getSchema } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
-import { RichDocument } from "@rodkisten/jardim-contracts";
-import { hasGardenMarkdown, markdownRoundTripMatches } from "../../../utils/markdown-engine";
+import { getSchema } from '@tiptap/core';
+import { MarkdownManager } from '@tiptap/markdown';
+import { RichDocument } from '@rodkisten/jardim-contracts';
+import { hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
 import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -19,38 +19,38 @@ import { normalizeSocialBlocks } from './normalize-social-blocks';
 
 export function createDiaryExtensions() {
   return [
-      TableKit.configure({ table: { resizable: false } }),
-      MediaNode,
-      CulturalEmbedNode,
-      Markdown,
-      GardenCodeViews,
-      Highlight,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Typography,
-      StarterKit.configure({ link: { autolink: true, linkOnPaste: true, openOnClick: false } }),
-      Placeholder.configure({ placeholder: 'O que você quer lembrar de hoje?' }),
-    ];
+    TableKit.configure({ table: { resizable: false } }),
+    MediaNode,
+    CulturalEmbedNode,
+    Markdown,
+    GardenCodeViews,
+    Highlight,
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    Typography,
+    StarterKit.configure({ link: { autolink: true, linkOnPaste: true, openOnClick: false } }),
+    Placeholder.configure({ placeholder: 'O que você quer lembrar de hoje?' }),
+  ];
 }
 
 export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONContent {
   return draft.document
-      ? {
-          type: 'doc',
-          content: normalizeSocialBlocks(
-            draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
-          ),
-        }
-      : {
-          type: 'doc',
-          content: normalizeSocialBlocks(
-            draft.body.split('\n').map((line) => ({
-              type: 'paragraph',
-              content: line ? [{ type: 'text', text: line }] : [],
-            })),
-          ),
-        };
+    ? {
+        type: 'doc',
+        content: normalizeSocialBlocks(
+          draft.document.content as import('@tiptap/core').JSONContent[] | undefined,
+        ),
+      }
+    : {
+        type: 'doc',
+        content: normalizeSocialBlocks(
+          draft.body.split('\n').map((line) => ({
+            type: 'paragraph',
+            content: line ? [{ type: 'text', text: line }] : [],
+          })),
+        ),
+      };
 }
 
 /** Only promote legacy Garden source when the complete editor codec preserves it. */
@@ -65,9 +65,12 @@ export function createDiaryInitialState(draft: Draft) {
     const content = codec.parse(draft.body);
     const schema = getSchema(extensions);
     schema.nodeFromJSON(content).check();
-    if (RichDocument.safeParse(content).success &&
-        markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
-        (!draft.document || JSON.stringify(draft.document.content) === JSON.stringify(content.content))) {
+    if (
+      RichDocument.safeParse(content).success &&
+      markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
+      (!draft.document ||
+        JSON.stringify(draft.document.content) === JSON.stringify(content.content))
+    ) {
       return { extensions, content, markdown: null };
     }
   } catch {

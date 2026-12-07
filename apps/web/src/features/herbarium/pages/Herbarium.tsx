@@ -4,7 +4,7 @@ import { useHerbarium } from '../hooks/useHerbarium';
 import { FragmentCapture } from '../components/FragmentCapture';
 import { FragmentCollection } from '../components/FragmentCollection';
 export function Herbarium() {
- const model = useHerbarium();
+  const model = useHerbarium();
   return (
     <div className="space-y-5">
       <section className="jardim-section-hero" data-tone="faith">
@@ -17,12 +17,8 @@ export function Herbarium() {
         surface="herbarium"
         labels={{ capture: 'Novo fragmento', collection: 'Coleção' }}
         panels={{
-          capture: (
-            <FragmentCapture model={model} />
-          ),
-          collection: (
-            <FragmentCollection model={model} />
-          ),
+          capture: <FragmentCapture model={model} />,
+          collection: <FragmentCollection model={model} />,
         }}
       />
     </div>

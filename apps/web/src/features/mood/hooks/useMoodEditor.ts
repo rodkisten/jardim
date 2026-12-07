@@ -55,5 +55,27 @@ export function useMoodEditor() {
     setNote(e.note);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  return { mood, setMood, energy, setEnergy, anxiety, setAnxiety, sleep, setSleep, feelings, setFeelings, note, setNote, custom, setCustom, editing, message, setMessage, busy, reset, save, edit };
+  return {
+    mood,
+    setMood,
+    energy,
+    setEnergy,
+    anxiety,
+    setAnxiety,
+    sleep,
+    setSleep,
+    feelings,
+    setFeelings,
+    note,
+    setNote,
+    custom,
+    setCustom,
+    editing,
+    message,
+    setMessage,
+    busy,
+    reset,
+    save,
+    edit,
+  };
 }

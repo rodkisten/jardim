@@ -129,7 +129,11 @@ async function event(
     artist,
     album,
     albumId: albumId && /^[A-Za-z0-9]{22}$/.test(albumId) ? albumId : undefined,
-    playbackContext: playbackContext && /^spotify:(album|playlist|show|artist):[A-Za-z0-9]{22}$/.test(playbackContext) ? playbackContext : undefined,
+    playbackContext:
+      playbackContext &&
+      /^spotify:(album|playlist|show|artist):[A-Za-z0-9]{22}$/.test(playbackContext)
+        ? playbackContext
+        : undefined,
     artistIds: [normalize(artist)],
     localDate: occurredAt.slice(0, 10),
     timeBasis: 'utc',

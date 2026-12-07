@@ -33,5 +33,5 @@ export function useConflictsPage() {
       setBusy(false);
     }
   }
- return { items, error, busy, loading, resolve };
+  return { items, error, busy, loading, resolve };
 }

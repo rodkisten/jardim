@@ -29,7 +29,15 @@ export function Mood() {
           checkin: <MoodCheckin state={editor} />,
           calendar: <MoodCalendar entries={entries} state={calendar} />,
           trends: <MoodTrends entries={entries.filter((e) => e.day.startsWith(calendar.month))} />,
-          history: <MoodHistory entries={entries} visible={calendar.visible} loading={loading} error={error} state={editor} />,
+          history: (
+            <MoodHistory
+              entries={entries}
+              visible={calendar.visible}
+              loading={loading}
+              error={error}
+              state={editor}
+            />
+          ),
         }}
       />
     </div>

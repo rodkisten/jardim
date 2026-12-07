@@ -1,10 +1,34 @@
-import { Cross, BookOpen, CalendarDays, Heart, Sunrise, NotebookPen, Sparkles, HandHeart } from 'lucide-react';
+import {
+  Cross,
+  BookOpen,
+  CalendarDays,
+  Heart,
+  Sunrise,
+  NotebookPen,
+  Sparkles,
+  HandHeart,
+} from 'lucide-react';
 import { rosaryNames } from '../../../utils/faith';
 export function faithDestinations(rosary: { type: string }) {
   return [
-    { id: 'formation', title: 'Fides et Ratio', description: 'Formação católica · 365 dias', icon: BookOpen },
-    { id: 'scripture', title: 'Sacra Scriptura', description: 'Biblioteca bíblica', icon: BookOpen },
-    { id: 'library', title: 'Bibliotheca', description: 'Teologia e referências', icon: NotebookPen },
+    {
+      id: 'formation',
+      title: 'Fides et Ratio',
+      description: 'Formação católica · 365 dias',
+      icon: BookOpen,
+    },
+    {
+      id: 'scripture',
+      title: 'Sacra Scriptura',
+      description: 'Biblioteca bíblica',
+      icon: BookOpen,
+    },
+    {
+      id: 'library',
+      title: 'Bibliotheca',
+      description: 'Teologia e referências',
+      icon: NotebookPen,
+    },
     { id: 'novenas', title: 'Novenas', description: 'Nove dias de oração', icon: Heart },
     {
       id: 'prayers',

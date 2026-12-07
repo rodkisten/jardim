@@ -1,4 +1,4 @@
-import { renderOrbImage } from "./orb-media";
+import { renderOrbImage } from './orb-media';
 import { z, mediaTypes } from '@rodkisten/jardim-contracts';
 const MAX = 12 * 1024 * 1024;
 const ORIGINAL_MAX = 24 * 1024 * 1024;
@@ -53,12 +53,19 @@ export async function media(request: Request, env: Env, id: string, original = f
         ? Response.json({ id, size, type })
         : new Response('ID de arquivo já utilizado', { status: 409 });
     const encodedName = original ? request.headers.get('X-Media-Original-Name') : null;
-    if (encodedName && (encodedName.length > 1536 || !/^([^%]|%[0-9a-fA-F]{2})+$/.test(encodedName)))
+    if (
+      encodedName &&
+      (encodedName.length > 1536 || !/^([^%]|%[0-9a-fA-F]{2})+$/.test(encodedName))
+    )
       return Response.json({ error: 'Nome inválido' }, { status: 400 });
     const stored = await env.MEDIA.put(storageKey, bytes, {
       onlyIf: { etagDoesNotMatch: '*' },
       httpMetadata: { contentType: type },
-      customMetadata: { sha256: digest, ...(duration ? { duration: String(duration) } : {}), ...(original && encodedName ? { originalName: encodedName } : {}) },
+      customMetadata: {
+        sha256: digest,
+        ...(duration ? { duration: String(duration) } : {}),
+        ...(original && encodedName ? { originalName: encodedName } : {}),
+      },
     });
     if (!stored) {
       const winner = await env.MEDIA.head(storageKey);
@@ -68,12 +75,12 @@ export async function media(request: Request, env: Env, id: string, original = f
     }
     return Response.json({ id, size, type }, { status: 201 });
   }
-  if (!original && request.method === "GET" && !request.headers.has("Range")) {
-    const preset = new URL(request.url).searchParams.get("preset");
-    if (preset === "thumbnail" || preset === "preview" || preset === "cover") {
+  if (!original && request.method === 'GET' && !request.headers.has('Range')) {
+    const preset = new URL(request.url).searchParams.get('preset');
+    if (preset === 'thumbnail' || preset === 'preview' || preset === 'cover') {
       const source = await env.MEDIA.get(storageKey);
       if (source) {
-        const rendered = await renderOrbImage(env, source, "attachment/" + id, preset);
+        const rendered = await renderOrbImage(env, source, 'attachment/' + id, preset);
         if (rendered) return rendered;
       }
     }

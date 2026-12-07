@@ -31,7 +31,10 @@ export function imdbId(url: string) {
 
 export async function loadTmdb(id: string, signal: AbortSignal) {
   const cached = await cache.entries.get(id).catch(() => undefined);
-  if (cached && (!navigator.onLine || Date.now() - cached.updatedAt < (cached.result ? 7 : 1) * 86400000))
+  if (
+    cached &&
+    (!navigator.onLine || Date.now() - cached.updatedAt < (cached.result ? 7 : 1) * 86400000)
+  )
     return cached.result;
   if (!navigator.onLine) return null;
   try {

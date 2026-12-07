@@ -54,70 +54,72 @@ export function DiaryComposerPanels({
     <>
       {import.meta.env.DEV && <EditorPerformancePanel />}
       <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
-      <SurfacePanels
-        surface="diary"
-        labels={{
-          title: 'Título',
-          notes: 'Editor de notas',
-          tags: 'Tags',
-          previews: 'Links',
-          compression: 'Compressão',
-          attachments: 'Anexos',
-        }}
-        panels={{
-          title: (
-            <label className="block space-y-1 text-sm">
-              Título
-              <Input
-                required
-                className="text-base"
-                placeholder="Dê um nome a este momento"
-                maxLength={160}
-                value={draft.title}
-                onChange={(event) => onTitleChange(event.target.value)}
-              />
-            </label>
-          ),
-          notes: (
-            <MediaReplaceContext.Provider value={onReplaceMedia}>
-              <MediaContext.Provider value={attachments}>
-                <PublicationNotes
-                  notes={snapshot.notes ?? []}
-                  onChange={onNotesChange}
-                  onFiles={onFiles}
+        <SurfacePanels
+          surface="diary"
+          labels={{
+            title: 'Título',
+            notes: 'Editor de notas',
+            tags: 'Tags',
+            previews: 'Links',
+            compression: 'Compressão',
+            attachments: 'Anexos',
+          }}
+          panels={{
+            title: (
+              <label className="block space-y-1 text-sm">
+                Título
+                <Input
+                  required
+                  className="text-base"
+                  placeholder="Dê um nome a este momento"
+                  maxLength={160}
+                  value={draft.title}
+                  onChange={(event) => onTitleChange(event.target.value)}
                 />
-              </MediaContext.Provider>
-            </MediaReplaceContext.Provider>
-          ),
-          tags: <TagInput value={draft.tags} onChange={onTagsChange} />,
-          previews: null,
-          compression: (
-            <div>
-              <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                Cole ou arraste arquivos para adicionar à publicação.
-              </p>
-              {(processing || attachments.some(a => a.blob.type.startsWith('image/'))) && <CompressionPanel
-                options={options}
-                onChange={onOptionsChange}
-                results={results}
-                progress={progress}
-                onClear={onClearResults}
+              </label>
+            ),
+            notes: (
+              <MediaReplaceContext.Provider value={onReplaceMedia}>
+                <MediaContext.Provider value={attachments}>
+                  <PublicationNotes
+                    notes={snapshot.notes ?? []}
+                    onChange={onNotesChange}
+                    onFiles={onFiles}
+                  />
+                </MediaContext.Provider>
+              </MediaReplaceContext.Provider>
+            ),
+            tags: <TagInput value={draft.tags} onChange={onTagsChange} />,
+            previews: null,
+            compression: (
+              <div>
+                <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                  Cole ou arraste arquivos para adicionar à publicação.
+                </p>
+                {(processing || attachments.some((a) => a.blob.type.startsWith('image/'))) && (
+                  <CompressionPanel
+                    options={options}
+                    onChange={onOptionsChange}
+                    results={results}
+                    progress={progress}
+                    onClear={onClearResults}
+                    attachments={attachments}
+                    processing={processing}
+                    onRecompress={onRecompress}
+                  />
+                )}
+              </div>
+            ),
+            attachments: (
+              <ComposerMedia
                 attachments={attachments}
-                processing={processing}
-                onRecompress={onRecompress}
-              />}
-            </div>
-          ),
-          attachments: (
-            <ComposerMedia
-              attachments={attachments}
-              onError={onError}
-              onFiles={onFiles}
-              onRemove={onRemoveAttachment}
-            />
-          ),
-        }}
-      />
+                onError={onError}
+                onFiles={onFiles}
+                onRemove={onRemoveAttachment}
+              />
+            ),
+          }}
+        />
       </fieldset>
     </>
   );

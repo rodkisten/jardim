@@ -50,5 +50,5 @@ export function useCapsulesPage() {
       setBusy(false);
     }
   }
- return { state, saved, error, busy, month, selected, setMonth, setSelected, memories, create };
+  return { state, saved, error, busy, month, selected, setMonth, setSelected, memories, create };
 }

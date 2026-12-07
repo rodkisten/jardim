@@ -8,10 +8,7 @@ import {
   AlignCenter,
   AlignRight,
 } from 'lucide-react';
-import {
-  mediaWidth,
-  resizeMediaWidth,
-} from '../../../utils/markdown-media';
+import { mediaWidth, resizeMediaWidth } from '../../../utils/markdown-media';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { MediaContext, MediaReplaceContext } from '../lib/media-context';

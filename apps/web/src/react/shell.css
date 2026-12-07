@@ -99,7 +99,8 @@
 
 body {
   transition:
-    background-color var(--j-motion-medium, 350ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--j-motion-medium, 350ms)
+      var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1)),
     color var(--j-motion-fast, 250ms) ease;
 }
 
@@ -114,19 +115,41 @@ body {
 /* ==========================================================================
    3. Dimension Tones
    ========================================================================== */
-[data-tone='faith']    { --dimension: #b99b69; }
-[data-tone='culture']  { --dimension: #a99acb; }
-[data-tone='memory']   { --dimension: #94b3ca; }
-[data-tone='interior'] { --dimension: #d4a69e; }
-[data-tone='astro']    { --dimension: #a78bfa; }
+[data-tone='faith'] {
+  --dimension: #b99b69;
+}
+[data-tone='culture'] {
+  --dimension: #a99acb;
+}
+[data-tone='memory'] {
+  --dimension: #94b3ca;
+}
+[data-tone='interior'] {
+  --dimension: #d4a69e;
+}
+[data-tone='astro'] {
+  --dimension: #a78bfa;
+}
 
 /* ==========================================================================
    4. Route-Scoped Palettes (Area Overrides)
    ========================================================================== */
-:root[data-area='faith']     { --jardim-brand: #d9b28a; --area-tint: #93603b; }
-:root[data-area='diary']     { --jardim-brand: #e4a5b7; --area-tint: #a64e70; }
-:root[data-area='herbarium'] { --jardim-brand: #9bc9a6; --area-tint: #397a56; }
-:root[data-area='culture']   { --jardim-brand: #92c5e7; --area-tint: #39799c; }
+:root[data-area='faith'] {
+  --jardim-brand: #d9b28a;
+  --area-tint: #93603b;
+}
+:root[data-area='diary'] {
+  --jardim-brand: #e4a5b7;
+  --area-tint: #a64e70;
+}
+:root[data-area='herbarium'] {
+  --jardim-brand: #9bc9a6;
+  --area-tint: #397a56;
+}
+:root[data-area='culture'] {
+  --jardim-brand: #92c5e7;
+  --area-tint: #39799c;
+}
 
 :root[data-area='diary'] :is(.jardim-create, .jardim-explore) {
   display: none;
@@ -232,7 +255,7 @@ body {
 }
 
 .jardim-nav[data-sliding='true']::before {
-  content: "";
+  content: '';
   position: absolute;
   z-index: -1;
   pointer-events: none;
@@ -242,7 +265,8 @@ body {
   border-radius: 10px;
   background: var(--color-primary, var(--primary));
   translate: calc(var(--nav-index) * 100%) 0;
-  transition: translate var(--j-motion-medium, 350ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: translate var(--j-motion-medium, 350ms)
+    var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .jardim-nav[data-sliding='true'] .jardim-nav-active {

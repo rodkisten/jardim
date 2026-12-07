@@ -3,7 +3,12 @@ import { journalRoutes } from './routes/journal';
 import { cultureRoutes } from './routes/culture';
 import { systemRoutes } from './routes/system';
 import { SurfaceLoading } from '../components/SurfaceState';
-import { createRootRouteWithContext, createRouter, Link, createBrowserHistory } from '@tanstack/react-router';
+import {
+  createRootRouteWithContext,
+  createRouter,
+  Link,
+  createBrowserHistory,
+} from '@tanstack/react-router';
 const root = createRootRouteWithContext<RouterContext>()({
   component: Shell,
   validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({

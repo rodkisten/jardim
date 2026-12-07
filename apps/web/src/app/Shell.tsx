@@ -41,7 +41,10 @@ function DisabledModuleNotice() {
     <section className="space-y-3 rounded-2xl border border-border p-5">
       <h1 className="jardim-editorial text-2xl">Módulo desativado</h1>
       <p className="text-sm text-muted-foreground">Seus dados continuam guardados.</p>
-      <Link to="/settings" className="inline-block text-sm font-medium text-primary hover:underline">
+      <Link
+        to="/settings"
+        className="inline-block text-sm font-medium text-primary hover:underline"
+      >
         Abrir configurações
       </Link>
     </section>
@@ -91,8 +94,13 @@ export function Shell() {
   const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
   const shouldHideActions = actionsHidden && !editing && !exploring;
   const readingNote = pathname.startsWith('/memories/');
-  const noteEditing = useRouterState({ select: state => state.location.pathname.startsWith('/memories/') && new URLSearchParams(state.location.searchStr).get('mode') === 'edit' });
-  const canShowCreateAction = !readingNote && !editing && pathname !== '/diary' && preferences.modules.diary;
+  const noteEditing = useRouterState({
+    select: (state) =>
+      state.location.pathname.startsWith('/memories/') &&
+      new URLSearchParams(state.location.searchStr).get('mode') === 'edit',
+  });
+  const canShowCreateAction =
+    !readingNote && !editing && pathname !== '/diary' && preferences.modules.diary;
 
   return (
     <div
@@ -101,7 +109,12 @@ export function Shell() {
     >
       {!noteEditing && <AppHeader insights={preferences.modules.insights} />}
 
-      <main className={"jardim-main px-4 pt-1 sm:px-8" + (noteEditing ? "" : " pb-[calc(7rem+env(safe-area-inset-bottom))]") }>
+      <main
+        className={
+          'jardim-main px-4 pt-1 sm:px-8' +
+          (noteEditing ? '' : ' pb-[calc(7rem+env(safe-area-inset-bottom))]')
+        }
+      >
         {!noteEditing && <SyncStatus />}
 
         {editing && (

@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { lunarState, lunarEvents } from '../../../utils/astro-lunar';
-function MoonDisc({ angle, compact=false }: { angle: number; compact?:boolean }) {
+function MoonDisc({ angle, compact = false }: { angle: number; compact?: boolean }) {
   const waxing = angle < 180;
   const k = Math.cos((angle * Math.PI) / 180);
   return (
     <svg
       viewBox="0 0 80 80"
-      className={compact?"size-6 shrink-0":"size-16 shrink-0"}
+      className={compact ? 'size-6 shrink-0' : 'size-16 shrink-0'}
       role="img"
       aria-label="Ilustração da fase lunar"
     >
@@ -79,7 +79,14 @@ export function LunarCalendar({
   if (!data) return <p role="alert">Calendário lunar indisponível.</p>;
   return (
     <section className="astro-panel space-y-3 rounded-2xl border p-4">
-      <h2 className="jardim-editorial text-xl">Calendário lunar</h2><p className="text-sm text-muted-foreground">{data.start.toLocaleDateString("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"})}</p>
+      <h2 className="jardim-editorial text-xl">Calendário lunar</h2>
+      <p className="text-sm text-muted-foreground">
+        {data.start.toLocaleDateString('pt-BR', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })}
+      </p>
       <div className="grid grid-cols-7 gap-1">
         {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((s, i) => (
           <span key={i} className="text-center text-xs">
@@ -99,7 +106,7 @@ export function LunarCalendar({
             className="astro-lunar-day"
           >
             <span>{d.day}</span>
-            <MoonDisc angle={d.angle} compact/>
+            <MoonDisc angle={d.angle} compact />
           </button>
         ))}
       </div>

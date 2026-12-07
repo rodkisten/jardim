@@ -21,27 +21,61 @@ function isGitHubStack(stack: Memory[]) {
   return stack.length > 1 && !!githubStackKey(stack[0]!);
 }
 function entryClass(memory: Memory, mode: Mode) {
-  return mode === 'album' && ['music', 'video', 'media', 'reflection'].includes(timelineKind(memory))
+  return mode === 'album' &&
+    ['music', 'video', 'media', 'reflection'].includes(timelineKind(memory))
     ? 'col-span-2 min-w-0'
     : 'min-w-0';
 }
-function albumStackKey(row: LocalListening | undefined, preview: { artist: string; album: string } | undefined, href: string) {
+function albumStackKey(
+  row: LocalListening | undefined,
+  preview: { artist: string; album: string } | undefined,
+  href: string,
+) {
   const album = row?.album ? { artist: row.artist, album: row.album } : preview;
-  return album ? JSON.stringify(['album', album.artist.trim().normalize('NFC').toLowerCase(), album.album.trim().normalize('NFC').toLowerCase()]) : row?.albumId ? 'album:' + row.albumId : href;
+  return album
+    ? JSON.stringify([
+        'album',
+        album.artist.trim().normalize('NFC').toLowerCase(),
+        album.album.trim().normalize('NFC').toLowerCase(),
+      ])
+    : row?.albumId
+      ? 'album:' + row.albumId
+      : href;
 }
-function resolveStackKey(memory: Memory, resolveListening: (memory: Memory) => LocalListening | undefined, albums: Map<string, { artist: string; album: string }>) {
-              if (!isMedia(memory)) return githubStackKey(memory);
-              const links = timelineMediaLinks(memory);
-              const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
-              if (explicit) return explicit;
-              if (links.length !== 1) return undefined;
-              const row = resolveListening(memory);
-              if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
+function resolveStackKey(
+  memory: Memory,
+  resolveListening: (memory: Memory) => LocalListening | undefined,
+  albums: Map<string, { artist: string; album: string }>,
+) {
+  if (!isMedia(memory)) return githubStackKey(memory);
+  const links = timelineMediaLinks(memory);
+  const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
+  if (explicit) return explicit;
+  if (links.length !== 1) return undefined;
+  const row = resolveListening(memory);
+  if (row?.playbackContext?.startsWith('spotify:playlist:')) return row.playbackContext;
   return albumStackKey(row, albums.get(links[0]!), links[0]!);
 }
-export function TimelineEntries({ memories, mode, compact, context }: { memories: Memory[]; mode: Mode; compact: boolean; context?: TimelineSearch }) {
+export function TimelineEntries({
+  memories,
+  mode,
+  compact,
+  context,
+}: {
+  memories: Memory[];
+  mode: Mode;
+  compact: boolean;
+  context?: TimelineSearch;
+}) {
   const listening = useLiveQuery(async () => {
-    const ids = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')).map((href) => 'spotify:track:' + href.split('/').pop()))];
+    const ids = [
+      ...new Set(
+        memories
+          .flatMap(timelineMediaLinks)
+          .filter((href) => href.startsWith('https://open.spotify.com/track/'))
+          .map((href) => 'spotify:track:' + href.split('/').pop()),
+      ),
+    ];
     const rows = await musicDB.listening.where('trackId').anyOf(ids).toArray();
     const grouped = new Map<string, LocalListening[]>();
     for (const row of rows) {
@@ -54,22 +88,33 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
   const [albums, setAlbums] = useState<Map<string, { artist: string; album: string }>>(new Map());
   useEffect(() => {
     const controller = new AbortController();
-    const urls = [...new Set(memories.flatMap(timelineMediaLinks).filter((href) => href.startsWith('https://open.spotify.com/track/')))];
+    const urls = [
+      ...new Set(
+        memories
+          .flatMap(timelineMediaLinks)
+          .filter((href) => href.startsWith('https://open.spotify.com/track/')),
+      ),
+    ];
     void (async () => {
       const found = new Map<string, { artist: string; album: string }>();
       for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
-        await Promise.all(urls.slice(i, i + 6).map(async (href) => {
-          try {
-            const track = await fetchSpotifyTrack(href.split('/').pop()!, controller.signal);
-            found.set(href, { artist: track.artists.map((artist) => artist.name).join(', '), album: track.album.name });
-            return;
-          } catch {
-            if (controller.signal.aborted) return;
-          }
-          const preview = await loadLink(href, controller.signal);
-          const album = spotifyPreviewAlbum(preview?.description);
-          if (album) found.set(href, album);
-        }));
+        await Promise.all(
+          urls.slice(i, i + 6).map(async (href) => {
+            try {
+              const track = await fetchSpotifyTrack(href.split('/').pop()!, controller.signal);
+              found.set(href, {
+                artist: track.artists.map((artist) => artist.name).join(', '),
+                album: track.album.name,
+              });
+              return;
+            } catch {
+              if (controller.signal.aborted) return;
+            }
+            const preview = await loadLink(href, controller.signal);
+            const album = spotifyPreviewAlbum(preview?.description);
+            if (album) found.set(href, album);
+          }),
+        );
         if (!controller.signal.aborted) setAlbums(new Map(found));
       }
     })().catch(() => {});
@@ -81,48 +126,64 @@ export function TimelineEntries({ memories, mode, compact, context }: { memories
     const rows = id ? listening?.get('spotify:track:' + id) : undefined;
     return rows?.reduce<LocalListening | undefined>((best, row) => {
       const distance = Math.abs(Date.parse(row.occurredAt) - Date.parse(memory.createdAt));
-      return distance <= 30 * 60_000 && (!best || distance < Math.abs(Date.parse(best.occurredAt) - Date.parse(memory.createdAt))) ? row : best;
+      return distance <= 30 * 60_000 &&
+        (!best || distance < Math.abs(Date.parse(best.occurredAt) - Date.parse(memory.createdAt)))
+        ? row
+        : best;
     }, undefined);
   };
   return (
+    <div
+      className={
+        mode === 'album'
+          ? 'grid grid-cols-2 items-start gap-2'
+          : mode === 'compact'
+            ? 'divide-y divide-border'
+            : 'space-y-1 border-l border-border pl-3'
+      }
+    >
+      {feedStacks(
+        memories,
+        (memory) => {
+          return resolveStackKey(memory, resolveListening, albums);
+        },
+        (memory) => memory.createdAt,
+      ).map((stack, index) => {
+        const memory = stack[0]!;
+        return (
           <div
-            className={
-              mode === 'album'
-                ? 'grid grid-cols-2 items-start gap-2'
-                : mode === 'compact'
-                  ? 'divide-y divide-border'
-                  : 'space-y-1 border-l border-border pl-3'
-            }
+            key={memory.id}
+            data-timeline-id={memory.id}
+            style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
+            className={'timeline-entry ' + entryClass(memory, mode)}
           >
-            {feedStacks(memories, (memory) => {
-              return resolveStackKey(memory, resolveListening, albums);
-            }, (memory) => memory.createdAt).map((stack, index) => {
-              const memory = stack[0]!;
-              return (
-              <div
-                key={memory.id}
-                data-timeline-id={memory.id}
-                style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
-                className={
-                  'timeline-entry ' +
-                  entryClass(memory, mode)
-                }
-              >
-                {isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
-                  <TimelineMediaStack memories={stack} listening={resolveListening(memory)} resolveListening={resolveListening} previewAlbum={albums.get(timelineMediaLinks(memory)[0] ?? '')} />
-                ) : isGitHubStack(stack) ? (
-                  <TimelineGitHubStack memories={stack} context={context} compact={compact} album={mode === 'album'} timeline={!!mode} />
-                ) : (
-                  <MemoryCard
-                    context={context}
-                    memory={memory}
-                    compact={compact}
-                    album={mode === 'album'}
-                    timeline={!!mode}
-                  />
-                )}
-              </div>
-            ); })}
+            {isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
+              <TimelineMediaStack
+                memories={stack}
+                listening={resolveListening(memory)}
+                resolveListening={resolveListening}
+                previewAlbum={albums.get(timelineMediaLinks(memory)[0] ?? '')}
+              />
+            ) : isGitHubStack(stack) ? (
+              <TimelineGitHubStack
+                memories={stack}
+                context={context}
+                compact={compact}
+                album={mode === 'album'}
+                timeline={!!mode}
+              />
+            ) : (
+              <MemoryCard
+                context={context}
+                memory={memory}
+                compact={compact}
+                album={mode === 'album'}
+                timeline={!!mode}
+              />
+            )}
           </div>
+        );
+      })}
+    </div>
   );
 }

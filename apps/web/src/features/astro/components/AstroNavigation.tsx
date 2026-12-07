@@ -27,17 +27,19 @@ export function AstroNavigation({
           type="button"
           aria-pressed={currentView === id}
           className="astro-section-link"
-          onClick={() => void navigate({
-            resetScroll: false,
-            search: (old) => ({
-              ...old,
-              view: id,
-              chart: id === 'maps' ? personalId : undefined,
-              atlasSection: undefined,
-              atlasKind: undefined,
-              atlasLabel: undefined,
-            }),
-          })}
+          onClick={() =>
+            void navigate({
+              resetScroll: false,
+              search: (old) => ({
+                ...old,
+                view: id,
+                chart: id === 'maps' ? personalId : undefined,
+                atlasSection: undefined,
+                atlasKind: undefined,
+                atlasLabel: undefined,
+              }),
+            })
+          }
         >
           <Icon aria-hidden="true" className="size-5" />
           <span>{label}</span>

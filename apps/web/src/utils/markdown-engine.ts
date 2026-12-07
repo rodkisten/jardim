@@ -72,7 +72,8 @@ export function markdownRoundTripMatches(source: string, converted: string): boo
 }
 
 export type GardenMarkdownPart =
-  { type: 'html'; html: string } | { type: 'garden'; source: string };
+  | { type: 'html'; html: string }
+  | { type: 'garden'; source: string };
 
 /** Only actual top-level fenced garden blocks are executable as declarative widgets.
  * Preserve Markdown references by retaining definitions when rendering each segment.
@@ -100,13 +101,15 @@ export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
 
 /** Remove only matching top-level fenced blocks, preserving unrelated source bytes. */
 export function removeGardenBlocks(source: string, matches: (value: string) => boolean): string {
-  const ranges = parser.parse(source).children.flatMap(node => {
+  const ranges = parser.parse(source).children.flatMap((node) => {
     if (node.type !== 'code' || node.lang !== 'garden' || !matches(node.value)) return [];
     const start = node.position?.start.offset;
     const end = node.position?.end.offset;
     return start === undefined || end === undefined ? [] : [{ start, end }];
   });
-  return ranges.reverse().reduce((body, range) => body.slice(0, range.start) + body.slice(range.end), source);
+  return ranges
+    .reverse()
+    .reduce((body, range) => body.slice(0, range.start) + body.slice(range.end), source);
 }
 
 export function hasGardenMarkdown(source: string): boolean {

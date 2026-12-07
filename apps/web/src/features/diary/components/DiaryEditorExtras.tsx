@@ -17,7 +17,15 @@ type Props = {
   activeSnippet: ReturnType<typeof useDiaryActiveSnippet>;
 };
 
-export function DiaryEditorExtras({ editor, attachments, markdown, setInsert, language, setLanguage, activeSnippet }: Props) {
+export function DiaryEditorExtras({
+  editor,
+  attachments,
+  markdown,
+  setInsert,
+  language,
+  setLanguage,
+  activeSnippet,
+}: Props) {
   return (
     <>
       <details className="border-t border-border px-3 py-2 text-xs text-muted-foreground">

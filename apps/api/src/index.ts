@@ -1,5 +1,5 @@
-import { readPreviewAsset } from "./preview-assets";
-import { enrichCapturedPages } from "./page-metadata-jobs";
+import { readPreviewAsset } from './preview-assets';
+import { enrichCapturedPages } from './page-metadata-jobs';
 import { tmdbByImdb } from './tmdb';
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
 import { publishAutomatedDiary, downloadAutomatedDiary } from './automated-diary';
@@ -54,14 +54,19 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const text = await limitedBody(request, 8192);
     return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
   }
-  if (['/v2/faith/publications', '/faith/publications'].includes(path) && request.method === 'POST') {
+  if (
+    ['/v2/faith/publications', '/faith/publications'].includes(path) &&
+    request.method === 'POST'
+  ) {
     const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
     if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
     const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
     if (!supplied || !(await equalSecret(supplied, serviceKey)))
       return json({ error: 'Autenticação necessária' }, 401);
     const body = await limitedBody(request, 131072);
-    return body === null ? json({ error: 'Publicação muito grande' }, 413) : publishFaith(env, body);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishFaith(env, body);
   }
   // Service-authenticated publication is independent from browser sessions and CORS origins.
   const automation = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)$/);
@@ -155,10 +160,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
-  const automatedTxt = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/);
+  const automatedTxt = path.match(
+    /^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/,
+  );
   if (automatedTxt && request.method === 'GET')
     return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
-  if (path === '/v2/activity' && request.method === 'GET') return activityList(env,url);
+  if (path === '/v2/activity' && request.method === 'GET') return activityList(env, url);
   if (path === '/v2/activity/overview' && request.method === 'GET') return activityOverview(env);
   if (path === '/v2/inbox' && request.method === 'GET') return listInbox(env);
   const inboxDecision = path.match(/^\/v2\/inbox\/([a-f0-9-]{36})$/);
@@ -169,7 +176,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : decideInbox(env, inboxDecision[1], text);
   }
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
-  if (previewAsset && ["GET", "HEAD"].includes(request.method))
+  if (previewAsset && ['GET', 'HEAD'].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
   if (path === '/v2/link-preview' && request.method === 'GET') return linkPreview(url);
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
@@ -219,11 +226,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
       request.method,
       request.method === 'POST' ? ((await limitedBody(request, 12000)) ?? '') : '',
     );
-  if (path === '/faith/saints/image' && request.method === 'GET') return saintImage(url, env.DB, env.MEDIA);
-  if (path === '/faith/saints/calendar' && request.method === 'GET') return saintCalendar(url, env.DB);
-  if ((path.startsWith('/faith/') || (path === '/faith' && !request.headers.get('accept')?.includes('text/html'))) && request.method === 'GET') 
+  if (path === '/faith/saints/image' && request.method === 'GET')
+    return saintImage(url, env.DB, env.MEDIA);
+  if (path === '/faith/saints/calendar' && request.method === 'GET')
+    return saintCalendar(url, env.DB);
+  if (
+    (path.startsWith('/faith/') ||
+      (path === '/faith' && !request.headers.get('accept')?.includes('text/html'))) &&
+    request.method === 'GET'
+  )
     return faith(url, fetch, env.DB);
-  if (path.startsWith('/faith/') || (path === '/faith' && request.method !== 'GET' && request.method !== 'HEAD'))
+  if (
+    path.startsWith('/faith/') ||
+    (path === '/faith' && request.method !== 'GET' && request.method !== 'HEAD')
+  )
     return json({ error: 'Método inválido' }, 405);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
@@ -440,7 +456,7 @@ export default {
     try {
       await enrichCapturedPages(env);
     } catch {
-      console.error("metadata.scheduled_failed");
+      console.error('metadata.scheduled_failed');
     }
     const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
       .bind('spotify')
@@ -474,7 +490,14 @@ export default {
           const now = Date.now();
           const renewal = await env.DB.prepare(
             'UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?',
-          ).bind(now + SESSION_AGE_SECONDS * 1000, await hash(token), now, now + (SESSION_AGE_SECONDS - 86400) * 1000).run();
+          )
+            .bind(
+              now + SESSION_AGE_SECONDS * 1000,
+              await hash(token),
+              now,
+              now + (SESSION_AGE_SECONDS - 86400) * 1000,
+            )
+            .run();
           if (renewal.meta.changes > 0) result.headers.set('Set-Cookie', cookie(token));
         } catch {
           // A temporary renewal failure must not invalidate an authenticated response.
@@ -493,4 +516,3 @@ export default {
     return result;
   },
 } satisfies ExportedHandler<Env>;
-

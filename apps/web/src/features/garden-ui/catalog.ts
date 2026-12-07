@@ -1,46 +1,278 @@
 import { GardenBlock } from './schema';
-type Template = {label:string;category:string;block:Record<string,unknown>};
+type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
- {label:'Overview',category:'DevTools',block:{type:'overview',schema_version:1,title:'Command overview',status:'unknown',components:[]}},
- {label:'Métrica',category:'Dados',block:{type:'metric',title:'Métrica',value:12,unit:''}},
- {label:'Progresso',category:'Dados',block:{type:'progress',title:'Progresso',value:50,max:100}},
- {label:'Gráfico',category:'Dados',block:{type:'chart',title:'Gráfico',variant:'bar',data:[{label:'A',value:10},{label:'B',value:20}]}},
- {label:'Tabela',category:'Dados',block:{type:'table',columns:['Nome','Valor'],rows:[['Exemplo','10']]}},
- {label:'Contador',category:'Interativo',block:{type:'counter',title:'Contador',initial:0,min:0,max:100}},
- {label:'Checklist',category:'Interativo',block:{type:'checklist',title:'Tarefas',items:[{id:'task-1',label:'Nova tarefa',checked:false}]}},
- {label:'Formulário',category:'Interativo',block:{type:'form',title:'Formulário',fields:[{id:'field-1',type:'textarea',label:'Resposta'}],action:'save-local'}},
- {label:'Calendário',category:'Organização',block:{type:'calendar',month:new Date().toISOString().slice(0,7),events:[{date:new Date().toISOString().slice(0,10),title:'Evento'}]}},
- {label:'Timeline',category:'Organização',block:{type:'timeline',items:[{date:new Date().toISOString().slice(0,10),title:'Marco'}]}},
- {label:'Quadro de projetos',category:'Organização',block:{type:'project-board',title:'Projetos',items:[{id:'project-1',name:'Projeto',priority:'P1',status:'em andamento',description:'Descrição'}]}},
- {label:'Status de projetos',category:'Organização',block:{type:'project-status',items:[{name:'Projeto',status:'pending',description:'Descrição'}]}},
- {label:'Reflexão',category:'Conteúdo',block:{type:'reflection',title:'Reflexão',content:'Escreva aqui'}},
- {label:'Destaque',category:'Conteúdo',block:{type:'callout',title:'Nota',variant:'info',content:'Escreva aqui'}},
- {label:'Links',category:'Conteúdo',block:{type:'links',title:'Links',items:[{label:'Exemplo',url:'https://example.com'}]}},
- {label:'Código',category:'Conteúdo',block:{type:'code',language:'javascript',content:'console.log("Olá");'}},
- {label:'Diagrama',category:'Conteúdo',block:{type:'diagram',title:'Diagrama',language:'mermaid',content:'flowchart TD\n A --> B'}},
- {label:'Música',category:'Mídia',block:{type:'music',title:'Música',artist:'Artista',url:'https://example.com'}},
- {label:'Galeria',category:'Mídia',block:{type:'gallery',items:[{alt:'Imagem',caption:'Legenda'}]}},
- {label:'Grade',category:'Layout',block:{type:'grid',columns:2,children:[{type:'metric',title:'Métrica',value:10},{type:'reflection',title:'Nota',content:'Texto'}]}},
- {label:'Accordion',category:'Layout',block:{type:'accordion',items:[{title:'Seção',content:'Conteúdo'}]}},
- {label:'Abas',category:'Layout',block:{type:'tabs',items:[{label:'Primeira',content:'Conteúdo'}]}},
+  {
+    label: 'Overview',
+    category: 'DevTools',
+    block: {
+      type: 'overview',
+      schema_version: 1,
+      title: 'Command overview',
+      status: 'unknown',
+      components: [],
+    },
+  },
+  {
+    label: 'Métrica',
+    category: 'Dados',
+    block: { type: 'metric', title: 'Métrica', value: 12, unit: '' },
+  },
+  {
+    label: 'Progresso',
+    category: 'Dados',
+    block: { type: 'progress', title: 'Progresso', value: 50, max: 100 },
+  },
+  {
+    label: 'Gráfico',
+    category: 'Dados',
+    block: {
+      type: 'chart',
+      title: 'Gráfico',
+      variant: 'bar',
+      data: [
+        { label: 'A', value: 10 },
+        { label: 'B', value: 20 },
+      ],
+    },
+  },
+  {
+    label: 'Tabela',
+    category: 'Dados',
+    block: { type: 'table', columns: ['Nome', 'Valor'], rows: [['Exemplo', '10']] },
+  },
+  {
+    label: 'Contador',
+    category: 'Interativo',
+    block: { type: 'counter', title: 'Contador', initial: 0, min: 0, max: 100 },
+  },
+  {
+    label: 'Checklist',
+    category: 'Interativo',
+    block: {
+      type: 'checklist',
+      title: 'Tarefas',
+      items: [{ id: 'task-1', label: 'Nova tarefa', checked: false }],
+    },
+  },
+  {
+    label: 'Formulário',
+    category: 'Interativo',
+    block: {
+      type: 'form',
+      title: 'Formulário',
+      fields: [{ id: 'field-1', type: 'textarea', label: 'Resposta' }],
+      action: 'save-local',
+    },
+  },
+  {
+    label: 'Calendário',
+    category: 'Organização',
+    block: {
+      type: 'calendar',
+      month: new Date().toISOString().slice(0, 7),
+      events: [{ date: new Date().toISOString().slice(0, 10), title: 'Evento' }],
+    },
+  },
+  {
+    label: 'Timeline',
+    category: 'Organização',
+    block: {
+      type: 'timeline',
+      items: [{ date: new Date().toISOString().slice(0, 10), title: 'Marco' }],
+    },
+  },
+  {
+    label: 'Quadro de projetos',
+    category: 'Organização',
+    block: {
+      type: 'project-board',
+      title: 'Projetos',
+      items: [
+        {
+          id: 'project-1',
+          name: 'Projeto',
+          priority: 'P1',
+          status: 'em andamento',
+          description: 'Descrição',
+        },
+      ],
+    },
+  },
+  {
+    label: 'Status de projetos',
+    category: 'Organização',
+    block: {
+      type: 'project-status',
+      items: [{ name: 'Projeto', status: 'pending', description: 'Descrição' }],
+    },
+  },
+  {
+    label: 'Reflexão',
+    category: 'Conteúdo',
+    block: { type: 'reflection', title: 'Reflexão', content: 'Escreva aqui' },
+  },
+  {
+    label: 'Destaque',
+    category: 'Conteúdo',
+    block: { type: 'callout', title: 'Nota', variant: 'info', content: 'Escreva aqui' },
+  },
+  {
+    label: 'Links',
+    category: 'Conteúdo',
+    block: {
+      type: 'links',
+      title: 'Links',
+      items: [{ label: 'Exemplo', url: 'https://example.com' }],
+    },
+  },
+  {
+    label: 'Código',
+    category: 'Conteúdo',
+    block: { type: 'code', language: 'javascript', content: 'console.log("Olá");' },
+  },
+  {
+    label: 'Diagrama',
+    category: 'Conteúdo',
+    block: {
+      type: 'diagram',
+      title: 'Diagrama',
+      language: 'mermaid',
+      content: 'flowchart TD\n A --> B',
+    },
+  },
+  {
+    label: 'Música',
+    category: 'Mídia',
+    block: { type: 'music', title: 'Música', artist: 'Artista', url: 'https://example.com' },
+  },
+  {
+    label: 'Galeria',
+    category: 'Mídia',
+    block: { type: 'gallery', items: [{ alt: 'Imagem', caption: 'Legenda' }] },
+  },
+  {
+    label: 'Grade',
+    category: 'Layout',
+    block: {
+      type: 'grid',
+      columns: 2,
+      children: [
+        { type: 'metric', title: 'Métrica', value: 10 },
+        { type: 'reflection', title: 'Nota', content: 'Texto' },
+      ],
+    },
+  },
+  {
+    label: 'Accordion',
+    category: 'Layout',
+    block: { type: 'accordion', items: [{ title: 'Seção', content: 'Conteúdo' }] },
+  },
+  {
+    label: 'Abas',
+    category: 'Layout',
+    block: { type: 'tabs', items: [{ label: 'Primeira', content: 'Conteúdo' }] },
+  },
 ];
-export function createGardenBlock(template:Template){
- return GardenBlock.parse({version:1,id:crypto.randomUUID(),...template.block});
+export function createGardenBlock(template: Template) {
+  return GardenBlock.parse({ version: 1, id: crypto.randomUUID(), ...template.block });
 }
-export function normalizeBlockQuery(value:string){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();}
+export function normalizeBlockQuery(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase();
+}
 
 // These components render inside Overview; standalone insertion remains disabled.
-export const gardenOverviewComponentTypes = ['metric-grid','test-results','dependency-changes','security-audit','build-steps','diagnostics','stack-trace','duration-chart','cache-stats','log-viewer','command-result'] as const;
+export const gardenOverviewComponentTypes = [
+  'metric-grid',
+  'test-results',
+  'dependency-changes',
+  'security-audit',
+  'build-steps',
+  'diagnostics',
+  'stack-trace',
+  'duration-chart',
+  'cache-stats',
+  'log-viewer',
+  'command-result',
+] as const;
 export const gardenPlannedTemplates = [
-  { type: 'metric-grid', label: 'MetricGrid', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'test-results', label: 'TestResults', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'dependency-changes', label: 'DependencyChanges', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'security-audit', label: 'SecurityAudit', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'build-steps', label: 'BuildSteps', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'diagnostics', label: 'Diagnostics', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'stack-trace', label: 'StackTrace', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'duration-chart', label: 'DurationChart', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'cache-stats', label: 'CacheStats', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'log-viewer', label: 'LogViewer', category: 'DevTools', status: 'embedded', disabled: true },
-  { type: 'command-result', label: 'CommandResult', category: 'DevTools', status: 'embedded', disabled: true },
+  {
+    type: 'metric-grid',
+    label: 'MetricGrid',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'test-results',
+    label: 'TestResults',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'dependency-changes',
+    label: 'DependencyChanges',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'security-audit',
+    label: 'SecurityAudit',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'build-steps',
+    label: 'BuildSteps',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'diagnostics',
+    label: 'Diagnostics',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'stack-trace',
+    label: 'StackTrace',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'duration-chart',
+    label: 'DurationChart',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'cache-stats',
+    label: 'CacheStats',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'log-viewer',
+    label: 'LogViewer',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
+  {
+    type: 'command-result',
+    label: 'CommandResult',
+    category: 'DevTools',
+    status: 'embedded',
+    disabled: true,
+  },
 ] as const;

@@ -2,9 +2,26 @@ import { createContext, useMemo, type CSSProperties } from 'react';
 import { z } from 'zod';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-export const themeSchema = z.object({ type: z.literal('theme'), primary: hex, primaryForeground: hex, card: hex.optional(), foreground: hex.optional(), muted: hex.optional(), mutedForeground: hex.optional(), border: hex.optional(), chart: z.array(hex).max(4).optional() }).strict();
+export const themeSchema = z
+  .object({
+    type: z.literal('theme'),
+    primary: hex,
+    primaryForeground: hex,
+    card: hex.optional(),
+    foreground: hex.optional(),
+    muted: hex.optional(),
+    mutedForeground: hex.optional(),
+    border: hex.optional(),
+    chart: z.array(hex).max(4).optional(),
+  })
+  .strict();
 export function readTheme(source: string) {
-  try { const value: unknown = JSON.parse(source); return themeSchema.safeParse(value); } catch { return undefined; }
+  try {
+    const value: unknown = JSON.parse(source);
+    return themeSchema.safeParse(value);
+  } catch {
+    return undefined;
+  }
 }
 export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
   const palette = {
@@ -18,16 +35,18 @@ export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
     border: theme.border ?? 'color-mix(in srgb, var(--garden-foreground) 25%, var(--garden-card))',
     ring: theme.primary,
   };
-  const tokens: Record<string,string> = {};
-  for (const [key,value] of Object.entries(palette)) {
-    tokens['--garden-'+key] = value;
-    tokens['--'+key] = 'var(--garden-'+key+')';
+  const tokens: Record<string, string> = {};
+  for (const [key, value] of Object.entries(palette)) {
+    tokens['--garden-' + key] = value;
+    tokens['--' + key] = 'var(--garden-' + key + ')';
   }
   tokens['--jardim-brand-readable'] = theme.primary;
   tokens['--reader-ink'] = palette.foreground;
   tokens['--reader-accent'] = theme.primary;
   tokens['--chart-1'] = theme.primary;
-  theme.chart?.forEach((color,index)=>{tokens['--chart-'+(index+2)] = color;});
+  theme.chart?.forEach((color, index) => {
+    tokens['--chart-' + (index + 2)] = color;
+  });
   return tokens as CSSProperties;
 }
 import { gardenMarkdownParts } from '../../utils/markdown-engine';
@@ -38,7 +57,11 @@ export const GardenScope = createContext<string | undefined>(undefined);
 export function GardenMarkdown({ source, scope }: { source: string; scope?: string }) {
   const parts = useMemo(() => gardenMarkdownParts(source), [source]);
   const ids = new Set<string>();
-  const theme = parts.flatMap(part => { if (part.type !== 'garden') return []; const result = readTheme(part.source); return result?.success ? [result.data] : []; })[0];
+  const theme = parts.flatMap((part) => {
+    if (part.type !== 'garden') return [];
+    const result = readTheme(part.source);
+    return result?.success ? [result.data] : [];
+  })[0];
   const style = theme ? themeStyle(theme) : undefined;
   return (
     <>
@@ -64,7 +87,11 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
           ids.add(id);
         }
         return (
-          <div key={typeof id === 'string' ? 'widget:' + id : i} className="not-prose min-w-0 garden-theme-scope" style={style}>
+          <div
+            key={typeof id === 'string' ? 'widget:' + id : i}
+            className="not-prose min-w-0 garden-theme-scope"
+            style={style}
+          >
             <GardenWidget source={part.source} scope={scope} />
           </div>
         );

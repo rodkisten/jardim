@@ -2,7 +2,12 @@ import { useRef, useState, type MutableRefObject } from 'react';
 import { mediaTypes } from '@rodkisten/jardim-contracts';
 import { optimizeImage, type CompressionResult } from '../../../utils/image-compression';
 import { defaultImageOptions } from '../../../utils/image-options';
-import { appendAttachments, replaceAttachment, type ComposerAttachment, type ComposerSnapshot } from '../../../utils/composer-store';
+import {
+  appendAttachments,
+  replaceAttachment,
+  type ComposerAttachment,
+  type ComposerSnapshot,
+} from '../../../utils/composer-store';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
 type DiaryMediaOptions = {
@@ -14,7 +19,14 @@ type DiaryMediaOptions = {
   setError: (error: string) => void;
 };
 
-export function useDiaryMedia({ busy, mounted, current, change, flushDraft, setError }: DiaryMediaOptions) {
+export function useDiaryMedia({
+  busy,
+  mounted,
+  current,
+  change,
+  flushDraft,
+  setError,
+}: DiaryMediaOptions) {
   const [options, setOptions] = useState(defaultImageOptions),
     [results, setResults] = useState<CompressionResult[]>([]),
     [progress, setProgress] = useState(''),
@@ -189,5 +201,18 @@ export function useDiaryMedia({ busy, mounted, current, change, flushDraft, setE
       setUpdateBlocker('image-compression', false);
     }
   }
-  return { options, setOptions, results, setResults, progress, processing, compressionLock, pendingImports, importFiles, queueImages, replaceMedia, recompress };
+  return {
+    options,
+    setOptions,
+    results,
+    setResults,
+    progress,
+    processing,
+    compressionLock,
+    pendingImports,
+    importFiles,
+    queueImages,
+    replaceMedia,
+    recompress,
+  };
 }

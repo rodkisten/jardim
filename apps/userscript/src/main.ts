@@ -164,7 +164,9 @@ async function importTakeoutFiles(files: File[]) {
     }
     await flush();
     const truncNote = truncatedCount > 0 ? ` (${truncatedCount} truncados na origem)` : '';
-    status(`Takeout: ${added} registros enfileirados; ${skipped} ignorados/duplicados${truncNote}.`);
+    status(
+      `Takeout: ${added} registros enfileirados; ${skipped} ignorados/duplicados${truncNote}.`,
+    );
   } catch (error) {
     status(
       `Takeout: ${added} registros preservados. ${error instanceof Error ? error.message : 'Falha'}`,
@@ -246,7 +248,9 @@ async function importMediaFiles(files: File[], provider: 'imdb' | 'netflix') {
       }
     }
     const truncNote = truncatedCount > 0 ? ` (${truncatedCount} possivelmente truncados)` : '';
-    status(`${added} registros de mídia enfileirados; ${skipped} ignorados/duplicados${truncNote}.`);
+    status(
+      `${added} registros de mídia enfileirados; ${skipped} ignorados/duplicados${truncNote}.`,
+    );
     await flush();
   } catch (error) {
     status(error instanceof Error ? error.message : 'Falha na importação CSV');

@@ -18,7 +18,13 @@ export function timelineMediaLinks(memory: Memory) {
     ...new Set(
       urls
         .map((url) => culturalLink(url))
-        .filter((link) => link && ((link.provider === 'Spotify' && ['track', 'album', 'playlist', 'episode', 'show'].includes(link.kind)) || (['YouTube', 'Vimeo'].includes(link.provider) && link.kind === 'video')))
+        .filter(
+          (link) =>
+            link &&
+            ((link.provider === 'Spotify' &&
+              ['track', 'album', 'playlist', 'episode', 'show'].includes(link.kind)) ||
+              (['YouTube', 'Vimeo'].includes(link.provider) && link.kind === 'video')),
+        )
         .map((link) => link!.href),
     ),
   ];

@@ -7,7 +7,10 @@ function open(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error);
   });
 }
-async function operation<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function operation<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await open();
   try {
     return await new Promise<T>((resolve, reject) => {
@@ -17,8 +20,10 @@ async function operation<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
       tx.onabort = () => reject(tx.error);
       tx.onerror = () => reject(tx.error);
     });
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 }
-export const saveVoiceDraft = (draft: Draft) => operation('readwrite', store => store.put(draft));
-export const deleteVoiceDraft = (id: string) => operation('readwrite', store => store.delete(id));
-export const listVoiceDrafts = () => operation<Draft[]>('readonly', store => store.getAll());
+export const saveVoiceDraft = (draft: Draft) => operation('readwrite', (store) => store.put(draft));
+export const deleteVoiceDraft = (id: string) => operation('readwrite', (store) => store.delete(id));
+export const listVoiceDrafts = () => operation<Draft[]>('readonly', (store) => store.getAll());

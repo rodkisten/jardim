@@ -107,7 +107,8 @@ async function extractMetadataWithRewriter(response: Response) {
         const rel = el.getAttribute('rel')?.toLowerCase().split(/\s+/) ?? [];
         const href = el.getAttribute('href');
         if (href && rel.includes('icon') && !meta['link:icon']) meta['link:icon'] = href;
-        if (href && rel.includes('apple-touch-icon') && !meta['link:apple']) meta['link:apple'] = href;
+        if (href && rel.includes('apple-touch-icon') && !meta['link:apple'])
+          meta['link:apple'] = href;
       },
     })
     .on('title', {
@@ -148,9 +149,9 @@ export async function resolvePageMetadata(rawUrl: string, fetcher: typeof fetch 
   if (!target) return null;
   const { response, finalUrl } = await fetchPreviewResource(target, fetcher, {
     signal: AbortSignal.timeout(7000),
-    headers: { Accept: "text/html,application/xhtml+xml" },
+    headers: { Accept: 'text/html,application/xhtml+xml' },
   });
-  if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) {
+  if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
     await response.body?.cancel();
     return null;
   }
@@ -159,7 +160,7 @@ export async function resolvePageMetadata(rawUrl: string, fetcher: typeof fetch 
     title: metadata.title,
     description: metadata.description,
     image: normalizeUrl(metadata.image, finalUrl.href)?.href,
-    icon: normalizeUrl(metadata.icon || metadata.favicon || "/favicon.ico", finalUrl.href)?.href,
+    icon: normalizeUrl(metadata.icon || metadata.favicon || '/favicon.ico', finalUrl.href)?.href,
     url: finalUrl.href,
   };
 }
@@ -192,11 +193,18 @@ export function decodeMetadata(value: string): string {
 }
 
 export function resolveMetadata(meta: Record<string, string>, titleText = '') {
-  const candidates = [meta["og:title"], meta["twitter:title"], titleText]
-    .map(value => decodeMetadata(value ?? "").replace(/\s+/g, " ").trim())
+  const candidates = [meta['og:title'], meta['twitter:title'], titleText]
+    .map((value) =>
+      decodeMetadata(value ?? '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     .filter(Boolean);
-  const title = (candidates.find(value => !/(?:…|\.{3})\s*$/u.test(value)) ??
-    candidates[0] ?? "").slice(0, 4096);
+  const title = (
+    candidates.find((value) => !/(?:…|\.{3})\s*$/u.test(value)) ??
+    candidates[0] ??
+    ''
+  ).slice(0, 4096);
 
   const description = decodeMetadata(
     meta['og:description'] || meta['twitter:description'] || meta.description || '',
@@ -219,14 +227,31 @@ export function resolveMetadata(meta: Record<string, string>, titleText = '') {
 
   const width = Number(meta['og:image:width']);
   const height = Number(meta['og:image:height']);
-  const icon = meta['og:logo'] ?? meta['og:icon'] ?? (width > 0 && width === height && width <= 512 ? image : '');
-  return { title, description, image, icon, favicon: meta['link:icon'] ?? meta['link:apple'] ?? '' };
+  const icon =
+    meta['og:logo'] ??
+    meta['og:icon'] ??
+    (width > 0 && width === height && width <= 512 ? image : '');
+  return {
+    title,
+    description,
+    image,
+    icon,
+    favicon: meta['link:icon'] ?? meta['link:apple'] ?? '',
+  };
 }
 
 function youtubeThumbnail(target: URL): string | undefined {
   const host = target.hostname.replace(/^www\./, '');
-  const id = host === 'youtu.be' ? target.pathname.split('/')[1] : host === 'youtube.com' || host === 'm.youtube.com' ? target.searchParams.get('v') ?? /^\/(?:shorts|embed|live)\/([^/]+)/.exec(target.pathname)?.[1] : undefined;
-  return id && /^[\w-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : undefined;
+  const id =
+    host === 'youtu.be'
+      ? target.pathname.split('/')[1]
+      : host === 'youtube.com' || host === 'm.youtube.com'
+        ? (target.searchParams.get('v') ??
+          /^\/(?:shorts|embed|live)\/([^/]+)/.exec(target.pathname)?.[1])
+        : undefined;
+  return id && /^[\w-]{11}$/.test(id)
+    ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'
+    : undefined;
 }
 
 const OEMBED_ENDPOINTS: Record<string, string> = {
@@ -321,14 +346,24 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
               : '';
 
         if (title) {
-          let description = typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '';
-          if (target.hostname === 'open.spotify.com' && /^\/track\/[A-Za-z0-9]{22}\/?$/.test(target.pathname)) {
+          let description =
+            typeof data.author_name === 'string' ? data.author_name.slice(0, 500) : '';
+          if (
+            target.hostname === 'open.spotify.com' &&
+            /^\/track\/[A-Za-z0-9]{22}\/?$/.test(target.pathname)
+          ) {
             try {
               const page = await fetchPreviewResource(target, fetcher, {
                 signal: AbortSignal.timeout(5000),
-                headers: { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' },
+                headers: {
+                  Accept: 'text/html',
+                  'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)',
+                },
               });
-              if (page.response.ok && page.response.headers.get('content-type')?.includes('text/html')) {
+              if (
+                page.response.ok &&
+                page.response.headers.get('content-type')?.includes('text/html')
+              ) {
                 const metadata = await extractMetadataWithRewriter(page.response);
                 description = metadata.description || description;
               } else await page.response.body?.cancel();
@@ -341,7 +376,8 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
             description,
             host: target.hostname,
             image: await loadImage(
-              youtubeThumbnail(target) ?? (typeof data.thumbnail_url === 'string' ? data.thumbnail_url : ''),
+              youtubeThumbnail(target) ??
+                (typeof data.thumbnail_url === 'string' ? data.thumbnail_url : ''),
               target.href,
               fetcher,
             ),
@@ -353,7 +389,13 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
     const thumbnail = !preview && youtubeThumbnail(target);
     if (thumbnail) {
       const image = await loadImage(thumbnail, target.href, fetcher);
-      if (image) return Response.json({ title: target.hostname, description: '', host: target.hostname, image });
+      if (image)
+        return Response.json({
+          title: target.hostname,
+          description: '',
+          host: target.hostname,
+          image,
+        });
     }
 
     // 2. Busca o HTML seguindo redirecionamentos na borda
@@ -399,7 +441,11 @@ async function uncachedLinkPreview(url: URL, fetcher: typeof fetch, preview: boo
   }
 }
 
-async function resolveSiteIcon(metadata: { icon: string; favicon: string }, url: URL, fetcher: typeof fetch) {
+async function resolveSiteIcon(
+  metadata: { icon: string; favicon: string },
+  url: URL,
+  fetcher: typeof fetch,
+) {
   for (const candidate of new Set([metadata.icon, metadata.favicon, '/favicon.ico'])) {
     if (!candidate) continue;
     const icon = await loadImage(candidate, url.href, fetcher, true);

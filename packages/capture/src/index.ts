@@ -42,10 +42,7 @@ const DEFAULT_ACTIVITY_URL = 'https://myactivity.google.com/myactivity';
 /** Remove caracteres de controle invisíveis e normaliza espaços sem cortar o conteúdo. */
 function sanitizeText(raw: string | null | undefined, maxLen: number): string {
   if (!raw) return '';
-  return stripControlCharacters(raw)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+  return stripControlCharacters(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
 /** Keep only the canonical video ID; URLs may contain private search, account or playlist data. */
@@ -69,7 +66,11 @@ export function youtubeVideo(url: string): { readonly id: string; readonly url: 
   const id =
     parsed.pathname === '/watch'
       ? parsed.searchParams.get('v')
-      : parsed.pathname.match(parsed.hostname === 'youtu.be' ? /^\/([^/]+)\/?$/ : /^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1];
+      : parsed.pathname.match(
+          parsed.hostname === 'youtu.be'
+            ? /^\/([^/]+)\/?$/
+            : /^\/(?:shorts|live|embed)\/([^/]+)\/?$/,
+        )?.[1];
 
   if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
 
@@ -114,7 +115,13 @@ function sanitizeActivityUrl(rawHref: string | null): string {
 
 /** Extract only visible Google My Activity card metadata, preventing truncated items. */
 export function myActivityCard(card: Element, now = Date.now()): MyActivityRecord | null {
-  if (!card || card.nodeType !== 1 || typeof card.closest !== 'function' || typeof card.querySelector !== 'function') return null;
+  if (
+    !card ||
+    card.nodeType !== 1 ||
+    typeof card.closest !== 'function' ||
+    typeof card.querySelector !== 'function'
+  )
+    return null;
 
   const dayContainer = card.closest('[data-date]');
   const day = dayContainer?.getAttribute('data-date')?.trim() || '';
@@ -131,24 +138,21 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
 
   const product = sanitizeText(
     productEl.getAttribute('aria-label') || productEl.textContent,
-    SAFE_MAX_PRODUCT_LEN
+    SAFE_MAX_PRODUCT_LEN,
   );
 
   const visibleDetail = sanitizeText(detailEl.textContent, SAFE_MAX_DETAIL_LEN);
   const fullLabelDetail = sanitizeText(
     detailEl.getAttribute('aria-label') || detailEl.getAttribute('title'),
-    SAFE_MAX_DETAIL_LEN
+    SAFE_MAX_DETAIL_LEN,
   );
 
-  const detail =
-    fullLabelDetail.length > visibleDetail.length ? fullLabelDetail : visibleDetail;
+  const detail = fullLabelDetail.length > visibleDetail.length ? fullLabelDetail : visibleDetail;
 
   if (!product || !detail) return null;
 
   const isPotentiallyTruncated =
-    detail.endsWith('...') ||
-    detail.endsWith('…') ||
-    detail.length >= SAFE_MAX_DETAIL_LEN;
+    detail.endsWith('...') || detail.endsWith('…') || detail.length >= SAFE_MAX_DETAIL_LEN;
 
   const year = Number(day.slice(0, 4));
   const month = Number(day.slice(4, 6));
@@ -168,9 +172,12 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
   }
 
   const rawHref = card.querySelector('[jsname="eLJrl"][href]')?.getAttribute('href') ?? null;
-  const url = product.toLowerCase() === 'youtube'
-    ? Array.from(detailEl.querySelectorAll('a[href]'), anchor => sanitizeActivityUrl(anchor.getAttribute('href'))).find(href => youtubeVideo(href)) ?? sanitizeActivityUrl(rawHref)
-    : sanitizeActivityUrl(rawHref);
+  const url =
+    product.toLowerCase() === 'youtube'
+      ? (Array.from(detailEl.querySelectorAll('a[href]'), (anchor) =>
+          sanitizeActivityUrl(anchor.getAttribute('href')),
+        ).find((href) => youtubeVideo(href)) ?? sanitizeActivityUrl(rawHref))
+      : sanitizeActivityUrl(rawHref);
 
   return Object.freeze({
     day,
@@ -210,7 +217,7 @@ function resolveCardContainer(anchorNode: Element): Element | null {
 /** Coleta todos os cartões visíveis sem duplicatas e valida a integridade do lote. */
 export function extractAllActivityCards(
   root: Pick<ParentNode, 'querySelectorAll'> = document,
-  now = Date.now()
+  now = Date.now(),
 ): ActivityBatchResult {
   const warnings: string[] = [];
 
@@ -234,7 +241,7 @@ export function extractAllActivityCards(
 
   if (detailAnchors.length > MAX_CARDS_PER_BATCH) {
     warnings.push(
-      `Limite de segurança atingido: apenas os primeiros ${MAX_CARDS_PER_BATCH} itens foram processados.`
+      `Limite de segurança atingido: apenas os primeiros ${MAX_CARDS_PER_BATCH} itens foram processados.`,
     );
   }
 
@@ -282,19 +289,19 @@ export function extractAllActivityCards(
 
   if (totalDayHeaders > 0 && validRecords.length === 0) {
     warnings.push(
-      'Cabeçalhos de data foram encontrados, mas nenhum cartão válido foi extraído. Os seletores jsname podem ter mudado.'
+      'Cabeçalhos de data foram encontrados, mas nenhum cartão válido foi extraído. Os seletores jsname podem ter mudado.',
     );
   }
 
   if (skippedMalformedCount > 0) {
     warnings.push(
-      `${skippedMalformedCount} cartão(ões) foram ignorados por estarem incompletos ou ainda carregando no DOM.`
+      `${skippedMalformedCount} cartão(ões) foram ignorados por estarem incompletos ou ainda carregando no DOM.`,
     );
   }
 
   if (truncatedRecordsCount > 0) {
     warnings.push(
-      `${truncatedRecordsCount} registro(s) possuem sinais de truncamento na origem (reticências ou limite máximo).`
+      `${truncatedRecordsCount} registro(s) possuem sinais de truncamento na origem (reticências ou limite máximo).`,
     );
   }
 

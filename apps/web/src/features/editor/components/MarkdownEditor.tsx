@@ -1,4 +1,4 @@
-import { beginInputSample, endInputSample } from "../../../utils/editor-performance";
+import { beginInputSample, endInputSample } from '../../../utils/editor-performance';
 import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
 import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
 import { syntaxTree } from '@codemirror/language';
@@ -61,8 +61,11 @@ export function MarkdownEditor({
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const { candidates } = useHashtagCatalog();
-  const [hashtag, setHashtag] = useState<{from:number;to:number;query:string}|null>(null);
-  const suggestions = language === 'markdown' && !readOnly && hashtag ? suggestHashtags(candidates, hashtag.query) : [];
+  const [hashtag, setHashtag] = useState<{ from: number; to: number; query: string } | null>(null);
+  const suggestions =
+    language === 'markdown' && !readOnly && hashtag
+      ? suggestHashtags(candidates, hashtag.query)
+      : [];
   const emitted = useRef(value);
   callback.current = onChange;
   filesCallback.current = onFiles;
@@ -137,19 +140,37 @@ export function MarkdownEditor({
             if (update.docChanged || update.selectionSet || update.focusChanged) {
               const state = update.state;
               const cursor = state.selection.main;
-              if (!update.view.hasFocus || state.readOnly || !cursor.empty) { setHashtag(null); return; }
+              if (!update.view.hasFocus || state.readOnly || !cursor.empty) {
+                setHashtag(null);
+                return;
+              }
               const line = state.doc.lineAt(cursor.head);
               const match = inlineHashtagAtCursor(state.sliceDoc(line.from, cursor.head));
-              if (!match) { setHashtag(null); return; }
+              if (!match) {
+                setHashtag(null);
+                return;
+              }
               let node = syntaxTree(state).resolveInner(cursor.head, -1);
               while (node) {
-                if (/Code|Link|URL|Autolink/.test(node.name)) { setHashtag(null); return; }
+                if (/Code|Link|URL|Autolink/.test(node.name)) {
+                  setHashtag(null);
+                  return;
+                }
                 if (!node.parent) break;
                 node = node.parent;
               }
-              const next = { from: cursor.head - match.length, to: cursor.head, query: match.query };
-              setHashtag(previous => previous?.from === next.from &&
-                previous.to === next.to && previous.query === next.query ? previous : next);
+              const next = {
+                from: cursor.head - match.length,
+                to: cursor.head,
+                query: match.query,
+              };
+              setHashtag((previous) =>
+                previous?.from === next.from &&
+                previous.to === next.to &&
+                previous.query === next.query
+                  ? previous
+                  : next,
+              );
             }
           }),
         ],
@@ -325,15 +346,39 @@ export function MarkdownEditor({
         </div>
       )}
       <div ref={host} className="min-w-0 max-w-full overflow-hidden rounded-b-xl" />
-      {hashtag && suggestions.length > 0 && <div className="flex flex-wrap gap-2 border-t border-border p-2" aria-label="Sugestões de hashtags">
-        {suggestions.map(item=><button key={item.tag} type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-muted" onPointerDown={event=>event.preventDefault()} onClick={()=>{
-          const editor=view.current;
-          if(!editor || editor.state.readOnly || editor.state.sliceDoc(hashtag.from,hashtag.to)!=='#'+hashtag.query) return;
-          const insert='#'+item.tag+' ';
-          editor.dispatch({changes:{from:hashtag.from,to:hashtag.to,insert},selection:{anchor:hashtag.from+insert.length}});
-          setHashtag(null);editor.focus();
-        }}>#{item.tag} <span className="text-xs text-muted-foreground">{item.count}</span></button>)}
-      </div>}
+      {hashtag && suggestions.length > 0 && (
+        <div
+          className="flex flex-wrap gap-2 border-t border-border p-2"
+          aria-label="Sugestões de hashtags"
+        >
+          {suggestions.map((item) => (
+            <button
+              key={item.tag}
+              type="button"
+              className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-muted"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const editor = view.current;
+                if (
+                  !editor ||
+                  editor.state.readOnly ||
+                  editor.state.sliceDoc(hashtag.from, hashtag.to) !== '#' + hashtag.query
+                )
+                  return;
+                const insert = '#' + item.tag + ' ';
+                editor.dispatch({
+                  changes: { from: hashtag.from, to: hashtag.to, insert },
+                  selection: { anchor: hashtag.from + insert.length },
+                });
+                setHashtag(null);
+                editor.focus();
+              }}
+            >
+              #{item.tag} <span className="text-xs text-muted-foreground">{item.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {language === 'markdown' && (
         <section className="border-t border-border p-2 text-xs">
           <button

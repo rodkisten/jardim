@@ -11,10 +11,15 @@ export function ActivityStack({ items }: { items: ActivityRecord[] }) {
       <ActivityEntry item={first} />
       <details className="group">
         <summary className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-foreground">
-          {githubRepository(first.url) && <span className="mr-2 font-semibold">{githubRepository(first.url)}</span>}{items.length} visitas · expandir histórico
+          {githubRepository(first.url) && (
+            <span className="mr-2 font-semibold">{githubRepository(first.url)}</span>
+          )}
+          {items.length} visitas · expandir histórico
         </summary>
         <div className="mt-2 space-y-2">
-          {items.slice(1).map((item) => <ActivityEntry key={item.id} item={item} />)}
+          {items.slice(1).map((item) => (
+            <ActivityEntry key={item.id} item={item} />
+          ))}
         </div>
       </details>
     </div>

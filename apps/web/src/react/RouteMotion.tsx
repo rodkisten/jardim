@@ -64,11 +64,7 @@ export function RouteMotion({ pathname, children }: RouteMotionProps) {
   }, [pathname]);
 
   return (
-    <div
-      ref={containerRef}
-      className="jardim-route-motion"
-      data-motion-profile={profile}
-    >
+    <div ref={containerRef} className="jardim-route-motion" data-motion-profile={profile}>
       {children}
     </div>
   );

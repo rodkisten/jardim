@@ -25,5 +25,23 @@ export function useHomeDashboard() {
     .filter((m) => m.tags.includes('cultura') || m.tags.includes('spotify'))
     .slice(0, 3);
   const fragments = state.memories.filter((m) => m.tags.includes('herbário')).slice(0, 2);
- return { state, modules, widgets, order, sizes, now, today, selected, setSelected, editing, layoutError, setLayoutError, days, current, monthly, cultural, fragments };
+  return {
+    state,
+    modules,
+    widgets,
+    order,
+    sizes,
+    now,
+    today,
+    selected,
+    setSelected,
+    editing,
+    layoutError,
+    setLayoutError,
+    days,
+    current,
+    monthly,
+    cultural,
+    fragments,
+  };
 }

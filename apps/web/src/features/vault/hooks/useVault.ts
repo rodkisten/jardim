@@ -12,8 +12,8 @@ export function useVault() {
     [error, setError] = useState(''),
     [progress, setProgress] = useState(0),
     [audit, setAudit] = useState<ReturnType<typeof inventory>>();
-  const [draftFile,setDraftFile]=useState<File>();
-  const [draftPreview,setDraftPreview]=useState<ComposerSnapshot>();
+  const [draftFile, setDraftFile] = useState<File>();
+  const [draftPreview, setDraftPreview] = useState<ComposerSnapshot>();
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setProgress(0);
@@ -27,5 +27,27 @@ export function useVault() {
       setBusy(false);
     }
   }
- return { password, setPassword, confirmation, setConfirmation, file, setFile, preview, setPreview, busy, message, setMessage, error, progress, setProgress, audit, setAudit, draftFile, setDraftFile, draftPreview, setDraftPreview, run };
+  return {
+    password,
+    setPassword,
+    confirmation,
+    setConfirmation,
+    file,
+    setFile,
+    preview,
+    setPreview,
+    busy,
+    message,
+    setMessage,
+    error,
+    progress,
+    setProgress,
+    audit,
+    setAudit,
+    draftFile,
+    setDraftFile,
+    draftPreview,
+    setDraftPreview,
+    run,
+  };
 }

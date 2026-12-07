@@ -112,11 +112,18 @@ test('private immutable media uploads validate size/type and serve Safari byte r
     expect((await originalPut('OTHER PHOTO')).status).toBe(409);
     expect((await originalPut('<svg/>', 'image/svg+xml')).status).toBe(415);
     expect(
-      (await request(originalPath, {
-        method: 'PUT',
-        headers: { origin, cookie, 'Content-Type': 'image/png', 'Content-Length': String(24 * 1024 * 1024 + 1) },
-        body: 'x',
-      })).status,
+      (
+        await request(originalPath, {
+          method: 'PUT',
+          headers: {
+            origin,
+            cookie,
+            'Content-Type': 'image/png',
+            'Content-Length': String(24 * 1024 * 1024 + 1),
+          },
+          body: 'x',
+        })
+      ).status,
     ).toBe(413);
     const originalHead = await request(originalPath, { method: 'HEAD', headers: { cookie } });
     expect(originalHead.headers.get('Content-Disposition')).toBe('attachment');

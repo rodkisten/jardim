@@ -42,5 +42,5 @@ export function useListeningSummary() {
         .reverse(),
     };
   }, [rows]);
- return { rows, summary };
+  return { rows, summary };
 }

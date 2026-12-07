@@ -52,7 +52,7 @@ export function endInputSample(started: number | undefined) {
   const ended = performance.now();
   setTimeout(() => {
     if (!listeners.size) return;
-    samples.push({ name: "codemirror.callback", duration: ended - started, at: Date.now() });
+    samples.push({ name: 'codemirror.callback', duration: ended - started, at: Date.now() });
     if (samples.length > LIMIT) samples.shift();
     snapshot = [...samples];
     for (const listener of listeners) listener();

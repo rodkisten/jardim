@@ -1,19 +1,21 @@
 import { z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 import { youtubeVideo } from '@rodkisten/jardim-capture';
-const MediaMetadata = z.object({
-  originalTitle: z.string().max(4096).optional(),
-  titleType: z.string().max(4096).optional(),
-  imdbRating: z.number().min(0).max(10).optional(),
-  runtimeMinutes: z.number().int().min(1).max(100000).optional(),
-  year: z.number().int().min(1800).max(2200).optional(),
-  genres: z.array(z.string().max(4096)).max(2048).optional(),
-  directors: z.array(z.string().max(4096)).max(2048).optional(),
-  votes: z.number().int().nonnegative().optional(),
-  releaseDate: z.iso.date().optional(),
-  addedDate: z.iso.date().optional(),
-  ratedDate: z.iso.date().optional(),
-}).strict();
+const MediaMetadata = z
+  .object({
+    originalTitle: z.string().max(4096).optional(),
+    titleType: z.string().max(4096).optional(),
+    imdbRating: z.number().min(0).max(10).optional(),
+    runtimeMinutes: z.number().int().min(1).max(100000).optional(),
+    year: z.number().int().min(1800).max(2200).optional(),
+    genres: z.array(z.string().max(4096)).max(2048).optional(),
+    directors: z.array(z.string().max(4096)).max(2048).optional(),
+    votes: z.number().int().nonnegative().optional(),
+    releaseDate: z.iso.date().optional(),
+    addedDate: z.iso.date().optional(),
+    ratedDate: z.iso.date().optional(),
+  })
+  .strict();
 const Event = z
   .object({
     id: z.uuid(),
@@ -47,29 +49,57 @@ export async function ingest(request: Request, env: Env, text: string) {
   }
   const parsed = Batch.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Eventos inválidos' }, { status: 400 });
-  const events = parsed.data.events.map(event => ({
-    ...event, video: event.source === 'google_my_activity' && event.product?.toLowerCase() !== 'youtube' ? null : youtubeVideo(event.url),
+  const events = parsed.data.events.map((event) => ({
+    ...event,
+    video:
+      event.source === 'google_my_activity' && event.product?.toLowerCase() !== 'youtube'
+        ? null
+        : youtubeVideo(event.url),
   }));
-  if (events.some(event => {
-    if (event.mediaMetadata && event.source !== 'imdb') return true;
-    if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
-    if (event.source === 'imdb') return event.product !== 'IMDb' || !event.detail ||
-      !/^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/.test(event.url);
-    if (event.source === 'netflix') return event.product !== 'Netflix' || !event.detail ||
-      !/^https:\/\/www\.netflix\.com\/(viewingactivity|watch\/\d+)$/.test(event.url);
-    if (event.source === 'youtube_history') return !event.product || !event.detail ||
-      (event.url !== 'https://myactivity.google.com/myactivity' && !event.video);
-    if (event.source !== 'google_my_activity') return !event.video || Boolean(event.product || event.detail);
-    if (!event.product || !event.detail) return true;
-    try {
-      const url = new URL(event.url);
-      return url.protocol !== 'https:' || Boolean(url.username || url.password || (!event.video && url.search) || url.hash);
-    } catch { return true; }
-  })) return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
+  if (
+    events.some((event) => {
+      if (event.mediaMetadata && event.source !== 'imdb') return true;
+      if (Date.parse(event.observedAt) > Date.now() + 300000) return true;
+      if (event.source === 'imdb')
+        return (
+          event.product !== 'IMDb' ||
+          !event.detail ||
+          !/^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/.test(event.url)
+        );
+      if (event.source === 'netflix')
+        return (
+          event.product !== 'Netflix' ||
+          !event.detail ||
+          !/^https:\/\/www\.netflix\.com\/(viewingactivity|watch\/\d+)$/.test(event.url)
+        );
+      if (event.source === 'youtube_history')
+        return (
+          !event.product ||
+          !event.detail ||
+          (event.url !== 'https://myactivity.google.com/myactivity' && !event.video)
+        );
+      if (event.source !== 'google_my_activity')
+        return !event.video || Boolean(event.product || event.detail);
+      if (!event.product || !event.detail) return true;
+      try {
+        const url = new URL(event.url);
+        return (
+          url.protocol !== 'https:' ||
+          Boolean(url.username || url.password || (!event.video && url.search) || url.hash)
+        );
+      } catch {
+        return true;
+      }
+    })
+  )
+    return Response.json({ error: 'Origem ou atividade inválida' }, { status: 400 });
   const alreadyStored = new Set<string>();
   for (const event of events) {
-    if (event.source && await env.DB.prepare('SELECT id FROM activity_records WHERE id=?')
-      .bind(event.id).first()) alreadyStored.add(event.id);
+    if (
+      event.source &&
+      (await env.DB.prepare('SELECT id FROM activity_records WHERE id=?').bind(event.id).first())
+    )
+      alreadyStored.add(event.id);
   }
   const statements: D1PreparedStatement[] = [];
   const receivedAt = new Date().toISOString();
@@ -92,16 +122,37 @@ export async function ingest(request: Request, env: Env, text: string) {
         env.DB.prepare(
           'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) AND NOT EXISTS(SELECT 1 FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=?) ON CONFLICT DO NOTHING',
         ).bind(
-          event.id,device.id,event.source,event.product!,event.detail!,event.observedAt,receivedAt,
-          event.video?.url ?? event.url,event.id,device.id,
-          event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url,
+          event.id,
+          device.id,
+          event.source,
+          event.product!,
+          event.detail!,
+          event.observedAt,
+          receivedAt,
+          event.video?.url ?? event.url,
+          event.id,
+          device.id,
+          event.source,
+          event.product!,
+          event.detail!,
+          event.observedAt,
+          event.video?.url ?? event.url,
         ),
       );
       if (event.mediaMetadata) {
         statements.push(
           env.DB.prepare(
             "UPDATE activity_records SET media_metadata=json_patch(COALESCE(media_metadata,'{}'),?) WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? AND EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?)",
-          ).bind(JSON.stringify(event.mediaMetadata),event.source,event.product!,event.detail!,event.observedAt,event.url,event.id,device.id),
+          ).bind(
+            JSON.stringify(event.mediaMetadata),
+            event.source,
+            event.product!,
+            event.detail!,
+            event.observedAt,
+            event.url,
+            event.id,
+            device.id,
+          ),
         );
       }
       continue;
@@ -131,27 +182,47 @@ export async function ingest(request: Request, env: Env, text: string) {
     const record = event.source
       ? await env.DB.prepare(
           'SELECT id FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? LIMIT 1',
-        ).bind(event.source,event.product!,event.detail!,event.observedAt,event.video?.url ?? event.url)
+        )
+          .bind(
+            event.source,
+            event.product!,
+            event.detail!,
+            event.observedAt,
+            event.video?.url ?? event.url,
+          )
           .first<{ id: string }>()
       : await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?')
-          .bind(event.id,device.id).first<{ id: string }>();
+          .bind(event.id, device.id)
+          .first<{ id: string }>();
     if (!record) continue;
     acknowledged.push(event.id);
     if (event.source) {
-      const status = record.id === event.id && !alreadyStored.has(event.id) && !seenAccepted.has(event.id)
-        ? 'accepted' : 'duplicate';
+      const status =
+        record.id === event.id && !alreadyStored.has(event.id) && !seenAccepted.has(event.id)
+          ? 'accepted'
+          : 'duplicate';
       seenAccepted.add(event.id);
       if (status === 'accepted') accepted++;
       else duplicate++;
-      logStatements.push(env.DB.prepare(
-        'INSERT INTO capture_ingest_log(id,device_id,event_id,activity_id,source,status,received_at) VALUES(?,?,?,?,?,?,?)',
-      ).bind(crypto.randomUUID(),device.id,event.id,record.id,event.source,status,receivedAt));
+      logStatements.push(
+        env.DB.prepare(
+          'INSERT INTO capture_ingest_log(id,device_id,event_id,activity_id,source,status,received_at) VALUES(?,?,?,?,?,?,?)',
+        ).bind(
+          crypto.randomUUID(),
+          device.id,
+          event.id,
+          record.id,
+          event.source,
+          status,
+          receivedAt,
+        ),
+      );
     }
   }
   if (logStatements.length) await env.DB.batch(logStatements);
-  return Response.json(events.some(event => event.source)
-    ? { acknowledged, accepted, duplicate }
-    : { acknowledged });
+  return Response.json(
+    events.some((event) => event.source) ? { acknowledged, accepted, duplicate } : { acknowledged },
+  );
 }
 
 export async function devices(request: Request, env: Env, text = '') {

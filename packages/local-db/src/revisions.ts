@@ -43,7 +43,9 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
   }
   // Originals survive compression locally; upload them independently of the optimized
   // file's receipt. An interrupted upload stays eligible on the next sync cycle.
-  const originals = await db.attachments.filter((item) => !!item.original && item.originalUploaded !== 1).toArray();
+  const originals = await db.attachments
+    .filter((item) => !!item.original && item.originalUploaded !== 1)
+    .toArray();
   for (const file of originals) {
     if (!file.original) continue;
     const response = await fetcher(`/v2/media/${file.id}/original`, {
@@ -51,7 +53,9 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
       headers: {
         'Content-Type': file.original.type,
         'X-Media-Original-Name': encodeURIComponent(
-          Array.from(file.originalName ?? file.name).slice(0, 100).join(''),
+          Array.from(file.originalName ?? file.name)
+            .slice(0, 100)
+            .join(''),
         ),
       },
       body: file.original,

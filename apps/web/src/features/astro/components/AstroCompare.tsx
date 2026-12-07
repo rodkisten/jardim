@@ -1,18 +1,29 @@
 import { AstroIcon, aspectIcon } from './AstroIcon';
 import { DualSkyChart } from './DualSkyChart';
-import { useNavigate,useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { type AstroProfile } from '../../../utils/astro-db';
 import { crossAspects, localProvider } from '../../../utils/astro-providers';
 export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; instant: string }) {
-  const search=useSearch({from:'/astro'});
-  const navigate=useNavigate({from:'/astro'});
-  const mode=search.compareMode??'synastry';
-  const first=search.compareFirst??'';
-  const second=search.compareSecond??'';
-  const setMode=(m:'synastry'|'transit')=>void navigate({search:old=>({...old,compareMode:m==='transit'?'transit':undefined})});
-  const setFirst=(id:string)=>void navigate({search:old=>({...old,compareFirst:id||undefined,compareSecond:old.compareSecond===id?undefined:old.compareSecond})});
-  const setSecond=(id:string)=>void navigate({search:old=>({...old,compareSecond:id||undefined})});
+  const search = useSearch({ from: '/astro' });
+  const navigate = useNavigate({ from: '/astro' });
+  const mode = search.compareMode ?? 'synastry';
+  const first = search.compareFirst ?? '';
+  const second = search.compareSecond ?? '';
+  const setMode = (m: 'synastry' | 'transit') =>
+    void navigate({
+      search: (old) => ({ ...old, compareMode: m === 'transit' ? 'transit' : undefined }),
+    });
+  const setFirst = (id: string) =>
+    void navigate({
+      search: (old) => ({
+        ...old,
+        compareFirst: id || undefined,
+        compareSecond: old.compareSecond === id ? undefined : old.compareSecond,
+      }),
+    });
+  const setSecond = (id: string) =>
+    void navigate({ search: (old) => ({ ...old, compareSecond: id || undefined }) });
   const eligible = profiles.filter((p) => p.birthTime && p.utcOffset);
   const a = eligible.find((p) => p.id === first),
     b = eligible.find((p) => p.id === second);
@@ -101,10 +112,7 @@ export function AstroCompare({ profiles, instant }: { profiles: AstroProfile[]; 
             />
           )}{' '}
           {result.data?.aspects.map((t) => (
-            <div
-              key={t.a + t.b + t.name}
-              className="astro-event-row"
-            >
+            <div key={t.a + t.b + t.name} className="astro-event-row">
               <span style={{ color: t.color }}>
                 <AstroIcon name={aspectIcon(t.name)} fallback={t.glyph} size={28} /> {t.a} × {t.b}
               </span>

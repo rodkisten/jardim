@@ -392,7 +392,14 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
         id,
         'spotify',
         sourceKey,
-        JSON.stringify({ trackId: event.track.id, title, playedAt: event.played_at, artists: event.track.artists, album: event.track.album, playbackContext: event.context?.uri }),
+        JSON.stringify({
+          trackId: event.track.id,
+          title,
+          playedAt: event.played_at,
+          artists: event.track.artists,
+          album: event.track.album,
+          playbackContext: event.context?.uri,
+        }),
         new Date().toISOString(),
       ),
       env.DB.prepare(

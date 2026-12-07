@@ -32,8 +32,8 @@ export function AstroProfileFields({
   setForm: Dispatch<SetStateAction<AstroProfileForm>>;
   advanced?: boolean;
 }) {
-  const fields = profileFields.filter(({ key }) =>
-    ['name', 'birthDate', 'birthTime', 'city'].includes(key) !== advanced,
+  const fields = profileFields.filter(
+    ({ key }) => ['name', 'birthDate', 'birthTime', 'city'].includes(key) !== advanced,
   );
   return (
     <>
@@ -52,9 +52,7 @@ export function AstroProfileFields({
                 ...(['birthDate', 'birthTime', 'timezone', 'city'].includes(field.key)
                   ? { utcOffset: '' }
                   : {}),
-                ...(field.key === 'city'
-                  ? { latitude: '', longitude: '', timezone: '' }
-                  : {}),
+                ...(field.key === 'city' ? { latitude: '', longitude: '', timezone: '' } : {}),
               }))
             }
           />

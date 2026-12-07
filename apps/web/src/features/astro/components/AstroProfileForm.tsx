@@ -23,16 +23,24 @@ export function AstroProfileForm({
       <h2 className="flex items-center gap-2 jardim-editorial text-xl">
         <Users className="size-5" /> {editing ? 'Editar perfil' : 'Novo perfil astral'}
       </h2>
-      <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
         <AstroCityPicker
-          onSelect={(city) => setForm((previous) => ({
-            ...previous,
-            city: city.label,
-            latitude: String(city.latitude),
-            longitude: String(city.longitude),
-            timezone: city.timezone,
-            utcOffset: '',
-          }))}
+          onSelect={(city) =>
+            setForm((previous) => ({
+              ...previous,
+              city: city.label,
+              latitude: String(city.latitude),
+              longitude: String(city.longitude),
+              timezone: city.timezone,
+              utcOffset: '',
+            }))
+          }
         />
         <AstroProfileFields form={form} setForm={setForm} />
         <details className="astro-advanced">
@@ -64,7 +72,9 @@ export function AstroProfileForm({
           <input
             type="checkbox"
             checked={form.self}
-            onChange={(event) => setForm((previous) => ({ ...previous, self: event.target.checked }))}
+            onChange={(event) =>
+              setForm((previous) => ({ ...previous, self: event.target.checked }))
+            }
           />{' '}
           Meu perfil
         </label>
@@ -76,12 +86,21 @@ export function AstroProfileForm({
           Guardar perfil
         </button>
         {editing && (
-          <button className="astro-control" type="button" onClick={() => { onCancel(); reset(); }}>
+          <button
+            className="astro-control"
+            type="button"
+            onClick={() => {
+              onCancel();
+              reset();
+            }}
+          >
             Cancelar
           </button>
         )}
       </form>
-      <p role="status" className="text-xs">{message}</p>
+      <p role="status" className="text-xs">
+        {message}
+      </p>
       <p className="text-xs">
         Perfis locais, não criptografados pelo Jardim. A busca externa envia somente o texto da
         cidade. Cadastre outras pessoas com consentimento.

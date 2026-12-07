@@ -1,7 +1,11 @@
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
 .garden-ui-card {
   --garden-line: var(--garden-border, var(--border));
-  --garden-subtle: color-mix(in oklab, var(--garden-card, var(--card)) 65%, var(--garden-muted, var(--muted)));
+  --garden-subtle: color-mix(
+    in oklab,
+    var(--garden-card, var(--card)) 65%,
+    var(--garden-muted, var(--muted))
+  );
   border: 1px solid var(--garden-line);
   border-radius: 14px;
   background: var(--garden-card, var(--card));
@@ -170,7 +174,8 @@
   height: 19px;
   flex: none;
   border-radius: 5px;
-  border: 1px solid color-mix(in oklab, var(--garden-foreground, var(--foreground)) 35%, var(--garden-line));
+  border: 1px solid
+    color-mix(in oklab, var(--garden-foreground, var(--foreground)) 35%, var(--garden-line));
   background: var(--background);
 }
 .garden-ui-card .garden-ui-checkbox[data-state='checked'] {

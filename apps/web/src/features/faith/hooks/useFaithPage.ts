@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getFaith } from '../../../utils/faith-cache';
-import { today, validDate, mysteryFor, mysteries, prayers, readings, text, type FaithData } from '../../../utils/faith';
+import {
+  today,
+  validDate,
+  mysteryFor,
+  mysteries,
+  prayers,
+  readings,
+  text,
+  type FaithData,
+} from '../../../utils/faith';
 export function useFaithPage() {
   const search = useSearch({ from: '/faith' });
   const navigate = useNavigate({ from: '/faith' });
@@ -59,9 +68,7 @@ export function useFaithPage() {
   const key = mysteryFor(validDate(date) ? date : today()),
     rosary = query.data?.rosary ?? { type: key, mysteries: mysteries[key], prayers };
   const data = query.data;
-  const saintImage = data?.saints.items?.find((saint) =>
-    Boolean(saint.artwork),
-  )?.artwork?.url;
+  const saintImage = data?.saints.items?.find((saint) => Boolean(saint.artwork))?.artwork?.url;
   const liturgicalColor = text(data?.calendar.color).toLowerCase();
   const tone =
     (
@@ -80,5 +87,23 @@ export function useFaithPage() {
       search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined }),
     });
   }
-  return { date, view, readingIndex, setDate, setReadingIndex, fontSize, setFontSize, immersive, setImmersive, query, rosary, data, saintImage, tone, passages, open, navigate };
+  return {
+    date,
+    view,
+    readingIndex,
+    setDate,
+    setReadingIndex,
+    fontSize,
+    setFontSize,
+    immersive,
+    setImmersive,
+    query,
+    rosary,
+    data,
+    saintImage,
+    tone,
+    passages,
+    open,
+    navigate,
+  };
 }

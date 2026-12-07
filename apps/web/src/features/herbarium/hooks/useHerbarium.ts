@@ -74,5 +74,28 @@ export function useHerbarium() {
       (!normalized ||
         [m.title, m.body, ...m.tags].join(' ').toLocaleLowerCase('pt-BR').includes(normalized)),
   );
- return { state, kind, setKind, fragment, setFragment, author, setAuthor, source, setSource, tags, setTags, favorite, setFavorite, query, setQuery, filter, setFilter, onlyFavorites, setOnlyFavorites, save, all, visible };
+  return {
+    state,
+    kind,
+    setKind,
+    fragment,
+    setFragment,
+    author,
+    setAuthor,
+    source,
+    setSource,
+    tags,
+    setTags,
+    favorite,
+    setFavorite,
+    query,
+    setQuery,
+    filter,
+    setFilter,
+    onlyFavorites,
+    setOnlyFavorites,
+    save,
+    all,
+    visible,
+  };
 }

@@ -1,11 +1,11 @@
-import type { ComposerSnapshot } from "./composer-store";
+import type { ComposerSnapshot } from './composer-store';
 
-const KEY = "jardim:composer-journal:v1";
+const KEY = 'jardim:composer-journal:v1';
 
 type Journal = {
   token: string;
   revision: string | null;
-  draft: Pick<ComposerSnapshot["draft"], "title" | "body" | "tags">;
+  draft: Pick<ComposerSnapshot['draft'], 'title' | 'body' | 'tags'>;
 };
 
 export function writeComposerJournal(
@@ -30,19 +30,27 @@ export function writeComposerJournal(
 
 export function readComposerJournal(storage: Storage = localStorage): Journal | undefined {
   try {
-    const value = JSON.parse(storage.getItem(KEY) ?? "null");
-    if (!value || typeof value.token !== "string") return;
-    if (value.revision !== null && typeof value.revision !== "string") return;
+    const value = JSON.parse(storage.getItem(KEY) ?? 'null');
+    if (!value || typeof value.token !== 'string') return;
+    if (value.revision !== null && typeof value.revision !== 'string') return;
     const draft = value.draft;
-    if (!draft || typeof draft.title !== "string" ||
-      typeof draft.body !== "string" || typeof draft.tags !== "string") return;
+    if (
+      !draft ||
+      typeof draft.title !== 'string' ||
+      typeof draft.body !== 'string' ||
+      typeof draft.tags !== 'string'
+    )
+      return;
     return value;
   } catch {
     return undefined;
   }
 }
 
-export function acknowledgeComposerJournal(token: string | undefined, storage: Storage = localStorage) {
+export function acknowledgeComposerJournal(
+  token: string | undefined,
+  storage: Storage = localStorage,
+) {
   try {
     if (token && readComposerJournal(storage)?.token === token) storage.removeItem(KEY);
   } catch {

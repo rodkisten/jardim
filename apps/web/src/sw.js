@@ -4,7 +4,12 @@ import { navigation, logout } from './utils/offline-policy.js';
 
 registerRoute(
   ({ request, url }) =>
-    request.mode === 'navigate' && url.origin === self.location.origin && (/^\/(?:astro|herbarium|mood|timeline|diary|capsules|search|conflicts|settings|insights|integrations|faith|acervo|inbox|vault)?\/?$/.test(url.pathname) || /^\/memories\/[^/]+\/?$/.test(url.pathname)),
+    request.mode === 'navigate' &&
+    url.origin === self.location.origin &&
+    (/^\/(?:astro|herbarium|mood|timeline|diary|capsules|search|conflicts|settings|insights|integrations|faith|acervo|inbox|vault)?\/?$/.test(
+      url.pathname,
+    ) ||
+      /^\/memories\/[^/]+\/?$/.test(url.pathname)),
   ({ request }) => navigation(request, fetch, () => matchPrecache('/index.html')),
 );
 registerRoute(

@@ -20,7 +20,12 @@ export function MemoryList({
   compact?: boolean;
   mode?: 'editorial' | 'compact' | 'album';
 }) {
-  const { root, virtual, windowList, rendered, margin } = useMemoryListLayout(memories, mode, loading, error);
+  const { root, virtual, windowList, rendered, margin } = useMemoryListLayout(
+    memories,
+    mode,
+    loading,
+    error,
+  );
   if (error)
     return <SurfaceState error title="Não foi possível abrir as memórias" description={error} />;
   if (loading) return <SurfaceLoading label="Carregando memórias" compact={compact} />;
@@ -59,8 +64,15 @@ export function MemoryList({
           }
         >
           <TimelineDayHeader group={group} full={full} first={first} mode={mode} />
-          {first && mode === 'editorial' && full.memories.length >= 3 && <TimelineDaySummary memories={full.memories} />}
-          <TimelineEntries memories={group.memories} mode={mode} compact={compact} context={context} />
+          {first && mode === 'editorial' && full.memories.length >= 3 && (
+            <TimelineDaySummary memories={full.memories} />
+          )}
+          <TimelineEntries
+            memories={group.memories}
+            mode={mode}
+            compact={compact}
+            context={context}
+          />
         </section>
       ))}
     </div>

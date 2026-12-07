@@ -1,34 +1,68 @@
 import { z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 
-const Publication = z.object({
-  section: z.enum(['fides-et-ratio', 'sacra-scriptura', 'bibliotheca']),
-  key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
-  title: z.string().trim().min(1).max(160),
-  markdown: z.string().trim().min(1).max(100000),
-  tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
-}).strict();
+const Publication = z
+  .object({
+    section: z.enum(['fides-et-ratio', 'sacra-scriptura', 'bibliotheca']),
+    key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
+    title: z.string().trim().min(1).max(160),
+    markdown: z.string().trim().min(1).max(100000),
+    tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
+  })
+  .strict();
 
 export async function publishFaith(env: Env, raw: string) {
   let input: unknown;
-  try { input = JSON.parse(raw); } catch { return Response.json({ error: 'JSON inválido' }, { status: 400 }); }
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return Response.json({ error: 'JSON inválido' }, { status: 400 });
+  }
   const parsed = Publication.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Publicação inválida' }, { status: 400 });
   const entry = parsed.data;
   const digest = await hash('jardim:faith:v1:' + entry.section + ':' + entry.key);
-  const id = [digest.slice(0, 8), digest.slice(8, 12), '8' + digest.slice(13, 16), 'a' + digest.slice(17, 20), digest.slice(20, 32)].join('-');
-  const tags = JSON.stringify([...new Set(['fé', entry.section, 'automatizado', ...entry.tags])].sort());
+  const id = [
+    digest.slice(0, 8),
+    digest.slice(8, 12),
+    '8' + digest.slice(13, 16),
+    'a' + digest.slice(17, 20),
+    digest.slice(20, 32),
+  ].join('-');
+  const tags = JSON.stringify(
+    [...new Set(['fé', entry.section, 'automatizado', ...entry.tags])].sort(),
+  );
   try {
     const inserted = await env.DB.prepare(
       'INSERT INTO memories(id,operation_id,title,body,tags,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-    ).bind(id, id, entry.title, entry.markdown, tags, new Date().toISOString()).run();
+    )
+      .bind(id, id, entry.title, entry.markdown, tags, new Date().toISOString())
+      .run();
     const stored = await env.DB.prepare(
       'SELECT operation_id,title,body,tags,deleted_at FROM memories WHERE id=?',
-    ).bind(id).first<{ operation_id: string; title: string; body: string; tags: string; deleted_at: string | null }>();
-    if (!stored || stored.operation_id !== id || stored.title !== entry.title || stored.body !== entry.markdown || stored.tags !== tags || stored.deleted_at !== null)
+    )
+      .bind(id)
+      .first<{
+        operation_id: string;
+        title: string;
+        body: string;
+        tags: string;
+        deleted_at: string | null;
+      }>();
+    if (
+      !stored ||
+      stored.operation_id !== id ||
+      stored.title !== entry.title ||
+      stored.body !== entry.markdown ||
+      stored.tags !== tags ||
+      stored.deleted_at !== null
+    )
       return Response.json({ error: 'Publicação existente diferente' }, { status: 409 });
     const created = inserted.meta.changes > 0;
-    return Response.json({ id, section: entry.section, key: entry.key, created }, { status: created ? 201 : 200 });
+    return Response.json(
+      { id, section: entry.section, key: entry.key, created },
+      { status: created ? 201 : 200 },
+    );
   } catch {
     return Response.json({ error: 'Jardim Cloud indisponível' }, { status: 503 });
   }

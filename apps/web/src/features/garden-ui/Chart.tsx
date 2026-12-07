@@ -160,4 +160,3 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
     </Frame>
   );
 }
-

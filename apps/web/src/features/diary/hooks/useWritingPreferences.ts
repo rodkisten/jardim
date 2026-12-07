@@ -38,5 +38,13 @@ export function useWritingPreferences() {
       window.removeEventListener('keydown', escape);
     };
   }, [immersive]);
-  return { immersive, setImmersive, writingFont, setWritingFont, writingSize, setWritingSize, immersiveButton };
+  return {
+    immersive,
+    setImmersive,
+    writingFont,
+    setWritingFont,
+    writingSize,
+    setWritingSize,
+    immersiveButton,
+  };
 }

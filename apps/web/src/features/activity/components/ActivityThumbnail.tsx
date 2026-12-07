@@ -53,13 +53,17 @@ export function ActivityThumbnail({
   const [failedIcon, setFailedIcon] = useState('');
   const [favicon, setFavicon] = useState('');
   useEffect(() => {
-    if (!icon) { setFavicon(''); return; }
+    if (!icon) {
+      setFavicon('');
+      return;
+    }
     const url = URL.createObjectURL(icon);
     setFavicon(url);
     return () => URL.revokeObjectURL(url);
   }, [icon]);
-  const size =
-    wide ? 'aspect-video w-full' : kind === 'poster'
+  const size = wide
+    ? 'aspect-video w-full'
+    : kind === 'poster'
       ? 'aspect-[2/3] w-20 sm:w-24'
       : kind === 'music'
         ? 'aspect-square w-24 sm:w-28'
@@ -71,8 +75,17 @@ export function ActivityThumbnail({
         aria-hidden="true"
       >
         {favicon && failedIcon !== favicon ? (
-          <img src={favicon} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedIcon(favicon)} className="size-6 object-contain" />
-        ) : <Icon className="size-5" />}
+          <img
+            src={favicon}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setFailedIcon(favicon)}
+            className="size-6 object-contain"
+          />
+        ) : (
+          <Icon className="size-5" />
+        )}
       </span>
     );
   }

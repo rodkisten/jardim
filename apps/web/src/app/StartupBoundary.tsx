@@ -23,7 +23,11 @@ export class StartupBoundary extends Component<StartupBoundaryProps, StartupBoun
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[StartupBoundary] Falha crítica ao inicializar o Jardim:', error, info.componentStack);
+    console.error(
+      '[StartupBoundary] Falha crítica ao inicializar o Jardim:',
+      error,
+      info.componentStack,
+    );
   }
 
   private handleReload = () => {

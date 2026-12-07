@@ -31,7 +31,11 @@ export function ComposerMedia({
         <Button type="button" variant="outline" size="sm" onClick={() => video.current?.click()}>
           <Video className="size-4" /> Vídeo
         </Button>
-        <VoiceRecorder onFiles={onFiles} onError={onError} onFallback={() => audio.current?.click()} />
+        <VoiceRecorder
+          onFiles={onFiles}
+          onError={onError}
+          onFallback={() => audio.current?.click()}
+        />
         <Button type="button" variant="ghost" size="sm" onClick={() => audio.current?.click()}>
           <Paperclip className="size-4" /> Áudio
         </Button>

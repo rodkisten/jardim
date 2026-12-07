@@ -1,9 +1,18 @@
 import { useMemo, type ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, CircleHelp, Cloud, CloudOff, Info } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  CircleHelp,
+  Cloud,
+  CloudOff,
+  Info,
+} from 'lucide-react';
 import { Card } from '../../components/ui/card';
 import { renderMarkdown } from '../../utils/markdown-engine';
 
-export const format = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+export const format = (value: number) =>
+  value.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 export const colors = [
   'var(--primary)',
   'var(--chart-2, #498b7a)',

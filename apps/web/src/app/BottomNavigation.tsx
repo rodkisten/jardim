@@ -1,13 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-  BookOpen,
-  CalendarDays,
-  Cross,
-  House,
-  Layers,
-  LibraryBig,
-} from 'lucide-react';
+import { BookOpen, CalendarDays, Cross, House, Layers, LibraryBig } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { LayoutItem, LayoutSortable } from '../components/LayoutSortable';
@@ -79,10 +72,7 @@ export function BottomNavigation({ pathname, editing }: BottomNavigationProps) {
   }
 
   return (
-    <LayoutSortable
-      order={visibleItems.map((item) => item.to)}
-      onChange={handleReorder}
-    >
+    <LayoutSortable order={visibleItems.map((item) => item.to)} onChange={handleReorder}>
       <nav
         aria-label="Navegação principal"
         style={navStyle}
@@ -90,14 +80,7 @@ export function BottomNavigation({ pathname, editing }: BottomNavigationProps) {
         className="jardim-nav fixed grid border border-border bg-card/95 backdrop-blur-xl"
       >
         {visibleItems.map(({ to, label, icon: Icon }) => (
-          <LayoutItem
-            key={to}
-            id={to}
-            label={label}
-            enabled={editing}
-            compact
-            className="min-w-0"
-          >
+          <LayoutItem key={to} id={to} label={label} enabled={editing} compact className="min-w-0">
             <Link
               to={to}
               viewTransition={canUseViewTransition(pathname, to)}

@@ -2,15 +2,37 @@ import { useEffect, useState } from 'react';
 import { Music2, Video } from 'lucide-react';
 import { loadLink } from '../utils/link-cache';
 import { musicDB } from '../utils/music-insights-local';
-export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify', lookupListening = true }: { href: string; title?: string; subtitle?: string; provider?: string; lookupListening?: boolean }) {
+export function MediaArtworkCard({
+  href,
+  title,
+  subtitle,
+  provider = 'Spotify',
+  lookupListening = true,
+}: {
+  href: string;
+  title?: string;
+  subtitle?: string;
+  provider?: string;
+  lookupListening?: boolean;
+}) {
   const [metadata, setMetadata] = useState<{ title: string; image?: Blob }>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
   useEffect(() => {
     let active = true;
     setListening(undefined);
     const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1];
-    if (id && lookupListening && !subtitle) void musicDB.listening.where('trackId').equals('spotify:track:' + id).first().then((row) => { if (active) setListening(row); }).catch(() => {});
-    return () => { active = false; };
+    if (id && lookupListening && !subtitle)
+      void musicDB.listening
+        .where('trackId')
+        .equals('spotify:track:' + id)
+        .first()
+        .then((row) => {
+          if (active) setListening(row);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [href, lookupListening, subtitle]);
   const [image, setImage] = useState('');
   const [color, setColor] = useState('rgb(42, 42, 48)');
@@ -40,10 +62,20 @@ export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify', 
       className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl p-4 text-white focus-visible:outline focus-visible:outline-primary"
       style={{ backgroundColor: color }}
     >
-      {image && <img src={image} alt="" className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl" />}
+      {image && (
+        <img
+          src={image}
+          alt=""
+          className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl"
+        />
+      )}
       <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
       <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/30 shadow-lg">
-        {provider === 'Spotify' ? <Music2 aria-hidden="true" className="size-6 text-white/70" /> : <Video aria-hidden="true" className="size-6 text-white/70" />}
+        {provider === 'Spotify' ? (
+          <Music2 aria-hidden="true" className="size-6 text-white/70" />
+        ) : (
+          <Video aria-hidden="true" className="size-6 text-white/70" />
+        )}
         {image && (
           <img
             src={image}
@@ -63,7 +95,9 @@ export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify', 
                 const bins = new Map<string, number>();
                 for (let i = 0; i < pixels.length; i += 4) {
                   if (pixels[i + 3]! < 128) continue;
-                  const rgb = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map((v) => Math.floor(v / 32) * 32 + 16);
+                  const rgb = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map(
+                    (v) => Math.floor(v / 32) * 32 + 16,
+                  );
                   const key = rgb.join(', ');
                   bins.set(key, (bins.get(key) ?? 0) + 1);
                 }
@@ -78,8 +112,14 @@ export function MediaArtworkCard({ href, title, subtitle, provider = 'Spotify', 
       </span>
       <span className="min-w-0 space-y-1">
         <span className="block text-xs font-medium text-white/70">{provider}</span>
-        <span className="block break-words text-base font-semibold">{title || metadata?.title || 'Abrir mídia'}</span>
-        {(subtitle || listening) && <span className="block break-words text-sm text-white/90">{subtitle || [listening?.artist, listening?.album].filter(Boolean).join(' · ')}</span>}
+        <span className="block break-words text-base font-semibold">
+          {title || metadata?.title || 'Abrir mídia'}
+        </span>
+        {(subtitle || listening) && (
+          <span className="block break-words text-sm text-white/90">
+            {subtitle || [listening?.artist, listening?.album].filter(Boolean).join(' · ')}
+          </span>
+        )}
         <span className="block text-xs text-white/80">Abrir no {provider} ↗</span>
       </span>
     </a>

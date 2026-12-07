@@ -71,15 +71,17 @@ export function OracleResponse({
             >
               {saving ? 'Guardando…' : saved === data.text ? 'Guardado' : 'Guardar memória'}
             </Button>
-            {!archived && <Button
-              type="button"
-              onClick={() => {
-                setNotice('');
-                onClear();
-              }}
-            >
-              Limpar
-            </Button>}
+            {!archived && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setNotice('');
+                  onClear();
+                }}
+              >
+                Limpar
+              </Button>
+            )}
           </div>
         </div>
       )}

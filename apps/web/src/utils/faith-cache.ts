@@ -27,24 +27,38 @@ export async function getSaintMonth(year: number, month: number, signal: AbortSi
   const cached = await db.months.get(key).catch(() => undefined);
   if (!navigator.onLine && cached) return cached.data;
   try {
-    const response = await fetch('/faith/saints/calendar?' + new URLSearchParams({ year: String(year), month: String(month) }), { signal });
+    const response = await fetch(
+      '/faith/saints/calendar?' + new URLSearchParams({ year: String(year), month: String(month) }),
+      { signal },
+    );
     if (!response.ok) throw Error('Calendário indisponível');
     const data = monthSchema.parse(await response.json());
     if (data.year !== year || data.month !== month) throw Error('Calendário incorreto');
     if (data.complete) await db.months.put({ key, data }).catch(() => undefined);
-    return data.complete ? data : cached?.data ?? data;
+    return data.complete ? data : (cached?.data ?? data);
   } catch (error) {
     if (cached && !signal.aborted) return cached.data;
     throw error;
   }
 }
 
-export async function getSaintArtwork(date: string, index: number, original: string, signal: AbortSignal) {
+export async function getSaintArtwork(
+  date: string,
+  index: number,
+  original: string,
+  signal: AbortSignal,
+) {
   const cached = await db.images.get(original).catch(() => undefined);
   if (cached) return cached.blob;
   const query = new URLSearchParams({ date, index: String(index) });
-  const response = await fetch('/faith/saints/image?' + query, { signal, credentials: 'same-origin' });
-  if (!response.ok || !/^image\/(jpeg|png|webp|gif)$/.test(response.headers.get('content-type') ?? ''))
+  const response = await fetch('/faith/saints/image?' + query, {
+    signal,
+    credentials: 'same-origin',
+  });
+  if (
+    !response.ok ||
+    !/^image\/(jpeg|png|webp|gif)$/.test(response.headers.get('content-type') ?? '')
+  )
     throw Error('Imagem indisponível');
   const blob = await response.blob();
   if (blob.size > 8 * 1024 * 1024) throw Error('Imagem muito grande');

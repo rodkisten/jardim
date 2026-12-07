@@ -23,11 +23,11 @@ Exemplo do JSON:
 
 \`\`\`json
 {
-  "title": "Colheita do dia",
-  "markdown": "## Acontecimentos\n\nSomente fatos verificados e reflexões.",
-  "tags": ["projetos"],
-  "music": { "title": "Música verificada", "artist": "Artista", "url": "https://open.spotify.com/..." },
-  "image": { "alt": "Representação visual", "mediaId": "UUID de imagem já enviada ao Jardim" }
+"title": "Colheita do dia",
+"markdown": "## Acontecimentos\n\nSomente fatos verificados e reflexões.",
+"tags": ["projetos"],
+"music": { "title": "Música verificada", "artist": "Artista", "url": "https://open.spotify.com/..." },
+"image": { "alt": "Representação visual", "mediaId": "UUID de imagem já enviada ao Jardim" }
 }
 \`\`\`
 

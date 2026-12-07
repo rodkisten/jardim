@@ -22,7 +22,6 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
       <ActivityContent key={item.url} item={item} presentation={presentation} />
       <MediaMetadata item={item} />
       {item.source === 'imdb' && <TmdbCard key={item.url} url={item.url} />}
-
     </article>
   );
 }

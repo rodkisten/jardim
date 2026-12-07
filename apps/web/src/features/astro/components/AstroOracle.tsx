@@ -53,7 +53,10 @@ export function AstroOracle({ instant, profile }: { instant: string; profile?: A
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">Ao gerar, as posições e aspectos calculados são enviados à IA da Cloudflare. Nome, cidade, data de nascimento e diário não são enviados.</p>
+      <p className="text-xs text-muted-foreground">
+        Ao gerar, as posições e aspectos calculados são enviados à IA da Cloudflare. Nome, cidade,
+        data de nascimento e diário não são enviados.
+      </p>
       <button
         type="button"
         disabled={result.isPending}

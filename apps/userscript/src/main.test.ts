@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  youtubeVideo,
-  myActivityCard,
-  extractAllActivityCards,
-} from '@rodkisten/jardim-capture';
+import { youtubeVideo, myActivityCard, extractAllActivityCards } from '@rodkisten/jardim-capture';
 
 const FIXED_NOW = new Date('2026-12-06T15:00:00.000Z').getTime();
 
@@ -16,7 +12,9 @@ function createActivityDom(html: string): HTMLElement {
 describe('youtubeVideo', () => {
   it('extrai ID canônico de /watch e /shorts removendo parâmetros privados', () => {
     expect(
-      youtubeVideo('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&index=4&pp=ygUIcmljaw%3D%3D')
+      youtubeVideo(
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&index=4&pp=ygUIcmljaw%3D%3D',
+      ),
     ).toEqual({
       id: 'dQw4w9WgXcQ',
       url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -111,7 +109,9 @@ describe('myActivityCard & anti-truncamento', () => {
         </div>
       </div>
     `);
-    expect(myActivityCard(invalidDateDom.querySelector('[role="listitem"]')!, FIXED_NOW)).toBeNull();
+    expect(
+      myActivityCard(invalidDateDom.querySelector('[role="listitem"]')!, FIXED_NOW),
+    ).toBeNull();
 
     const futureDateDom = createActivityDom(`
       <div data-date="20261225">

@@ -88,5 +88,24 @@ export function useIntegrations() {
       setMessage('Registro cultural guardado.');
     },
   });
- return { id, setId, q, setQ, title, setTitle, kind, setKind, message, setMessage, selected, setSelected, status, action, configure, search, history, culture };
+  return {
+    id,
+    setId,
+    q,
+    setQ,
+    title,
+    setTitle,
+    kind,
+    setKind,
+    message,
+    setMessage,
+    selected,
+    setSelected,
+    status,
+    action,
+    configure,
+    search,
+    history,
+    culture,
+  };
 }

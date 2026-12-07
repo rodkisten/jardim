@@ -74,7 +74,10 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
       setBusy(false);
     }
   }
-  const result = useMemo(() => evaluateSophia(rows, plan, approved, settings.sophiaLimit), [rows, plan, approved, settings.sophiaLimit]);
+  const result = useMemo(
+    () => evaluateSophia(rows, plan, approved, settings.sophiaLimit),
+    [rows, plan, approved, settings.sophiaLimit],
+  );
   const valid =
     !!plan && Plan.safeParse(plan).success && !(plan.from && plan.to && plan.from > plan.to);
   return (

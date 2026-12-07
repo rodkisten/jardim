@@ -36,16 +36,21 @@ test('cleared drafts cannot be resurrected by stale tabs', async () => {
   const db = new ComposerDB('composer-generation-' + crypto.randomUUID());
   try {
     const empty = await loadComposer(db);
-    const snapshot = {...empty,draft:{title:'Test',body:'Draft',tags:'',document:null}};
-    const revision = await saveComposer(snapshot,db);
-    await expect(clearComposer(db,undefined)).rejects.toThrow();
-    await clearComposer(db,revision);
-    await expect(saveComposer(snapshot,db)).rejects.toThrow();
+    const snapshot = {
+      ...empty,
+      draft: { title: 'Test', body: 'Draft', tags: '', document: null },
+    };
+    const revision = await saveComposer(snapshot, db);
+    await expect(clearComposer(db, undefined)).rejects.toThrow();
+    await clearComposer(db, revision);
+    await expect(saveComposer(snapshot, db)).rejects.toThrow();
     const fresh = await loadComposer(db);
     expect(fresh.revision).toBeTruthy();
     expect(fresh.draft.body).toBe('');
-    await expect(saveComposer({...fresh,draft:snapshot.draft},db)).resolves.toBeTruthy();
-  } finally { await db.delete(); }
+    await expect(saveComposer({ ...fresh, draft: snapshot.draft }, db)).resolves.toBeTruthy();
+  } finally {
+    await db.delete();
+  }
 });
 test('attachments reject unsupported media and duplicate selections', () => {
   const file = new File(['a'], 'a.png', { type: 'image/png', lastModified: 1 });

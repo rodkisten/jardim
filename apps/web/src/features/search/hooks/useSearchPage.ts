@@ -18,6 +18,6 @@ export function useSearchPage() {
     query,
     timeZone: zone,
   });
-  const memories = matching.filter(memory => !tag || matchesHashtag(memory, tag));
- return { preferences, state, query, tag, view, navigate, setQuery, matching, memories };
+  const memories = matching.filter((memory) => !tag || matchesHashtag(memory, tag));
+  return { preferences, state, query, tag, view, navigate, setQuery, matching, memories };
 }

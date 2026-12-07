@@ -1,1 +1,126 @@
-.oracle-reader{display:grid;gap:16px;min-width:0}.oracle-prose{font-family:var(--jardim-font-editorial,Georgia,serif);font-size:clamp(1rem,2.8vw,1.14rem);line-height:1.85;overflow-wrap:anywhere;max-width:66ch;text-wrap:pretty}.oracle-prose p{margin:0 0 1.15em}.oracle-prose :is(h1,h2,h3,h4){font-family:var(--jardim-font-editorial,Georgia,serif);font-weight:650;line-height:1.28;letter-spacing:-.025em;margin:1.6em 0 .6em;color:var(--foreground)}.oracle-prose h1{font-size:1.8em}.oracle-prose h2{font-size:1.42em}.oracle-prose h3{font-size:1.18em}.oracle-prose :is(ul,ol){padding-left:1.5em;margin:0 0 1.15em}.oracle-prose ul{list-style:disc}.oracle-prose ol{list-style:decimal}.oracle-prose li{padding-left:.2em;margin:.4em 0}.oracle-prose li>p{margin:0}.oracle-prose blockquote{border-left:2px solid var(--primary);padding:.35em 0 .35em 1em;margin:1.25em 0;color:var(--muted-foreground)}.oracle-prose hr{border:0;border-top:1px solid var(--border);margin:1.8em 0}.oracle-prose strong{font-weight:700;color:var(--foreground)}.oracle-prose a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}.oracle-prose pre{overflow-x:auto;border-radius:12px;background:var(--muted);padding:12px;font-size:.82em}.oracle-prose :not(pre)>code{background:var(--muted);padding:.1em .3em;border-radius:4px;font-size:.85em}.oracle-prose table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.oracle-prose :is(th,td){border:1px solid var(--border);padding:.5em;text-align:left}.oracle-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border)}.oracle-actions button{min-height:44px}.oracle-atlas{display:grid;gap:16px;padding:8px 0}.oracle-consent{display:grid;gap:12px;padding:12px;border-radius:12px;background:var(--card)}.oracle-archive-entry{padding:16px 4px;border-bottom:1px solid var(--border)}.oracle-archive-entry summary{min-height:44px}.oracle-archive-entry[open] summary{margin-bottom:16px}
+.oracle-reader {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.oracle-prose {
+  font-family: var(--jardim-font-editorial, Georgia, serif);
+  font-size: clamp(1rem, 2.8vw, 1.14rem);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+.oracle-prose p {
+  margin: 0 0 1.15em;
+}
+.oracle-prose :is(h1, h2, h3, h4) {
+  font-family: var(--jardim-font-editorial, Georgia, serif);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  margin: 1.6em 0 0.6em;
+  color: var(--foreground);
+}
+.oracle-prose h1 {
+  font-size: 1.8em;
+}
+.oracle-prose h2 {
+  font-size: 1.42em;
+}
+.oracle-prose h3 {
+  font-size: 1.18em;
+}
+.oracle-prose :is(ul, ol) {
+  padding-left: 1.5em;
+  margin: 0 0 1.15em;
+}
+.oracle-prose ul {
+  list-style: disc;
+}
+.oracle-prose ol {
+  list-style: decimal;
+}
+.oracle-prose li {
+  padding-left: 0.2em;
+  margin: 0.4em 0;
+}
+.oracle-prose li > p {
+  margin: 0;
+}
+.oracle-prose blockquote {
+  border-left: 2px solid var(--primary);
+  padding: 0.35em 0 0.35em 1em;
+  margin: 1.25em 0;
+  color: var(--muted-foreground);
+}
+.oracle-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.8em 0;
+}
+.oracle-prose strong {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.oracle-prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.oracle-prose pre {
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--muted);
+  padding: 12px;
+  font-size: 0.82em;
+}
+.oracle-prose :not(pre) > code {
+  background: var(--muted);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+.oracle-prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.oracle-prose :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.5em;
+  text-align: left;
+}
+.oracle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.oracle-actions button {
+  min-height: 44px;
+}
+.oracle-atlas {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0;
+}
+.oracle-consent {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.oracle-archive-entry {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.oracle-archive-entry summary {
+  min-height: 44px;
+}
+.oracle-archive-entry[open] summary {
+  margin-bottom: 16px;
+}

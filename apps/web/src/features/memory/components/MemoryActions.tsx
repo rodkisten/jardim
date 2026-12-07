@@ -15,7 +15,9 @@ export function MemoryActions({
   children,
 }: {
   memory: Memory;
-  children?: import('react').ReactNode | ((actions: import('react').ReactNode) => import('react').ReactNode);
+  children?:
+    | import('react').ReactNode
+    | ((actions: import('react').ReactNode) => import('react').ReactNode);
 }) {
   const [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
@@ -76,19 +78,39 @@ export function MemoryActions({
     }
   }
   const actions = (
-        <div className="flex shrink-0 justify-end">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <button type="button" aria-label="Ações da memória" className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><Ellipsis className="size-5" /></button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg">
-                <DropdownMenu.Item onSelect={edit} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"><Pencil className="size-4" /> Editar</DropdownMenu.Item>
-                <DropdownMenu.Item onSelect={() => setMode('delete')} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none focus:bg-muted"><Trash2 className="size-4" /> Excluir</DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </div>
+    <div className="flex shrink-0 justify-end">
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button
+            type="button"
+            aria-label="Ações da memória"
+            className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+          >
+            <Ellipsis className="size-5" />
+          </button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={4}
+            className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg"
+          >
+            <DropdownMenu.Item
+              onSelect={edit}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+            >
+              <Pencil className="size-4" /> Editar
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              onSelect={() => setMode('delete')}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none focus:bg-muted"
+            >
+              <Trash2 className="size-4" /> Excluir
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
   );
   return (
     <section className="min-w-0 space-y-2">
@@ -102,7 +124,15 @@ export function MemoryActions({
         >
           {mode === 'edit' && draft ? (
             <>
-              <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/50 bg-background/95 py-2 backdrop-blur"><Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}><ChevronLeft className="size-4"/> Cancelar</Button><span className="text-xs text-muted-foreground">Editar nota</span><Button disabled={busy} onClick={() => void apply()}>{busy ? 'Salvando…' : 'Concluir'}</Button></header>
+              <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/50 bg-background/95 py-2 backdrop-blur">
+                <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>
+                  <ChevronLeft className="size-4" /> Cancelar
+                </Button>
+                <span className="text-xs text-muted-foreground">Editar nota</span>
+                <Button disabled={busy} onClick={() => void apply()}>
+                  {busy ? 'Salvando…' : 'Concluir'}
+                </Button>
+              </header>
               <Input
                 aria-label="Título"
                 className="jardim-editorial border-0 bg-transparent px-0 text-xl shadow-none focus-visible:ring-0"
@@ -125,22 +155,32 @@ export function MemoryActions({
           ) : (
             <p>Excluir esta memória? A alteração será registrada localmente.</p>
           )}
-          {mode === 'delete' && <div className="flex gap-2">
-            <Button
-              className="flex-1 sm:flex-none"
-              disabled={busy}
-              onClick={() => void apply()}
-            >
-              {busy ? 'Salvando…' : mode === 'delete' ? 'Confirmar exclusão' : 'Salvar alterações'}
-            </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>
-              Cancelar
-            </Button>
-          </div>}
+          {mode === 'delete' && (
+            <div className="flex gap-2">
+              <Button className="flex-1 sm:flex-none" disabled={busy} onClick={() => void apply()}>
+                {busy
+                  ? 'Salvando…'
+                  : mode === 'delete'
+                    ? 'Confirmar exclusão'
+                    : 'Salvar alterações'}
+              </Button>
+              <Button variant="ghost" disabled={busy} onClick={() => setMode('idle')}>
+                Cancelar
+              </Button>
+            </div>
+          )}
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {mode === 'idle' && (typeof children === 'function' ? children(actions) : <>{actions}{children}</>)}
+      {mode === 'idle' &&
+        (typeof children === 'function' ? (
+          children(actions)
+        ) : (
+          <>
+            {actions}
+            {children}
+          </>
+        ))}
     </section>
   );
 }

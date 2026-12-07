@@ -23,8 +23,19 @@ type PublicationOptions = {
 };
 
 export function useDiaryPublication({
-  busy, setBusy, setError, current, revision, conflicted, dirty, publishing,
-  compressionLock, pendingImports, cancelCloud, flushDraft, onPublished,
+  busy,
+  setBusy,
+  setError,
+  current,
+  revision,
+  conflicted,
+  dirty,
+  publishing,
+  compressionLock,
+  pendingImports,
+  cancelCloud,
+  flushDraft,
+  onPublished,
 }: PublicationOptions) {
   const [exporting, setExporting] = useState(false);
   async function exportRecovery() {
@@ -57,7 +68,14 @@ export function useDiaryPublication({
       setError('Corrija o Markdown antes de publicar.');
       return;
     }
-    if (publishing.current || busy || compressionLock.current || pendingImports.current || !current.current) return;
+    if (
+      publishing.current ||
+      busy ||
+      compressionLock.current ||
+      pendingImports.current ||
+      !current.current
+    )
+      return;
     publishing.current = true;
     cancelCloud();
     setBusy(true);
@@ -68,9 +86,10 @@ export function useDiaryPublication({
       // A durable revision is required before publishing so interrupted retries share an identity.
       await flushDraft();
       if (current.current !== value) {
-        throw new Error("O rascunho mudou durante o salvamento. Publique novamente.");
+        throw new Error('O rascunho mudou durante o salvamento. Publique novamente.');
       }
-      if (!revision.current) revision.current = await saveComposer(value, undefined, revision.current);
+      if (!revision.current)
+        revision.current = await saveComposer(value, undefined, revision.current);
       const publishedRevision = revision.current;
       const input = prepareMemoryInput(value);
       await db.plant(
@@ -85,7 +104,9 @@ export function useDiaryPublication({
         publishedRevision,
       );
       if (current.current !== value) {
-        throw new Error("A versão anterior foi publicada. As alterações recentes foram preservadas.");
+        throw new Error(
+          'A versão anterior foi publicada. As alterações recentes foram preservadas.',
+        );
       }
       await clearComposer(undefined, publishedRevision);
       if (current.current !== value) return;

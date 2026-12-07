@@ -1,4 +1,10 @@
-export type Node = { type?: unknown; text?: unknown; attrs?: unknown; marks?: unknown; content?: unknown };
+export type Node = {
+  type?: unknown;
+  text?: unknown;
+  attrs?: unknown;
+  marks?: unknown;
+  content?: unknown;
+};
 export const nodes = (value: unknown): Node[] =>
   Array.isArray(value)
     ? value

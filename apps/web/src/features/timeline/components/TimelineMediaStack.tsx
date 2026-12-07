@@ -6,45 +6,134 @@ import { MediaArtworkCard } from '../../../components/MediaArtworkCard';
 import { timelineMediaLinks } from '../../../utils/timeline-spotify';
 import { culturalLink } from '../../../utils/cultural-link';
 
-export function TimelineMediaStack({ memories, listening, resolveListening, previewAlbum }: { memories: Memory[]; listening?: LocalListening; resolveListening?: (memory: Memory) => LocalListening | undefined; previewAlbum?: { artist: string; album: string } }) {
+export function TimelineMediaStack({
+  memories,
+  listening,
+  resolveListening,
+  previewAlbum,
+}: {
+  memories: Memory[];
+  listening?: LocalListening;
+  resolveListening?: (memory: Memory) => LocalListening | undefined;
+  previewAlbum?: { artist: string; album: string };
+}) {
   const first = memories[0];
   if (!first) return null;
   const links = timelineMediaLinks(first);
-  const playlist = listening?.playbackContext?.startsWith('spotify:playlist:') ? 'https://open.spotify.com/playlist/' + listening.playbackContext.split(':')[2] : undefined;
-  const album = memories.length > 1 && listening?.albumId ? 'https://open.spotify.com/album/' + listening.albumId : undefined;
+  const playlist = listening?.playbackContext?.startsWith('spotify:playlist:')
+    ? 'https://open.spotify.com/playlist/' + listening.playbackContext.split(':')[2]
+    : undefined;
+  const album =
+    memories.length > 1 && listening?.albumId
+      ? 'https://open.spotify.com/album/' + listening.albumId
+      : undefined;
   const context = links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? playlist ?? album;
   const distinct = new Set(memories.flatMap(timelineMediaLinks).filter((href) => href !== context));
   const stacked = memories.length > 1;
   const isPlaylist = !!context?.includes('/playlist/');
-  const isAlbum = !!context?.includes('/album/') || (stacked && !context && !!(listening?.album || previewAlbum?.album) && distinct.size > 1);
-  const heading = isPlaylist ? undefined : isAlbum ? listening?.album ?? previewAlbum?.album : context || links.length > 1 ? undefined : listening?.title ?? first.title;
-  const subtitle = isPlaylist ? undefined : listening ? [listening.artist, isAlbum ? undefined : listening.album].filter(Boolean).join(' · ') : previewAlbum ? [previewAlbum.artist, isAlbum ? undefined : previewAlbum.album].filter(Boolean).join(' · ') : undefined;
+  const isAlbum =
+    !!context?.includes('/album/') ||
+    (stacked && !context && !!(listening?.album || previewAlbum?.album) && distinct.size > 1);
+  const heading = isPlaylist
+    ? undefined
+    : isAlbum
+      ? (listening?.album ?? previewAlbum?.album)
+      : context || links.length > 1
+        ? undefined
+        : (listening?.title ?? first.title);
+  const subtitle = isPlaylist
+    ? undefined
+    : listening
+      ? [listening.artist, isAlbum ? undefined : listening.album].filter(Boolean).join(' · ')
+      : previewAlbum
+        ? [previewAlbum.artist, isAlbum ? undefined : previewAlbum.album]
+            .filter(Boolean)
+            .join(' · ')
+        : undefined;
   return (
     <div className="space-y-2">
       <div className={stacked ? 'relative isolate space-y-2 pb-2' : 'space-y-2'}>
-        {stacked && <div aria-hidden="true" className="absolute inset-x-3 bottom-0 top-3 -z-10 rounded-2xl border border-border bg-muted" />}
-      {(context ? [context] : links).map((href) => <MediaArtworkCard key={href} href={href} provider={culturalLink(href)?.provider} title={heading} subtitle={subtitle} lookupListening={false} />)}
+        {stacked && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-3 bottom-0 top-3 -z-10 rounded-2xl border border-border bg-muted"
+          />
+        )}
+        {(context ? [context] : links).map((href) => (
+          <MediaArtworkCard
+            key={href}
+            href={href}
+            provider={culturalLink(href)?.provider}
+            title={heading}
+            subtitle={subtitle}
+            lookupListening={false}
+          />
+        ))}
       </div>
-      {!stacked && <Link to="/memories/$id" params={{ id: first.id }} className="block px-2 text-xs text-muted-foreground"><time dateTime={first.createdAt}>{new Date(first.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time></Link>}
-      {stacked && <details className="group rounded-xl border border-border bg-card px-3 py-2">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
-          <Layers className="size-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">
-          {memories.length} reproduções{distinct.size > 1 ? ' · ' + distinct.size + (isAlbum || isPlaylist ? ' faixas' : ' mídias distintas') : ''}
-          </span>
-          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="mt-2 divide-y divide-border">
-          {memories.map((memory) => {
-            const track = resolveListening?.(memory);
-            return (
-            <Link key={memory.id} to="/memories/$id" params={{ id: memory.id }} className="flex items-center justify-between gap-3 py-3 text-sm">
-              <span className="min-w-0"><span className="block truncate">{track?.title ?? memory.title}</span>{track && <span className="block truncate text-xs text-muted-foreground">{[track.artist, isPlaylist ? track.album : undefined].filter(Boolean).join(' · ')}</span>}</span>
-              <time className="shrink-0 text-xs text-muted-foreground" dateTime={memory.createdAt}>{new Date(memory.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
-            </Link>
-          ); })}
-        </div>
-      </details>}
+      {!stacked && (
+        <Link
+          to="/memories/$id"
+          params={{ id: first.id }}
+          className="block px-2 text-xs text-muted-foreground"
+        >
+          <time dateTime={first.createdAt}>
+            {new Date(first.createdAt).toLocaleTimeString('pt-BR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </time>
+        </Link>
+      )}
+      {stacked && (
+        <details className="group rounded-xl border border-border bg-card px-3 py-2">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
+            <Layers className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">
+              {memories.length} reproduções
+              {distinct.size > 1
+                ? ' · ' + distinct.size + (isAlbum || isPlaylist ? ' faixas' : ' mídias distintas')
+                : ''}
+            </span>
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-2 divide-y divide-border">
+            {memories.map((memory) => {
+              const track = resolveListening?.(memory);
+              return (
+                <Link
+                  key={memory.id}
+                  to="/memories/$id"
+                  params={{ id: memory.id }}
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate">{track?.title ?? memory.title}</span>
+                    {track && (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[track.artist, isPlaylist ? track.album : undefined]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </span>
+                  <time
+                    className="shrink-0 text-xs text-muted-foreground"
+                    dateTime={memory.createdAt}
+                  >
+                    {new Date(memory.createdAt).toLocaleTimeString('pt-BR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </time>
+                </Link>
+              );
+            })}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

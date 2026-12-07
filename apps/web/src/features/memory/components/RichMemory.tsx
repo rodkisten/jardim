@@ -22,8 +22,15 @@ export function RichMemory({
     if (preview || (memory.richDocument && !hasGardenMarkdown(body))) return body;
     const heading = /^#\s+([^\n]+)\r?\n/.exec(body);
     if (!heading) return body;
-    const normalize = (value: string) => value.trim().replace(/\s+[—–-]\s+\d{2}\/\d{2}\/\d{4}$/, '').normalize('NFC').toLocaleLowerCase('pt-BR');
-    return normalize(heading[1] ?? '') === normalize(memory.title) ? body.slice(heading[0].length).trimStart() : body;
+    const normalize = (value: string) =>
+      value
+        .trim()
+        .replace(/\s+[—–-]\s+\d{2}\/\d{2}\/\d{4}$/, '')
+        .normalize('NFC')
+        .toLocaleLowerCase('pt-BR');
+    return normalize(heading[1] ?? '') === normalize(memory.title)
+      ? body.slice(heading[0].length).trimStart()
+      : body;
   }, [memory.body, memory.title, memory.richDocument, preview]);
   const oracleMarkdown =
     !memory.richDocument && memory.tags.includes('oráculo') && memory.tags.includes('ia');
@@ -32,23 +39,22 @@ export function RichMemory({
     [memory.richDocument, memory.body],
   );
   const safeHtml = useMemo(
-    () =>
-      oracleMarkdown
-        ? renderMarkdown(source)
-        : '',
+    () => (oracleMarkdown ? renderMarkdown(source) : ''),
     [oracleMarkdown, source],
   );
   return (
     <GardenScope.Provider value={preview ? undefined : memory.id}>
-      <div className={"jardim-rich-content prose max-w-none min-w-0 break-words" + (preview ? " jardim-memory-preview" : "")}>
+      <div
+        className={
+          'jardim-rich-content prose max-w-none min-w-0 break-words' +
+          (preview ? ' jardim-memory-preview' : '')
+        }
+      >
         {gardenMarkdown ? (
           preview ? (
             <GardenTimelinePreview source={source} />
           ) : (
-            <GardenMarkdown
-              source={source}
-              scope={memory.id}
-            />
+            <GardenMarkdown source={source} scope={memory.id} />
           )
         ) : oracleMarkdown ? (
           <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: safeHtml }} />
@@ -58,7 +64,9 @@ export function RichMemory({
                 .filter((node) => node.type !== 'paragraph' || nodes(node.content).length > 0)
                 .slice(0, 3)
             : nodes(memory.richDocument.content)
-          ).map((node, i) => <RichNode key={i} node={node} preview={preview} compactSpotify={compactSpotify} />)
+          ).map((node, i) => (
+            <RichNode key={i} node={node} preview={preview} compactSpotify={compactSpotify} />
+          ))
         ) : (
           <p>
             <HashtagText text={memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, '').trim()} />

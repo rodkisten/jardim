@@ -39,5 +39,21 @@ export function useTimelineContext() {
   const activeFilters =
     Number(source !== 'all') + Number(media !== 'all') + Number(search.sort === 'oldest');
   const reset = () => void navigate({ search: { density: search.density } });
-  return { state, search, period, source, query, media, mode, update, today, anchor, counts, memories, months, activeFilters, reset };
+  return {
+    state,
+    search,
+    period,
+    source,
+    query,
+    media,
+    mode,
+    update,
+    today,
+    anchor,
+    counts,
+    memories,
+    months,
+    activeFilters,
+    reset,
+  };
 }

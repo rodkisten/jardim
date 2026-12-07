@@ -41,40 +41,53 @@ export function Astro() {
   const self = profiles.find((profile) => profile.self);
   const personal = self?.birthTime && self.utcOffset ? self : undefined;
   const currentView = view ?? (personal ? 'maps' : 'sky');
-  const currentChart = chart && profiles.some((profile) => profile.id === chart)
-    ? chart
-    : (!view ? personal?.id : undefined);
+  const currentChart =
+    chart && profiles.some((profile) => profile.id === chart)
+      ? chart
+      : !view
+        ? personal?.id
+        : undefined;
   const selectedProfile = profiles.find((profile) => profile.id === editing);
-  const setEditing = (id: string | null) => void navigate({
-    search: (old) => ({
-      ...old,
-      profile: id ?? undefined,
-      view: id ? 'profile' : 'maps',
-      atlasKind: undefined,
-      atlasLabel: undefined,
-    }),
-  });
+  const setEditing = (id: string | null) =>
+    void navigate({
+      search: (old) => ({
+        ...old,
+        profile: id ?? undefined,
+        view: id ? 'profile' : 'maps',
+        atlasKind: undefined,
+        atlasLabel: undefined,
+      }),
+    });
   const profileForm = useAstroProfileForm({
     editing,
     selectedProfile,
     onSaved: () => setEditing(null),
   });
-  const setDate = (value: string) => void navigate({
-    resetScroll: false,
-    search: (old) => ({ ...old, date: value || undefined }),
-  });
-  const setSkyTime = (value: string) => void navigate({
-    resetScroll: false,
-    search: (old) => ({ ...old, time: value || undefined }),
-    replace: true,
-  });
+  const setDate = (value: string) =>
+    void navigate({
+      resetScroll: false,
+      search: (old) => ({ ...old, date: value || undefined }),
+    });
+  const setSkyTime = (value: string) =>
+    void navigate({
+      resetScroll: false,
+      search: (old) => ({ ...old, time: value || undefined }),
+      replace: true,
+    });
   const layoutEditing = useLayoutEditing();
   const order = useSurfaceLayout('astro');
   const [layoutError, setLayoutError] = useState('');
   const instant = date + 'T' + skyTime + ':00Z';
   const panels = {
     sky: <AstroSkyPanel instant={instant} />,
-    date: <AstroDatePanel date={date} skyTime={skyTime} onDateChange={setDate} onTimeChange={setSkyTime} />,
+    date: (
+      <AstroDatePanel
+        date={date}
+        skyTime={skyTime}
+        onDateChange={setDate}
+        onTimeChange={setSkyTime}
+      />
+    ),
     profile: (
       <AstroProfileForm
         state={profileForm}
@@ -102,9 +115,11 @@ export function Astro() {
     <div className="space-y-4" data-tone="astro">
       <AstroHeader
         needsProfile={!personal}
-        onCreateProfile={() => void navigate({
-          search: (old) => ({ ...old, view: 'profile', profile: self?.id, chart: undefined }),
-        })}
+        onCreateProfile={() =>
+          void navigate({
+            search: (old) => ({ ...old, view: 'profile', profile: self?.id, chart: undefined }),
+          })
+        }
       />
       <AstroNavigation currentView={currentView} personalId={personal?.id} />
       <LayoutEditToggle />
@@ -122,7 +137,9 @@ export function Astro() {
         }}
       >
         {order
-          .filter((id) => layoutEditing || id === currentView || (currentView === 'sky' && id === 'date'))
+          .filter(
+            (id) => layoutEditing || id === currentView || (currentView === 'sky' && id === 'date'),
+          )
           .map((id) => (
             <LayoutItem key={id} id={id} label={labels[id]} enabled={layoutEditing}>
               {panels[id]}

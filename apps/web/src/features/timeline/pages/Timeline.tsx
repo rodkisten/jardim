@@ -11,7 +11,20 @@ export function Timeline() {
   const timelineRoot = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDialogElement>(null);
   const context = useTimelineContext();
-  const { state, search, period, query, mode, update, today, anchor, counts, memories, months, activeFilters } = context;
+  const {
+    state,
+    search,
+    period,
+    query,
+    mode,
+    update,
+    today,
+    anchor,
+    counts,
+    memories,
+    months,
+    activeFilters,
+  } = context;
   return (
     <div ref={timelineRoot} className="jardim-timeline mx-auto max-w-3xl space-y-2">
       <header className="flex items-end justify-between gap-3">
@@ -51,7 +64,10 @@ export function Timeline() {
         </button>
       </div>
       <TimelineFilters {...context} filters={filters} />
-      <TimelineDensity mode={mode} onChange={(id) => update({ density: id === 'editorial' ? undefined : id })} />
+      <TimelineDensity
+        mode={mode}
+        onChange={(id) => update({ density: id === 'editorial' ? undefined : id })}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {state.loading
@@ -71,7 +87,13 @@ export function Timeline() {
         months={months}
         onJump={(month) => update({ date: month + '-01', period: 'month' })}
       />
-      <MemoryList context={{ ...search, date: anchor }} {...state} memories={memories} compact={mode === 'compact'} mode={mode} />
+      <MemoryList
+        context={{ ...search, date: anchor }}
+        {...state}
+        memories={memories}
+        compact={mode === 'compact'}
+        mode={mode}
+      />
     </div>
   );
 }

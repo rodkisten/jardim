@@ -6,12 +6,18 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
     validateSearch: (search: Record<string, unknown>): { section?: string } => ({
       section: typeof search.section === 'string' ? search.section : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../features/settings/pages/Settings'), 'SettingsPage'),
+    component: lazyRouteComponent(
+      () => import('../../features/settings/pages/Settings'),
+      'SettingsPage',
+    ),
   });
   const integrations = createRoute({
     getParentRoute: () => parent,
     path: '/integrations',
-    component: lazyRouteComponent(() => import('../../features/integrations/pages/Integrations'), 'IntegrationsPage'),
+    component: lazyRouteComponent(
+      () => import('../../features/integrations/pages/Integrations'),
+      'IntegrationsPage',
+    ),
   });
   const inboxRoute = createRoute({
     getParentRoute: () => parent,
@@ -21,14 +27,27 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   const activity = createRoute({
     getParentRoute: () => parent,
     path: '/activity',
-    validateSearch: (search: Record<string, unknown>): {
-      q?: string; source?: 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix'; product?: string;
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): {
+      q?: string;
+      source?: 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix';
+      product?: string;
     } => ({
-      q: typeof search.q === 'string' ? search.q.slice(0,100) : undefined,
-      source: search.source === 'google_my_activity' || search.source === 'youtube_history' || search.source === 'imdb' || search.source === 'netflix' ? search.source : undefined,
-      product: typeof search.product === 'string' ? search.product.slice(0,80) : undefined,
+      q: typeof search.q === 'string' ? search.q.slice(0, 100) : undefined,
+      source:
+        search.source === 'google_my_activity' ||
+        search.source === 'youtube_history' ||
+        search.source === 'imdb' ||
+        search.source === 'netflix'
+          ? search.source
+          : undefined,
+      product: typeof search.product === 'string' ? search.product.slice(0, 80) : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../features/activity/pages/Activity'), 'ActivityPage'),
+    component: lazyRouteComponent(
+      () => import('../../features/activity/pages/Activity'),
+      'ActivityPage',
+    ),
   });
   const vault = createRoute({
     getParentRoute: () => parent,

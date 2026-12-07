@@ -67,7 +67,19 @@ const dimensions = [
 
 import type { useHomeDashboard } from '../hooks/useHomeDashboard';
 export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
- const { state, modules, widgets, today, selected, setSelected, days, current, monthly, cultural, fragments } = dashboard;
+  const {
+    state,
+    modules,
+    widgets,
+    today,
+    selected,
+    setSelected,
+    days,
+    current,
+    monthly,
+    cultural,
+    fragments,
+  } = dashboard;
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
@@ -198,5 +210,5 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
       </section>
     ),
   };
- return panels;
+  return panels;
 }

@@ -2,7 +2,7 @@ import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { RichMemory } from '../../../features/memory/components/RichMemory';
 import { useConflictsPage } from '../hooks/useConflictsPage';
 export function Conflicts() {
- const { items, error, busy, loading, resolve } = useConflictsPage();
+  const { items, error, busy, loading, resolve } = useConflictsPage();
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-semibold">Revisar conflitos</h1>

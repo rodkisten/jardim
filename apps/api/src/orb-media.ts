@@ -5,8 +5,8 @@ type MediaEngineEnv = Env & {
 };
 
 // Until the renderer supports animation, only transform known static JPEGs.
-const rasterTypes = new Set(["image/jpeg"]);
-type Preset = "favicon" | "thumbnail" | "preview" | "cover";
+const rasterTypes = new Set(['image/jpeg']);
+type Preset = 'favicon' | 'thumbnail' | 'preview' | 'cover';
 
 export async function renderOrbImage(
   env: MediaEngineEnv,
@@ -15,53 +15,65 @@ export async function renderOrbImage(
   preset: Preset,
 ): Promise<Response | null> {
   const { ORB_MEDIA, ORB_MEDIA_API, ORB_MEDIA_TOKEN } = env;
-  const type = object.httpMetadata?.contentType ?? "";
-  if (!ORB_MEDIA || !ORB_MEDIA_API || !ORB_MEDIA_TOKEN ||
-      !rasterTypes.has(type) || object.size > 24 * 1024 * 1024) {
+  const type = object.httpMetadata?.contentType ?? '';
+  if (
+    !ORB_MEDIA ||
+    !ORB_MEDIA_API ||
+    !ORB_MEDIA_TOKEN ||
+    !rasterTypes.has(type) ||
+    object.size > 24 * 1024 * 1024
+  ) {
     await object.body.cancel();
     return null;
   }
   try {
-    const key = "originals/tenants/jardim/" + id + "/" + object.etag;
-    if (!await ORB_MEDIA.head(key)) {
+    const key = 'originals/tenants/jardim/' + id + '/' + object.etag;
+    if (!(await ORB_MEDIA.head(key))) {
       await ORB_MEDIA.put(key, object.body, {
-        onlyIf: { etagDoesNotMatch: "*" },
+        onlyIf: { etagDoesNotMatch: '*' },
         httpMetadata: { contentType: type },
       });
     } else {
       await object.body.cancel();
     }
-    const result = await ORB_MEDIA_API.fetch(new Request("https://media.migos.club/v1/image/transform", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + ORB_MEDIA_TOKEN, "Content-Type": "application/json" },
-      body: JSON.stringify({ key, preset }),
-      redirect: "manual",
-      signal: AbortSignal.timeout(35000),
-    }));
+    const result = await ORB_MEDIA_API.fetch(
+      new Request('https://media.migos.club/v1/image/transform', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + ORB_MEDIA_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, preset }),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(35000),
+      }),
+    );
     if (!result.ok) {
       await result.body?.cancel();
       return null;
     }
-    const payload = await result.json() as { url?: string };
-    const target = new URL(payload.url ?? "");
-    if (target.origin !== "https://media-storage.migos.club" ||
-        !/^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.webp$/.test(target.pathname) ||
-        target.username || target.password || target.hash) return null;
-    const image = await fetch(target, { redirect: "manual", signal: AbortSignal.timeout(10000) });
-    if (!image.ok || image.headers.get("Content-Type")?.split(";")[0] !== "image/webp") {
+    const payload = (await result.json()) as { url?: string };
+    const target = new URL(payload.url ?? '');
+    if (
+      target.origin !== 'https://media-storage.migos.club' ||
+      !/^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.webp$/.test(target.pathname) ||
+      target.username ||
+      target.password ||
+      target.hash
+    )
+      return null;
+    const image = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    if (!image.ok || image.headers.get('Content-Type')?.split(';')[0] !== 'image/webp') {
       await image.body?.cancel();
       return null;
     }
     return new Response(image.body, {
       headers: {
-        "Content-Type": "image/webp",
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "X-Jardim-Media-Engine": "orb",
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Jardim-Media-Engine': 'orb',
       },
     });
   } catch {
-    console.warn("orb.media.render_failed");
+    console.warn('orb.media.render_failed');
     return null;
   }
 }

@@ -206,8 +206,13 @@ export function parseGardenBlock(
   if (source.length > 1000000) return { ok: false, message: 'Bloco excede o limite de tamanho.' };
   try {
     const raw = JSON.parse(source);
-    if (raw?.type !== 'overview' && source.length > 64000) return { ok: false, message: 'Bloco excede o limite de tamanho.' };
-    const result = GardenBlock.safeParse(raw?.type === 'overview' ? { ...raw, version: raw.version ?? 1, id: raw.id ?? 'rodlog-overview' } : raw);
+    if (raw?.type !== 'overview' && source.length > 64000)
+      return { ok: false, message: 'Bloco excede o limite de tamanho.' };
+    const result = GardenBlock.safeParse(
+      raw?.type === 'overview'
+        ? { ...raw, version: raw.version ?? 1, id: raw.id ?? 'rodlog-overview' }
+        : raw,
+    );
     return result.success
       ? { ok: true, block: result.data }
       : {

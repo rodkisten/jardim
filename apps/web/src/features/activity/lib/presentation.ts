@@ -83,7 +83,9 @@ export function describeActivity(item: ActivityRecord): ActivityPresentation {
       ? 'search'
       : item.source === 'netflix' || item.source === 'imdb'
         ? 'poster'
-        : (item.source === 'youtube_history' || (item.product.toLowerCase() === 'youtube' && /^(?:Assistiu|Watched)\b/i.test(item.detail)))
+        : item.source === 'youtube_history' ||
+            (item.product.toLowerCase() === 'youtube' &&
+              /^(?:Assistiu|Watched)\b/i.test(item.detail))
           ? 'video'
           : 'web',
   };

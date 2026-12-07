@@ -32,11 +32,19 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       time?: string;
       profile?: string;
       view?: 'sky' | 'maps' | 'lunar' | 'compare' | 'oracle' | 'profile' | 'library';
-      atlasKind?: 'planet'|'sign'|'house'|'aspect'|'element'|'modality'|'axis'|'overview';
+      atlasKind?:
+        | 'planet'
+        | 'sign'
+        | 'house'
+        | 'aspect'
+        | 'element'
+        | 'modality'
+        | 'axis'
+        | 'overview';
       atlasLabel?: string;
       houseSystem?: 'whole';
       libraryQ?: string;
-      atlasSection?: 'planets'|'houses'|'aspects'|'elements'|'signs'|'axes';
+      atlasSection?: 'planets' | 'houses' | 'aspects' | 'elements' | 'signs' | 'axes';
       chart?: string;
       compareMode?: 'transit';
       compareFirst?: string;
@@ -44,15 +52,36 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       hideAspects?: true;
       oracleEpoch?: 'selected';
     } => ({
-      compareMode: search.compareMode==='transit'?'transit':undefined,
-      compareFirst: typeof search.compareFirst==='string'?search.compareFirst.slice(0,100):undefined,
-      compareSecond: typeof search.compareSecond==='string'?search.compareSecond.slice(0,100):undefined,
-      hideAspects: search.hideAspects===true?true:undefined,
-      atlasSection: search.atlasSection==='planets'||search.atlasSection==='houses'||search.atlasSection==='aspects'||search.atlasSection==='elements'||search.atlasSection==='signs'||search.atlasSection==='axes'?search.atlasSection:undefined,
-      atlasKind: search.atlasKind==='planet'||search.atlasKind==='sign'||search.atlasKind==='house'||search.atlasKind==='aspect'||search.atlasKind==='element'||search.atlasKind==='modality'||search.atlasKind==='axis'||search.atlasKind==='overview'?search.atlasKind:undefined,
-      atlasLabel: typeof search.atlasLabel==='string'?search.atlasLabel.slice(0,100):undefined,
-      houseSystem: search.houseSystem==='whole'?'whole':undefined,
-      libraryQ: typeof search.libraryQ==='string'?search.libraryQ.slice(0,200):undefined,
+      compareMode: search.compareMode === 'transit' ? 'transit' : undefined,
+      compareFirst:
+        typeof search.compareFirst === 'string' ? search.compareFirst.slice(0, 100) : undefined,
+      compareSecond:
+        typeof search.compareSecond === 'string' ? search.compareSecond.slice(0, 100) : undefined,
+      hideAspects: search.hideAspects === true ? true : undefined,
+      atlasSection:
+        search.atlasSection === 'planets' ||
+        search.atlasSection === 'houses' ||
+        search.atlasSection === 'aspects' ||
+        search.atlasSection === 'elements' ||
+        search.atlasSection === 'signs' ||
+        search.atlasSection === 'axes'
+          ? search.atlasSection
+          : undefined,
+      atlasKind:
+        search.atlasKind === 'planet' ||
+        search.atlasKind === 'sign' ||
+        search.atlasKind === 'house' ||
+        search.atlasKind === 'aspect' ||
+        search.atlasKind === 'element' ||
+        search.atlasKind === 'modality' ||
+        search.atlasKind === 'axis' ||
+        search.atlasKind === 'overview'
+          ? search.atlasKind
+          : undefined,
+      atlasLabel:
+        typeof search.atlasLabel === 'string' ? search.atlasLabel.slice(0, 100) : undefined,
+      houseSystem: search.houseSystem === 'whole' ? 'whole' : undefined,
+      libraryQ: typeof search.libraryQ === 'string' ? search.libraryQ.slice(0, 200) : undefined,
       oracleEpoch: search.oracleEpoch === 'selected' ? 'selected' : undefined,
       view:
         search.view === 'sky' ||
@@ -60,7 +89,8 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
         search.view === 'lunar' ||
         search.view === 'compare' ||
         search.view === 'oracle' ||
-        (search.view === 'profile' || search.view === 'library')
+        search.view === 'profile' ||
+        search.view === 'library'
           ? search.view
           : undefined,
       chart: typeof search.chart === 'string' ? search.chart.slice(0, 100) : undefined,
@@ -86,7 +116,10 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       kind: typeof search.kind === 'string' ? search.kind : undefined,
       favorites: search.favorites === true ? true : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../features/herbarium/pages/Herbarium'), 'Herbarium'),
+    component: lazyRouteComponent(
+      () => import('../../features/herbarium/pages/Herbarium'),
+      'Herbarium',
+    ),
   });
   const mood = createRoute({
     getParentRoute: () => parent,
@@ -151,7 +184,10 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.limit
           : undefined,
     }),
-    component: lazyRouteComponent(() => import('../../features/insights/pages/Insights'), 'Insights'),
+    component: lazyRouteComponent(
+      () => import('../../features/insights/pages/Insights'),
+      'Insights',
+    ),
   });
 
   return [faith, acervo, astro, herbarium, mood, insights] as const;

@@ -15,9 +15,23 @@ export function AstroDatePanel({
       <h2 className="flex items-center gap-2 jardim-editorial text-xl">
         <Orbit className="size-5" /> Céu por data
       </h2>
-      <input aria-label="Data do céu" type="date" className="astro-field" value={date} onChange={(event) => onDateChange(event.target.value)} />
-      <input aria-label="Horário UTC do céu" type="time" className="astro-field" value={skyTime} onChange={(event) => onTimeChange(event.target.value)} />
-      <p className="text-sm">Posições geocêntricas tropicais no horário UTC selecionado. Calculadas localmente.</p>
+      <input
+        aria-label="Data do céu"
+        type="date"
+        className="astro-field"
+        value={date}
+        onChange={(event) => onDateChange(event.target.value)}
+      />
+      <input
+        aria-label="Horário UTC do céu"
+        type="time"
+        className="astro-field"
+        value={skyTime}
+        onChange={(event) => onTimeChange(event.target.value)}
+      />
+      <p className="text-sm">
+        Posições geocêntricas tropicais no horário UTC selecionado. Calculadas localmente.
+      </p>
     </section>
   );
 }

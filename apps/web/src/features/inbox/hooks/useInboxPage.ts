@@ -44,5 +44,5 @@ export function useInboxPage() {
       setError(String(e));
     }
   }
- return { items, pending, error, busy, refresh, decide };
+  return { items, pending, error, busy, refresh, decide };
 }

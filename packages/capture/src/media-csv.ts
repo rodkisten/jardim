@@ -43,9 +43,7 @@ const SAFE_MAX_TITLE_LEN = 1024;
 /** Remove caracteres de controle e neutraliza possíveis vetores de CSV/Formula Injection. */
 function sanitizeCsvCell(raw: string | undefined, maxLen: number): string {
   if (!raw) return '';
-  let cleaned = stripControlCharacters(raw)
-    .replace(/\s+/g, ' ')
-    .trim();
+  let cleaned = stripControlCharacters(raw).replace(/\s+/g, ' ').trim();
 
   // Neutraliza payloads de fórmula (=, +, -, @) no início de textos livres
   if (/^[=+\-@]/.test(cleaned)) {
@@ -56,7 +54,10 @@ function sanitizeCsvCell(raw: string | undefined, maxLen: number): string {
 }
 
 /** Normaliza datas de exportação do IMDb (YYYY-MM-DD) e Netflix (DD/MM/YY, MM/DD/YY, YYYY-MM-DD). */
-function normalizeMediaDate(rawDate: string, now = Date.now()): { date: string; observedAt: string } | null {
+function normalizeMediaDate(
+  rawDate: string,
+  now = Date.now(),
+): { date: string; observedAt: string } | null {
   const cleaned = rawDate.trim();
   if (!cleaned || cleaned.length > 32) return null;
 
@@ -122,11 +123,19 @@ function readImdbMetadata(row: string[], columns: string[], now: number): ImdbMe
   const number = (name: string, min: number, max: number, integer = true) => {
     const raw = cell(name);
     const value = Number(raw);
-    return raw && Number.isFinite(value) && value >= min && value <= max &&
-      (!integer || Number.isInteger(value)) ? value : undefined;
+    return raw &&
+      Number.isFinite(value) &&
+      value >= min &&
+      value <= max &&
+      (!integer || Number.isInteger(value))
+      ? value
+      : undefined;
   };
   const list = (name: string) => {
-    const values = cell(name).split(',').map(value => value.trim()).filter(Boolean);
+    const values = cell(name)
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
     return values.length ? Object.freeze(values) : undefined;
   };
   const date = (name: string) => normalizeMediaDate(cell(name), now)?.date;
@@ -143,8 +152,10 @@ function readImdbMetadata(row: string[], columns: string[], now: number): ImdbMe
     addedDate: date('created'),
     ratedDate: date('date rated'),
   };
-  const defined = Object.fromEntries(Object.entries(metadata).filter(([, value]) => value !== undefined));
-  return Object.keys(defined).length ? Object.freeze(defined) as ImdbMetadata : undefined;
+  const defined = Object.fromEntries(
+    Object.entries(metadata).filter(([, value]) => value !== undefined),
+  );
+  return Object.keys(defined).length ? (Object.freeze(defined) as ImdbMetadata) : undefined;
 }
 
 /** Parse CSV exports, including quoted commas, escaped quotes and multiline fields, with strict bounds. */
@@ -180,7 +191,7 @@ export function parseMediaCsv(input: string): string[][] {
     } else if (!quoted && (char === '\n' || char === '\r')) {
       if (char === '\r' && text[i + 1] === '\n') i++;
       row.push(field);
-      if (row.some(cell => cell.trim().length > 0)) {
+      if (row.some((cell) => cell.trim().length > 0)) {
         if (rows.length >= MAX_CSV_ROWS) {
           throw new Error(`CSV exceeds maximum allowed rows (${MAX_CSV_ROWS})`);
         }
@@ -201,7 +212,7 @@ export function parseMediaCsv(input: string): string[][] {
   }
 
   row.push(field);
-  if (row.some(cell => cell.trim().length > 0)) {
+  if (row.some((cell) => cell.trim().length > 0)) {
     if (rows.length >= MAX_CSV_ROWS) {
       throw new Error(`CSV exceeds maximum allowed rows (${MAX_CSV_ROWS})`);
     }
@@ -215,7 +226,7 @@ export function parseMediaCsv(input: string): string[][] {
 export function parseMediaExportBatch(
   input: string,
   provider: MediaExportRecord['provider'],
-  now = Date.now()
+  now = Date.now(),
 ): MediaBatchResult {
   const parsedRows = parseMediaCsv(input);
   const [header, ...rows] = parsedRows;
@@ -231,14 +242,14 @@ export function parseMediaExportBatch(
     });
   }
 
-  const columns = header.map(value => value.trim().toLowerCase());
+  const columns = header.map((value) => value.trim().toLowerCase());
   const titleIndex = columns.indexOf('title');
   const idIndex = columns.indexOf('const');
   const ratingIndex = columns.indexOf('your rating');
   const createdIndex = columns.indexOf('created');
   const isRatingExport = provider === 'imdb' && createdIndex < 0 && ratingIndex >= 0;
   const dateIndex = columns.indexOf(
-    provider === 'netflix' ? 'date' : isRatingExport ? 'date rated' : 'created'
+    provider === 'netflix' ? 'date' : isRatingExport ? 'date rated' : 'created',
   );
 
   if (titleIndex < 0 || dateIndex < 0 || (provider === 'imdb' && idIndex < 0)) {
@@ -292,7 +303,7 @@ export function parseMediaExportBatch(
           observedAt: parsedDate.observedAt,
           kind: 'view',
           isPotentiallyTruncated,
-        })
+        }),
       );
       continue;
     }
@@ -309,9 +320,10 @@ export function parseMediaExportBatch(
     const validRating =
       Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 10 ? rawRating : undefined;
 
-    const metadata = columns.includes('original title') || columns.includes('title type')
-      ? readImdbMetadata(row, columns, now)
-      : undefined;
+    const metadata =
+      columns.includes('original title') || columns.includes('title type')
+        ? readImdbMetadata(row, columns, now)
+        : undefined;
     const fingerprint = `imdb|${externalId}|${kind}|${parsedDate.date}|${validRating ?? ''}`;
     if (seenFingerprints.has(fingerprint)) {
       duplicates++;
@@ -332,7 +344,7 @@ export function parseMediaExportBatch(
         ...(validRating !== undefined ? { rating: validRating } : {}),
         ...(metadata ? { metadata } : {}),
         isPotentiallyTruncated,
-      })
+      }),
     );
   }
 
@@ -340,7 +352,7 @@ export function parseMediaExportBatch(
 
   if (shortRowCount > 0) {
     warnings.push(
-      `${shortRowCount} linha(s) possuem menos colunas que o cabeçalho e podem estar truncadas.`
+      `${shortRowCount} linha(s) possuem menos colunas que o cabeçalho e podem estar truncadas.`,
     );
   }
   if (skipped > 0) {
@@ -367,7 +379,7 @@ export function parseMediaExportBatch(
 export function parseMediaExport(
   input: string,
   provider: MediaExportRecord['provider'],
-  now = Date.now()
+  now = Date.now(),
 ): MediaExportRecord[] {
   return [...parseMediaExportBatch(input, provider, now).records];
 }

@@ -26,7 +26,7 @@ type StoredAttachment = ComposerAttachment & { id: string };
 export class ComposerDB extends Dexie {
   drafts!: Table<StoredDraft, string>;
   attachments!: Table<StoredAttachment, string>;
-  generations!: Table<{id:'current';revision:string}, string>;
+  generations!: Table<{ id: 'current'; revision: string }, string>;
   constructor(name = 'jardim-composer') {
     super(name);
     this.version(1).stores({ drafts: 'id' });
@@ -53,7 +53,12 @@ export async function loadComposer(db = composer): Promise<ComposerSnapshot> {
     const row = await db.drafts.get('current');
     if (!row) {
       const generation = await db.generations.get('current');
-      return { id: 'current', revision: generation?.revision, draft: generation ? {title:'',body:'',tags:'',document:null} : readDraft(), attachments: [] };
+      return {
+        id: 'current',
+        revision: generation?.revision,
+        draft: generation ? { title: '', body: '', tags: '', document: null } : readDraft(),
+        attachments: [],
+      };
     }
     const attachments = await db.attachments.bulkGet(row.attachmentIds ?? []);
     return {
@@ -109,7 +114,7 @@ export async function saveComposer(
       const row = await db.drafts.get('current');
       const actual = row?.revision ?? (await db.generations.get('current'))?.revision;
       if (actual !== expectedRevision) throw new ComposerConflictError();
-      await db.generations.put({id:'current',revision});
+      await db.generations.put({ id: 'current', revision });
       if (detached.length) await db.attachments.bulkPut(detached);
       const existing = await db.attachments.toCollection().primaryKeys();
       const removed = existing.filter((id) => !ids.includes(id));
@@ -131,10 +136,12 @@ export function clearComposer(db = composer, expectedRevision?: string) {
   const guarded = arguments.length >= 2;
   return db
     .transaction('rw', db.drafts, db.attachments, db.generations, async () => {
-      const actual = (await db.drafts.get('current'))?.revision ?? (await db.generations.get('current'))?.revision;
+      const actual =
+        (await db.drafts.get('current'))?.revision ??
+        (await db.generations.get('current'))?.revision;
       if (guarded && actual !== expectedRevision) throw new ComposerConflictError();
       // Retain a generation after clearing to prevent stale tabs resurrecting a published draft.
-      await db.generations.put({id:'current',revision:crypto.randomUUID()});
+      await db.generations.put({ id: 'current', revision: crypto.randomUUID() });
       await db.drafts.delete('current');
       await db.attachments.clear();
     })

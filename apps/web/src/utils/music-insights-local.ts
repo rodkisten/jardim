@@ -9,8 +9,14 @@ export const listeningSchema = z.object({
   provider: z.enum(['spotify', 'lastfm']).optional(),
   playedMs: z.number().int().nonnegative().optional(),
   album: z.string().max(300).optional(),
-  albumId: z.string().regex(/^[A-Za-z0-9]{22}$/).optional(),
-  playbackContext: z.string().regex(/^spotify:(album|playlist|show|artist):[A-Za-z0-9]{22}$/).optional(),
+  albumId: z
+    .string()
+    .regex(/^[A-Za-z0-9]{22}$/)
+    .optional(),
+  playbackContext: z
+    .string()
+    .regex(/^spotify:(album|playlist|show|artist):[A-Za-z0-9]{22}$/)
+    .optional(),
   timezone: z.string().max(100).optional(),
   timeBasis: z.enum(['utc', 'device']).optional(),
   title: z.string().trim().min(1).max(300),

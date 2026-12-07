@@ -9,7 +9,7 @@
   --j-motion-medium: 350ms;
   --j-motion-slow: 400ms;
   --j-motion-celebrate: 500ms;
-  
+
   --j-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --j-motion-ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
   --j-motion-distance: 8px;
@@ -64,8 +64,8 @@
   isolation: isolate;
 }
 
-.jardim-motion-tabs[data-motion-ready][data-variant="default"]::before {
-  content: "";
+.jardim-motion-tabs[data-motion-ready][data-variant='default']::before {
+  content: '';
   position: absolute;
   inset: 0 auto auto 0;
   width: var(--j-tab-w);
@@ -80,7 +80,7 @@
     height var(--j-motion-fast) var(--j-motion-ease);
 }
 
-.jardim-motion-tabs[data-motion-ready][data-variant="default"] > [data-slot="tabs-trigger"] {
+.jardim-motion-tabs[data-motion-ready][data-variant='default'] > [data-slot='tabs-trigger'] {
   z-index: 1;
   background: transparent;
   box-shadow: none;
@@ -91,11 +91,11 @@
   transition: transform var(--j-motion-fast) var(--j-motion-ease);
 }
 
-.jardim-motion-accordion[data-state="open"] {
+.jardim-motion-accordion[data-state='open'] {
   animation: jardim-expand var(--j-motion-fast) var(--j-motion-ease);
 }
 
-.jardim-motion-accordion[data-state="closed"] {
+.jardim-motion-accordion[data-state='closed'] {
   animation: jardim-collapse var(--j-motion-fast) var(--j-motion-ease);
 }
 
@@ -111,18 +111,18 @@
     color var(--j-motion-quick);
 }
 
-.jardim-favorite[aria-pressed="true"] .jardim-favorite-icon {
+.jardim-favorite[aria-pressed='true'] .jardim-favorite-icon {
   color: var(--primary);
   animation: jardim-favorite-pop var(--j-motion-medium) var(--j-motion-ease-bounce);
 }
 
-.jardim-favorite[aria-pressed="true"] svg {
+.jardim-favorite[aria-pressed='true'] svg {
   fill: currentColor;
 }
 
 /* Skeleton Loader */
 .jardim-skeleton,
-[data-slot="skeleton"] {
+[data-slot='skeleton'] {
   animation: jardim-loading-pulse 1000ms ease-in-out infinite alternate;
 }
 
@@ -165,27 +165,27 @@
   --j-route-distance: var(--j-motion-distance);
 }
 
-.jardim-route-motion[data-motion-profile="celestial"] {
+.jardim-route-motion[data-motion-profile='celestial'] {
   --j-route-duration: var(--j-motion-medium);
   --j-route-distance: 12px;
 }
 
-.jardim-route-motion[data-motion-profile="contemplative"] {
+.jardim-route-motion[data-motion-profile='contemplative'] {
   --j-route-duration: var(--j-motion-medium);
   --j-route-distance: 4px;
 }
 
-.jardim-route-motion[data-motion-profile="organic"] {
+.jardim-route-motion[data-motion-profile='organic'] {
   --j-route-duration: var(--j-motion-fast);
   --j-route-distance: var(--j-motion-distance);
 }
 
-.jardim-route-motion[data-motion-profile="delicate"] {
+.jardim-route-motion[data-motion-profile='delicate'] {
   --j-route-duration: var(--j-motion-fast);
   --j-route-distance: 4px;
 }
 
-.jardim-route-motion[data-motion-profile="rhythmic"] {
+.jardim-route-motion[data-motion-profile='rhythmic'] {
   --j-route-duration: var(--j-motion-quick);
   --j-route-distance: 6px;
 }
@@ -224,24 +224,43 @@
 }
 
 @keyframes jardim-expand {
-  from { height: 0; }
-  to { height: var(--radix-accordion-content-height); }
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
 }
 
 @keyframes jardim-collapse {
-  from { height: var(--radix-accordion-content-height); }
-  to { height: 0; }
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
 }
 
 @keyframes jardim-favorite-pop {
-  0%, 100% { scale: 1; }
-  30% { scale: 0.82; }
-  65% { scale: 1.15; }
+  0%,
+  100% {
+    scale: 1;
+  }
+  30% {
+    scale: 0.82;
+  }
+  65% {
+    scale: 1.15;
+  }
 }
 
 @keyframes jardim-loading-pulse {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes jardim-placeholder-out {
@@ -274,7 +293,9 @@
 }
 
 @keyframes jardim-native-out {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes jardim-native-in {
@@ -294,9 +315,9 @@
 @media (prefers-reduced-motion: reduce) {
   .jardim-motion-reveal,
   .jardim-motion-accordion[data-state],
-  .jardim-favorite[aria-pressed="true"] .jardim-favorite-icon,
+  .jardim-favorite[aria-pressed='true'] .jardim-favorite-icon,
   .jardim-skeleton,
-  [data-slot="skeleton"],
+  [data-slot='skeleton'],
   .jardim-reveal-content,
   .jardim-command-dialog[open] {
     animation: none;

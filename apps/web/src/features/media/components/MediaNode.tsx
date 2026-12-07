@@ -1,6 +1,11 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
-import { mediaMarker, mediaMarkerId, mediaMarkerPlacement, mediaWidth } from '../../../utils/markdown-media';
+import {
+  mediaMarker,
+  mediaMarkerId,
+  mediaMarkerPlacement,
+  mediaWidth,
+} from '../../../utils/markdown-media';
 import { MediaView } from './MediaView';
 export { MediaContext, MediaReplaceContext } from '../lib/media-context';
 export const MediaNode = Node.create({

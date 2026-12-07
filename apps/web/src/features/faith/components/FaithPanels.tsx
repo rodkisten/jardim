@@ -12,9 +12,23 @@ import { FaithPublications } from './FaithPublications';
 export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> }) {
   const { date, navigate, data, rosary, view } = state;
   const panels: Record<string, React.ReactNode> = {
-    formation: <FaithPublications key="formation" tag="fides-et-ratio" empty="As aulas de formação aparecerão aqui." />,
-    scripture: <FaithPublications key="scripture" tag="sacra-scriptura" empty="Nenhuma edição bíblica importada." />,
-    library: <FaithPublications key="library" tag="bibliotheca" empty="Nenhuma publicação no acervo." />,
+    formation: (
+      <FaithPublications
+        key="formation"
+        tag="fides-et-ratio"
+        empty="As aulas de formação aparecerão aqui."
+      />
+    ),
+    scripture: (
+      <FaithPublications
+        key="scripture"
+        tag="sacra-scriptura"
+        empty="Nenhuma edição bíblica importada."
+      />
+    ),
+    library: (
+      <FaithPublications key="library" tag="bibliotheca" empty="Nenhuma publicação no acervo." />
+    ),
     novenas: <Novena />,
     prayers: <PrayerLibrary category="saints" />,
     ejaculations: <PrayerLibrary category="short" />,
@@ -28,13 +42,9 @@ export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> 
         }}
       />
     ),
-    calendar: (
-      <FaithCalendar data={data} date={date} onSelect={state.setDate} />
-    ),
+    calendar: <FaithCalendar data={data} date={date} onSelect={state.setDate} />,
     rosary: <Rosarium key={date + rosary.type} date={date} rosary={rosary} />,
-    readings: (
-      <FaithReader state={state} />
-    ),
+    readings: <FaithReader state={state} />,
     lectio: validDate(date) && (
       <Lectio
         key={date}
@@ -42,9 +52,7 @@ export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> 
         passages={data?.readings.status === 'available' ? readings(data.readings.items) : []}
       />
     ),
-    saints: (
-      <FaithSaints data={data} />
-    ),
+    saints: <FaithSaints data={data} />,
     notes: <DimensionNotes dimension="fé" kinds={['oração', 'intenção', 'gratidão', 'reflexão']} />,
   };
   return panels[view];

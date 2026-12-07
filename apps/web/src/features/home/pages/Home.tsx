@@ -6,9 +6,9 @@ import { useHomeDashboard } from '../hooks/useHomeDashboard';
 import { homePanels } from '../components/HomePanels';
 import { HomeHero } from '../components/HomeHero';
 export function Home() {
- const dashboard = useHomeDashboard();
- const { now, modules, order, sizes, editing, layoutError, setLayoutError } = dashboard;
- const panels = homePanels(dashboard);
+  const dashboard = useHomeDashboard();
+  const { now, modules, order, sizes, editing, layoutError, setLayoutError } = dashboard;
+  const panels = homePanels(dashboard);
   return (
     <div className="space-y-7">
       <HomeHero now={now} diary={modules.diary} />

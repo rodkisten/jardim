@@ -2,7 +2,11 @@ import type { Editor } from '@tiptap/core';
 import type { useDiaryMarkdownState } from '../hooks/useDiaryMarkdown';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { lazy, Suspense, useDeferredValue, useMemo } from 'react';
-const MarkdownEditor = lazy(() => import('../../editor/components/MarkdownEditor').then(module => ({ default: module.MarkdownEditor })));
+const MarkdownEditor = lazy(() =>
+  import('../../editor/components/MarkdownEditor').then((module) => ({
+    default: module.MarkdownEditor,
+  })),
+);
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
 import { readTheme, themeStyle } from '../../garden-ui/GardenMarkdown';
@@ -19,23 +23,24 @@ type Props = {
 };
 
 export function DiaryEditorPanels({ editor, immersive, markdownState, insert, onFiles }: Props) {
-  const {
-    markdown,
-    setMarkdown,
-    markdownError,
-    blocker,
-    conversionPending,
-    setConversionPending,
-  } = markdownState;
+  const { markdown, setMarkdown, markdownError, blocker, conversionPending, setConversionPending } =
+    markdownState;
   const visualDocument = useEditorState({ editor, selector: ({ editor }) => editor.state.doc });
   const deferredDocument = useDeferredValue(visualDocument);
   const deferredMarkdown = useDeferredValue(markdown);
-  const source = useMemo(() => deferredMarkdown ?? editor.getMarkdown(), [deferredMarkdown, deferredDocument, editor]);
-  const theme = useMemo(() => gardenMarkdownParts(source).flatMap(part => {
-    if (part.type !== 'garden') return [];
-    const result = readTheme(part.source);
-    return result?.success ? [result.data] : [];
-  })[0], [source]);
+  const source = useMemo(
+    () => deferredMarkdown ?? editor.getMarkdown(),
+    [deferredMarkdown, deferredDocument, editor],
+  );
+  const theme = useMemo(
+    () =>
+      gardenMarkdownParts(source).flatMap((part) => {
+        if (part.type !== 'garden') return [];
+        const result = readTheme(part.source);
+        return result?.success ? [result.data] : [];
+      })[0],
+    [source],
+  );
   return (
     <>
       {conversionPending && (
@@ -51,40 +56,36 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           {markdownError}
         </p>
       )}
-      <div
-        className={
-          immersive
-              ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6'
-              : ''
-        }
-      >
+      <div className={immersive ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6' : ''}>
         {markdown !== null && (
           <div className="min-w-0">
             <GardenThemeStudio source={markdown} onChange={setMarkdown} />
-            <Suspense fallback={<p className="p-3 text-sm text-muted-foreground">Carregando Markdown…</p>}>
-            <MarkdownEditor
-              value={markdown}
-              onChange={(source) => {
-                setConversionPending(true);
-                setUpdateBlocker('markdown:' + blocker, true);
-                setMarkdown(source);
-              }}
-              insert={insert}
-              onFiles={onFiles}
-            />
+            <Suspense
+              fallback={<p className="p-3 text-sm text-muted-foreground">Carregando Markdown…</p>}
+            >
+              <MarkdownEditor
+                value={markdown}
+                onChange={(source) => {
+                  setConversionPending(true);
+                  setUpdateBlocker('markdown:' + blocker, true);
+                  setMarkdown(source);
+                }}
+                insert={insert}
+                onFiles={onFiles}
+              />
             </Suspense>
           </div>
         )}
-        {(markdown === null) && (
+        {markdown === null && (
           <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
-                <EditorContent
-                  className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
-                  editor={editor}
-                />
-                <SelectionToolbar editor={editor} />
-                <HashtagEditorSuggestions editor={editor} />
-              </>
+              <EditorContent
+                className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
+                editor={editor}
+              />
+              <SelectionToolbar editor={editor} />
+              <HashtagEditorSuggestions editor={editor} />
+            </>
           </div>
         )}
       </div>

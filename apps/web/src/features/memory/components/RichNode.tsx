@@ -155,7 +155,12 @@ export function RichNode({
     case 'heading': {
       const level = Number(attrs(node).level);
       const Heading = ([1, 2, 3, 4, 5, 6].includes(level) ? `h${level}` : 'h3') as
-        'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        | 'h1'
+        | 'h2'
+        | 'h3'
+        | 'h4'
+        | 'h5'
+        | 'h6';
       return <Heading>{children}</Heading>;
     }
     case 'blockquote':

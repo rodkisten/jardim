@@ -4,8 +4,8 @@ import { VaultBackup } from '../components/VaultBackup';
 import { VaultRestore } from '../components/VaultRestore';
 import { VaultDraft } from '../components/VaultDraft';
 export function Vault() {
- const state = useVault();
- const { busy, progress, error, message } = state;
+  const state = useVault();
+  const { busy, progress, error, message } = state;
   return (
     <section className="space-y-4">
       <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -13,7 +13,8 @@ export function Vault() {
       </h1>
       <p className="text-sm text-muted-foreground">
         Backup criptografado das memórias disponíveis neste dispositivo. Inclui anexos locais.
-        Inclui cápsulas, imagens originais disponíveis e snapshots de revisões locais. Rascunhos possuem um arquivo criptografado separado.
+        Inclui cápsulas, imagens originais disponíveis e snapshots de revisões locais. Rascunhos
+        possuem um arquivo criptografado separado.
       </p>
       <VaultBackup state={state} />
       <VaultRestore state={state} />

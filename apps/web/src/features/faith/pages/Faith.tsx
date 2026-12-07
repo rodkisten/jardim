@@ -10,7 +10,9 @@ export function Faith() {
   const destinations = faithDestinations(rosary);
   return (
     <section className="mx-auto min-w-0 max-w-2xl space-y-6 pb-8">
-      {view === 'home' ? <FaithHome state={state} /> : (
+      {view === 'home' ? (
+        <FaithHome state={state} />
+      ) : (
         <>
           <header className="flex items-center gap-3">
             <Button variant="ghost" aria-label="Voltar ao Santuário" onClick={() => open('home')}>

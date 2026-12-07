@@ -29,10 +29,7 @@ const MAX_TAKEOUT_ITEMS = 250_000;
 
 /** Remove caracteres de controle invisíveis e normaliza espaços sem truncar conteúdo válido. */
 function sanitizeText(raw: string, maxLen: number): string {
-  return stripControlCharacters(raw)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+  return stripControlCharacters(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
 /** Cria um título resumido sem cortar palavras abruptamente no meio, quando possível. */
@@ -113,9 +110,7 @@ export function parseTakeoutActivity(input: unknown, now = Date.now()): TakeoutA
   if (!product || !detail) return null;
 
   const isPotentiallyTruncated =
-    detail.endsWith('...') ||
-    detail.endsWith('…') ||
-    detail.length >= SAFE_MAX_DETAIL_LEN;
+    detail.endsWith('...') || detail.endsWith('…') || detail.length >= SAFE_MAX_DETAIL_LEN;
 
   const rawUrl = typeof row.titleUrl === 'string' ? row.titleUrl : '';
   const { url: sanitizedUrl, isYoutubeVideo } = sanitizeTakeoutUrl(rawUrl);
@@ -127,8 +122,7 @@ export function parseTakeoutActivity(input: unknown, now = Date.now()): TakeoutA
       : 'google_my_activity';
 
   // Se o registro não for do produto YouTube, evita associar um ID de vídeo direto
-  const finalUrl =
-    source === 'google_my_activity' && isYoutubeVideo ? FALLBACK_URL : sanitizedUrl;
+  const finalUrl = source === 'google_my_activity' && isYoutubeVideo ? FALLBACK_URL : sanitizedUrl;
 
   const observedAt = new Date(time).toISOString();
 
@@ -163,7 +157,7 @@ export function parseTakeoutJson(text: string, now = Date.now()): TakeoutBatchRe
   const warnings: string[] = [];
   if (input.length > MAX_TAKEOUT_ITEMS) {
     warnings.push(
-      `Limite de segurança atingido: apenas os primeiros ${MAX_TAKEOUT_ITEMS} registros foram processados.`
+      `Limite de segurança atingido: apenas os primeiros ${MAX_TAKEOUT_ITEMS} registros foram processados.`,
     );
   }
 

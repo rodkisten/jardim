@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { writeComposerJournal, acknowledgeComposerJournal } from "../../../utils/composer-journal";
+import { writeComposerJournal, acknowledgeComposerJournal } from '../../../utils/composer-journal';
 import { measureAsync } from '../../../utils/editor-performance';
-import { ComposerConflictError, saveComposer, type ComposerSnapshot } from '../../../utils/composer-store';
+import {
+  ComposerConflictError,
+  saveComposer,
+  type ComposerSnapshot,
+} from '../../../utils/composer-store';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
 type DraftPersistenceOptions = {
@@ -108,5 +112,17 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
       flush();
     };
   }, []);
-  return { snapshot, setSnapshot, storageError, pending, conflict, revision, conflicted, current, dirty, flushDraft, change };
+  return {
+    snapshot,
+    setSnapshot,
+    storageError,
+    pending,
+    conflict,
+    revision,
+    conflicted,
+    current,
+    dirty,
+    flushDraft,
+    change,
+  };
 }

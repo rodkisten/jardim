@@ -75,7 +75,10 @@ export function useOracle<T>(feature: 'astro', context: (value: T) => Record<str
         }
         text += decoder.decode();
         if (!text.trim()) throw Error('Resposta vazia');
-        if (active.current === controller) { setData({ text, model }); setComplete(true); }
+        if (active.current === controller) {
+          setData({ text, model });
+          setComplete(true);
+        }
       } finally {
         reader.releaseLock();
       }

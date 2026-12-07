@@ -16,14 +16,40 @@ export function Diary() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const mounted = useRef(false);
-  const { cloudStatus, setCloudStatus, publishing, cloudAllowed, cloudScheduler } = useDiaryCloudSync(mounted);
-  const { snapshot, setSnapshot, storageError, pending, conflict, revision, conflicted, current, dirty, flushDraft, change } = useDiaryDraftPersistence({
+  const { cloudStatus, setCloudStatus, publishing, cloudAllowed, cloudScheduler } =
+    useDiaryCloudSync(mounted);
+  const {
+    snapshot,
+    setSnapshot,
+    storageError,
+    pending,
+    conflict,
+    revision,
+    conflicted,
+    current,
+    dirty,
+    flushDraft,
+    change,
+  } = useDiaryDraftPersistence({
     mounted,
     onSaved: (value) => {
       if (cloudAllowed()) cloudScheduler.current.schedule(value);
     },
   });
-  const { options, setOptions, results, setResults, progress, processing, compressionLock, pendingImports, importFiles, queueImages, replaceMedia, recompress } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError });
+  const {
+    options,
+    setOptions,
+    results,
+    setResults,
+    progress,
+    processing,
+    compressionLock,
+    pendingImports,
+    importFiles,
+    queueImages,
+    replaceMedia,
+    recompress,
+  } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError });
   const navigate = useNavigate();
   const keyboardInset = useKeyboardInset();
   useEffect(() => {
@@ -34,7 +60,8 @@ export function Diary() {
       onRemoteFailure: () => {
         if (active) setCloudStatus('Recuperação remota indisponível');
       },
-    }).then((value) => {
+    })
+      .then((value) => {
         if (active) {
           const restored = {
             ...value,
@@ -69,8 +96,17 @@ export function Diary() {
     [change],
   );
   const { exporting, exportRecovery, submit } = useDiaryPublication({
-    busy, setBusy, setError, current, revision, conflicted, dirty, publishing,
-    compressionLock, pendingImports, flushDraft,
+    busy,
+    setBusy,
+    setError,
+    current,
+    revision,
+    conflicted,
+    dirty,
+    publishing,
+    compressionLock,
+    pendingImports,
+    flushDraft,
     cancelCloud: () => cloudScheduler.current.cancel(),
     onPublished: () => navigate({ to: '/timeline' }),
   });

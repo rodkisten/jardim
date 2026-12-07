@@ -21,14 +21,20 @@ import { LinksWidget } from './LinksWidget';
 import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
-    case 'overview': return <OverviewWidget block={block}/>;
-    case 'project-board': return <ProjectBoardWidget block={block}/>;
-    case 'links': return <LinksWidget block={block}/>;
-    case 'diagram': return <DiagramWidget block={block}/>;
+    case 'overview':
+      return <OverviewWidget block={block} />;
+    case 'project-board':
+      return <ProjectBoardWidget block={block} />;
+    case 'links':
+      return <LinksWidget block={block} />;
+    case 'diagram':
+      return <DiagramWidget block={block} />;
     case 'metric':
       return <Metric block={block} />;
-    case 'reflection': return <ReflectionWidget block={block}/>;
-    case 'grid': return <GridWidget block={block}/>;
+    case 'reflection':
+      return <ReflectionWidget block={block} />;
+    case 'grid':
+      return <GridWidget block={block} />;
     case 'checklist':
     case 'counter':
     case 'form':
@@ -39,14 +45,23 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
       return <Tabs block={block} />;
     case 'calendar':
       return <Calendar block={block} />;
-    case 'timeline': return <TimelineWidget block={block}/>;
-    case 'music': return <MusicWidget block={block}/>;
-    case 'project-status': return <ProjectStatusWidget block={block}/>;
-    case 'accordion': return <AccordionWidget block={block}/>;
-    case 'progress': return <ProgressWidget block={block}/>;
-    case 'table': return <TableWidget block={block}/>;
-    case 'gallery': return <GalleryWidget block={block}/>;
-    case 'callout': return <CalloutWidget block={block}/>;
-    case 'code': return <CodeWidget block={block}/>;
+    case 'timeline':
+      return <TimelineWidget block={block} />;
+    case 'music':
+      return <MusicWidget block={block} />;
+    case 'project-status':
+      return <ProjectStatusWidget block={block} />;
+    case 'accordion':
+      return <AccordionWidget block={block} />;
+    case 'progress':
+      return <ProgressWidget block={block} />;
+    case 'table':
+      return <TableWidget block={block} />;
+    case 'gallery':
+      return <GalleryWidget block={block} />;
+    case 'callout':
+      return <CalloutWidget block={block} />;
+    case 'code':
+      return <CodeWidget block={block} />;
   }
 }

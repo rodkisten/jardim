@@ -96,7 +96,11 @@ async function resource(
     return unavailable(name);
   }
 }
-export async function faith(url: URL, fetcher: typeof fetch = fetch, db?: D1Database): Promise<Response> {
+export async function faith(
+  url: URL,
+  fetcher: typeof fetch = fetch,
+  db?: D1Database,
+): Promise<Response> {
   const path = url.pathname.replace(/\/$/, '') || '/faith';
   const suffix = path.slice('/faith'.length);
   const explicit = /^\/(\d{4}-\d{2}-\d{2})$/.exec(suffix)?.[1];

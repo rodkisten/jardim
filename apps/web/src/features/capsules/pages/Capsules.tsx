@@ -2,7 +2,8 @@ import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
 import { MemoryList } from '../../../features/timeline/components/MemoryList';
 import { useCapsulesPage } from '../hooks/useCapsulesPage';
 export function Capsules() {
- const { state, saved, error, busy, month, selected, setMonth, setSelected, memories, create } = useCapsulesPage();
+  const { state, saved, error, busy, month, selected, setMonth, setSelected, memories, create } =
+    useCapsulesPage();
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-semibold">Cápsulas</h1>

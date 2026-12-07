@@ -18,7 +18,7 @@ async function detachedBlob(blob: Blob): Promise<Blob> {
   return new Blob([bytes], { type: blob.type });
 }
 export class GardenDB extends Dexie {
-  publications!: EntityTable<{key:string;memory:Memory}, 'key'>;
+  publications!: EntityTable<{ key: string; memory: Memory }, 'key'>;
   memories!: EntityTable<Memory, 'id'>;
   outbox!: EntityTable<Operation, 'operationId'>;
   meta!: EntityTable<{ key: string; value: number }, 'key'>;
@@ -49,9 +49,9 @@ export class GardenDB extends Dexie {
     });
     this.version(3).stores({ attachments: 'id,uploaded' });
     this.version(4).stores({ capsules: 'id,uploaded' });
-    this.version(5).stores({publications:'key'});
+    this.version(5).stores({ publications: 'key' });
     // Retain existing optimized upload receipts and index originals for resumable R2 transfer.
-    this.version(6).stores({attachments:'id,uploaded,originalUploaded'});
+    this.version(6).stores({ attachments: 'id,uploaded,originalUploaded' });
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
@@ -105,17 +105,24 @@ export class GardenDB extends Dexie {
     });
     const op = { operationId: crypto.randomUUID(), memory };
     // A memory must never commit without its delivery operation, even if the tab closes.
-    return this.transaction('rw', this.memories, this.outbox, this.attachments, this.publications, async () => {
-      if (publicationKey) {
-        const receipt = await this.publications.get(publicationKey);
-        if (receipt) return receipt.memory;
-      }
-      await this.memories.add(memory);
-      await this.outbox.add(op);
-      await this.attachments.bulkAdd(attachments);
-      if (publicationKey) await this.publications.add({key:publicationKey,memory});
-      return memory;
-    });
+    return this.transaction(
+      'rw',
+      this.memories,
+      this.outbox,
+      this.attachments,
+      this.publications,
+      async () => {
+        if (publicationKey) {
+          const receipt = await this.publications.get(publicationKey);
+          if (receipt) return receipt.memory;
+        }
+        await this.memories.add(memory);
+        await this.outbox.add(op);
+        await this.attachments.bulkAdd(attachments);
+        if (publicationKey) await this.publications.add({ key: publicationKey, memory });
+        return memory;
+      },
+    );
   }
   async change(
     id: string,

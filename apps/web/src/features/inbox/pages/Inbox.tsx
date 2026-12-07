@@ -1,7 +1,7 @@
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { useInboxPage } from '../hooks/useInboxPage';
 export function Inbox() {
- const { items, pending, error, busy, refresh, decide } = useInboxPage();
+  const { items, pending, error, busy, refresh, decide } = useInboxPage();
   return (
     <section className="space-y-3">
       <header className="flex items-center justify-between">

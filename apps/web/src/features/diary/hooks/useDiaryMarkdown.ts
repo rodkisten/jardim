@@ -52,8 +52,15 @@ export function useDiaryMarkdownConversion(
   state: ReturnType<typeof useDiaryMarkdownState>,
   onChange: (body: string, document: RichDocument | null) => void,
 ) {
-  const { markdown, blocker, applying, setConversionPending, setPreviewSource, setMarkdownError, validatedSource } =
-    state;
+  const {
+    markdown,
+    blocker,
+    applying,
+    setConversionPending,
+    setPreviewSource,
+    setMarkdownError,
+    validatedSource,
+  } = state;
   useEffect(() => {
     return () => setUpdateBlocker('markdown:' + blocker, false);
   }, [blocker]);
@@ -67,11 +74,14 @@ export function useDiaryMarkdownConversion(
       if (markdown === editor.getMarkdown()) {
         const parsed = RichDocument.safeParse(editor.getJSON());
         if (parsed.success) {
-          latestChange.current(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
+          latestChange.current(
+            hasGardenMarkdown(markdown) ? markdown : editor.getText(),
+            parsed.data,
+          );
         } else {
           validatedSource.current = null;
           latestChange.current(markdown, null);
-          setMarkdownError("Documento visual inválido.");
+          setMarkdownError('Documento visual inválido.');
           setConversionPending(false);
           return;
         }
@@ -110,7 +120,10 @@ export function useDiaryMarkdownConversion(
         validatedSource.current = markdown;
         setMarkdownError('');
         setUpdateBlocker('markdown:' + blocker, false);
-        latestChange.current(hasGardenMarkdown(markdown) ? markdown : editor.getText(), parsed.data);
+        latestChange.current(
+          hasGardenMarkdown(markdown) ? markdown : editor.getText(),
+          parsed.data,
+        );
       } catch (error) {
         validatedSource.current = null;
         latestChange.current(markdown, null);
