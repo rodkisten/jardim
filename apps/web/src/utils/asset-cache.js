@@ -3,6 +3,14 @@ const MAX_ENTRIES = 1200;
 const MAX_BYTES = 2 * 1024 * 1024;
 const TOTAL_BYTES = 128 * 1024 * 1024;
 const pending = new Map();
+const metrics = { hits: 0, misses: 0, coalesced: 0, avoidedBytes: 0, evictions: 0, errors: 0 };
+
+export async function assetCacheStats() {
+  await writes.catch(() => {});
+  const cache = await caches.open(ASSET_CACHE);
+  const entries = await getInventory(cache);
+  return { ...metrics, entries: entries.size, bytes: [...entries.values()].reduce((sum, entry) => sum + entry.size, 0), budget: await cacheBudget() };
+}
 let inventory;
 let lastCheckpoint = 0;
 let dirtyTouches = 0;
@@ -62,6 +70,7 @@ async function storeAsset(cache, request, response, size) {
     if (!oldest) break;
     await cache.delete(oldest[1].key);
     entries.delete(oldest[0]);
+    metrics.evictions++;
     total -= oldest[1].size;
   }
   await cache.put(request, response);
@@ -84,9 +93,12 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
     cache = await storage.open(ASSET_CACHE);
     hit = await cache.match(request);
   } catch {
+    metrics.errors++;
     return network(request);
   }
   if (hit) {
+    metrics.hits++;
+    metrics.avoidedBytes += Number(hit.headers.get('content-length')) || 0;
     const touch = writes.catch(() => {}).then(async () => {
       const entries = await getInventory(cache);
       const entry = entries.get(request.url);
@@ -102,7 +114,9 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
     return hit;
   }
   const key = request.url;
-  if (!pending.has(key)) {
+  if (pending.has(key)) metrics.coalesced++;
+  else {
+    metrics.misses++;
     const task = (async () => {
       const response = await network(request);
       const length = Number(response.headers.get('content-length'));
@@ -114,7 +128,7 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
         writes = writes.catch(() => {}).then(async () => {
           await storeAsset(cache, request, copy, length);
         });
-        await writes.catch(() => {});
+        await writes.catch(() => { metrics.errors++; });
       }
       return response;
     })().finally(() => pending.delete(key));
