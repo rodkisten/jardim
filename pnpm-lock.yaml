@@ -339,12 +339,6 @@ importers:
       '@fontsource-variable/inter':
         specifier: 5.3.0
         version: 5.3.0
-      '@jsquash/avif':
-        specifier: ^2.1.1
-        version: 2.1.1
-      '@jsquash/webp':
-        specifier: ^1.5.0
-        version: 1.5.0
       '@lezer/highlight':
         specifier: ^1.2.1
         version: 1.2.5
@@ -423,9 +417,6 @@ importers:
       astronomy-engine:
         specifier: ^2.1.19
         version: 2.1.19
-      browser-image-compression:
-        specifier: 2.0.2
-        version: 2.0.2
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -468,9 +459,6 @@ importers:
       photoswipe:
         specifier: 5.4.4
         version: 5.4.4
-      pica:
-        specifier: 10.0.3
-        version: 10.0.3
       posthog-js:
         specifier: ^1.455.4
         version: 1.455.4(@types/react@19.3.0)(react@19.3.1)

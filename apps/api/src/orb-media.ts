@@ -7,13 +7,18 @@ type MediaEngineEnv = Env & {
 };
 
 const rasterTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
-type Preset = 'favicon' | 'thumbnail' | 'preview' | 'cover' | {
-  width: number;
-  height: number;
-  quality: number;
-  format: 'webp' | 'avif';
-  fit: 'contain';
-};
+type Preset =
+  | 'favicon'
+  | 'thumbnail'
+  | 'preview'
+  | 'cover'
+  | {
+      width: number;
+      height: number;
+      quality: number;
+      format: 'webp' | 'avif';
+      fit: 'contain';
+    };
 
 export async function renderOrbImage(
   env: MediaEngineEnv,
