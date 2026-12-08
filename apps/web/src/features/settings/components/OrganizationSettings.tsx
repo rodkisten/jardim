@@ -1,3 +1,4 @@
+import { confirmImport } from '../../cultural-import/library';
 import { useState } from 'react';
 import { CulturalImportPanel } from '../../cultural-import/CulturalImportPanel';
 import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
@@ -26,8 +27,8 @@ export function OrganizationSettings() {
         </CardContent>
       </Card>
       <ModuleSettings />
-      <CulturalImportPanel onReady={setPrepared} />
-      {prepared && <p role="status" className="text-sm text-muted-foreground">Seleção preparada neste dispositivo. A publicação na timeline ainda não está disponível.</p>}
+      <CulturalImportPanel onReady={id => { setPrepared('Salvando histórico…'); void confirmImport(id).then(count => setPrepared(count.toLocaleString('pt-BR') + ' novos registros salvos neste dispositivo.')).catch(() => setPrepared('Falha ao salvar. Tente novamente.')); }} />
+      {prepared && <p role="status" className="text-sm text-muted-foreground">{prepared}</p>}
     </div>
   );
 }
