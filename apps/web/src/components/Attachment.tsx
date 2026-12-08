@@ -57,46 +57,43 @@ export function Attachment({ id }: { id: string }) {
       try {
         const online = navigator.onLine;
 
-        // Dispara leitura local e verificações remotas em paralelo desde o início
-        const [local, size, remote, remoteOriginal] = await Promise.all([
+        const [local, size] = await Promise.all([
           db.attachments.get(id),
-          readImageDimensions(id),
-          online ? head(url) : Promise.resolve(null),
-          online ? head(originalEndpoint) : Promise.resolve(null),
+          readImageDimensions(id).catch(() => undefined),
         ]);
-
         if (disposed) return;
         if (size) setDimensions(size);
-
-        const hasRemote = Boolean(remote?.ok);
-        const hasRemoteOriginal = Boolean(remoteOriginal?.ok);
 
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
           if (local.original) originalUrl = URL.createObjectURL(local.original);
-
           const isImage = local.blob.type.startsWith('image/');
-          const resolvedOriginalName = hasRemoteOriginal
-            ? decodeHeaderFilename(
-                remoteOriginal!.headers.get('X-Media-Original-Name'),
-                local.originalName ?? local.name,
-              )
-            : local.originalName;
-
           setMedia({
-            // Rede como fonte principal quando disponível; blob local como fallback
-            url: hasRemote ? url : objectUrl,
+            url: objectUrl,
             fallbackUrl: objectUrl,
-            displayUrl: isImage && hasRemote ? url + '?preset=cover' : undefined,
-            fullUrl: hasRemote ? url : undefined,
+            displayUrl: isImage && online && local.uploaded ? url + '?preset=cover' : undefined,
+            fullUrl: online && local.uploaded ? url : undefined,
             type: local.blob.type,
             name: local.name,
-            originalUrl: originalUrl || (hasRemoteOriginal ? originalEndpoint : undefined),
-            originalName: resolvedOriginalName,
+            originalUrl: originalUrl || undefined,
+            originalName: local.originalName,
           });
+          if (online && local.uploaded && !originalUrl && isImage) {
+            const remoteOriginal = await head(originalEndpoint);
+            if (!disposed && remoteOriginal?.ok) {
+              setMedia((current) => current ? {
+                ...current,
+                originalUrl: originalEndpoint,
+                originalName: decodeHeaderFilename(remoteOriginal.headers.get('X-Media-Original-Name'), local.originalName ?? local.name),
+              } : current);
+            }
+          }
           return;
         }
 
+        const remote = online ? await head(url) : null;
+        if (disposed) return;
+        const hasRemote = Boolean(remote?.ok);
         if (!hasRemote) throw new Error('Anexo ainda não recebido.');
 
         const type = remote!.headers.get('Content-Type') || '';
@@ -108,16 +105,11 @@ export function Attachment({ id }: { id: string }) {
           name: 'anexo',
           displayUrl: isImage ? url : undefined,
           fullUrl: url,
-          ...(isImage && hasRemoteOriginal
-            ? {
-                originalUrl: originalEndpoint,
-                originalName: decodeHeaderFilename(
-                  remoteOriginal!.headers.get('X-Media-Original-Name'),
-                  'original',
-                ),
-              }
-            : {}),
         });
+        if (isImage) {
+          const original = await head(originalEndpoint);
+          if (!disposed && original?.ok) setMedia((current) => current ? { ...current, originalUrl: originalEndpoint, originalName: decodeHeaderFilename(original.headers.get('X-Media-Original-Name'), 'original') } : current);
+        }
       } catch (err) {
         if (!disposed && !(err instanceof DOMException && err.name === 'AbortError')) {
           setError(err instanceof Error ? err.message : 'Não foi possível abrir o anexo.');

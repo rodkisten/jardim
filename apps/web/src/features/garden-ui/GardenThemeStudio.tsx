@@ -91,7 +91,7 @@ export function GardenThemeStudio({
         onClick={() => (open ? setOpen(false) : begin())}
       >
         <Palette className="size-4" />
-        Tema dos componentes
+        Tema da nota
       </Button>
       {open && (
         <div className="space-y-3 p-2">
@@ -100,17 +100,19 @@ export function GardenThemeStudio({
               <button
                 key={preset.name}
                 type="button"
-                className="rounded-md border border-border px-2 py-1"
+                aria-pressed={draft.primary === preset.primary && draft.card === preset.card}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 aria-pressed:ring-2 aria-pressed:ring-primary"
                 onClick={() =>
                   setDraft({
                     ...defaults,
                     primary: preset.primary,
                     card: preset.card,
-                    foreground: preset.primary,
-                    border: preset.primary,
+                    foreground: defaults.foreground,
+                    border: defaults.border,
                   })
                 }
               >
+                <span aria-hidden="true" className="size-4 rounded-full border border-border" style={{ backgroundColor: preset.primary }} />
                 {preset.name}
               </button>
             ))}

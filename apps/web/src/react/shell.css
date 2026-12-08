@@ -9,9 +9,9 @@
 }
 
 :root {
-  --jardim-font-headings: 'Fraunces Variable', Georgia, serif;
+  --jardim-font-headings: 'Fraunces Variable', 'Mona Sans', sans-serif;
   --jardim-font-headings-ls: -0.035em;
-  --jardim-font-editorial: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
+  --jardim-font-editorial: 'Fraunces Variable', 'Mona Sans', sans-serif;
   --jardim-font-interface: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --jardim-heading-weight: 600;
   --jardim-display-weight: 700;

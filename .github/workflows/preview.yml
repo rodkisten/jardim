@@ -10,6 +10,7 @@ on:
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
+  packages: read
   pull-requests: write
 concurrency:
   group: jardim-preview
@@ -30,10 +31,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@rodkisten'
       - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm typecheck:react
       - run: pnpm --filter @rodkisten/jardim-web build -- --base=/
         if: vars.JARDIM_FULL_STACK_PREVIEW != 'true'

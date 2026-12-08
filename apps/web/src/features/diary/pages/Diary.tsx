@@ -2,7 +2,6 @@ import { useDiaryCloudSync } from '../hooks/useDiaryCloudSync';
 import { DiaryRecoveryAlerts } from '../components/DiaryRecoveryAlerts';
 import { recoverDiaryDraft } from '../lib/recover-diary-draft';
 import { useDiaryPublication } from '../hooks/useDiaryPublication';
-import { useKeyboardInset } from '../../../utils/use-keyboard-inset';
 import { useDiaryDraftPersistence } from '../hooks/useDiaryDraftPersistence';
 import { inlineMediaIds } from '../../../utils/inline-media';
 import { useDiaryMedia } from '../hooks/useDiaryMedia';
@@ -51,7 +50,6 @@ export function Diary() {
     recompress,
   } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError });
   const navigate = useNavigate();
-  const keyboardInset = useKeyboardInset();
   useEffect(() => {
     let active = true;
     mounted.current = true;
@@ -114,7 +112,7 @@ export function Diary() {
   const { draft } = snapshot;
   return (
     <form
-      className="jardim-compose min-w-0 max-w-full space-y-5 pb-28"
+      className="jardim-compose min-w-0 max-w-full space-y-3 pb-24"
       onSubmit={submit}
       onPaste={(e) => {
         const files = Array.from(e.clipboardData.files);
@@ -135,9 +133,7 @@ export function Diary() {
       }}
     >
       <header className="space-y-1 pb-1">
-        <p className="jardim-eyebrow text-muted-foreground">Diário pessoal</p>
-        <h1 className="jardim-editorial text-3xl sm:text-4xl">Nova memória</h1>
-        <p className="text-sm text-muted-foreground">Guarde um fragmento do seu dia.</p>
+        <h1 className="jardim-editorial text-2xl sm:text-3xl">Nova memória</h1>
       </header>
       <DiaryDraftStatus storageError={storageError} pending={pending} cloudStatus={cloudStatus} />
       <DiaryComposerPanels
@@ -183,8 +179,7 @@ export function Diary() {
         retry={() => change(snapshot)}
       />
       <div
-        style={keyboardInset ? { bottom: keyboardInset + 8 } : undefined}
-        className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:bottom-3"
+        className="border-t border-border pt-3"
       >
         <Button type="submit" disabled={busy || processing || conflict} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}

@@ -12,6 +12,7 @@ import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorS
 import { readTheme, themeStyle } from '../../garden-ui/GardenMarkdown';
 import { gardenMarkdownParts } from '../../../utils/markdown-engine';
 import { GardenThemeStudio } from '../../garden-ui/GardenThemeStudio';
+import { applyNoteTheme } from '../lib/apply-note-theme';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
 type Props = {
@@ -56,6 +57,12 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           {markdownError}
         </p>
       )}
+      {markdown === null && (
+        <GardenThemeStudio
+          source={source}
+          onChange={(next) => applyNoteTheme(editor, next)}
+        />
+      )}
       <div className={immersive ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6' : ''}>
         {markdown !== null && (
           <div className="min-w-0">
@@ -80,7 +87,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
               <EditorContent
-                className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
+                className={immersive ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none" : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"}
                 editor={editor}
               />
               <SelectionToolbar editor={editor} />

@@ -20,10 +20,24 @@ export function ImageViewer({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [fallback, setFallback] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [fullFailed, setFullFailed] = useState(false);
   const source = fallback && fallbackUrl ? fallbackUrl : url;
   const dialog = useRef<HTMLDialogElement>(null);
+  if (failed) {
+    return (
+      <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground">
+        <span>Imagem indisponível</span>
+        <Button variant="ghost" size="sm" onClick={() => {
+          setFailed(false);
+          setLoaded(false);
+          setFallback(false);
+          setAttempt((value) => value + 1);
+        }}>Tentar novamente</Button>
+      </div>
+    );
+  }
   return (
     <>
       <button
@@ -43,6 +57,7 @@ export function ImageViewer({
         }}
       >
         <img
+          key={attempt}
           className={
             'jardim-image-preview max-h-80 w-full rounded-lg object-contain ' +
             (loaded ? 'is-loaded' : '')
@@ -52,6 +67,7 @@ export function ImageViewer({
             onDimensions?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
           }}
           onError={() => {
+            setLoaded(false);
             if (!fallback && fallbackUrl && fallbackUrl !== url) setFallback(true);
             else setFailed(true);
           }}
@@ -67,11 +83,6 @@ export function ImageViewer({
         />
         {!loaded && !failed && (
           <span aria-hidden="true" className="jardim-skeleton absolute inset-0 rounded-lg" />
-        )}
-        {failed && (
-          <span role="status" className="block p-4 text-xs text-muted-foreground">
-            Imagem indisponível
-          </span>
         )}
         <span
           hidden={!loaded || failed}

@@ -10,6 +10,7 @@ export function useSync() {
     [pending, setPending] = useState(0),
     [conflicts, setConflicts] = useState(0),
     [busy, setBusy] = useState(false);
+  const [queues, setQueues] = useState({ outbox: 0, mutations: 0, attachments: 0, capsules: 0 });
   const [request, setRequest] = useState<((manual?: boolean) => void) | null>(null);
   useEffect(() => {
     if (isPreview) {
@@ -21,14 +22,20 @@ export function useSync() {
       queued = false,
       manualQueued = false;
     const retry = new RetryBackoff();
-    const count = async () => ({
-      pending:
-        (await db.outbox.count()) +
-        (await db.mutations.count()) +
-        (await db.attachments.where('uploaded').equals(0).count()) +
-        (await db.capsules.where('uploaded').equals(0).count()),
-      conflicts: await db.conflicts.count(),
-    });
+    const count = async () => {
+      const [outbox, mutations, attachments, capsules, conflicts] = await Promise.all([
+        db.outbox.count(),
+        db.mutations.count(),
+        db.attachments.where('uploaded').equals(0).count(),
+        db.capsules.where('uploaded').equals(0).count(),
+        db.conflicts.count(),
+      ]);
+      return {
+        pending: outbox + mutations + attachments + capsules,
+        conflicts,
+        queues: { outbox, mutations, attachments, capsules },
+      };
+    };
     async function sync(manual = false) {
       if (disposed) return;
       if (running) {
@@ -78,6 +85,7 @@ export function useSync() {
       next: (result) => {
         if (disposed) return;
         setPending(result.pending);
+        setQueues(result.queues);
         setConflicts(result.conflicts);
         if (result.pending > 0 && result.pending !== previous) void sync();
         previous = result.pending;
@@ -106,5 +114,5 @@ export function useSync() {
     };
   }, []);
   const syncNow = useCallback(() => request?.(true), [request]);
-  return { status, pending, conflicts, busy, syncNow };
+  return { status, pending, conflicts, busy, syncNow, queues };
 }

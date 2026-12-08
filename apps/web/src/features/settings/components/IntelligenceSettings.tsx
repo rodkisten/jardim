@@ -1,3 +1,4 @@
+import { CulturalDataSettings } from './CulturalDataSettings';
 import { OraclePromptSettings } from '../../../components/OraclePromptSettings';
 import { CulturalEnrichmentPanel } from '../../../components/CulturalEnrichmentPanel';
 import { useInsightSettings, updateInsights } from '../../../hooks/useInsightSettings';
@@ -10,6 +11,7 @@ export function IntelligenceSettings() {
       <OraclePromptSettings />
       <InsightSettingsPanel />
       <CulturalEnrichmentPanel />
+      <CulturalDataSettings />
       <Card>
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Sentio · Sentimentos</h2>

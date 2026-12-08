@@ -10,7 +10,7 @@ export function DiaryDraftStatus({ storageError, pending, cloudStatus }: DiaryDr
     <>
       <p
         role="status"
-        className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
       >
         <span
           aria-hidden="true"
@@ -21,12 +21,8 @@ export function DiaryDraftStatus({ storageError, pending, cloudStatus }: DiaryDr
           : pending
             ? 'Alterações pendentes de salvamento…'
             : 'Rascunho disponível offline'}
+        {cloudStatus && <span className="basis-full pl-4">{cloudStatus}</span>}
       </p>
-      {cloudStatus && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {cloudStatus}
-        </p>
-      )}
     </>
   );
 }

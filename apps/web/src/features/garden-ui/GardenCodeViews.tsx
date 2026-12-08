@@ -6,13 +6,10 @@ import { GardenWidget } from './GardenWidget';
 import { readTheme } from './GardenMarkdown';
 
 function Preview({ source, save }: { source: string; save: (value: string) => void }) {
+  if (readTheme(source)?.success) return null;
   return (
     <div className="not-prose space-y-2 font-sans">
-      {readTheme(source)?.success ? (
-        <p className="text-xs text-muted-foreground">Tema dos componentes</p>
-      ) : (
-        <GardenWidget source={source} />
-      )}
+      <GardenWidget source={source} />
       <GardenInspector source={source} save={save} />
     </div>
   );
