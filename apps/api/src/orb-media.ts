@@ -59,7 +59,9 @@ export async function renderOrbImage(
       new Request('https://media.migos.club/v1/image/transform', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + ORB_MEDIA_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify(typeof preset === 'string' ? { key, preset } : { key, transform: preset }),
+        body: JSON.stringify(
+          typeof preset === 'string' ? { key, preset } : { key, transform: preset },
+        ),
         redirect: 'manual',
         signal: AbortSignal.timeout(35000),
       }),
