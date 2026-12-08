@@ -43,7 +43,7 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
   if (
     cached &&
     ((!force &&
-      cached.version === 9 &&
+      cached.version === 10 &&
       isFresh(cached.updatedAt, cached.image || cached.imageAsset ? 86400000 : 300000)) ||
       !navigator.onLine)
   )
@@ -102,7 +102,7 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
       imageAsset,
       iconAsset,
       icon: decodePreviewImage(data.icon) ?? cached?.icon,
-      version: 9,
+      version: 10,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),

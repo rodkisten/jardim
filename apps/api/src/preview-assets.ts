@@ -49,3 +49,26 @@ export async function readPreviewAsset(request: Request, env: Env, id: string) {
     return new Response(null, { status: 304, headers: { ETag: object.httpEtag } });
   return new Response('body' in object ? (object as R2ObjectBody).body : null, { headers });
 }
+
+/** Persist the actual link-preview response, including query-based media URLs. */
+export async function persistLinkPreview(env: Env, response: Response) {
+  if (!response.ok) return response;
+  const data = (await response.json()) as Record<string, unknown>;
+  for (const field of ['image', 'icon'] as const) {
+    const value = data[field];
+    if (typeof value !== 'string') continue;
+    const match = /^data:(image\/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)$/.exec(value);
+    if (!match) continue;
+    try {
+      const bytes = Uint8Array.from(atob(match[2]!), (char) => char.charCodeAt(0));
+      const asset = await storePreviewAsset(env, bytes, match[1]!);
+      if (asset) {
+        data[field + 'Asset'] = asset;
+        delete data[field];
+      }
+    } catch {
+      // Preserve legacy response if storage is temporarily unavailable.
+    }
+  }
+  return Response.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
+}

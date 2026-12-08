@@ -1,4 +1,4 @@
-import { readPreviewAsset } from './preview-assets';
+import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
 import { tmdbByImdb } from './tmdb';
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
@@ -178,7 +178,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
   if (previewAsset && ['GET', 'HEAD'].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
-  if (path === '/v2/link-preview' && request.method === 'GET') return linkPreview(url);
+  if (path === '/v2/link-preview' && request.method === 'GET') return persistLinkPreview(env, await linkPreview(url));
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
   if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
     const body = await limitedBody(request, 1024);

@@ -44,8 +44,8 @@ export function Attachment({ id }: { id: string }) {
           const image = local.blob.type.startsWith('image/');
           const remote =
             image && navigator.onLine
-              ? await fetch(url, { method: 'HEAD', signal: controller.signal }).catch(
-                  () => null,
+              ? await fetch(url, { method: 'HEAD', signal: controller.signal }).catch(() =>
+                  null,
                 )
               : null;
           if (disposed) return;
