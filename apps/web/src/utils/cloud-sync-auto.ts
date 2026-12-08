@@ -1,3 +1,4 @@
+import { flushCulturalSync } from '../features/cultural-import/sync';
 import { gardenSyncEnabled, gardenSyncEvent } from './garden-sync-consent';
 import { gardenCollection, reconcileGardenState } from './garden-sync';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -47,6 +48,7 @@ export function useCloudAutoSync() {
       if (running || !allowed()) return;
       running = true;
       try {
+        await flushCulturalSync(allowed).catch(() => undefined);
         await navigator.locks.request(
           'jardim-cloud-auto-cycle',
           { ifAvailable: true },
