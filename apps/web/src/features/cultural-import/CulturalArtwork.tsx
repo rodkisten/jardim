@@ -16,18 +16,22 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
     const load = async () => {
       const metadata = await loadLink(href, controller.signal);
       if (controller.signal.aborted || !metadata) return;
-      if (metadata.imageAsset && navigator.onLine) setSource(metadata.imageAsset + '?preset=preview');
+      if (metadata.imageAsset && navigator.onLine)
+        setSource(metadata.imageAsset + '?preset=preview');
       else if (metadata.image) {
         objectUrl = URL.createObjectURL(metadata.image);
         setSource(objectUrl);
       }
     };
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        void load().catch(() => undefined);
-      }
-    }, { rootMargin: '100px' });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          void load().catch(() => undefined);
+        }
+      },
+      { rootMargin: '100px' },
+    );
     observer.observe(root.current);
     return () => {
       observer.disconnect();
@@ -36,8 +40,22 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
     };
   }, [href]);
   const Icon = play.provider === 'spotify' ? Music : Film;
-  return <span ref={root} className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
-    <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-    {source && <img src={source} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" onError={() => setSource('')} />}
-  </span>;
+  return (
+    <span
+      ref={root}
+      className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted"
+    >
+      <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
+      {source && (
+        <img
+          src={source}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+          onError={() => setSource('')}
+        />
+      )}
+    </span>
+  );
 }

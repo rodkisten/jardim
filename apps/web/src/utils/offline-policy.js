@@ -13,7 +13,12 @@ export async function logout(request, network, storage, unregister) {
   if (response.ok || response.status === 303) {
     await Promise.all(
       (await storage.keys())
-        .filter((key) => key.startsWith('workbox-precache') || key.startsWith('jardim-shell-') || key.startsWith('jardim-assets-'))
+        .filter(
+          (key) =>
+            key.startsWith('workbox-precache') ||
+            key.startsWith('jardim-shell-') ||
+            key.startsWith('jardim-assets-'),
+        )
         .map((key) => storage.delete(key)),
     );
     await unregister();

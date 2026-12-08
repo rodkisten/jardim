@@ -11,14 +11,21 @@ export type CulturalPlay = {
 };
 
 type Row = Record<string, unknown>;
-const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : undefined;
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 export function parseSpotifyPlay(value: unknown): CulturalPlay | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Row;
   const ts = str(row.ts);
   const duration = row.ms_played;
-  if (!ts || !Number.isFinite(Date.parse(ts)) || typeof duration !== 'number' || !Number.isSafeInteger(duration) || duration < 0) return null;
+  if (
+    !ts ||
+    !Number.isFinite(Date.parse(ts)) ||
+    typeof duration !== 'number' ||
+    !Number.isSafeInteger(duration) ||
+    duration < 0
+  )
+    return null;
   const track = str(row.master_metadata_track_name);
   const episode = str(row.episode_name);
   const book = str(row.audiobook_title);
@@ -32,7 +39,11 @@ export function parseSpotifyPlay(value: unknown): CulturalPlay | null {
     title,
     creator: str(row.master_metadata_album_artist_name) ?? str(row.episode_show_name),
     album: str(row.master_metadata_album_album_name) ?? book,
-    uri: str(row.spotify_track_uri) ?? str(row.spotify_episode_uri) ?? str(row.audiobook_chapter_uri) ?? str(row.audiobook_uri),
+    uri:
+      str(row.spotify_track_uri) ??
+      str(row.spotify_episode_uri) ??
+      str(row.audiobook_chapter_uri) ??
+      str(row.audiobook_uri),
   };
 }
 
@@ -47,7 +58,14 @@ export function parseNetflixPlay(row: Row): CulturalPlay | null {
   const timestamp = new Date(start.replace(' ', 'T') + 'Z');
   const durationMs = (Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3])) * 1000;
   if (!Number.isFinite(timestamp.getTime()) || !Number.isSafeInteger(durationMs)) return null;
-  return { provider: 'netflix', kind: 'video', timestamp: timestamp.toISOString(), durationMs, title, profile };
+  return {
+    provider: 'netflix',
+    kind: 'video',
+    timestamp: timestamp.toISOString(),
+    durationMs,
+    title,
+    profile,
+  };
 }
 
 export function isSpotifyHistory(path: string): boolean {

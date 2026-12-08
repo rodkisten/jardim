@@ -31,8 +31,23 @@ export function OrganizationSettings() {
       <ModuleSettings />
       <CacheDashboard />
       <CulturalSyncStatus />
-      <CulturalImportPanel onReady={id => { setPrepared('Salvando histórico…'); void confirmImport(id).then(count => setPrepared(count.toLocaleString('pt-BR') + ' novos registros salvos neste dispositivo.')).catch(() => setPrepared('Falha ao salvar. Tente novamente.')); }} />
-      {prepared && <p role="status" className="text-sm text-muted-foreground">{prepared}</p>}
+      <CulturalImportPanel
+        onReady={(id) => {
+          setPrepared('Salvando histórico…');
+          void confirmImport(id)
+            .then((count) =>
+              setPrepared(
+                count.toLocaleString('pt-BR') + ' novos registros salvos neste dispositivo.',
+              ),
+            )
+            .catch(() => setPrepared('Falha ao salvar. Tente novamente.'));
+        }}
+      />
+      {prepared && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {prepared}
+        </p>
+      )}
     </div>
   );
 }

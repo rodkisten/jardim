@@ -166,7 +166,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   );
   if (automatedTxt && request.method === 'GET')
     return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
-  if (path === '/v2/cultural-import' && request.method === 'GET') return listCulturalPlays(env, url);
+  if (path === '/v2/cultural-import' && request.method === 'GET')
+    return listCulturalPlays(env, url);
   if (path === '/v2/cultural-import' && request.method === 'POST') {
     const body = await limitedBody(request, 524288);
     return body === null ? json({ error: 'Too large' }, 413) : ingestCulturalPlays(env, body);
@@ -184,7 +185,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
   if (previewAsset && ['GET', 'HEAD'].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
-  if (path === '/v2/link-preview' && request.method === 'GET') return persistLinkPreview(env, await linkPreview(url));
+  if (path === '/v2/link-preview' && request.method === 'GET')
+    return persistLinkPreview(env, await linkPreview(url));
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
   if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
     const body = await limitedBody(request, 1024);

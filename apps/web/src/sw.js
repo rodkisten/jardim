@@ -42,7 +42,11 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST, { cleanUrls: false, directoryIndex: null });
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'ASSET_CACHE_STATS' && event.ports[0]) {
-    event.waitUntil(assetCacheStats().then(stats => event.ports[0].postMessage({ stats })).catch(() => event.ports[0].postMessage({ error: 'Cache unavailable' })));
+    event.waitUntil(
+      assetCacheStats()
+        .then((stats) => event.ports[0].postMessage({ stats }))
+        .catch(() => event.ports[0].postMessage({ error: 'Cache unavailable' })),
+    );
   }
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });

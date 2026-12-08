@@ -16,25 +16,43 @@ const Batch = z.array(Play).min(1).max(100);
 
 export async function ingestCulturalPlays(env: Env, body: string): Promise<Response> {
   let input: unknown;
-  try { input = JSON.parse(body); } catch { return Response.json({ error: 'Invalid JSON' }, { status: 400 }); }
+  try {
+    input = JSON.parse(body);
+  } catch {
+    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
   const parsed = Batch.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Invalid cultural batch' }, { status: 400 });
-  await env.DB.batch(parsed.data.map(play => env.DB.prepare(
-    'INSERT INTO cultural_plays(id,provider,observed_at,payload) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',
-  ).bind(play.id, play.provider, play.timestamp, JSON.stringify(play))));
-  return Response.json({ acknowledged: parsed.data.map(play => play.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  await env.DB.batch(
+    parsed.data.map((play) =>
+      env.DB.prepare(
+        'INSERT INTO cultural_plays(id,provider,observed_at,payload) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',
+      ).bind(play.id, play.provider, play.timestamp, JSON.stringify(play)),
+    ),
+  );
+  return Response.json(
+    { acknowledged: parsed.data.map((play) => play.id) },
+    { headers: { 'Cache-Control': 'private, no-store' } },
+  );
 }
 
 export async function listCulturalPlays(env: Env, url: URL): Promise<Response> {
   const raw = url.searchParams.get('after') ?? '0';
   const after = Number(raw);
-  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after)) return Response.json({ error: 'Invalid cursor' }, { status: 400 });
-  const rows = await env.DB.prepare('SELECT sequence,payload FROM cultural_plays WHERE sequence > ? ORDER BY sequence LIMIT 101')
-    .bind(after).all<{ sequence: number; payload: string }>();
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after))
+    return Response.json({ error: 'Invalid cursor' }, { status: 400 });
+  const rows = await env.DB.prepare(
+    'SELECT sequence,payload FROM cultural_plays WHERE sequence > ? ORDER BY sequence LIMIT 101',
+  )
+    .bind(after)
+    .all<{ sequence: number; payload: string }>();
   const page = rows.results.slice(0, 100);
-  return Response.json({
-    records: page.map(row => JSON.parse(row.payload)),
-    cursor: page.at(-1)?.sequence ?? after,
-    hasMore: rows.results.length > 100,
-  }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json(
+    {
+      records: page.map((row) => JSON.parse(row.payload)),
+      cursor: page.at(-1)?.sequence ?? after,
+      hasMore: rows.results.length > 100,
+    },
+    { headers: { 'Cache-Control': 'private, no-store' } },
+  );
 }

@@ -34,19 +34,48 @@ export function CulturalSyncStatus() {
     <Card>
       <CardContent className="space-y-3">
         <h2 className="font-semibold">Biblioteca cultural</h2>
-        {counts ? <>
-          <dl className="grid grid-cols-3 gap-2 text-sm">
-            {([['Salvos', counts.total], ['Na nuvem', counts.synced], ['Pendentes', counts.pending]] as const).map(([label, value]) => (
-              <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-semibold tabular-nums">{value.toLocaleString('pt-BR')}</dd></div>
-            ))}
-          </dl>
-          <progress className="h-2 w-full accent-primary" aria-label="Registros sincronizados" max={counts.total || 1} value={counts.synced} />
-        </> : <p className="text-sm text-muted-foreground">Carregando biblioteca…</p>}
-        <button type="button" disabled={busy} onClick={() => void synchronize()} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
+        {counts ? (
+          <>
+            <dl className="grid grid-cols-3 gap-2 text-sm">
+              {(
+                [
+                  ['Salvos', counts.total],
+                  ['Na nuvem', counts.synced],
+                  ['Pendentes', counts.pending],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-semibold tabular-nums">{value.toLocaleString('pt-BR')}</dd>
+                </div>
+              ))}
+            </dl>
+            <progress
+              className="h-2 w-full accent-primary"
+              aria-label="Registros sincronizados"
+              max={counts.total || 1}
+              value={counts.synced}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Carregando biblioteca…</p>
+        )}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void synchronize()}
+          className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+        >
           {busy ? 'Sincronizando…' : 'Sincronizar agora'}
         </button>
-        <p className="text-xs text-muted-foreground">Envia registros pendentes e recupera histórico da nuvem.</p>
-        {message && <p role="status" className="text-sm">{message}</p>}
+        <p className="text-xs text-muted-foreground">
+          Envia registros pendentes e recupera histórico da nuvem.
+        </p>
+        {message && (
+          <p role="status" className="text-sm">
+            {message}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

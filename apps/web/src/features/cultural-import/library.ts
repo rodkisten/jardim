@@ -21,10 +21,15 @@ export async function confirmImport(sessionId: string): Promise<number> {
   let offset = 0;
   let inserted = 0;
   while (true) {
-    const batch = await culturalStaging.plays.where('sessionId').equals(sessionId).offset(offset).limit(500).toArray();
+    const batch = await culturalStaging.plays
+      .where('sessionId')
+      .equals(sessionId)
+      .offset(offset)
+      .limit(500)
+      .toArray();
     if (!batch.length) break;
     inserted += await culturalLibrary.transaction('rw', culturalLibrary.plays, async () => {
-      const existing = await culturalLibrary.plays.bulkGet(batch.map(play => play.id));
+      const existing = await culturalLibrary.plays.bulkGet(batch.map((play) => play.id));
       const fresh: LibraryPlay[] = [];
       batch.forEach(({ sessionId: _sessionId, ...play }, index) => {
         if (!existing[index]) fresh.push({ ...play, syncState: 'pending' });
