@@ -8,8 +8,9 @@ export function HomeHero({ now, diary }: { now: Date; diary: boolean }) {
           {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
         <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">
-          Seu jardim, hoje.
+          O jardim do Rod
         </h1>
+        <p className="mt-1 text-sm italic text-muted-foreground">Todas as minhas eras florescem aqui.</p>
         {diary && (
           <Link
             to="/diary"
