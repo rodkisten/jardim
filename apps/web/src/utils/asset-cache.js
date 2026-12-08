@@ -4,16 +4,30 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const TOTAL_BYTES = 128 * 1024 * 1024;
 const pending = new Map();
 let inventory;
+const orderKey = new URL('/__jardim_internal_asset_order', self.location.origin).href;
+
+async function persistOrder(cache, entries) {
+  await cache.put(orderKey, new Response(JSON.stringify([...entries.keys()])));
+}
 
 async function getInventory(cache) {
   if (inventory) return inventory;
   const entries = new Map();
   for (const key of await cache.keys()) {
+    if (key.url === orderKey) continue;
     const response = await cache.match(key);
     const size = Number(response?.headers.get('content-length'));
     if (size > 0 && size <= MAX_BYTES) entries.set(key.url, { key, size });
     else await cache.delete(key);
   }
+  try {
+    const saved = await cache.match(orderKey);
+    const order = saved ? await saved.json() : [];
+    if (Array.isArray(order)) for (const url of order) {
+      const entry = entries.get(url);
+      if (entry) { entries.delete(url); entries.set(url, entry); }
+    }
+  } catch { /* Recover using insertion order. */ }
   inventory = entries;
   return entries;
 }
@@ -32,6 +46,7 @@ async function storeAsset(cache, request, response, size) {
   }
   await cache.put(request, response);
   entries.set(request.url, { key: request, size });
+  await persistOrder(cache, entries);
 }
 let writes = Promise.resolve();
 
@@ -58,6 +73,7 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
       if (entry) {
         entries.delete(request.url);
         entries.set(request.url, entry);
+        await persistOrder(cache, entries);
       }
     });
     writes = touch;
