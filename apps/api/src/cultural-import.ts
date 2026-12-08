@@ -1,0 +1,26 @@
+import { z } from '@rodkisten/jardim-contracts';
+
+const Play = z.object({
+  id: z.string().min(1).max(4096),
+  provider: z.enum(['spotify', 'netflix']),
+  kind: z.enum(['track', 'episode', 'audiobook', 'video']),
+  timestamp: z.iso.datetime(),
+  durationMs: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  title: z.string().min(1).max(2048),
+  creator: z.string().max(2048).optional(),
+  album: z.string().max(2048).optional(),
+  uri: z.string().max(2048).optional(),
+  profile: z.string().max(256).optional(),
+});
+const Batch = z.array(Play).min(1).max(100);
+
+export async function ingestCulturalPlays(env: Env, body: string): Promise<Response> {
+  let input: unknown;
+  try { input = JSON.parse(body); } catch { return Response.json({ error: 'Invalid JSON' }, { status: 400 }); }
+  const parsed = Batch.safeParse(input);
+  if (!parsed.success) return Response.json({ error: 'Invalid cultural batch' }, { status: 400 });
+  await env.DB.batch(parsed.data.map(play => env.DB.prepare(
+    'INSERT INTO cultural_plays(id,provider,observed_at,payload) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',
+  ).bind(play.id, play.provider, play.timestamp, JSON.stringify(play))));
+  return Response.json({ acknowledged: parsed.data.map(play => play.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
