@@ -80,7 +80,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
               <EditorContent
-                className="min-h-[35dvh] min-w-0 [&_.tiptap]:min-h-[35dvh] [&_.tiptap]:outline-none"
+                className={immersive ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none" : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"}
                 editor={editor}
               />
               <SelectionToolbar editor={editor} />
