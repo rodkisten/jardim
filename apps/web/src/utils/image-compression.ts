@@ -110,47 +110,7 @@ export async function optimizeImage(
       return keep('fallback', error instanceof Error ? error.message : 'Falha na nuvem');
     }
   }
-  if (typeof Worker === 'undefined') return keep('fallback', 'Worker indisponível');
-  let worker: Worker | undefined;
-  try {
-    const settings = normalizeImageOptions(options);
-    worker = new Worker(new URL('../workers/image.worker.ts', import.meta.url), { type: 'module' });
-    const active = worker;
-    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
-      const timer = setTimeout(() => reject(Error('Compressão excedeu o tempo limite')), 60000);
-      active.onmessage = (event: MessageEvent<{ bytes?: ArrayBuffer; error?: string }>) => {
-        clearTimeout(timer);
-        if (event.data.bytes) resolve(event.data.bytes);
-        else reject(Error(event.data.error || 'Codec indisponível'));
-      };
-      active.onerror = (event) => {
-        clearTimeout(timer);
-        reject(Error(event.message || 'Falha ao carregar worker ou WASM'));
-      };
-      active.onmessageerror = () => {
-        clearTimeout(timer);
-        reject(Error('Resposta inválida do worker'));
-      };
-      active.postMessage({ id: 1, file, options: settings });
-    });
-    if (!bytes.byteLength) throw Error('Encoder retornou arquivo vazio');
-    if (bytes.byteLength >= file.size) return keep('preserved', 'Original menor que o resultado');
-    if (!(await decodableImage(new Blob([bytes], { type: 'image/' + settings.format }))))
-      return keep('fallback', 'Imagem comprimida não pôde ser decodificada. Original preservado.');
-    return {
-      original: file,
-      file: new File([bytes], file.name.replace(/\.[^.]+$/, '') + '.' + settings.format, {
-        type: 'image/' + settings.format,
-        lastModified: file.lastModified,
-      }),
-      status: 'optimized',
-      reason: 'Compressão WASM',
-    };
-  } catch (e) {
-    return keep('fallback', e instanceof Error ? e.message : 'Falha na compressão');
-  } finally {
-    worker?.terminate();
-  }
+  return keep('preserved', 'Formato ou tamanho ainda não suportado pelo Orb');
 }
 export async function prepareImages(
   files: File[],
