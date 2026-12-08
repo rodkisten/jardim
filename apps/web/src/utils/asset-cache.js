@@ -43,9 +43,27 @@ export function isCacheableAsset({ request, url }, origin) {
 }
 
 export async function cacheAsset(request, network = fetch, storage = caches) {
-  const cache = await storage.open(ASSET_CACHE);
-  const hit = await cache.match(request);
-  if (hit) return hit;
+  let cache;
+  let hit;
+  try {
+    cache = await storage.open(ASSET_CACHE);
+    hit = await cache.match(request);
+  } catch {
+    return network(request);
+  }
+  if (hit) {
+    const touch = writes.catch(() => {}).then(async () => {
+      const entries = await getInventory(cache);
+      const entry = entries.get(request.url);
+      if (entry) {
+        entries.delete(request.url);
+        entries.set(request.url, entry);
+      }
+    });
+    writes = touch;
+    await touch.catch(() => {});
+    return hit;
+  }
   const key = request.url;
   if (!pending.has(key)) {
     const task = (async () => {
