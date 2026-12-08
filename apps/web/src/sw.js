@@ -2,6 +2,13 @@ import { cleanupOutdatedCaches, precacheAndRoute, matchPrecache } from 'workbox-
 import { registerRoute } from 'workbox-routing';
 import { navigation, logout } from './utils/offline-policy.js';
 
+import { cacheAsset, isCacheableAsset } from './utils/asset-cache.js';
+
+registerRoute(
+  (context) => isCacheableAsset(context, self.location.origin),
+  ({ request }) => cacheAsset(request),
+);
+
 registerRoute(
   ({ request, url }) =>
     request.mode === 'navigate' &&
