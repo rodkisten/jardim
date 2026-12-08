@@ -5,10 +5,12 @@ import type { CulturalPlay } from './parsers';
 export type LibraryPlay = CulturalPlay & { id: string; syncState: 'pending' | 'synced' };
 
 class CulturalLibrary extends Dexie {
+  checkpoints!: Table<{ key: string; cursor: number }, string>;
   plays!: Table<LibraryPlay, string>;
   constructor() {
     super('jardim-cultural-library');
     this.version(1).stores({ plays: 'id, timestamp, provider, syncState' });
+    this.version(2).stores({ checkpoints: 'key' });
   }
 }
 export const culturalLibrary = new CulturalLibrary();
