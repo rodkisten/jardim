@@ -2,7 +2,7 @@ import { cleanupOutdatedCaches, precacheAndRoute, matchPrecache } from 'workbox-
 import { registerRoute } from 'workbox-routing';
 import { navigation, logout } from './utils/offline-policy.js';
 
-import { cacheAsset, isCacheableAsset } from './utils/asset-cache.js';
+import { assetCacheStats, cacheAsset, isCacheableAsset } from './utils/asset-cache.js';
 
 registerRoute(
   (context) => isCacheableAsset(context, self.location.origin),
@@ -41,6 +41,9 @@ self.addEventListener('install', (event) => {
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST, { cleanUrls: false, directoryIndex: null });
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'ASSET_CACHE_STATS' && event.ports[0]) {
+    event.waitUntil(assetCacheStats().then(stats => event.ports[0].postMessage({ stats })).catch(() => event.ports[0].postMessage({ error: 'Cache unavailable' })));
+  }
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', (event) => {
