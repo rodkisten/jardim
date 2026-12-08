@@ -4,7 +4,7 @@ import { Check, RefreshCw } from 'lucide-react';
 import { Button, cn } from '@rodkisten/girassol/react';
 import { useSync } from '../hooks/useSync';
 export function SyncStatus() {
-  const { status, pending, conflicts, busy, syncNow } = useSync();
+  const { status, pending, conflicts, busy, syncNow, queues } = useSync();
   if (isPreview)
     return (
       <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
@@ -32,6 +32,24 @@ export function SyncStatus() {
         {status}
         {pending > 0 ? ' · ' + pending + ' pendente(s)' : ''}
       </span>
+      {pending > 0 && (
+        <details className="basis-full text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Detalhes da fila</summary>
+          <dl className="mt-2 grid grid-cols-2 gap-1">
+            {([
+              ['Fila de envio', queues.outbox],
+              ['Alterações', queues.mutations],
+              ['Anexos', queues.attachments],
+              ['Cápsulas', queues.capsules],
+            ] as const).map(([label, count]) => (
+              <div key={label} className="flex justify-between gap-2">
+                <dt>{label}</dt><dd className="tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2">Seus dados locais não serão apagados ao tentar novamente.</p>
+        </details>
+      )}
       {conflicts > 0 && (
         <Link className="text-primary underline" to="/conflicts">
           {conflicts} conflito(s)
