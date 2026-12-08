@@ -80,6 +80,8 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     cultural,
     fragments,
   } = dashboard;
+  const dailyIds = new Set(widgets.daily ? current.map((memory) => memory.id) : []);
+  const recent = state.memories.filter((memory) => !dailyIds.has(memory.id)).slice(0, 5);
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
@@ -149,7 +151,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     ),
     dimensions: widgets.dimensions && (
       <section className="space-y-3">
-        <h2 className="jardim-editorial text-2xl">Cultive seu mundo</h2>
+        <h2 className="jardim-editorial text-xl">Cultive seu mundo</h2>
         <div className="grid grid-cols-2 gap-3">
           {dimensions
             .filter((item) => {
@@ -157,13 +159,13 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
               return !module || modules[module.id];
             })
             .map(({ to, title, description, icon: Icon, tone }) => (
-              <Link key={to} to={to} className="jardim-dimension" data-tone={tone}>
+              <Link key={to} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3" data-tone={tone}>
                 <div className="flex items-center justify-between">
-                  <Icon className="size-6" strokeWidth={1.5} />
+                  <Icon className="size-5 text-muted-foreground" strokeWidth={1.5} />
                   <ArrowUpRight className="size-4 opacity-60" />
                 </div>
                 <div>
-                  <h3 className="jardim-editorial text-xl">{title}</h3>
+                  <h3 className="font-medium text-sm">{title}</h3>
                   <p className="mt-1 text-xs opacity-80">{description}</p>
                 </div>
               </Link>
@@ -203,10 +205,10 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
         <ArrowUpRight className="size-4" />
       </Link>
     ),
-    recent: widgets.recent && (
+    recent: widgets.recent && (state.loading || recent.length > 0) && (
       <section className="space-y-3">
         <h2 className="jardim-editorial text-2xl">Últimas memórias</h2>
-        <MemoryList {...state} memories={state.memories.slice(0, 5)} />
+        <MemoryList {...state} memories={recent} />
       </section>
     ),
   };
