@@ -4,10 +4,28 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const TOTAL_BYTES = 128 * 1024 * 1024;
 const pending = new Map();
 let inventory;
+let lastCheckpoint = 0;
+let dirtyTouches = 0;
+let budget = TOTAL_BYTES;
+let lastEstimate = 0;
+
+async function cacheBudget() {
+  if (Date.now() - lastEstimate < 60000) return budget;
+  lastEstimate = Date.now();
+  try {
+    const { quota, usage } = await navigator.storage.estimate();
+    if (Number.isFinite(quota) && Number.isFinite(usage)) {
+      budget = Math.min(TOTAL_BYTES, Math.floor(Math.max(0, quota - usage) * 0.1));
+    }
+  } catch { /* Keep the conservative default. */ }
+  return budget;
+}
 const orderKey = new URL('/__jardim_internal_asset_order', self.location.origin).href;
 
 async function persistOrder(cache, entries) {
   await cache.put(orderKey, new Response(JSON.stringify([...entries.keys()])));
+  lastCheckpoint = Date.now();
+  dirtyTouches = 0;
 }
 
 async function getInventory(cache) {
@@ -34,10 +52,12 @@ async function getInventory(cache) {
 
 async function storeAsset(cache, request, response, size) {
   const entries = await getInventory(cache);
+  const limit = await cacheBudget();
+  if (size > limit) return;
   let total = [...entries.values()].reduce((sum, entry) => sum + entry.size, 0);
   const previous = entries.get(request.url);
   if (previous) { total -= previous.size; entries.delete(request.url); }
-  while (entries.size >= MAX_ENTRIES || total + size > TOTAL_BYTES) {
+  while (entries.size >= MAX_ENTRIES || total + size > limit) {
     const oldest = entries.entries().next().value;
     if (!oldest) break;
     await cache.delete(oldest[1].key);
@@ -73,7 +93,8 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
       if (entry) {
         entries.delete(request.url);
         entries.set(request.url, entry);
-        await persistOrder(cache, entries);
+        dirtyTouches++;
+        if (dirtyTouches >= 32 || Date.now() - lastCheckpoint >= 30000) await persistOrder(cache, entries);
       }
     });
     writes = touch;
