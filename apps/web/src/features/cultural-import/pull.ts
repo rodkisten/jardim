@@ -13,29 +13,28 @@ const record = z.object({
   uri: z.string().optional(),
   profile: z.string().optional(),
 });
-const page = z.object({ records: z.array(record).max(100), nextAfter: z.string().nullable() });
-const cursorKey = 'jardim-cultural-pull-cursor';
+const page = z.object({ records: z.array(record).max(100), cursor: z.number().int().nonnegative(), hasMore: z.boolean() });
+const cursorKey = 'server-sequence';
 
 export async function pullCulturalLibrary(allowed: () => boolean): Promise<number> {
   let count = 0;
-  let after = localStorage.getItem(cursorKey) ?? '';
+  let after = (await culturalLibrary.checkpoints.get(cursorKey))?.cursor ?? 0;
   for (let i = 0; i < 10 && allowed() && navigator.onLine; i++) {
-    const response = await fetch('/v2/cultural-import?' + new URLSearchParams({ after }), {
+    const response = await fetch('/v2/cultural-import?' + new URLSearchParams({ after: String(after) }), {
       credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) throw new Error('Cultural pull unavailable');
     const result = page.parse(await response.json());
-    if (result.nextAfter === after) throw new Error('Invalid cultural cursor');
-    await culturalLibrary.transaction('rw', culturalLibrary.plays, async () => {
+    if (result.cursor < after || (result.records.length > 0 && result.cursor === after) ||
+        (result.hasMore && !result.records.length)) throw new Error('Invalid cultural cursor');
+    if (!allowed()) break;
+    await culturalLibrary.transaction('rw', culturalLibrary.plays, culturalLibrary.checkpoints, async () => {
       await culturalLibrary.plays.bulkPut(result.records.map(play => ({ ...play, syncState: 'synced' as const })));
+      await culturalLibrary.checkpoints.put({ key: cursorKey, cursor: result.cursor });
     });
     count += result.records.length;
-    if (result.nextAfter === null) {
-      localStorage.removeItem(cursorKey);
-      break;
-    }
-    after = result.nextAfter;
-    localStorage.setItem(cursorKey, after);
+    after = result.cursor;
+    if (!result.hasMore) break;
   }
   return count;
 }
