@@ -1,8 +1,11 @@
+import { useState } from 'react';
+import { CulturalImportPanel } from '../../cultural-import/CulturalImportPanel';
 import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
 import { ModuleSettings } from './ModuleSettings';
 import { Card, CardContent } from '@rodkisten/girassol/react';
 import { Link } from '@tanstack/react-router';
 export function OrganizationSettings() {
+  const [prepared, setPrepared] = useState<string>();
   return (
     <div className="space-y-4">
       <Card>
@@ -23,6 +26,8 @@ export function OrganizationSettings() {
         </CardContent>
       </Card>
       <ModuleSettings />
+      <CulturalImportPanel onReady={setPrepared} />
+      {prepared && <p role="status" className="text-sm text-muted-foreground">Seleção preparada neste dispositivo. A publicação na timeline ainda não está disponível.</p>}
     </div>
   );
 }
