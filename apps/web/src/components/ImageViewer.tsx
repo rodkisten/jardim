@@ -5,16 +5,24 @@ import { Button } from '@rodkisten/girassol/react';
 export function ImageViewer({
   url,
   name,
+  fallbackUrl,
+  fullUrl,
   dimensions,
   onDimensions,
 }: {
   url: string;
   name: string;
+  fallbackUrl?: string;
+  fullUrl?: string;
   dimensions?: { width: number; height: number };
   onDimensions?: (width: number, height: number) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [fullFailed, setFullFailed] = useState(false);
+  const source = fallback && fallbackUrl ? fallbackUrl : url;
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -29,7 +37,10 @@ export function ImageViewer({
         aria-busy={!loaded && !failed}
         disabled={failed || !loaded}
         aria-label={'Ampliar ' + name}
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          setExpanded(true);
+          dialog.current?.showModal();
+        }}
       >
         <img
           className={
@@ -40,14 +51,17 @@ export function ImageViewer({
             setLoaded(true);
             onDimensions?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
           }}
-          onError={() => setFailed(true)}
+          onError={() => {
+            if (!fallback && fallbackUrl && fallbackUrl !== url) setFallback(true);
+            else setFailed(true);
+          }}
           decoding="async"
           width={dimensions?.width}
           height={dimensions?.height}
           style={
             dimensions ? { height: '100%', position: 'absolute', inset: 0 } : { height: 'auto' }
           }
-          src={url}
+          src={source}
           alt={name}
           loading="lazy"
         />
@@ -68,6 +82,7 @@ export function ImageViewer({
       </button>
       <dialog
         ref={dialog}
+        onClose={() => setExpanded(false)}
         className="jardim-image-dialog fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-background text-foreground backdrop:bg-black/90"
       >
         <div className="flex h-full flex-col p-3">
@@ -83,7 +98,14 @@ export function ImageViewer({
               <X />
             </Button>
           </div>
-          <img src={url} alt={name} className="min-h-0 flex-1 object-contain" />
+          {expanded && (
+            <img
+              src={fullFailed || fallback ? source : fullUrl ?? source}
+              onError={() => setFullFailed(true)}
+              alt={name}
+              className="min-h-0 flex-1 object-contain"
+            />
+          )}
         </div>
       </dialog>
     </>

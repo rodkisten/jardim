@@ -14,6 +14,7 @@ type Media = {
   type: string;
   name: string;
   displayUrl?: string;
+  fullUrl?: string;
   originalUrl?: string;
   originalName?: string;
 };
@@ -35,12 +36,21 @@ export function Attachment({ id }: { id: string }) {
         const [local, size] = await Promise.all([db.attachments.get(id), readImageDimensions(id)]);
         if (disposed) return;
         setDimensions(size);
-        const originalEndpoint = '/v2/media/' + encodeURIComponent(id) + '/original';
+        const url = '/v2/media/' + encodeURIComponent(id);
+        const originalEndpoint = url + '/original';
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
           if (local.original) originalUrl = URL.createObjectURL(local.original);
+          const image = local.blob.type.startsWith('image/');
+          const remote =
+            image && navigator.onLine
+              ? await fetch(url, { method: 'HEAD', signal: controller.signal }).catch(() => null)
+              : null;
+          if (disposed) return;
           setMedia({
             url: objectUrl,
+            displayUrl: remote?.ok ? url + '?preset=cover' : undefined,
+            fullUrl: remote?.ok ? url : undefined,
             type: local.blob.type,
             name: local.name,
             originalUrl: originalUrl || undefined,
@@ -71,7 +81,6 @@ export function Attachment({ id }: { id: string }) {
           }
           return;
         }
-        const url = '/v2/media/' + encodeURIComponent(id);
         const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
         if (!response.ok) throw new Error('Anexo ainda não recebido.');
         if (!disposed) {
@@ -80,7 +89,8 @@ export function Attachment({ id }: { id: string }) {
             url,
             type,
             name: 'anexo',
-            displayUrl: type === 'image/jpeg' ? url + '?preset=cover' : undefined,
+            displayUrl: type.startsWith('image/') ? url + '?preset=cover' : undefined,
+            fullUrl: url,
           });
           if (type.startsWith('image/')) {
             const originalResponse = await fetch(originalEndpoint, {
@@ -141,8 +151,10 @@ export function Attachment({ id }: { id: string }) {
     <figure className="space-y-1 overflow-hidden rounded-lg">
       {media.type.startsWith('image/') ? (
         <ImageViewer
-          key={media.url}
+          key={media.displayUrl ?? media.url}
           url={media.displayUrl ?? media.url}
+          fallbackUrl={media.url}
+          fullUrl={media.fullUrl}
           name={media.name}
           dimensions={cached}
           onDimensions={(width, height) => {
