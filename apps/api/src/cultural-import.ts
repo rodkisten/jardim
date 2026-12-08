@@ -26,13 +26,15 @@ export async function ingestCulturalPlays(env: Env, body: string): Promise<Respo
 }
 
 export async function listCulturalPlays(env: Env, url: URL): Promise<Response> {
-  const after = url.searchParams.get('after') ?? '';
-  if (after.length > 4096) return Response.json({ error: 'Invalid cursor' }, { status: 400 });
-  const rows = await env.DB.prepare('SELECT id,payload FROM cultural_plays WHERE id > ? ORDER BY id LIMIT 101')
-    .bind(after).all<{ id: string; payload: string }>();
+  const raw = url.searchParams.get('after') ?? '0';
+  const after = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after)) return Response.json({ error: 'Invalid cursor' }, { status: 400 });
+  const rows = await env.DB.prepare('SELECT sequence,payload FROM cultural_plays WHERE sequence > ? ORDER BY sequence LIMIT 101')
+    .bind(after).all<{ sequence: number; payload: string }>();
   const page = rows.results.slice(0, 100);
   return Response.json({
     records: page.map(row => JSON.parse(row.payload)),
-    nextAfter: rows.results.length > 100 ? page.at(-1)?.id ?? null : null,
+    cursor: page.at(-1)?.sequence ?? after,
+    hasMore: rows.results.length > 100,
   }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
