@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Music, Film } from 'lucide-react';
+import { CulturalArtwork } from './CulturalArtwork';
 import { culturalLibrary } from './library';
 import { Button } from '../../components/ui/button';
 
@@ -24,9 +24,8 @@ export function CulturalHistory() {
       </header>
       <div className="divide-y rounded-xl border bg-card">
         {result.items.map(play => {
-          const Icon = play.provider === 'spotify' ? Music : Film;
           return <article key={play.id} className="flex items-center gap-3 p-3">
-            <Icon className="size-5 shrink-0 text-muted-foreground" />
+            <CulturalArtwork play={play} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{play.title}</p>
               <p className="truncate text-xs text-muted-foreground">{[play.creator, play.album, play.provider === 'spotify' ? 'Spotify' : 'Netflix'].filter(Boolean).join(' · ')}</p>
