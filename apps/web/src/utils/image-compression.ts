@@ -67,7 +67,8 @@ export async function optimizeImage(
     return keep('preserved', 'Formato preservado para evitar perda de animação');
   if (file.type === 'image/webp' && isAnimatedWebp(new Uint8Array(await file.arrayBuffer())))
     return keep('preserved', 'WebP animado preservado');
-  if (file.type === 'image/jpeg' && file.size <= 24 * 1024 * 1024) {
+  if (['image/jpeg', 'image/png', 'image/webp'].includes(file.type) &&
+    file.size <= 24 * 1024 * 1024) {
     try {
       const settings = normalizeImageOptions(options);
       const id = await draftMediaId(file);

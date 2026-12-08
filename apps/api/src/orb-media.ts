@@ -1,11 +1,12 @@
+import { isAnimatedPng, isAnimatedWebp } from './image-animation';
+
 type MediaEngineEnv = Env & {
   ORB_MEDIA?: R2Bucket;
   ORB_MEDIA_API?: Fetcher;
   ORB_MEDIA_TOKEN?: string;
 };
 
-// Until the renderer supports animation, only transform known static JPEGs.
-const rasterTypes = new Set(['image/jpeg']);
+const rasterTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 type Preset = 'favicon' | 'thumbnail' | 'preview' | 'cover' | {
   width: number;
   height: number;
@@ -35,7 +36,14 @@ export async function renderOrbImage(
   try {
     const key = 'originals/tenants/jardim/' + id + '/' + object.etag;
     if (!(await ORB_MEDIA.head(key))) {
-      await ORB_MEDIA.put(key, object.body, {
+      let source: ReadableStream | ArrayBuffer = object.body;
+      if (type !== 'image/jpeg') {
+        const bytes = await object.arrayBuffer();
+        const view = new Uint8Array(bytes);
+        if (type === 'image/png' ? isAnimatedPng(view) : isAnimatedWebp(view)) return null;
+        source = bytes;
+      }
+      await ORB_MEDIA.put(key, source, {
         onlyIf: { etagDoesNotMatch: '*' },
         httpMetadata: { contentType: type },
       });
