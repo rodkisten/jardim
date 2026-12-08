@@ -24,7 +24,12 @@ export async function readPreviewAsset(request: Request, env: Env, id: string) {
   if (request.method === 'GET' && !request.headers.has('Range')) {
     const source = await env.MEDIA.get(prefix + id);
     if (source) {
-      const rendered = await renderOrbImage(env, source, 'preview/' + id, 'preview');
+      const requested = new URL(request.url).searchParams.get('preset');
+      const preset =
+        requested === 'favicon' || requested === 'thumbnail' || requested === 'cover'
+          ? requested
+          : 'preview';
+      const rendered = await renderOrbImage(env, source, 'preview/' + id, preset);
       if (rendered) return rendered;
     }
   }

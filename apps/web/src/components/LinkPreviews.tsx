@@ -34,7 +34,9 @@ export function LinkCard({ value }: { value: string }) {
   }, [metadata]);
   const thumbnail =
     metadata && !thumbnailFailed && navigator.onLine
-      ? '/v2/link-thumbnail?url=' + encodeURIComponent(value) + '&refresh=' + refresh
+      ? metadata.imageAsset
+        ? metadata.imageAsset + '?preset=preview'
+        : '/v2/link-thumbnail?url=' + encodeURIComponent(value) + '&refresh=' + refresh
       : '';
   const link = describeLink(value);
   if (!link) return null;
@@ -60,7 +62,7 @@ export function LinkCard({ value }: { value: string }) {
       : social
         ? 'Publicação'
         : 'Link';
-  const source = image || thumbnail;
+  const source = thumbnail || image;
   return (
     <div className="relative min-w-0 overflow-hidden rounded-xl border border-border bg-card">
       <a
@@ -79,15 +81,15 @@ export function LinkCard({ value }: { value: string }) {
               onLoad={(event) =>
                 reportPreview(
                   host,
-                  image ? 'blob' : 'http',
+                  source === image ? 'blob' : 'http',
                   'loaded',
                   event.currentTarget.naturalWidth,
                   event.currentTarget.naturalHeight,
                 )
               }
               onError={() => {
-                reportPreview(host, image ? 'blob' : 'http', 'image_error');
-                if (image) setImage('');
+                reportPreview(host, source === image ? 'blob' : 'http', 'image_error');
+                if (source === image) setImage('');
                 else setThumbnailFailed(true);
               }}
               className="size-full object-cover"

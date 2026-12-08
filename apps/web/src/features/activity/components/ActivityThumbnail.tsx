@@ -31,12 +31,16 @@ export function ActivityThumbnail({
   image,
   loading,
   icon,
+  imageAsset,
+  iconAsset,
 }: {
   kind: ActivityPresentation['kind'];
   wide?: boolean;
   image?: Blob;
   loading: boolean;
   icon?: Blob;
+  imageAsset?: string;
+  iconAsset?: string;
 }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
@@ -49,6 +53,9 @@ export function ActivityThumbnail({
     return () => URL.revokeObjectURL(objectUrl);
   }, [image]);
 
+  const [failedRemote, setFailedRemote] = useState('');
+  const remote = navigator.onLine && imageAsset ? imageAsset + '?preset=preview' : '';
+  const source = remote && failedRemote !== remote ? remote : src;
   const Icon = icons[kind];
   const [failedIcon, setFailedIcon] = useState('');
   const [favicon, setFavicon] = useState('');
@@ -68,19 +75,21 @@ export function ActivityThumbnail({
       : kind === 'music'
         ? 'aspect-square w-24 sm:w-28'
         : 'aspect-video w-28 sm:w-40';
-  if (!src && !loading) {
+  const remoteIcon = navigator.onLine && iconAsset ? iconAsset + '?preset=favicon' : '';
+  const iconSource = remoteIcon && failedIcon !== remoteIcon ? remoteIcon : favicon;
+  if (!source && !loading) {
     return (
       <span
         className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
         aria-hidden="true"
       >
-        {favicon && failedIcon !== favicon ? (
+        {iconSource && failedIcon !== iconSource ? (
           <img
-            src={favicon}
+            src={iconSource}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setFailedIcon(favicon)}
+            onError={() => setFailedIcon(iconSource)}
             className="size-6 object-contain"
           />
         ) : (
@@ -94,13 +103,16 @@ export function ActivityThumbnail({
     <span
       className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-muted ${size}`}
     >
-      {src ? (
+      {source ? (
         <img
-          src={src}
+          src={source}
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setSrc('')}
+          onError={() => {
+            if (source === remote) setFailedRemote(remote);
+            else setSrc('');
+          }}
           className={`size-full ${kind === 'poster' ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
@@ -109,7 +121,7 @@ export function ActivityThumbnail({
           aria-hidden="true"
         />
       )}
-      {src && kind === 'video' && (
+      {source && kind === 'video' && (
         <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
           <span className="grid size-8 place-items-center rounded-full bg-black/65 text-white">
             <Play className="size-4 fill-current" />

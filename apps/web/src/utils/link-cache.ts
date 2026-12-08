@@ -8,6 +8,8 @@ export type LinkMetadata = {
   host: string;
   image?: Blob;
   icon?: Blob;
+  imageAsset?: string;
+  iconAsset?: string;
   updatedAt: number;
   version?: number;
 };
@@ -41,8 +43,8 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
   if (
     cached &&
     ((!force &&
-      cached.version === (url.startsWith('https://open.spotify.com/track/') ? 7 : 6) &&
-      isFresh(cached.updatedAt, cached.image ? 86400000 : 300000)) ||
+      cached.version === (8) &&
+      isFresh(cached.updatedAt, cached.image || cached.imageAsset ? 86400000 : 300000)) ||
       !navigator.onLine)
   )
     return cached;
@@ -70,8 +72,14 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
       deferRetry();
       return cached;
     }
+    const asset = (value: unknown) =>
+      typeof value === 'string' && /^\/v2\/preview-assets\/[a-f0-9]{64}$/.test(value)
+        ? value
+        : undefined;
+    const imageAsset = asset(data.imageAsset);
+    const iconAsset = asset(data.iconAsset);
     let image = decodePreviewImage(data.image);
-    if (!image) {
+    if (!image && !imageAsset) {
       try {
         const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
           signal: AbortSignal.timeout(15000),
@@ -91,8 +99,10 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
     const entry = {
       url,
       image: image ?? cached?.image,
+      imageAsset,
+      iconAsset,
       icon: decodePreviewImage(data.icon) ?? cached?.icon,
-      version: url.startsWith('https://open.spotify.com/track/') ? 7 : 6,
+      version: 8,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),

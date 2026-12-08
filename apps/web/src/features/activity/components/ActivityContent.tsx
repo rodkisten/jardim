@@ -39,6 +39,8 @@ export function ActivityContent({
         kind={presentation.kind}
         wide={presentation.provider === 'YouTube'}
         image={metadata?.image}
+        imageAsset={metadata?.imageAsset}
+        iconAsset={site.metadata?.iconAsset ?? metadata?.iconAsset}
         loading={loading}
         icon={site.metadata?.icon ?? metadata?.icon}
       />
