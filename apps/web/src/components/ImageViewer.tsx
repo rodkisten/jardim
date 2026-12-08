@@ -100,7 +100,7 @@ export function ImageViewer({
           </div>
           {expanded && (
             <img
-              src={fullFailed || fallback ? source : fullUrl ?? source}
+              src={fullFailed || fallback ? source : (fullUrl ?? source)}
               onError={() => setFullFailed(true)}
               alt={name}
               className="min-h-0 flex-1 object-contain"

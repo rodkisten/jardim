@@ -250,7 +250,7 @@ function youtubeThumbnail(target: URL): string | undefined {
           /^\/(?:shorts|embed|live)\/([^/]+)/.exec(target.pathname)?.[1])
         : undefined;
   return id && /^[\w-]{11}$/.test(id)
-    ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'
+    ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'
     : undefined;
 }
 

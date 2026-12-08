@@ -34,7 +34,14 @@ export function activityStackKey(item: ActivityRecord): string | undefined {
     const video = culturalLink(item.url);
     return video?.provider === 'YouTube' ? video.href : undefined;
   }
-  return repository
-    ? 'github:' + repository
-    : JSON.stringify([item.source, item.product, item.url]);
+  if (repository) return 'github:' + repository;
+  const media = culturalLink(item.url);
+  if (media) return media.href;
+  try {
+    const url = new URL(item.url);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+    return 'site:' + url.hostname.replace(/^www\./, '').toLowerCase();
+  } catch {
+    return undefined;
+  }
 }

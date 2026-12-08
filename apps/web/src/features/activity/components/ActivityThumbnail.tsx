@@ -113,7 +113,7 @@ export function ActivityThumbnail({
             if (source === remote) setFailedRemote(remote);
             else setSrc('');
           }}
-          className={`size-full ${kind === 'poster' ? 'object-contain' : 'object-cover'}`}
+          className={`size-full ${kind === 'poster' || kind === 'video' ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <Icon
