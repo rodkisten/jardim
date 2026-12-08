@@ -89,7 +89,8 @@ export function Attachment({ id }: { id: string }) {
             url,
             type,
             name: 'anexo',
-            displayUrl: type.startsWith('image/') ? url + '?preset=cover' : undefined,
+            displayUrl: type.startsWith('image/') ? url : undefined, 
+            // displayUrl: type.startsWith('image/') ? url + '?preset=cover' : undefined,
             fullUrl: url,
           });
           if (type.startsWith('image/')) {
