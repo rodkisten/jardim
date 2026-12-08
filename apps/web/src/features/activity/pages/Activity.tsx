@@ -1,3 +1,4 @@
+import { CulturalHistory } from '../../cultural-import/CulturalHistory';
 import { WifiOff, ShieldCheck } from 'lucide-react';
 import { useSearch } from '@tanstack/react-router';
 import { isPreview } from '../../../utils/preview';
@@ -32,6 +33,7 @@ export function ActivityPage() {
       <ActivityMetrics overview={overview.data} />
       <ActivityTrend rows={overview.data?.last7Days} />
       <ActivityArchive items={items} products={overview.data?.products ?? []} archive={archive} />
+      {!isPreview && <CulturalHistory />}
       <RecentCaptures logs={overview.data?.logs ?? []} />
       <footer className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
