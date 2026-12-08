@@ -10,7 +10,7 @@ const MarkdownEditor = lazy(() =>
 import { SelectionToolbar } from '../../editor/components/SelectionToolbar';
 import { HashtagEditorSuggestions } from '../../editor/components/HashtagEditorSuggestions';
 import { readTheme, themeStyle } from '../../garden-ui/GardenMarkdown';
-import { gardenMarkdownParts } from '../../../utils/markdown-engine';
+import { gardenMarkdownParts, removeGardenBlocks } from '../../../utils/markdown-engine';
 import { GardenThemeStudio } from '../../garden-ui/GardenThemeStudio';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
@@ -55,6 +55,26 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
         >
           {markdownError}
         </p>
+      )}
+      {markdown === null && (
+        <GardenThemeStudio
+          source={source}
+          onChange={(next) => {
+            // Preserve the current editor content, not the deferred preview.
+            const current = editor.getMarkdown();
+            const themeBlock = gardenMarkdownParts(next).find(
+              (part) => part.type === 'garden' && readTheme(part.source)?.success,
+            );
+            const clean = removeGardenBlocks(current, (value) => readTheme(value)?.success === true);
+            const updated = themeBlock?.type === 'garden'
+              ? '\x60\x60\x60garden\n' + themeBlock.source + '\n\x60\x60\x60\n\n' + clean.trimStart()
+              : clean;
+            setConversionPending(true);
+            setUpdateBlocker('markdown:' + blocker, true);
+            editor.setEditable(false);
+            setMarkdown(updated);
+          }}
+        />
       )}
       <div className={immersive ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6' : ''}>
         {markdown !== null && (
