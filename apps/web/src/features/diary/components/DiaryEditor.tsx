@@ -67,7 +67,7 @@ export function DiaryEditor({
       },
       attributes: {
         class:
-          'jardim-rich-content prose max-w-none min-h-48 p-3 text-base outline-none break-words',
+          'jardim-rich-content prose max-w-none min-h-32 px-3 py-4 text-base outline-none break-words',
         'aria-label': 'Conteúdo da memória',
       },
     },
@@ -130,7 +130,7 @@ export function DiaryEditor({
       className={
         immersive
           ? 'fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-          : 'min-w-0 max-w-full rounded-xl border border-border/60 bg-card/40'
+          : 'min-w-0 max-w-full rounded-xl border border-border/60 bg-background'
       }
     >
       <input
