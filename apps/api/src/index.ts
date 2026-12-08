@@ -32,7 +32,7 @@ import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules'
 import { media } from './media';
 import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
-import { ingestCulturalPlays } from './cultural-import';
+import { ingestCulturalPlays, listCulturalPlays } from './cultural-import';
 import { activityList, activityOverview } from './activity';
 import { Push } from '@rodkisten/jardim-contracts';
 import { findReceipts, findSession } from '@rodkisten/jardim-database';
@@ -166,6 +166,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   );
   if (automatedTxt && request.method === 'GET')
     return downloadAutomatedDiary(env, automatedTxt[1], automatedTxt[2] as 'morning' | 'evening');
+  if (path === '/v2/cultural-import' && request.method === 'GET') return listCulturalPlays(env, url);
   if (path === '/v2/cultural-import' && request.method === 'POST') {
     const body = await limitedBody(request, 524288);
     return body === null ? json({ error: 'Too large' }, 413) : ingestCulturalPlays(env, body);
