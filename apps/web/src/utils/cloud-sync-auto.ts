@@ -1,3 +1,4 @@
+import { pullCulturalLibrary } from '../features/cultural-import/pull';
 import { flushCulturalSync } from '../features/cultural-import/sync';
 import { gardenSyncEnabled, gardenSyncEvent } from './garden-sync-consent';
 import { gardenCollection, reconcileGardenState } from './garden-sync';
@@ -53,7 +54,9 @@ export function useCloudAutoSync() {
           'jardim-cloud-auto-cycle',
           { ifAvailable: true },
           async (lock) => {
-            if (!lock || !allowed() || !(await syncStatus()).ready || !allowed()) return;
+            if (!lock || !allowed()) return;
+            await pullCulturalLibrary(allowed).catch(() => undefined);
+            if (!allowed() || !(await syncStatus()).ready || !allowed()) return;
             const astroComplete = await reconcilePageSet('astro_profiles', allowed);
             const promptsComplete =
               allowed() && (await reconcilePageSet('oracle_prompts', allowed));
