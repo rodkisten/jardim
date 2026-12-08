@@ -10,7 +10,7 @@ export function Home() {
   const { now, modules, order, sizes, editing, layoutError, setLayoutError } = dashboard;
   const panels = homePanels(dashboard);
   return (
-    <div className="space-y-7">
+    <div className="space-y-4">
       <HomeHero now={now} diary={modules.diary} />
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
@@ -36,7 +36,7 @@ export function Home() {
           }
         }}
       >
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {order.map((id) => {
             const content = panels[id];
             return content ? (
