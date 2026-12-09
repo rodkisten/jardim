@@ -1,3 +1,4 @@
+import { measureSync } from '../app/observability/performance';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -128,7 +129,7 @@ export type GardenMarkdownPart =
  * Preserve Markdown references by retaining definitions when rendering each segment.
  */
 export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
-  return gardenCache.get(source, () => computeGardenParts(source), (parts) =>
+  return gardenCache.get(source, () => measureSync('garden.parse', () => computeGardenParts(source)), (parts) =>
     parts.reduce((size, part) => size + (part.type === 'html' ? part.html.length : part.source.length), 0),
   ).map((part) => ({ ...part }));
 }
