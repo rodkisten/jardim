@@ -1,6 +1,8 @@
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  { label: 'Calculator', category: 'Interativo', block: { type: 'calculator', title: 'Calculadora', left: 12, right: 5, operation: 'multiply', unit: '' } },
+  { label: 'Timer', category: 'Interativo', block: { type: 'timer', title: 'Foco', seconds: 1500 } },
   { label: 'Pipeline', category: 'DevTools', block: { type: 'pipeline', title: 'CI', steps: [{ id: 'build', label: 'Build', status: 'success', durationMs: 1200 }, { id: 'test', label: 'Test', status: 'running' }, { id: 'deploy', label: 'Deploy', status: 'pending' }] } },
   { label: 'Flashcards', category: 'Interativo', block: { type: 'flashcards', title: 'Estudo', cards: [{ id: 'one', question: 'O que é SSR?', answer: 'Server-side rendering.' }, { id: 'two', question: 'O que é SSG?', answer: 'Static site generation.' }] } },
   { label: 'Slider', category: 'Interativo', block: { type: 'slider', title: 'Volume', min: 0, max: 100, initial: 40, step: 1, unit: '%' } },

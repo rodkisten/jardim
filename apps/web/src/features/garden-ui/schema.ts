@@ -76,6 +76,8 @@ const project = z.object({
 
 export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
+  z.object({ ...common, type: z.literal('calculator'), title, left: number, right: number, operation: z.enum(['add', 'subtract', 'multiply', 'divide']), unit: text.optional() }),
+  z.object({ ...common, type: z.literal('timer'), title, seconds: number.int().min(1).max(86400) }),
   z.object({ ...common, type: z.literal('pipeline'), title, steps: items(z.object({ id, label: text, status: z.enum(['pending', 'running', 'success', 'error']), durationMs: number.nonnegative().optional() })).min(1).refine(unique) }),
   z.object({ ...common, type: z.literal('flashcards'), title, cards: items(z.object({ id, question: text, answer: text })).min(1).refine(unique) }),
   z.object({ ...common, type: z.literal('slider'), title, min: number, max: number, initial: number, step: number.positive(), unit: text.optional() })
