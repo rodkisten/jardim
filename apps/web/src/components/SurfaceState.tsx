@@ -1,3 +1,5 @@
+import { Skeleton } from './ui/skeleton';
+import { Squircle } from './ui/squircle';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, Flower2 } from 'lucide-react';
 
@@ -36,31 +38,36 @@ export function SurfaceState({
 export function SurfaceLoading({
   label = 'Carregando…',
   compact = false,
+  count = 3,
+  media = false,
 }: {
   label?: string;
   compact?: boolean;
+  count?: number;
+  media?: boolean;
 }) {
   return (
     <div role="status" aria-label={label} aria-busy="true" className="space-y-3">
       <span className="sr-only">{label}</span>
-      {[0, 1, 2].map((index) => (
-        <div
+      {Array.from({ length: count }, (_, i) => i).map((index) => (
+        <Squircle
           key={index}
           aria-hidden="true"
-          className="space-y-3 rounded-2xl border border-border bg-card p-4"
+          className="space-y-3 border border-border bg-card p-4"
         >
           <div className="flex items-center gap-2">
-            <span className="jardim-skeleton size-8 rounded-lg" />
-            <span className="jardim-skeleton h-3 w-24 rounded" />
+            <Skeleton className="size-8 rounded-lg" />
+            <Skeleton className="h-3 w-24 rounded" />
           </div>
-          <div className="jardim-skeleton h-5 w-3/4 rounded" />
+          <Skeleton className="h-5 w-3/4 rounded" />
+          {media && <Skeleton className="aspect-video w-full" radius={14} />}
           {!compact && (
             <>
-              <div className="jardim-skeleton h-3 w-full rounded" />
-              <div className="jardim-skeleton h-3 w-2/3 rounded" />
+              <Skeleton className="h-3 w-full rounded" />
+              <Skeleton className="h-3 w-2/3 rounded" />
             </>
           )}
-        </div>
+        </Squircle>
       ))}
     </div>
   );
