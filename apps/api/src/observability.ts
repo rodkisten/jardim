@@ -4,7 +4,7 @@ let windowStart = 0;
 let sent = 0;
 
 export async function reportFailure(
-  env: Env & { RUSTRAK_DSN?: string },
+  env: Env & { RUSTRAK_DSN?: string; APP_RELEASE?: string },
   source: Failure,
   requestId?: string,
 ) {
@@ -32,6 +32,7 @@ export async function reportFailure(
       platform: 'javascript',
       level: 'error',
       environment: 'production',
+      release: /^[a-f0-9]{40}$/.test(env.APP_RELEASE ?? '') ? env.APP_RELEASE : undefined,
       message: 'Worker failure: ' + source,
       fingerprint: ['worker', source],
       tags: { runtime: 'cloudflare-worker', source, request_id: requestId },
