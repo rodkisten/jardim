@@ -1,3 +1,4 @@
+import { useNearViewport } from '../hooks/useNearViewport';
 import { VideoPlayer } from './VideoPlayer';
 import { VoicePlayer } from './VoicePlayer';
 import { ImageViewer } from './ImageViewer';
@@ -31,6 +32,7 @@ function decodeHeaderFilename(headerValue: string | null, fallback: string): str
 }
 
 export function Attachment({ id }: { id: string }) {
+  const { ref, ready } = useNearViewport<HTMLDivElement>('320px');
   const [media, setMedia] = useState<Media | null>(null);
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
@@ -39,6 +41,7 @@ export function Attachment({ id }: { id: string }) {
   const cached = dimensions?.id === id ? dimensions : undefined;
 
   useEffect(() => {
+    if (!ready) return;
     let disposed = false;
     let objectUrl = '';
     let originalUrl = '';
@@ -125,7 +128,7 @@ export function Attachment({ id }: { id: string }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (originalUrl) URL.revokeObjectURL(originalUrl);
     };
-  }, [id, attempt]);
+  }, [id, attempt, ready]);
 
   const handleDimensions = useCallback(
     (width: number, height: number) => {
@@ -142,6 +145,7 @@ export function Attachment({ id }: { id: string }) {
     const isLoading = !error;
     return (
       <div
+        ref={ref}
         className={
           isLoading
             ? 'flex min-h-16 w-full animate-pulse items-end rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground'
