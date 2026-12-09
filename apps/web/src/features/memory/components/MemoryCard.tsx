@@ -7,6 +7,7 @@ import { memoryTransitionName, memoryTransitionEnabled } from '../../../utils/me
 import { culturalLink } from '../../../utils/cultural-link';
 import { hasGardenMarkdown } from '../../../utils/markdown-engine';
 import { useEffect, useRef, useState } from 'react';
+import { enqueueRoutePreload } from '../../../utils/route-preload-queue';
 import { extractLinks } from '../../../utils/link-preview';
 import { Link, useRouter } from '@tanstack/react-router';
 import { attachmentIds } from '../../../utils/attachments';
@@ -33,20 +34,26 @@ export function MemoryCard({
   useEffect(() => {
     const target = titleRef.current;
     if (!timeline || !target || typeof IntersectionObserver === 'undefined') return;
+    let cancel = () => {};
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        void router.preloadRoute({
-          to: '/memories/$id',
-          params: { id: memory.id },
-          search: { context },
-        }).catch(() => {});
+        cancel = enqueueRoutePreload(JSON.stringify([memory.id, context]), () =>
+          router.preloadRoute({
+            to: '/memories/$id',
+            params: { id: memory.id },
+            search: { context },
+          }),
+        );
       },
       { rootMargin: '120px', threshold: 0 },
     );
     observer.observe(target);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancel();
+    };
   }, [router, memory.id, context, timeline]);
   const kind = timelineKind(memory);
   const body = memory.body.replace(/\[anexo:[^\]]+\]/g, '').trim();
