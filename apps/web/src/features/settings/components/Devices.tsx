@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DeviceList, DeviceToken } from '@rodkisten/jardim-contracts';
@@ -128,7 +128,7 @@ export function Devices() {
               <p>{device.name}</p>
               <p className="text-xs text-muted-foreground">
                 {device.revokedAt ? 'Revogado' : 'Ativo'} ·{' '}
-                {formatDisplayDate(device.createdAt)}
+                {<DisplayDate value={device.createdAt} />}
               </p>
               {!device.revokedAt &&
                 (confirm === device.id ? (
