@@ -44,9 +44,9 @@
     "oxfmt": "^0.81.0",
     "prisma": "7.10.1",
     "turbo": "2.11.11",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vite": "8.3.8",
-    "vite-plugin-pwa": "^1.2.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "5.1.0",
     "workbox-precaching": "^7.4.0",
     "workbox-routing": "^7.4.0",
@@ -54,6 +54,6 @@
     "wrangler": "4.161.0"
   },
   "engines": {
-    "node": ">=24.11.0 <25"
+    "node": ">=24.11.0 <27"
   }
 }

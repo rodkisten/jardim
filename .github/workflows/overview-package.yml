@@ -20,11 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: 🟢 Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
       - name: 📦 Pack
         run: node scripts/pack-overview.mjs
       - name: 🔍 Verify archive
@@ -37,7 +37,7 @@ jobs:
           cd dist/overview
           sha256sum *.tgz > SHA256SUMS
       - name: ⬆️ Upload private artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: girassol-overview-${{ github.sha }}
           path: dist/overview/
