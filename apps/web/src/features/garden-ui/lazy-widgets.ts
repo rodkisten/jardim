@@ -1,15 +1,72 @@
-import { lazy } from 'react';
+import { lazy, type ComponentType } from 'react';
+import type { GardenBlock } from './schema';
 
-export const OverviewWidget = lazy(() => import('./overview/OverviewWidget').then((module) => ({ default: module.OverviewWidget })));
-export const TerminalWidget = lazy(() => import('./TerminalWidget').then((module) => ({ default: module.TerminalWidget })));
-export const DashboardWidget = lazy(() => import('./DashboardWidget').then((module) => ({ default: module.DashboardWidget })));
-export const FlowchartWidget = lazy(() => import('./FlowchartWidget').then((module) => ({ default: module.FlowchartWidget })));
-export const Chart = lazy(() => import('./Chart').then((module) => ({ default: module.Chart })));
-export const Calendar = lazy(() => import('./Calendar').then((module) => ({ default: module.Calendar })));
-export const CodeWidget = lazy(() => import('./CodeWidget').then((module) => ({ default: module.CodeWidget })));
-export const GalleryWidget = lazy(() => import('./GalleryWidget').then((module) => ({ default: module.GalleryWidget })));
-export const ProjectStatusWidget = lazy(() => import('./ProjectStatusWidget').then((module) => ({ default: module.ProjectStatusWidget })));
-export const MusicWidget = lazy(() => import('./MusicWidget').then((module) => ({ default: module.MusicWidget })));
-export const TimelineWidget = lazy(() => import('./TimelineWidget').then((module) => ({ default: module.TimelineWidget })));
-export const DiagramWidget = lazy(() => import('./DiagramWidget').then((module) => ({ default: module.DiagramWidget })));
-export const ProjectBoardWidget = lazy(() => import('./ProjectBoardWidget').then((module) => ({ default: module.ProjectBoardWidget })));
+function lazyWithPreload<T extends ComponentType<never>>(load: () => Promise<{ default: T }>) {
+  let pending: Promise<{ default: T }> | undefined;
+  const preload = () => (pending ??= load().catch((error: unknown) => {
+    pending = undefined;
+    throw error;
+  }));
+  return { Component: lazy(preload), preload };
+}
+
+const OverviewWidgetModule = lazyWithPreload(() => import('./overview/OverviewWidget').then((module) => ({ default: module.OverviewWidget })));
+export const OverviewWidget = OverviewWidgetModule.Component;
+
+const TerminalWidgetModule = lazyWithPreload(() => import('./TerminalWidget').then((module) => ({ default: module.TerminalWidget })));
+export const TerminalWidget = TerminalWidgetModule.Component;
+
+const DashboardWidgetModule = lazyWithPreload(() => import('./DashboardWidget').then((module) => ({ default: module.DashboardWidget })));
+export const DashboardWidget = DashboardWidgetModule.Component;
+
+const FlowchartWidgetModule = lazyWithPreload(() => import('./FlowchartWidget').then((module) => ({ default: module.FlowchartWidget })));
+export const FlowchartWidget = FlowchartWidgetModule.Component;
+
+const ChartModule = lazyWithPreload(() => import('./Chart').then((module) => ({ default: module.Chart })));
+export const Chart = ChartModule.Component;
+
+const CalendarModule = lazyWithPreload(() => import('./Calendar').then((module) => ({ default: module.Calendar })));
+export const Calendar = CalendarModule.Component;
+
+const CodeWidgetModule = lazyWithPreload(() => import('./CodeWidget').then((module) => ({ default: module.CodeWidget })));
+export const CodeWidget = CodeWidgetModule.Component;
+
+const GalleryWidgetModule = lazyWithPreload(() => import('./GalleryWidget').then((module) => ({ default: module.GalleryWidget })));
+export const GalleryWidget = GalleryWidgetModule.Component;
+
+const ProjectStatusWidgetModule = lazyWithPreload(() => import('./ProjectStatusWidget').then((module) => ({ default: module.ProjectStatusWidget })));
+export const ProjectStatusWidget = ProjectStatusWidgetModule.Component;
+
+const MusicWidgetModule = lazyWithPreload(() => import('./MusicWidget').then((module) => ({ default: module.MusicWidget })));
+export const MusicWidget = MusicWidgetModule.Component;
+
+const TimelineWidgetModule = lazyWithPreload(() => import('./TimelineWidget').then((module) => ({ default: module.TimelineWidget })));
+export const TimelineWidget = TimelineWidgetModule.Component;
+
+const DiagramWidgetModule = lazyWithPreload(() => import('./DiagramWidget').then((module) => ({ default: module.DiagramWidget })));
+export const DiagramWidget = DiagramWidgetModule.Component;
+
+const ProjectBoardWidgetModule = lazyWithPreload(() => import('./ProjectBoardWidget').then((module) => ({ default: module.ProjectBoardWidget })));
+export const ProjectBoardWidget = ProjectBoardWidgetModule.Component;
+
+const preloaders: Partial<Record<GardenBlock['type'], () => Promise<unknown>>> = {
+  'overview': OverviewWidgetModule.preload,
+  'terminal': TerminalWidgetModule.preload,
+  'dashboard': DashboardWidgetModule.preload,
+  'flowchart': FlowchartWidgetModule.preload,
+  'chart': ChartModule.preload,
+  'calendar': CalendarModule.preload,
+  'code': CodeWidgetModule.preload,
+  'gallery': GalleryWidgetModule.preload,
+  'project-status': ProjectStatusWidgetModule.preload,
+  'music': MusicWidgetModule.preload,
+  'timeline': TimelineWidgetModule.preload,
+  'diagram': DiagramWidgetModule.preload,
+  'project-board': ProjectBoardWidgetModule.preload,
+};
+
+export function preloadGardenWidget(type: GardenBlock['type']) {
+  void preloaders[type]?.().catch(() => {
+    // Speculative loading must not produce unhandled rejections.
+  });
+}
