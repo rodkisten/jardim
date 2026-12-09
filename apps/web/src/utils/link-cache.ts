@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { BoundedRequestPool, RequestPool, isFresh } from './request-pool';
+import { BoundedRequestPool, isFresh } from './request-pool';
 import { decodePreviewImage } from './preview-image';
 export type LinkMetadata = {
   url: string;
@@ -21,7 +21,6 @@ class LinkCache extends Dexie {
   }
 }
 export const linkCache = new LinkCache();
-const inFlight = new RequestPool<LinkMetadata | undefined>();
 const remotePool = new BoundedRequestPool<LinkMetadata | undefined>(4);
 const retryAfter = new Map<string, number>();
 
@@ -35,11 +34,11 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
   } catch {
     return undefined;
   }
-  const result = await inFlight.run(key, () => refreshLink(key, force));
+  const result = await refreshLink(key, force, signal);
   return signal.aborted ? undefined : result;
 }
 
-async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | undefined> {
+async function refreshLink(url: string, force: boolean, signal: AbortSignal): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
   if (
     cached &&
@@ -50,17 +49,17 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
   )
     return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
-  return remotePool.run(url, () => fetchLink(url, cached));
+  return remotePool.run(url, (sharedSignal) => fetchLink(url, cached, sharedSignal), signal, force ? 10 : 0);
 }
 
-async function fetchLink(url: string, cached: LinkMetadata | undefined): Promise<LinkMetadata | undefined> {
+async function fetchLink(url: string, cached: LinkMetadata | undefined, signal: AbortSignal): Promise<LinkMetadata | undefined> {
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60000);
   };
   try {
     const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), {
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
     });
     if (!response.ok) {
       deferRetry();
@@ -87,7 +86,7 @@ async function fetchLink(url: string, cached: LinkMetadata | undefined): Promise
     if (!image && !imageAsset) {
       try {
         const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
           cache: 'no-store',
         });
         if (
@@ -101,6 +100,7 @@ async function fetchLink(url: string, cached: LinkMetadata | undefined): Promise
         console.warn('preview.thumbnail: binary fallback failed');
       }
     }
+    if (signal.aborted) return cached;
     const entry = {
       url,
       image: image ?? cached?.image,
@@ -129,6 +129,7 @@ async function fetchLink(url: string, cached: LinkMetadata | undefined): Promise
     retryAfter.delete(url);
     return entry;
   } catch {
+    if (signal.aborted) return cached;
     deferRetry();
     return cached;
   }
