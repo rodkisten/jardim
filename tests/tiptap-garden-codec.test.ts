@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { createMarkdownCodec } from '../apps/web/src/features/diary/lib/markdown-codec';
 import { gardenTemplates, createGardenBlock } from '../apps/web/src/features/garden-ui/catalog';
