@@ -27,6 +27,9 @@ export function captureError(error: unknown, source: ErrorSource) {
       platform: 'javascript',
       level: 'error',
       environment: 'production',
+      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '')
+        ? import.meta.env.VITE_APP_RELEASE
+        : undefined,
       message: name + ' (' + source + ')',
       tags: { source },
       fingerprint: [fingerprint],
