@@ -1,6 +1,8 @@
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  { label: 'Sparkline', category: 'Dados', block: { type: 'sparkline', title: 'Tendência', data: [12, 18, 14, 25, 22, 31], unit: '' } },
+  { label: 'Gauge', category: 'Dados', block: { type: 'gauge', title: 'Capacidade', value: 72, max: 100, unit: '%' } },
   {
     label: 'Overview',
     category: 'DevTools',

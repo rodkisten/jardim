@@ -76,6 +76,9 @@ const project = z.object({
 
 export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
+  z.object({ ...common, type: z.literal('sparkline'), title, data: items(number).min(2), unit: text.optional() }),
+  z.object({ ...common, type: z.literal('gauge'), title, value: number, max: number.positive(), unit: text.optional() })
+    .refine((b) => b.value >= 0 && b.value <= b.max),
   metric,
   reflection,
   grid,
