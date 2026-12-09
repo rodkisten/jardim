@@ -27,8 +27,8 @@ export const GardenCodeViews = Extension.create({
               if (node.attrs.language !== 'garden') {
                 const pre = document.createElement('pre');
                 const code = document.createElement('code');
-                pre.append(code);
-                dom.append(pre);
+                pre.appendChild(code);
+                dom.appendChild(pre);
                 return {
                   dom,
                   contentDOM: code,
