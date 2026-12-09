@@ -1,6 +1,3 @@
-import { MarkdownManager } from '@tiptap/markdown';
-import { TableKit } from '@tiptap/extension-table';
-import StarterKit from '@tiptap/starter-kit';
 import { describe, expect, it } from 'vitest';
 import { createMarkdownCodec } from '../apps/web/src/features/diary/lib/markdown-codec';
 import { gardenTemplates, createGardenBlock } from '../apps/web/src/features/garden-ui/catalog';
@@ -30,7 +27,7 @@ describe('TipTap Garden Markdown codec', () => {
 
 describe('mixed diary Markdown', () => {
   it('preserves a GFM table alongside a Garden checklist and heading', () => {
-    const codec = new MarkdownManager({ extensions: [StarterKit, TableKit] });
+    const codec = createMarkdownCodec();
     const payload = JSON.stringify({ version: 1, id: 'diary-checklist', type: 'checklist', title: 'Hoje', items: [{ id: 'one', label: 'Validar', checked: false }] });
     const source = ['# Diário', '| Prioridade | Projeto |', '| --- | --- |', '| P0 | Jardim |', '', fence(payload), '', '## Próximos passos'].join('\n');
     const parsed = codec.parse(source);
