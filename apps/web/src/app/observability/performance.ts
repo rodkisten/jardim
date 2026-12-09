@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/react';
+
 type Operation =
   | 'garden.parse'
   | 'dexie.query'
@@ -31,47 +33,14 @@ function report(operation: Operation, start: number, failed: boolean, sampled = 
     }
     if (count >= 20) return;
     count++;
-    const id = crypto.randomUUID().replaceAll('-', '');
-    const traceId = crypto.randomUUID().replaceAll('-', '');
-    const spanId = crypto.randomUUID().replaceAll('-', '').slice(0, 16);
-    const payload = JSON.stringify({
-      event_id: id,
-      type: 'transaction',
-      transaction: operation,
-      start_timestamp: (performance.timeOrigin + start) / 1000,
-      timestamp: (performance.timeOrigin + performance.now()) / 1000,
-      platform: 'javascript',
-      environment: 'production',
-      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '')
-        ? import.meta.env.VITE_APP_RELEASE
-        : undefined,
-      contexts: {
-        trace: {
-          trace_id: traceId,
-          span_id: spanId,
-          op: 'ui.task',
-          status: failed ? 'internal_error' : 'ok',
-        },
-      },
-      spans: [],
+    const span = Sentry.startInactiveSpan({
+      name: operation,
+      op: 'ui.task',
+      forceTransaction: true,
+      startTime: (performance.timeOrigin + start) / 1000,
     });
-    const envelope =
-      [
-        JSON.stringify({ event_id: id, dsn: raw }),
-        JSON.stringify({ type: 'transaction', length: new TextEncoder().encode(payload).length }),
-        payload,
-      ].join('\n') + '\n';
-    const endpoint = new URL('/api/2/envelope/', dsn.origin);
-    endpoint.searchParams.set('sentry_key', dsn.username);
-    endpoint.searchParams.set('sentry_version', '7');
-    void fetch(endpoint, {
-      method: 'POST',
-      body: envelope,
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      credentials: 'omit',
-      redirect: 'error',
-      keepalive: true,
-    }).catch(() => {});
+    span.setStatus({ code: failed ? 2 : 1 });
+    span.end((performance.timeOrigin + performance.now()) / 1000);
   } catch {
     // Never interfere with the measured operation.
   }
