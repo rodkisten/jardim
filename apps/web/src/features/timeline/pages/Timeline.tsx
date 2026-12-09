@@ -1,3 +1,4 @@
+import { useMountTiming } from '../../../app/observability/useMountTiming';
 import { periods, useTimelineContext } from '../hooks/useTimelineContext';
 import { TimelineFilters } from '../components/TimelineFilters';
 import '../timeline-motion.css';
@@ -25,6 +26,7 @@ export function Timeline() {
     months,
     activeFilters,
   } = context;
+  useMountTiming('timeline.render', !state.loading);
   return (
     <div ref={timelineRoot} className="jardim-timeline mx-auto max-w-3xl space-y-2">
       <header className="flex items-end justify-between gap-3">
