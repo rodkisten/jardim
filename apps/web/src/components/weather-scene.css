@@ -1,0 +1,18 @@
+.daylight-hero { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: #263b42; }
+.daylight-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#315e83, #8caaa9); }
+.daylight-scene[data-scene='sunset'] { background: linear-gradient(#40334e, #b67861); }
+.daylight-scene[data-scene='night'] { background: linear-gradient(#11152c, #343a58); }
+.daylight-scene[data-scene='rain'] { background: linear-gradient(#263644, #50636b); }
+.daylight-scene svg { width: 100%; height: 100%; }
+.daylight-orb { fill: #fff0b6; filter: drop-shadow(0 0 22px #ffe3a5); }
+[data-scene='rain'] .daylight-orb { opacity: 0; }
+[data-scene='night'] .daylight-orb { fill: #e2e1d0; }
+.daylight-clouds { animation: daylight-drift 24s ease-in-out infinite alternate; }
+.daylight-star { fill: white; animation: daylight-twinkle 4s ease-in-out infinite alternate; }
+.daylight-rain { stroke: #c5dce9; opacity: .32; animation: daylight-fall 1.2s linear infinite; }
+.daylight-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(0 0 0 / .38), transparent), linear-gradient(0deg, rgb(0 0 0 / .3), transparent); pointer-events: none; }
+.daylight-degrees { font-size: clamp(3rem, 12vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: -.055em; }
+@keyframes daylight-drift { to { transform: translateX(18px); } }
+@keyframes daylight-twinkle { from { opacity: .3; } to { opacity: .85; } }
+@keyframes daylight-fall { from { transform: translate(10px, -70px); } to { transform: translate(-20px, 100px); } }
+@media (prefers-reduced-motion: reduce) { .daylight-scene * { animation: none !important; } }
