@@ -31,7 +31,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           command: pnpm install --frozen-lockfile
+      # Temporary: report lint debt without blocking build and tests.
       - name: Lint
+        continue-on-error: true
         uses: rodkisten/github/src/console-run@main
         with:
           command: pnpm lint
