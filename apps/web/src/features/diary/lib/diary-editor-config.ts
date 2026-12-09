@@ -58,7 +58,9 @@ export function createDiaryInitialState(draft: Draft) {
   const extensions = createDiaryExtensions();
   const fallback = createDiaryContent(draft);
   const garden = hasGardenMarkdown(draft.body);
-  const structured = /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(draft.body);
+  const structured = /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(
+    draft.body,
+  );
   if (!garden && (draft.document || !structured)) {
     return { extensions, content: fallback, markdown: null };
   }

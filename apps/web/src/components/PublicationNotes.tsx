@@ -84,13 +84,15 @@ const NoteEditor = memo(function NoteEditor({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
-      {(showTitle || note.title) && <Input
-        className="border-0 bg-transparent px-1 font-serif text-lg shadow-none"
-        placeholder="Título da nota (opcional)"
-        maxLength={160}
-        value={note.title}
-        onChange={(event) => update(note.id, { title: event.target.value })}
-      />}
+      {(showTitle || note.title) && (
+        <Input
+          className="border-0 bg-transparent px-1 font-serif text-lg shadow-none"
+          placeholder="Título da nota (opcional)"
+          maxLength={160}
+          value={note.title}
+          onChange={(event) => update(note.id, { title: event.target.value })}
+        />
+      )}
       <DiaryEditor
         draft={draft}
         onChange={onDocumentChange}

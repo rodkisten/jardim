@@ -39,7 +39,11 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
   return signal.aborted ? undefined : result;
 }
 
-async function refreshLink(url: string, force: boolean, signal: AbortSignal): Promise<LinkMetadata | undefined> {
+async function refreshLink(
+  url: string,
+  force: boolean,
+  signal: AbortSignal,
+): Promise<LinkMetadata | undefined> {
   const cached = await linkCache.entries.get(url).catch(() => undefined);
   if (
     cached &&
@@ -50,10 +54,19 @@ async function refreshLink(url: string, force: boolean, signal: AbortSignal): Pr
   )
     return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
-  return remotePool.run(url, (sharedSignal) => measureAsync('preview.fetch', () => fetchLink(url, cached, sharedSignal)), signal, force ? 10 : 0);
+  return remotePool.run(
+    url,
+    (sharedSignal) => measureAsync('preview.fetch', () => fetchLink(url, cached, sharedSignal)),
+    signal,
+    force ? 10 : 0,
+  );
 }
 
-async function fetchLink(url: string, cached: LinkMetadata | undefined, signal: AbortSignal): Promise<LinkMetadata | undefined> {
+async function fetchLink(
+  url: string,
+  cached: LinkMetadata | undefined,
+  signal: AbortSignal,
+): Promise<LinkMetadata | undefined> {
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60000);

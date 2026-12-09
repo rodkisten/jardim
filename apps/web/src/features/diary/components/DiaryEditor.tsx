@@ -78,9 +78,7 @@ export function DiaryEditor({
           const doc = parsed.nodeFromJSON(codec.parse(source));
           doc.check();
           if (!markdownRoundTripMatches(source, codec.serialize(doc.toJSON()))) return false;
-          const transaction = _view.state.tr.replaceSelection(
-            new Slice(doc.content, 0, 0),
-          );
+          const transaction = _view.state.tr.replaceSelection(new Slice(doc.content, 0, 0));
           transaction.doc.check();
           event.preventDefault();
           _view.dispatch(transaction.scrollIntoView());

@@ -53,7 +53,11 @@ export function formatMarkdown(source: string): string {
 }
 
 export function renderMarkdown(source: string): string {
-  return htmlCache.get(source, () => String(html.processSync(source)), (value) => value.length);
+  return htmlCache.get(
+    source,
+    () => String(html.processSync(source)),
+    (value) => value.length,
+  );
 }
 
 export function markdownDiagnostics(source: string): Diagnostic[] {
@@ -115,10 +119,18 @@ export function describeMarkdownMismatch(source: string, converted: string): str
   if (index === -1) return 'A conversão adicionou blocos ao documento.';
   const node = original.children[index];
   const start = node.position?.start;
-  const location = start ? 'Linha ' + start.line + ', coluna ' + start.column : 'Bloco ' + (index + 1);
+  const location = start
+    ? 'Linha ' + start.line + ', coluna ' + start.column
+    : 'Bloco ' + (index + 1);
   const actual = result.children[index]?.type ?? 'ausente';
-  return location + ': bloco ' + node.type + ' convertido para ' + actual +
-    '. O conteúdo ou a estrutura foi alterado. O original foi preservado.';
+  return (
+    location +
+    ': bloco ' +
+    node.type +
+    ' convertido para ' +
+    actual +
+    '. O conteúdo ou a estrutura foi alterado. O original foi preservado.'
+  );
 }
 
 export type GardenMarkdownPart =
@@ -129,9 +141,17 @@ export type GardenMarkdownPart =
  * Preserve Markdown references by retaining definitions when rendering each segment.
  */
 export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
-  return gardenCache.get(source, () => measureSync('garden.parse', () => computeGardenParts(source)), (parts) =>
-    parts.reduce((size, part) => size + (part.type === 'html' ? part.html.length : part.source.length), 0),
-  ).map((part) => ({ ...part }));
+  return gardenCache
+    .get(
+      source,
+      () => measureSync('garden.parse', () => computeGardenParts(source)),
+      (parts) =>
+        parts.reduce(
+          (size, part) => size + (part.type === 'html' ? part.html.length : part.source.length),
+          0,
+        ),
+    )
+    .map((part) => ({ ...part }));
 }
 
 function computeGardenParts(source: string): GardenMarkdownPart[] {
@@ -171,6 +191,13 @@ export function removeGardenBlocks(source: string, matches: (value: string) => b
 export function hasGardenMarkdown(source: string): boolean {
   return (
     source.includes('garden') &&
-    detectionCache.get(source, () => parser.parse(source).children.some((node) => node.type === 'code' && node.lang === 'garden'), () => 1)
+    detectionCache.get(
+      source,
+      () =>
+        parser
+          .parse(source)
+          .children.some((node) => node.type === 'code' && node.lang === 'garden'),
+      () => 1,
+    )
   );
 }

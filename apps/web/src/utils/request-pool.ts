@@ -36,23 +36,37 @@ export class BoundedRequestPool<T> {
     }
   }
 
-  run(key: string, task: (signal: AbortSignal) => Promise<T>, signal: AbortSignal, priority = 0): Promise<T | undefined> {
+  run(
+    key: string,
+    task: (signal: AbortSignal) => Promise<T>,
+    signal: AbortSignal,
+    priority = 0,
+  ): Promise<T | undefined> {
     if (signal.aborted) return Promise.resolve(undefined);
     let request = this.requests.get(key);
     if (!request) {
       const controller = new AbortController();
       let resolve!: (value: T | PromiseLike<T>) => void;
       let reject!: (reason?: unknown) => void;
-      const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+      const promise = new Promise<T>((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
       const entry: QueuedRequest<T> = {
-        priority, promise, controller, consumers: new Set(),
+        priority,
+        promise,
+        controller,
+        consumers: new Set(),
         start: () => {
           this.active++;
-          void Promise.resolve().then(() => task(controller.signal)).then(resolve, reject).finally(() => {
-            this.active--;
-            if (this.requests.get(key) === entry) this.requests.delete(key);
-            this.drain();
-          });
+          void Promise.resolve()
+            .then(() => task(controller.signal))
+            .then(resolve, reject)
+            .finally(() => {
+              this.active--;
+              if (this.requests.get(key) === entry) this.requests.delete(key);
+              this.drain();
+            });
         },
       };
       request = entry;
@@ -78,7 +92,16 @@ export class BoundedRequestPool<T> {
         entry.controller.abort();
       };
       signal.addEventListener('abort', cancel, { once: true });
-      entry.promise.then((value) => { cleanup(); resolve(value); }, (error) => { cleanup(); reject(error); });
+      entry.promise.then(
+        (value) => {
+          cleanup();
+          resolve(value);
+        },
+        (error) => {
+          cleanup();
+          reject(error);
+        },
+      );
       this.drain();
     });
   }

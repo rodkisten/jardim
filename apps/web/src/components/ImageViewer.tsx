@@ -27,14 +27,23 @@ export function ImageViewer({
   const dialog = useRef<HTMLDialogElement>(null);
   if (failed) {
     return (
-      <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground">
+      <div
+        role="status"
+        className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground"
+      >
         <span>Imagem indisponível</span>
-        <Button variant="ghost" size="sm" onClick={() => {
-          setFailed(false);
-          setLoaded(false);
-          setFallback(false);
-          setAttempt((value) => value + 1);
-        }}>Tentar novamente</Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setFailed(false);
+            setLoaded(false);
+            setFallback(false);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Tentar novamente
+        </Button>
       </div>
     );
   }

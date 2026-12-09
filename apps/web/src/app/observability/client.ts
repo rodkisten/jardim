@@ -11,9 +11,25 @@ export function captureError(error: unknown, source: ErrorSource) {
     const raw = import.meta.env.VITE_RUSTRAK_DSN;
     if (!raw || !import.meta.env.PROD) return;
     const dsn = new URL(raw);
-    if (dsn.protocol !== 'https:' || dsn.hostname !== 'errors.migos.club' || !dsn.username || dsn.password || dsn.port || dsn.pathname !== '/2') return;
+    if (
+      dsn.protocol !== 'https:' ||
+      dsn.hostname !== 'errors.migos.club' ||
+      !dsn.username ||
+      dsn.password ||
+      dsn.port ||
+      dsn.pathname !== '/2'
+    )
+      return;
     // Never send arbitrary exception messages, URLs, user content or stack arguments.
-    const allowed = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'];
+    const allowed = [
+      'Error',
+      'TypeError',
+      'RangeError',
+      'ReferenceError',
+      'SyntaxError',
+      'URIError',
+      'AggregateError',
+    ];
     const name = error instanceof Error && allowed.includes(error.name) ? error.name : 'Error';
     const now = Date.now();
     const frames = safeStackFrames(error, window.location.origin);
@@ -21,7 +37,10 @@ export function captureError(error: unknown, source: ErrorSource) {
     const fingerprint = [source, name, top?.filename, top?.lineno, top?.colno].join(':');
     if (recent.size >= 200) recent.delete(recent.keys().next().value!);
     if (now - (recent.get(fingerprint) ?? 0) < 10_000) return;
-    if (now - windowStart >= 60_000) { windowStart = now; sent = 0; }
+    if (now - windowStart >= 60_000) {
+      windowStart = now;
+      sent = 0;
+    }
     if (sent >= 10) return;
     recent.set(fingerprint, now);
     sent++;
@@ -40,11 +59,12 @@ export function captureError(error: unknown, source: ErrorSource) {
       exception: frames.length ? { values: [{ type: name, stacktrace: { frames } }] } : undefined,
       fingerprint: [fingerprint],
     });
-    const envelope = [
-      JSON.stringify({ event_id: eventId, dsn: raw }),
-      JSON.stringify({ type: 'event', length: new TextEncoder().encode(payload).length }),
-      payload,
-    ].join('\n') + '\n';
+    const envelope =
+      [
+        JSON.stringify({ event_id: eventId, dsn: raw }),
+        JSON.stringify({ type: 'event', length: new TextEncoder().encode(payload).length }),
+        payload,
+      ].join('\n') + '\n';
     const endpoint = new URL('/api/2/envelope/', dsn.origin);
     endpoint.searchParams.set('sentry_key', dsn.username);
     endpoint.searchParams.set('sentry_version', '7');

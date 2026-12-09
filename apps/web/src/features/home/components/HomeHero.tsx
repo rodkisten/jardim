@@ -7,10 +7,10 @@ export function HomeHero({ now, diary }: { now: Date; diary: boolean }) {
         <p className="text-xs text-muted-foreground">
           {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
-        <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">
-          O jardim do Rod
-        </h1>
-        <p className="mt-1 text-sm italic text-muted-foreground">Todas as minhas eras florescem aqui.</p>
+        <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">O jardim do Rod</h1>
+        <p className="mt-1 text-sm italic text-muted-foreground">
+          Todas as minhas eras florescem aqui.
+        </p>
         {diary && (
           <Link
             to="/diary"
@@ -20,7 +20,11 @@ export function HomeHero({ now, diary }: { now: Date; diary: boolean }) {
           </Link>
         )}
       </div>
-      <Flower2 aria-hidden="true" className="pointer-events-none absolute -bottom-8 -right-5 size-36 text-primary opacity-10" strokeWidth={0.65} />
+      <Flower2
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-8 -right-5 size-36 text-primary opacity-10"
+        strokeWidth={0.65}
+      />
     </section>
   );
 }

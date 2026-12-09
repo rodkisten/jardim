@@ -28,11 +28,31 @@ describe('TipTap Garden Markdown codec', () => {
 describe('mixed diary Markdown', () => {
   it('preserves a GFM table alongside a Garden checklist and heading', () => {
     const codec = createMarkdownCodec();
-    const payload = JSON.stringify({ version: 1, id: 'diary-checklist', type: 'checklist', title: 'Hoje', items: [{ id: 'one', label: 'Validar', checked: false }] });
-    const source = ['# Diário', '| Prioridade | Projeto |', '| --- | --- |', '| P0 | Jardim |', '', fence(payload), '', '## Próximos passos'].join('\n');
+    const payload = JSON.stringify({
+      version: 1,
+      id: 'diary-checklist',
+      type: 'checklist',
+      title: 'Hoje',
+      items: [{ id: 'one', label: 'Validar', checked: false }],
+    });
+    const source = [
+      '# Diário',
+      '| Prioridade | Projeto |',
+      '| --- | --- |',
+      '| P0 | Jardim |',
+      '',
+      fence(payload),
+      '',
+      '## Próximos passos',
+    ].join('\n');
     const parsed = codec.parse(source);
     expect(parsed.content?.some((node) => node.type === 'table')).toBe(true);
-    expect(parsed.content?.find((node) => node.type === 'codeBlock')?.content?.map((node) => node.text).join('')).toBe(payload);
+    expect(
+      parsed.content
+        ?.find((node) => node.type === 'codeBlock')
+        ?.content?.map((node) => node.text)
+        .join(''),
+    ).toBe(payload);
     expect(markdownRoundTripMatches(source, codec.serialize(parsed))).toBe(true);
   });
 });

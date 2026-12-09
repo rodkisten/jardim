@@ -9,7 +9,12 @@ export function useMemoryDetail(id: string) {
   const hashtagIndex = useMemo(() => buildHashtagIndex(deferredAll), [deferredAll]);
   const { context, reader } = useSearch({ from: '/memories/$id' });
   const filtered = useMemo(
-    () => selectTimelineContext(deferredAll, context ?? {}, Intl.DateTimeFormat().resolvedOptions().timeZone),
+    () =>
+      selectTimelineContext(
+        deferredAll,
+        context ?? {},
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ),
     [deferredAll, context],
   );
   const memories = filtered.some((item) => item.id === id) ? filtered : all;

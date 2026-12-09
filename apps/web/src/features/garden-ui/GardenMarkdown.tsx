@@ -63,7 +63,11 @@ function ProgressiveGardenWidget({ source, scope }: { source: string; scope?: st
   const { ref, ready } = useNearViewport<HTMLDivElement>();
   return (
     <div ref={ref} className="min-h-16">
-      {ready ? <MeasuredGardenWidget source={source} scope={scope} /> : <div aria-hidden="true" className="h-16 rounded-lg bg-muted/30" />}
+      {ready ? (
+        <MeasuredGardenWidget source={source} scope={scope} />
+      ) : (
+        <div aria-hidden="true" className="h-16 rounded-lg bg-muted/30" />
+      )}
     </div>
   );
 }

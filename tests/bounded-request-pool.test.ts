@@ -3,7 +3,9 @@ import { BoundedRequestPool } from '../apps/web/src/utils/request-pool';
 
 function gate() {
   let release!: () => void;
-  const promise = new Promise<void>((resolve) => { release = resolve; });
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   return { promise, release };
 }
 
@@ -14,7 +16,11 @@ describe('BoundedRequestPool', () => {
     const second = new AbortController();
     const work = gate();
     let calls = 0;
-    const task = async () => { calls++; await work.promise; return 42; };
+    const task = async () => {
+      calls++;
+      await work.promise;
+      return 42;
+    };
     const a = pool.run('same', task, first.signal);
     const b = pool.run('same', task, second.signal);
     first.abort();
@@ -30,10 +36,39 @@ describe('BoundedRequestPool', () => {
     const abandoned = new AbortController();
     const work = gate();
     const order: string[] = [];
-    const first = pool.run('first', async () => { await work.promise; return 1; }, signal);
-    const low = pool.run('low', async () => { order.push('low'); return 2; }, signal);
-    const skip = pool.run('skip', async () => { order.push('skip'); return 3; }, abandoned.signal);
-    const high = pool.run('high', async () => { order.push('high'); return 4; }, signal, 10);
+    const first = pool.run(
+      'first',
+      async () => {
+        await work.promise;
+        return 1;
+      },
+      signal,
+    );
+    const low = pool.run(
+      'low',
+      async () => {
+        order.push('low');
+        return 2;
+      },
+      signal,
+    );
+    const skip = pool.run(
+      'skip',
+      async () => {
+        order.push('skip');
+        return 3;
+      },
+      abandoned.signal,
+    );
+    const high = pool.run(
+      'high',
+      async () => {
+        order.push('high');
+        return 4;
+      },
+      signal,
+      10,
+    );
     abandoned.abort();
     work.release();
     await Promise.all([first, low, skip, high]);
@@ -46,12 +81,18 @@ describe('BoundedRequestPool', () => {
     const consumer = new AbortController();
     const started = gate();
     let shared: AbortSignal | undefined;
-    const result = pool.run('active', async (signal) => {
-      shared = signal;
-      started.release();
-      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
-      return 1;
-    }, consumer.signal);
+    const result = pool.run(
+      'active',
+      async (signal) => {
+        shared = signal;
+        started.release();
+        await new Promise<void>((resolve) =>
+          signal.addEventListener('abort', () => resolve(), { once: true }),
+        );
+        return 1;
+      },
+      consumer.signal,
+    );
     await started.promise;
     consumer.abort();
     expect(await result).toBeUndefined();

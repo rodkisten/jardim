@@ -36,14 +36,17 @@ export function SyncStatus() {
         <details className="basis-full text-xs text-muted-foreground">
           <summary className="cursor-pointer">Detalhes da fila</summary>
           <dl className="mt-2 grid grid-cols-2 gap-1">
-            {([
-              ['Fila de envio', queues.outbox],
-              ['Alterações', queues.mutations],
-              ['Anexos', queues.attachments],
-              ['Cápsulas', queues.capsules],
-            ] as const).map(([label, count]) => (
+            {(
+              [
+                ['Fila de envio', queues.outbox],
+                ['Alterações', queues.mutations],
+                ['Anexos', queues.attachments],
+                ['Cápsulas', queues.capsules],
+              ] as const
+            ).map(([label, count]) => (
               <div key={label} className="flex justify-between gap-2">
-                <dt>{label}</dt><dd className="tabular-nums">{count}</dd>
+                <dt>{label}</dt>
+                <dd className="tabular-nums">{count}</dd>
               </div>
             ))}
           </dl>

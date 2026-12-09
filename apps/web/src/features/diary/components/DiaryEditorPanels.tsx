@@ -58,10 +58,7 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
         </p>
       )}
       {markdown === null && (
-        <GardenThemeStudio
-          source={source}
-          onChange={(next) => applyNoteTheme(editor, next)}
-        />
+        <GardenThemeStudio source={source} onChange={(next) => applyNoteTheme(editor, next)} />
       )}
       <div className={immersive ? 'mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6' : ''}>
         {markdown !== null && (
@@ -87,7 +84,11 @@ export function DiaryEditorPanels({ editor, immersive, markdownState, insert, on
           <div className="min-w-0" style={theme ? themeStyle(theme) : undefined}>
             <>
               <EditorContent
-                className={immersive ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none" : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"}
+                className={
+                  immersive
+                    ? 'min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none'
+                    : 'min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none'
+                }
                 editor={editor}
               />
               <SelectionToolbar editor={editor} />

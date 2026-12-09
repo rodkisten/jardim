@@ -112,7 +112,11 @@ export function GardenThemeStudio({
                   })
                 }
               >
-                <span aria-hidden="true" className="size-4 rounded-full border border-border" style={{ backgroundColor: preset.primary }} />
+                <span
+                  aria-hidden="true"
+                  className="size-4 rounded-full border border-border"
+                  style={{ backgroundColor: preset.primary }}
+                />
                 {preset.name}
               </button>
             ))}

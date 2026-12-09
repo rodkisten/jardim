@@ -93,11 +93,18 @@ export function Attachment({ id }: { id: string }) {
           if (online && local.uploaded && !originalUrl && isImage) {
             const remoteOriginal = await head(originalEndpoint);
             if (!disposed && remoteOriginal?.ok) {
-              setMedia((current) => current ? {
-                ...current,
-                originalUrl: originalEndpoint,
-                originalName: decodeHeaderFilename(remoteOriginal.headers.get('X-Media-Original-Name'), local.originalName ?? local.name),
-              } : current);
+              setMedia((current) =>
+                current
+                  ? {
+                      ...current,
+                      originalUrl: originalEndpoint,
+                      originalName: decodeHeaderFilename(
+                        remoteOriginal.headers.get('X-Media-Original-Name'),
+                        local.originalName ?? local.name,
+                      ),
+                    }
+                  : current,
+              );
             }
           }
           return;
@@ -121,7 +128,19 @@ export function Attachment({ id }: { id: string }) {
         finish();
         if (isImage) {
           const original = await head(originalEndpoint);
-          if (!disposed && original?.ok) setMedia((current) => current ? { ...current, originalUrl: originalEndpoint, originalName: decodeHeaderFilename(original.headers.get('X-Media-Original-Name'), 'original') } : current);
+          if (!disposed && original?.ok)
+            setMedia((current) =>
+              current
+                ? {
+                    ...current,
+                    originalUrl: originalEndpoint,
+                    originalName: decodeHeaderFilename(
+                      original.headers.get('X-Media-Original-Name'),
+                      'original',
+                    ),
+                  }
+                : current,
+            );
         }
       } catch (err) {
         if (!disposed && !(err instanceof DOMException && err.name === 'AbortError')) {

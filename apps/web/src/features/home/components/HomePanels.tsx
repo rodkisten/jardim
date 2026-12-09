@@ -159,7 +159,12 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
               return !module || modules[module.id];
             })
             .map(({ to, title, description, icon: Icon, tone }) => (
-              <Link key={to} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3" data-tone={tone}>
+              <Link
+                key={to}
+                to={to}
+                className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3"
+                data-tone={tone}
+              >
                 <div className="flex items-center justify-between">
                   <Icon className="size-5 text-muted-foreground" strokeWidth={1.5} />
                   <ArrowUpRight className="size-4 opacity-60" />

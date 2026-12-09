@@ -178,9 +178,7 @@ export function Diary() {
         exportRecovery={exportRecovery}
         retry={() => change(snapshot)}
       />
-      <div
-        className="border-t border-border pt-3"
-      >
+      <div className="border-t border-border pt-3">
         <Button type="submit" disabled={busy || processing || conflict} className="w-full">
           {busy ? 'Salvando…' : 'Plantar memória'}
         </Button>
