@@ -49,6 +49,21 @@ export function initializeErrorReporting() {
       defaultIntegrations: false,
       integrations: [],
       maxBreadcrumbs: 0,
+      tracesSampleRate: 1,
+      tracePropagationTargets: [],
+      beforeSendTransaction(event) {
+        return {
+          type: event.type,
+          event_id: event.event_id,
+          transaction: event.transaction,
+          timestamp: event.timestamp,
+          start_timestamp: event.start_timestamp,
+          contexts: { trace: event.contexts?.trace },
+          spans: [],
+          environment: 'production',
+          release: event.release,
+        };
+      },
       environment: 'production',
       release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '') ? import.meta.env.VITE_APP_RELEASE : undefined,
       beforeSend(event) {
