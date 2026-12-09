@@ -8,6 +8,8 @@ import { PipelineWidget } from './PipelineWidget';
 import { FlashcardsWidget } from './FlashcardsWidget';
 import { CalculatorWidget } from './CalculatorWidget';
 import { TimerWidget } from './TimerWidget';
+import { DashboardWidget } from './DashboardWidget';
+import { FlowchartWidget } from './FlowchartWidget';
 import { Metric } from './Metric';
 import { Chart } from './Chart';
 import { Interactive } from './Interactive';
@@ -53,6 +55,10 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
       return <CalculatorWidget key={JSON.stringify(block)} block={block} />;
     case 'timer':
       return <TimerWidget key={JSON.stringify(block)} block={block} />;
+    case 'dashboard':
+      return <DashboardWidget block={block} />;
+    case 'flowchart':
+      return <FlowchartWidget block={block} />;
     case 'metric':
       return <Metric block={block} />;
     case 'reflection':

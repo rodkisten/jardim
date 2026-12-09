@@ -76,6 +76,9 @@ const project = z.object({
 
 export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
+  z.object({ ...common, type: z.literal('dashboard'), title, metrics: items(z.object({ id, title, value: number, unit: text.optional(), change: number.optional() })).min(1).max(12).refine(unique) }),
+  z.object({ ...common, type: z.literal('flowchart'), title, nodes: items(z.object({ id, label: text })).min(1).max(30).refine(unique), edges: items(z.object({ from: id, to: id, label: text.optional() })) })
+    .refine((b) => b.edges.every((edge) => b.nodes.some((node) => node.id === edge.from) && b.nodes.some((node) => node.id === edge.to))),
   z.object({ ...common, type: z.literal('calculator'), title, left: number, right: number, operation: z.enum(['add', 'subtract', 'multiply', 'divide']), unit: text.optional() }),
   z.object({ ...common, type: z.literal('timer'), title, seconds: number.int().min(1).max(86400) }),
   z.object({ ...common, type: z.literal('pipeline'), title, steps: items(z.object({ id, label: text, status: z.enum(['pending', 'running', 'success', 'error']), durationMs: number.nonnegative().optional() })).min(1).refine(unique) }),

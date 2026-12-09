@@ -1,6 +1,8 @@
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  { label: 'Dashboard', category: 'Dados', block: { type: 'dashboard', title: 'Overview', metrics: [{ id: 'jobs', title: 'Jobs', value: 24, change: 12 }, { id: 'success', title: 'Sucesso', value: 98, unit: '%', change: 2 }] } },
+  { label: 'Flowchart', category: 'DevTools', block: { type: 'flowchart', title: 'Fluxo de entrega', nodes: [{ id: 'build', label: 'Build' }, { id: 'test', label: 'Test' }, { id: 'deploy', label: 'Deploy' }], edges: [{ from: 'build', to: 'test' }, { from: 'test', to: 'deploy' }] } },
   { label: 'Calculator', category: 'Interativo', block: { type: 'calculator', title: 'Calculadora', left: 12, right: 5, operation: 'multiply', unit: '' } },
   { label: 'Timer', category: 'Interativo', block: { type: 'timer', title: 'Foco', seconds: 1500 } },
   { label: 'Pipeline', category: 'DevTools', block: { type: 'pipeline', title: 'CI', steps: [{ id: 'build', label: 'Build', status: 'success', durationMs: 1200 }, { id: 'test', label: 'Test', status: 'running' }, { id: 'deploy', label: 'Deploy', status: 'pending' }] } },
