@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../../../utils/display-date';
 import type { LocalListening } from '../../../utils/music-insights-local';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import { ChevronDown, Layers } from 'lucide-react';
@@ -77,10 +78,7 @@ export function TimelineMediaStack({
           className="block px-2 text-xs text-muted-foreground"
         >
           <time dateTime={first.createdAt}>
-            {new Date(first.createdAt).toLocaleTimeString('pt-BR', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            {formatDisplayDate(first.createdAt)}
           </time>
         </Link>
       )}
@@ -123,10 +121,7 @@ export function TimelineMediaStack({
                     className="shrink-0 text-xs text-muted-foreground"
                     dateTime={memory.createdAt}
                   >
-                    {new Date(memory.createdAt).toLocaleTimeString('pt-BR', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {formatDisplayDate(memory.createdAt)}
                   </time>
                 </Link>
               );
