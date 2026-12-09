@@ -322,7 +322,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
   if (artifact) return media(request, env, artifact[1]);
   if (path === '/v2/mutations' && request.method === 'POST') {
-    const text = await limitedBody(request, 131072);
+    const text = await limitedBody(request, 4 * 1024 * 1024);
     return text === null ? json({ error: 'Alteração muito grande' }, 413) : mutate(env, text);
   }
   if (path === '/v2/sync/pull' && request.method === 'GET') {
