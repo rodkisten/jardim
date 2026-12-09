@@ -1,3 +1,5 @@
+import { safeStackFrames } from './stack';
+
 type ErrorSource = 'react' | 'window' | 'promise';
 
 const recent = new Map<string, number>();
@@ -14,7 +16,10 @@ export function captureError(error: unknown, source: ErrorSource) {
     const allowed = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'];
     const name = error instanceof Error && allowed.includes(error.name) ? error.name : 'Error';
     const now = Date.now();
-    const fingerprint = source + ':' + name;
+    const frames = safeStackFrames(error, window.location.origin);
+    const top = frames.at(-1);
+    const fingerprint = [source, name, top?.filename, top?.lineno, top?.colno].join(':');
+    if (recent.size >= 200) recent.delete(recent.keys().next().value!);
     if (now - (recent.get(fingerprint) ?? 0) < 10_000) return;
     if (now - windowStart >= 60_000) { windowStart = now; sent = 0; }
     if (sent >= 10) return;
@@ -32,6 +37,7 @@ export function captureError(error: unknown, source: ErrorSource) {
         : undefined,
       message: name + ' (' + source + ')',
       tags: { source },
+      exception: frames.length ? { values: [{ type: name, stacktrace: { frames } }] } : undefined,
       fingerprint: [fingerprint],
     });
     const envelope = [
