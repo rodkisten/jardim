@@ -34,20 +34,16 @@
 @keyframes daylight-mid { to { translate: 4px -2px; } }
 @keyframes daylight-near { to { translate: -7px 3px; } }
 @keyframes daylight-sway { from { rotate: -3deg; } to { rotate: 3deg; } }
-@supports (animation-timeline: view()) {
-  .daylight-depth-far, .daylight-depth-mid, .daylight-depth-near {
-    animation: daylight-scroll linear both;
-    animation-timeline: view();
-    animation-range: entry 0% exit 100%;
-  }
-  .daylight-depth-far { --daylight-shift: 3px; }
-  .daylight-depth-mid { --daylight-shift: 7px; }
-  .daylight-depth-near { --daylight-shift: 12px; }
-  @keyframes daylight-scroll {
-    from { translate: 0 calc(var(--daylight-shift) * -1); }
-    to { translate: 0 var(--daylight-shift); }
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .daylight-depth, .daylight-grass { animation: none !important; translate: none; rotate: none; }
 }
+
+.daylight-depth-far { animation: daylight-far 18s ease-in-out infinite alternate; }
+.daylight-depth-mid { animation: daylight-mid 14s ease-in-out infinite alternate; }
+.daylight-depth-near { animation: daylight-near 10s ease-in-out infinite alternate; }
+@keyframes daylight-far { from { transform: translateX(-2px) scale(1.08); } to { transform: translateX(2px) scale(1.08); } }
+@keyframes daylight-mid { from { transform: translateX(-4px) scale(1.08); } to { transform: translateX(4px) scale(1.08); } }
+@keyframes daylight-near { from { transform: translateX(-7px) scale(1.08); } to { transform: translateX(7px) scale(1.08); } }
+.daylight-depth-far, .daylight-depth-mid, .daylight-depth-near { scale: none; }
+.daylight-hero .jardim-editorial { font-family: 'Fraunces', serif; }
+@media (prefers-reduced-motion: reduce) { .daylight-depth { animation: none !important; } }
