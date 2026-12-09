@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNearViewport } from '../hooks/useNearViewport';
 import { Music2, Video } from 'lucide-react';
 import { loadLink } from '../utils/link-cache';
 import { musicDB } from '../utils/music-insights-local';
@@ -15,9 +16,11 @@ export function MediaArtworkCard({
   provider?: string;
   lookupListening?: boolean;
 }) {
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>();
   const [metadata, setMetadata] = useState<{ title: string; image?: Blob }>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
   useEffect(() => {
+    if (!ready) return;
     let active = true;
     setListening(undefined);
     const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1];
@@ -33,10 +36,11 @@ export function MediaArtworkCard({
     return () => {
       active = false;
     };
-  }, [href, lookupListening, subtitle]);
+  }, [href, lookupListening, subtitle, ready]);
   const [image, setImage] = useState('');
   const [color, setColor] = useState('rgb(42, 42, 48)');
   useEffect(() => {
+    if (!ready) return;
     const controller = new AbortController();
     setMetadata(undefined);
     void loadLink(href, controller.signal)
@@ -45,7 +49,7 @@ export function MediaArtworkCard({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [href]);
+  }, [href, ready]);
   useEffect(() => {
     setImage('');
     setColor('rgb(42, 42, 48)');
@@ -56,6 +60,7 @@ export function MediaArtworkCard({
   }, [metadata]);
   return (
     <a
+      ref={ref}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -66,6 +71,8 @@ export function MediaArtworkCard({
         <img
           src={image}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl"
         />
       )}
