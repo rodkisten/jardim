@@ -30,7 +30,7 @@ export function MemoryDetailBody({
       {mode !== 'edit' && memory.title.trim() && (
         <h1
           style={{ viewTransitionName: memoryTransitionName(memory.id) }}
-          className="jardim-memory-transition-title jardim-editorial break-words text-2xl leading-tight sm:text-3xl"
+          className="jardim-memory-transition-title jardim-editorial break-words jardim-reading-title leading-tight"
         >
           {memory.title}
         </h1>
