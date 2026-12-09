@@ -1,24 +1,45 @@
-type SafeFrame = { filename: string; lineno: number; colno: number; in_app: true };
+type SafeFrame = {
+  filename: string;
+  function: string;
+  lineno: number;
+  colno?: number;
+  in_app: true;
+};
 
-// Retain only compiled first-party asset filenames and numeric positions.
+const ASSET_PATH_RE = /^\/assets\/[a-zA-Z0-9_.-]+\.js$/;
+const FRAME_URL_RE = /(https?:\/\/[^\s)@]+?):(\d+)(?::(\d+))?\)?\s*$/;
+
 export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
   if (!(error instanceof Error) || typeof error.stack !== 'string') return [];
+
   const frames: SafeFrame[] = [];
-  for (const line of error.stack.split('\n').slice(1, 40)) {
-    const match = /(https?:\/\/[^\s()]+):(\d+):(\d+)\)?\s*$/.exec(line);
+
+  // Não use slice(1): Safari/Firefox começam o stack trace na linha 0.
+  for (const line of error.stack.split('\n').slice(0, 40)) {
+    const match = FRAME_URL_RE.exec(line);
     if (!match) continue;
+
     try {
       const url = new URL(match[1]!);
-      if (url.origin !== origin || !/^\/assets\/[a-zA-Z0-9_.-]+\.js$/.test(url.pathname)) continue;
+      if (url.origin !== origin || !ASSET_PATH_RE.test(url.pathname)) continue;
+
+      const lineno = Number(match[2]);
+      const colno = match[3] ? Number(match[3]) : undefined;
+      if (!Number.isFinite(lineno)) continue;
+
       frames.push({
-        filename: url.pathname,
-        lineno: Number(match[2]),
-        colno: Number(match[3]),
+        // app:// permite que o Sentry resolva Source Maps sem expor o domínio real
+        filename: `app://${url.pathname}`,
+        function: '?',
+        lineno,
+        ...(colno !== undefined && Number.isFinite(colno) ? { colno } : {}),
         in_app: true,
       });
     } catch {
-      // Ignore malformed or external frames.
+      // Ignora URLs malformadas
     }
   }
+
+  // Sentry espera frames do mais antigo (base) para o mais recente (topo)
   return frames.slice(0, 12).reverse();
 }
