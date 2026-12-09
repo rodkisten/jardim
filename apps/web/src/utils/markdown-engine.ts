@@ -9,13 +9,14 @@ import recommended from 'remark-preset-lint-recommended';
 import remarkRehype from 'remark-rehype';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
+import type { Root } from 'hast';
 import { visit } from 'unist-util-visit';
 import type { Diagnostic } from '@codemirror/lint';
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter);
 const formatter = parser().use(remarkStringify);
 const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
-const html = parser().use(remarkRehype).use(rehypeSanitize).use(() => (tree) => {
+const html = parser().use(remarkRehype).use(rehypeSanitize).use(() => (tree: Root) => {
   visit(tree, 'element', (node, index, parent) => {
     if (node.tagName !== 'table' || index === undefined || !parent) return;
     parent.children[index] = { type: 'element', tagName: 'div', properties: { className: ['jardim-table-scroll'], tabIndex: 0, role: 'region', ariaLabel: 'Tabela com rolagem horizontal' }, children: [node] };
