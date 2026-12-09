@@ -76,7 +76,7 @@ export function useDiaryMarkdownConversion(
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
-        const parsed = RichDocument.safeParse(editor.getJSON());
+        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
         if (parsed.success) {
           latestChange.current(
             hasGardenMarkdown(markdown) ? markdown : editor.getText(),
@@ -114,7 +114,7 @@ export function useDiaryMarkdownConversion(
         if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
           throw new Error(describeMarkdownMismatch(markdown, editor.getMarkdown()));
         }
-        const parsed = RichDocument.safeParse(editor.getJSON());
+        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
         if (!parsed.success) {
           throw new Error(
             parsed.error.issues
