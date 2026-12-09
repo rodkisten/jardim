@@ -1,3 +1,4 @@
+import '../../../components/ui/surface-shapes.css';
 import { MemoryCardHeader } from './memory-card/MemoryCardHeader';
 import { MemoryCardBody } from './memory-card/MemoryCardBody';
 import { MemoryCardFooter } from './memory-card/MemoryCardFooter';
@@ -68,10 +69,8 @@ export function MemoryCard({
         compact
           ? 'min-w-0 gap-0 rounded-none border-0 bg-transparent py-2 shadow-none'
           : album
-            ? 'min-w-0 gap-1 py-2 ' + (kind === 'note' ? 'bg-muted/40' : '')
-            : kind === 'reflection'
-              ? 'min-w-0 gap-2 border-l-2 border-l-primary/50 py-4'
-              : 'min-w-0 gap-2 py-3'
+            ? 'jardim-squircle min-w-0 gap-1 py-2 ' + (kind === 'note' ? 'bg-muted/40' : '')
+            : 'jardim-squircle min-w-0 gap-2 border-border/60 py-3 shadow-none'
       }
     >
       <CardContent className={compact ? 'space-y-1 px-1' : album ? 'space-y-2 px-2' : 'space-y-3'}>
