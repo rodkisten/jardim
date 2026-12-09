@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../utils/display-date';
 import { createContext, useContext, useEffect, useRef, useId } from 'react';
 import { Popover } from 'radix-ui';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -107,7 +108,7 @@ export function Hashtag({
               >
                 <span className="block truncate text-sm font-medium">{memory.title}</span>
                 <time className="text-xs text-muted-foreground">
-                  {new Date(memory.createdAt).toLocaleDateString('pt-BR')}
+                  {formatDisplayDate(memory.createdAt)}
                 </time>
               </Link>
             ))}
