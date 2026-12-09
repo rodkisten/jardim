@@ -95,3 +95,5 @@ export function createDiaryInitialState(draft: Draft) {
   }
   return { extensions, content: fallback, markdown: draft.body };
 }
+
+export { MarkdownManager, getSchema };
