@@ -6,9 +6,9 @@ import { timelineKind } from '../../../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../../../utils/memory-transition';
 import { culturalLink } from '../../../utils/cultural-link';
 import { hasGardenMarkdown } from '../../../utils/markdown-engine';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { extractLinks } from '../../../utils/link-preview';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { attachmentIds } from '../../../utils/attachments';
 import { ArrowUpRight } from 'lucide-react';
 import { Card, CardContent } from '@rodkisten/girassol/react';
@@ -28,6 +28,26 @@ export function MemoryCard({
   timeline?: boolean;
 }) {
   const [showPreview, setShowPreview] = useState(false);
+  const titleRef = useRef<HTMLAnchorElement>(null);
+  const router = useRouter();
+  useEffect(() => {
+    const target = titleRef.current;
+    if (!timeline || !target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void router.preloadRoute({
+          to: '/memories/$id',
+          params: { id: memory.id },
+          search: { context },
+        }).catch(() => {});
+      },
+      { rootMargin: '120px', threshold: 0 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [router, memory.id, context, timeline]);
   const kind = timelineKind(memory);
   const body = memory.body.replace(/\[anexo:[^\]]+\]/g, '').trim();
   const attachments = [...new Set(attachmentIds(memory.body))];
@@ -65,6 +85,7 @@ export function MemoryCard({
           }
         >
           <Link
+            ref={titleRef}
             viewTransition={memoryTransitionEnabled()}
             className="flex items-start justify-between gap-2"
             to="/memories/$id"
