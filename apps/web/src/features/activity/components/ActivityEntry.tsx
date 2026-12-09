@@ -1,5 +1,5 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import type { ActivityRecord } from '../lib/types';
-import { dateTime } from '../lib/formatting';
 import { describeActivity, kindLabels } from '../lib/presentation';
 import { ActivityContent } from './ActivityContent';
 import { TmdbCard } from './TmdbCard';
@@ -16,7 +16,7 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
           <span aria-hidden="true"> · </span>
           {kindLabels[presentation.kind]}
         </span>
-        <time dateTime={item.observedAt}>{dateTime(item.observedAt)}</time>
+        <time dateTime={item.observedAt}><DisplayDate value={item.observedAt} /></time>
       </header>
 
       <ActivityContent key={item.url} item={item} presentation={presentation} />
