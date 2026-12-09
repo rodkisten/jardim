@@ -1,0 +1,21 @@
+.jardim-timeline-presence {
+  animation: jardim-presence-in 320ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes jardim-presence-in {
+  from { opacity: .65; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@supports (animation-timeline: view()) {
+  .jardim-timeline-presence {
+    animation: jardim-presence-scroll linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+  @keyframes jardim-presence-scroll {
+    0%, 100% { opacity: .85; translate: 0 3px; }
+    12%, 88% { opacity: 1; translate: 0 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-timeline-presence { animation: none; }
+}
