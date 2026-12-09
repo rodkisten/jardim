@@ -1,3 +1,4 @@
+import { useMountTiming } from '../../app/observability/useMountTiming';
 import { createContext, useMemo, type CSSProperties } from 'react';
 import { z } from 'zod';
 
@@ -53,11 +54,16 @@ import { gardenMarkdownParts } from '../../utils/markdown-engine';
 import { useNearViewport } from '../../hooks/useNearViewport';
 import { GardenWidget } from './GardenWidget';
 
+function MeasuredGardenWidget({ source, scope }: { source: string; scope?: string }) {
+  useMountTiming('garden.mount', true);
+  return <GardenWidget source={source} scope={scope} />;
+}
+
 function ProgressiveGardenWidget({ source, scope }: { source: string; scope?: string }) {
   const { ref, ready } = useNearViewport<HTMLDivElement>();
   return (
     <div ref={ref} className="min-h-16">
-      {ready ? <GardenWidget source={source} scope={scope} /> : <div aria-hidden="true" className="h-16 rounded-lg bg-muted/30" />}
+      {ready ? <MeasuredGardenWidget source={source} scope={scope} /> : <div aria-hidden="true" className="h-16 rounded-lg bg-muted/30" />}
     </div>
   );
 }
