@@ -1,22 +1,32 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "prConcurrentLimit": 1,
-  "branchConcurrentLimit": 1,
-  "automerge": true,
+  "extends": [
+    "config:recommended",
+    "schedule:weekly"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 2,
+  "branchConcurrentLimit": 2,
+  "platformAutomerge": true,
   "automergeType": "pr",
-  "platformAutomerge": false,
   "ignoreTests": false,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"]
+  },
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
-      "enabled": false
+      "description": "Agrupa minor, patch e pin em um único PR semanal com automerge",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "non-major dependencies",
+      "groupSlug": "non-major-dependencies",
+      "automerge": true
     },
     {
+      "description": "Mantém majors separados e exige revisão manual",
       "matchUpdateTypes": ["major"],
-      "groupName": "all major dependency updates",
-      "groupSlug": "all-major-dependencies",
-      "automerge": true
+      "automerge": false
     }
   ]
 }
