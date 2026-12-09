@@ -58,6 +58,11 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   const lab = createRoute({
     getParentRoute: () => parent,
     path: '/lab',
+    validateSearch: (search: Record<string, unknown>): { mode?: 'all'; q?: string; widget?: string } => ({
+      mode: search.mode === 'all' ? 'all' : undefined,
+      q: typeof search.q === 'string' ? search.q.slice(0, 100) : undefined,
+      widget: typeof search.widget === 'string' ? search.widget.slice(0, 80) : undefined,
+    }),
     component: lazyRouteComponent(() => import('../../features/garden-lab/GardenLab'), 'GardenLab'),
   });
   return [settings, integrations, inboxRoute, activity, vault, lab] as const;
