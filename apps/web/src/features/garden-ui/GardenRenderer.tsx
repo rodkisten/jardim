@@ -2,6 +2,8 @@ import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
 import { SparklineWidget } from './SparklineWidget';
 import { GaugeWidget } from './GaugeWidget';
+import { SliderWidget } from './SliderWidget';
+import { TerminalWidget } from './TerminalWidget';
 import { Metric } from './Metric';
 import { Chart } from './Chart';
 import { Interactive } from './Interactive';
@@ -35,6 +37,10 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
       return <SparklineWidget block={block} />;
     case 'gauge':
       return <GaugeWidget block={block} />;
+    case 'slider':
+      return <SliderWidget key={JSON.stringify(block)} block={block} />;
+    case 'terminal':
+      return <TerminalWidget block={block} />;
     case 'metric':
       return <Metric block={block} />;
     case 'reflection':

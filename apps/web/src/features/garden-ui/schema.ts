@@ -76,6 +76,9 @@ const project = z.object({
 
 export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
+  z.object({ ...common, type: z.literal('slider'), title, min: number, max: number, initial: number, step: number.positive(), unit: text.optional() })
+    .refine((b) => b.min < b.max && Number.isFinite(b.max - b.min) && b.initial >= b.min && b.initial <= b.max && b.step <= b.max - b.min),
+  z.object({ ...common, type: z.literal('terminal'), title, lines: items(z.object({ level: z.enum(['info', 'success', 'warning', 'error']), message: text })) }),
   z.object({ ...common, type: z.literal('sparkline'), title, data: items(number).min(2), unit: text.optional() }),
   z.object({ ...common, type: z.literal('gauge'), title, value: number, max: number.positive(), unit: text.optional() })
     .refine((b) => b.value >= 0 && b.value <= b.max),
