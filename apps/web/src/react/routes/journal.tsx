@@ -81,6 +81,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
           : undefined,
       mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined,
     }),
+    loader: () => LazyMemoryDetail.preload(),
     component: () => <LazyMemoryDetail id={useParams({ from: '/memories/$id' }).id} />,
   });
   const conflicts = createRoute({
