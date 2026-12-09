@@ -53,11 +53,13 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
       };
 }
 
-/** Only promote legacy Garden source when the complete editor codec preserves it. */
+/** Promote legacy Markdown only when the complete editor codec preserves it. */
 export function createDiaryInitialState(draft: Draft) {
   const extensions = createDiaryExtensions();
   const fallback = createDiaryContent(draft);
-  if (!hasGardenMarkdown(draft.body)) {
+  const garden = hasGardenMarkdown(draft.body);
+  const structured = /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(draft.body);
+  if (!garden && (draft.document || !structured)) {
     return { extensions, content: fallback, markdown: null };
   }
   try {
