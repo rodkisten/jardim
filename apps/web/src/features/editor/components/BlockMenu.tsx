@@ -128,8 +128,7 @@ export function BlockMenu({
             )}
             {entries.map((entry, i) => (
               <button
-                key=<entry.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 break-words">{entry.label}</span>
+                key={entry.label}
                 type="button"
                 disabled={entry.disabled}
                 className={
@@ -139,7 +138,8 @@ export function BlockMenu({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
               >
-                {entry.label}
+                <entry.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 break-words">{entry.label}</span>
               </button>
             ))}
             {!entries.length && <p className="p-2 text-sm">Nenhum bloco encontrado.</p>}
