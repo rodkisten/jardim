@@ -16,12 +16,43 @@ const formatter = parser().use(remarkStringify);
 const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
 const html = parser().use(remarkRehype).use(rehypeSanitize).use(rehypeStringify);
 
+// Bound retained source and output sizes; edits naturally use a new cache key.
+class MarkdownCache<T> {
+  private readonly entries = new Map<string, { value: T; size: number }>();
+  private size = 0;
+
+  get(source: string, compute: () => T, measure: (value: T) => number): T {
+    const hit = this.entries.get(source);
+    if (hit) {
+      this.entries.delete(source);
+      this.entries.set(source, hit);
+      return hit.value;
+    }
+    const value = compute();
+    const size = source.length + measure(value);
+    if (size > 256_000) return value;
+    this.entries.set(source, { value, size });
+    this.size += size;
+    while (this.entries.size > 64 || this.size > 1_000_000) {
+      const key = this.entries.keys().next().value;
+      if (key === undefined) break;
+      this.size -= this.entries.get(key)!.size;
+      this.entries.delete(key);
+    }
+    return value;
+  }
+}
+
+const htmlCache = new MarkdownCache<string>();
+const gardenCache = new MarkdownCache<GardenMarkdownPart[]>();
+const detectionCache = new MarkdownCache<boolean>();
+
 export function formatMarkdown(source: string): string {
   return String(formatter.processSync(source));
 }
 
 export function renderMarkdown(source: string): string {
-  return String(html.processSync(source));
+  return htmlCache.get(source, () => String(html.processSync(source)), (value) => value.length);
 }
 
 export function markdownDiagnostics(source: string): Diagnostic[] {
@@ -97,6 +128,12 @@ export type GardenMarkdownPart =
  * Preserve Markdown references by retaining definitions when rendering each segment.
  */
 export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
+  return gardenCache.get(source, () => computeGardenParts(source), (parts) =>
+    parts.reduce((size, part) => size + (part.type === 'html' ? part.html.length : part.source.length), 0),
+  ).map((part) => ({ ...part }));
+}
+
+function computeGardenParts(source: string): GardenMarkdownPart[] {
   const tree = parser.parse(source);
   const definitions = tree.children.filter((node) => node.type === 'definition');
   const parts: GardenMarkdownPart[] = [];
@@ -133,6 +170,6 @@ export function removeGardenBlocks(source: string, matches: (value: string) => b
 export function hasGardenMarkdown(source: string): boolean {
   return (
     source.includes('garden') &&
-    parser.parse(source).children.some((node) => node.type === 'code' && node.lang === 'garden')
+    detectionCache.get(source, () => parser.parse(source).children.some((node) => node.type === 'code' && node.lang === 'garden'), () => 1)
   );
 }
