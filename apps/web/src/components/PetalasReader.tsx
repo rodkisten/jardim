@@ -42,10 +42,10 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
   }
   return (
     <section className="petalas-reader-wrap">
-      <div className="flex items-center justify-end gap-1 border-b border-border/50 pb-1">
+      <div className="flex items-center justify-end gap-1 border-b border-border/50">
         <button
           type="button"
-          className="min-h-10 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted"
+          className="min-h-9 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted"
           aria-pressed={reader === 'focus'}
           onClick={() =>
             void navigate({
@@ -68,7 +68,7 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
             <button
               type="button"
               aria-label="Aparência da leitura"
-              className="min-h-10 min-w-10 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted"
+              className="min-h-9 min-w-10 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted"
             >
               Aa
             </button>
