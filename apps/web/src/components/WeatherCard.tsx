@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+import { WeatherScene } from './WeatherScene';
+import { Squircle } from './ui/squircle';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { z } from '@rodkisten/jardim-contracts';
-import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
+import { Button, Input } from '@rodkisten/girassol/react';
 import { CloudSun } from 'lucide-react';
 import { City, Cities, Forecast, read, write, condition, placeKey } from '../utils/weather';
 import { integrationRequest } from '../utils/integrations';
@@ -9,7 +12,7 @@ import { localDay } from '../utils/timeline';
 import { db } from '../utils/db';
 import { useMemories } from '../hooks/useMemories';
 type Place = z.infer<typeof City>;
-export function WeatherCard() {
+export function WeatherCard({ heading }: { heading?: ReactNode }) {
   const [city, setCity] = useState<Place | null>(() => {
       const parsed = City.safeParse(read(placeKey));
       return parsed.success ? parsed.data : null;
@@ -42,8 +45,8 @@ export function WeatherCard() {
       const cached = Forecast.safeParse(read('jardim.weather'));
       return cached.success ? Date.parse(cached.data.retrievedAt) : 0;
     },
-    staleTime: 3 * 3600000,
-    refetchInterval: 60000,
+    staleTime: 10 * 60000,
+    refetchInterval: 10 * 60000,
     retry: false,
   });
   const search = useMutation({
@@ -130,22 +133,26 @@ export function WeatherCard() {
     onSuccess: () => setMessage('Previsão guardada.'),
   });
   return (
-    <Card>
-      <CardContent className="space-y-3">
+    <Squircle radius={24} className="daylight-hero p-4 sm:p-6">
+      <WeatherScene forecast={value} />
+      {heading}
+      <div className="mt-4 space-y-3">
         <div className="flex items-center gap-2">
-          <CloudSun className="size-5 text-primary" />
+          <CloudSun className="size-5" />
           <h2 className="font-semibold">{city?.label || 'Clima do dia'}</h2>
         </div>
         {value && (
           <>
-            <p className="text-3xl font-semibold">
-              {Math.round(value.minimum)}° / {Math.round(value.maximum)}°
-            </p>
+            {value.current && <p className="daylight-degrees tabular-nums">{Math.round(value.current.temperature_2m)}°</p>}
+            <p className="text-sm">{Math.round(value.minimum)}° / {Math.round(value.maximum)}°{value.current && ' · Sensação ' + Math.round(value.current.apparent_temperature) + '°'}</p>
+            {value.hourly && value.current && <div className="flex gap-2 overflow-x-auto rounded-2xl bg-black/25 p-3">
+              {value.hourly.time.map((time, index) => ({ time, index })).filter(({ time }) => time >= value.current!.time).slice(0, 5).map(({ time, index }) => <div key={time} className="min-w-12 flex-1 text-center text-xs"><div>{time.slice(11, 16).replace(':', 'h')}</div><div className="my-1 font-bold text-lg">{Math.round(value.hourly!.temperature_2m[index]!)}°</div><div>{value.hourly!.precipitation_probability[index] ?? '–'}%</div></div>)}
+            </div>}
             <p className="text-sm">
-              {condition(value.code)}
+              {condition(value.current?.weather_code ?? value.code)}
               {value.rainChance !== null ? ' · ' + value.rainChance + '% de chuva' : ''}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-white/80">
               {value.date === day ? 'Previsão do dia' : 'Última previsão · ' + value.date} ·
               Open-Meteo
             </p>
@@ -165,7 +172,7 @@ export function WeatherCard() {
           </>
         )}
         <details>
-          <summary className="text-sm text-primary">
+          <summary className="text-sm text-white">
             {city ? 'Trocar cidade' : 'Escolher cidade'}
           </summary>
           <form
@@ -204,7 +211,7 @@ export function WeatherCard() {
               {error?.message}
             </p>
           ))}
-      </CardContent>
-    </Card>
+      </div>
+    </Squircle>
   );
 }
