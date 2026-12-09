@@ -38,7 +38,7 @@ export function MediaArtworkCard({
     };
   }, [href, lookupListening, subtitle, ready]);
   const [image, setImage] = useState('');
-  const [color, setColor] = useState('rgb(42, 42, 48)');
+  const [backdropFailed, setBackdropFailed] = useState(false);
   useEffect(() => {
     if (!ready) return;
     const controller = new AbortController();
@@ -52,7 +52,7 @@ export function MediaArtworkCard({
   }, [href, ready]);
   useEffect(() => {
     setImage('');
-    setColor('rgb(42, 42, 48)');
+    setBackdropFailed(false);
     if (metadata?.imageAsset) {
       setImage(metadata.imageAsset);
       return;
@@ -69,15 +69,16 @@ export function MediaArtworkCard({
       target="_blank"
       rel="noopener noreferrer"
       className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl p-4 text-white focus-visible:outline focus-visible:outline-primary"
-      style={{ backgroundColor: color }}
+      style={{ backgroundColor: 'var(--card)' }}
     >
-      {image && (
+      {metadata?.imageAsset && !backdropFailed && (
         <img
-          src={image}
+          src={metadata.imageAsset + '?preset=blur'}
+          onError={() => setBackdropFailed(true)}
           alt=""
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-2xl"
+          className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35"
         />
       )}
       <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
@@ -100,29 +101,7 @@ export function MediaArtworkCard({
                 setMetadata({ ...metadata, imageAsset: undefined });
               } else setImage('');
             }}
-            onLoad={(event) => {
-              const canvas = document.createElement('canvas');
-              canvas.width = canvas.height = 16;
-              const ctx = canvas.getContext('2d');
-              if (!ctx) return;
-              try {
-                ctx.drawImage(event.currentTarget, 0, 0, 16, 16);
-                const pixels = ctx.getImageData(0, 0, 16, 16).data;
-                const bins = new Map<string, number>();
-                for (let i = 0; i < pixels.length; i += 4) {
-                  if (pixels[i + 3]! < 128) continue;
-                  const rgb = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map(
-                    (v) => Math.floor(v / 32) * 32 + 16,
-                  );
-                  const key = rgb.join(', ');
-                  bins.set(key, (bins.get(key) ?? 0) + 1);
-                }
-                const dominant = [...bins].sort((a, b) => b[1] - a[1])[0];
-                if (dominant) setColor('rgb(' + dominant[0] + ')');
-              } catch {
-                /* Keep the neutral fallback. */
-              }
-            }}
+
           />
         )}
       </span>
