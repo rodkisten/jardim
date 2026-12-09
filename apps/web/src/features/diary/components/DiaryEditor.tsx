@@ -12,6 +12,9 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { mediaMarker } from '../../../utils/markdown-media';
 import { MediaContext } from '../../media/components/MediaNode';
 import { useEditor } from '@tiptap/react';
+import { MarkdownManager } from '@tiptap/markdown';
+import { Slice } from '@tiptap/pm/model';
+import { markdownRoundTripMatches } from '../../../utils/markdown-engine';
 import type { RichDocument } from '@rodkisten/jardim-contracts';
 import type { Draft } from '../../../utils/draft';
 export function DiaryEditor({
@@ -52,7 +55,29 @@ export function DiaryEditor({
           filesCallback.current?.(files);
           return true;
         }
-        return false;
+        const source = event.clipboardData?.getData('text/plain') ?? '';
+        if (!source.includes('\n') || _view.state.selection.$from.parent.type.spec.code)
+          return false;
+        // Parse structured Markdown as a single insertion, preserving Garden fences.
+        if (!/^(?:\s{0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(source))
+          return false;
+        try {
+          const parsed = _view.state.schema;
+          // The Markdown extension owns the codec used by the visual editor.
+          const codec = new MarkdownManager({ extensions: initial.extensions });
+          const doc = parsed.nodeFromJSON(codec.parse(source));
+          doc.check();
+          if (!markdownRoundTripMatches(source, codec.serialize(doc.toJSON()))) return false;
+          const transaction = _view.state.tr.replaceSelection(
+            new Slice(doc.content, 0, 0),
+          );
+          transaction.doc.check();
+          event.preventDefault();
+          _view.dispatch(transaction.scrollIntoView());
+          return true;
+        } catch {
+          return false;
+        }
       },
       handleDrop: (view, event) => {
         const files = transferFiles(event.dataTransfer);
