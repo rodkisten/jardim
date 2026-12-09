@@ -68,3 +68,7 @@ export async function measureAsync<T>(operation: Operation, run: () => Promise<T
     report(operation, start, failed);
   }
 }
+
+export function reportDuration(operation: Operation, start: number, failed = false) {
+  report(operation, start, failed);
+}
