@@ -3,10 +3,10 @@ type Operation = 'garden.parse' | 'dexie.query' | 'memory.open' | 'timeline.rend
 let count = 0;
 let windowStart = 0;
 
-function report(operation: Operation, start: number, failed: boolean) {
+function report(operation: Operation, start: number, failed: boolean, sampled = false) {
   try {
     const raw = import.meta.env.VITE_RUSTRAK_DSN;
-    if (!import.meta.env.PROD || !raw || Math.random() >= 0.1) return;
+    if (!import.meta.env.PROD || !raw || (!sampled && Math.random() >= 0.1)) return;
     const dsn = new URL(raw);
     if (dsn.origin !== 'https://errors.migos.club' || dsn.pathname !== '/2' || !dsn.username || dsn.password) return;
     const now = Date.now();
@@ -69,6 +69,6 @@ export async function measureAsync<T>(operation: Operation, run: () => Promise<T
   }
 }
 
-export function reportDuration(operation: Operation, start: number, failed = false) {
-  report(operation, start, failed);
+export function reportDuration(operation: Operation, start: number, failed = false, sampled = false) {
+  report(operation, start, failed, sampled);
 }
