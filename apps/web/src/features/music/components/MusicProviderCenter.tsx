@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -94,7 +94,7 @@ export function MusicProviderCenter({
                     <p>
                       Última sincronização:{' '}
                       {checkpoint?.lastRecentAt
-                        ? formatDisplayDate(checkpoint.lastRecentAt)
+                        ? <DisplayDate value={checkpoint.lastRecentAt} />
                         : 'Ainda não realizada'}
                     </p>
                     <p>
