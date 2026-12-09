@@ -3,13 +3,18 @@ import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import type { Memory } from '@rodkisten/jardim-contracts';
 type State = { memories: Memory[]; loading: boolean; error: string | null };
+let cachedState: State = { memories: [], loading: true, error: null };
+
 export function useMemories() {
-  const [state, setState] = useState<State>({ memories: [], loading: true, error: null });
+  const [state, setState] = useState<State>(() => cachedState);
   useEffect(() => {
     const subscription = liveQuery(() =>
       db.memories.orderBy('createdAt').reverse().toArray(),
     ).subscribe({
-      next: (memories) => setState({ memories, loading: false, error: null }),
+      next: (memories) => {
+        cachedState = { memories, loading: false, error: null };
+        setState(cachedState);
+      },
       error: (error: unknown) =>
         setState((previous) => ({
           ...previous,
