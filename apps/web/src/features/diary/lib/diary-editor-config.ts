@@ -57,7 +57,7 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
 function isLiteralMarkdownDocument(draft: Draft): boolean {
   const nodes = draft.document?.content as import('@tiptap/core').JSONContent[] | undefined;
   if (!nodes?.length) return false;
-  if (!nodes.every((node) => node.type === 'paragraph' && !node.attrs &&
+  if (!nodes.every((node) => node.type === 'paragraph' && (!node.attrs || Object.values(node.attrs).every((value) => value == null)) &&
     (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length))) {
     return false;
   }
@@ -73,7 +73,7 @@ export function createDiaryInitialState(draft: Draft) {
   const structured = /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(
     draft.body,
   );
-  if (!garden && (draft.document || !structured)) {
+  if (!garden && (!structured || (draft.document && !isLiteralMarkdownDocument(draft)))) {
     return { extensions, content: fallback, markdown: null };
   }
   try {
