@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../../../utils/display-date';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import type { useVault } from '../hooks/useVault';
 import { Upload } from 'lucide-react';
@@ -49,7 +50,7 @@ export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) 
             <p>
               {preview.backup.memories.length} memórias · {preview.attachments.length} anexos ·{' '}
               {preview.capsules?.length ?? 0} cápsulas ·{' '}
-              {new Date(preview.backup.exportedAt).toLocaleString()}
+              {formatDisplayDate(preview.backup.exportedAt)}
             </p>
             {inventory(
               [
