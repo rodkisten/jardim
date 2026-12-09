@@ -1,3 +1,4 @@
+import { Squircle } from '../../../components/ui/squircle';
 import { DisplayDate } from '../../../components/DisplayDate';
 import { PetalasReader } from '../../../components/PetalasReader';
 import { memoryTransitionName } from '../../../utils/memory-transition';
@@ -23,7 +24,7 @@ export function MemoryDetailBody({
       <p className="text-xs text-muted-foreground">
         {<DisplayDate value={memory.createdAt} />}
       </p>
-      <div className="jardim-memory-body">
+      <Squircle className="jardim-memory-body border border-border/60 bg-card p-3 sm:p-4">
         <MemoryActions key={memory.id} memory={memory}>
           {(actions) => (
             <>
@@ -54,7 +55,7 @@ export function MemoryDetailBody({
             </>
           )}
         </MemoryActions>
-      </div>
+      </Squircle>
     </>
   );
 }
