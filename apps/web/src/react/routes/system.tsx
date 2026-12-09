@@ -55,5 +55,10 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
     component: lazyRouteComponent(() => import('../../features/vault/pages/Vault'), 'Vault'),
   });
 
-  return [settings, integrations, inboxRoute, activity, vault] as const;
+  const lab = createRoute({
+    getParentRoute: () => parent,
+    path: '/lab',
+    component: lazyRouteComponent(() => import('../../features/garden-lab/GardenLab'), 'GardenLab'),
+  });
+  return [settings, integrations, inboxRoute, activity, vault, lab] as const;
 }
