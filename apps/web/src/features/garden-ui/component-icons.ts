@@ -1,4 +1,4 @@
-import { LayoutDashboard, Workflow, Calculator, Timer, GitBranch, Layers, SlidersHorizontal, Terminal, TrendingUp, Gauge, Activity, Hash, LoaderCircle, BarChart3, Table2, Calculator, ListChecks, ClipboardList, CalendarDays, History, Kanban, ListTodo, BookOpen, Info, Link, Code2, Network, Music, Images, Grid2X2, ListCollapse, PanelsTopLeft, LayoutGrid, FlaskConical, Package, ShieldCheck, Hammer, Stethoscope, Bug, ChartNoAxesColumn, Database, ScrollText, SquareTerminal, Box, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Workflow, Calculator, Timer, GitBranch, Layers, SlidersHorizontal, Terminal, TrendingUp, Gauge, Activity, Hash, LoaderCircle, BarChart3, Table2, ListChecks, ClipboardList, CalendarDays, History, Kanban, ListTodo, BookOpen, Info, Link, Code2, Network, Music, Images, Grid2X2, ListCollapse, PanelsTopLeft, LayoutGrid, FlaskConical, Package, ShieldCheck, Hammer, Stethoscope, Bug, ChartNoAxesColumn, Database, ScrollText, SquareTerminal, Box, type LucideIcon } from 'lucide-react';
 
 const icons: Record<string, LucideIcon> = {
   'dashboard': LayoutDashboard,
@@ -16,7 +16,7 @@ const icons: Record<string, LucideIcon> = {
   'progress': LoaderCircle,
   'chart': BarChart3,
   'table': Table2,
-  'counter': Calculator,
+  'counter': Hash,
   'checklist': ListChecks,
   'form': ClipboardList,
   'calendar': CalendarDays,
