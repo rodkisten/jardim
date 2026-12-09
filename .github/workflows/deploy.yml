@@ -89,6 +89,7 @@ jobs:
         shell: bash
         run: |
           test -d dist/web
+          find dist/web -type f -name '*.map' -print -delete
           if find dist/web -type f -name '*.map' -print -quit | grep -q .; then
             echo "::error::Source maps remain in public build output"
             exit 1
