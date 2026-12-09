@@ -1,3 +1,4 @@
+import { measureAsync } from '../app/observability/performance';
 import { db } from '../utils/db';
 import { liveQuery } from 'dexie';
 import { useSyncExternalStore } from 'react';
@@ -16,7 +17,7 @@ function publish(next: State) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   subscription ??= liveQuery(() =>
-    db.memories.orderBy('createdAt').reverse().toArray(),
+    measureAsync('dexie.query', () => db.memories.orderBy('createdAt').reverse().toArray()),
   ).subscribe({
     next: (memories) => publish({ memories, loading: false, error: null }),
     error: (error: unknown) =>
