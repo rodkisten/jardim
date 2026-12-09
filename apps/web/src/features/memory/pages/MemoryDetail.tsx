@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { reportDuration } from '../../../app/observability/performance';
 import '../../../components/media-motion.css';
 import { memoryTransitionEnabled } from '../../../utils/memory-transition';
 import { SurfaceReveal } from '../../../components/SurfaceState';
@@ -11,6 +13,20 @@ export function MemoryDetail({ id }: { id: string }) {
   const editing = mode === 'edit';
   const model = useMemoryDetail(id);
   const { loading, error, memory, hashtagIndex, context } = model;
+  const measurement = useRef<{ id: string; start: number; reported: boolean } | null>(null);
+  useEffect(() => {
+    if (measurement.current?.id !== id) {
+      measurement.current = { id, start: performance.now(), reported: false };
+    }
+    const current = measurement.current;
+    if (current.reported || (loading && !error)) return;
+    const frame = requestAnimationFrame(() => {
+      if (current.reported) return;
+      current.reported = true;
+      reportDuration('memory.open', current.start, Boolean(error || !memory));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id, loading, error, memory]);
   return (
     <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-3 pb-28">
       {!editing && (
