@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { PetalasReader } from '../../../components/PetalasReader';
 import { memoryTransitionName } from '../../../utils/memory-transition';
 import { SentioPanel } from '../../../components/SentioPanel';
@@ -21,7 +21,7 @@ export function MemoryDetailBody({
   return (
     <>
       <p className="text-xs text-muted-foreground">
-        {formatDisplayDate(memory.createdAt)}
+        {<DisplayDate value={memory.createdAt} />}
       </p>
       <div className="jardim-memory-body">
         <MemoryActions key={memory.id} memory={memory}>
