@@ -1,3 +1,4 @@
+import { reportDuration } from '../../../app/observability/performance';
 import { DiaryEditorToolbar } from './DiaryEditorToolbar';
 import { DiaryEditorPanels } from './DiaryEditorPanels';
 import { DiaryEditorExtras } from './DiaryEditorExtras';
@@ -46,6 +47,15 @@ export function DiaryEditor({
     extensions: initial.extensions,
     content: initial.content,
     editorProps: {
+      handleDOMEvents: {
+        beforeinput: () => {
+          if (import.meta.env.PROD && Math.random() < 0.1) {
+            const start = performance.now();
+            requestAnimationFrame(() => reportDuration('editor.input', start, false, true));
+          }
+          return false;
+        },
+      },
       handlePaste: (_view, event) => {
         const files = transferFiles(event.clipboardData);
         if (files.length && filesCallback.current) {
