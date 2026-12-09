@@ -16,3 +16,38 @@
 @keyframes daylight-twinkle { from { opacity: .3; } to { opacity: .85; } }
 @keyframes daylight-fall { from { transform: translate(10px, -70px); } to { transform: translate(-20px, 100px); } }
 @media (prefers-reduced-motion: reduce) { .daylight-scene * { animation: none !important; } }
+
+.daylight-scene[data-scene='sunrise'] { background: linear-gradient(#465778, #d49b83); }
+.daylight-scene[data-scene='cloudy'] { background: linear-gradient(#405b70, #879ba0); }
+.daylight-scene[data-scene='fog'] { background: linear-gradient(#46595e, #9daaa4); }
+[data-scene='cloudy'] .daylight-orb,
+[data-scene='fog'] .daylight-orb { opacity: .3; }
+.daylight-depth { transform-box: view-box; transform-origin: center; }
+.daylight-depth-far, .daylight-depth-mid, .daylight-depth-near { scale: 1.08; }
+.daylight-depth-sky { animation: daylight-breathe 32s ease-in-out infinite alternate; }
+.daylight-depth-far { animation: daylight-far 38s ease-in-out infinite alternate; }
+.daylight-depth-mid { animation: daylight-mid 29s ease-in-out infinite alternate; }
+.daylight-depth-near { animation: daylight-near 23s ease-in-out infinite alternate; }
+.daylight-grass { transform-box: fill-box; transform-origin: bottom center; animation: daylight-sway 6s ease-in-out infinite alternate; }
+@keyframes daylight-breathe { to { translate: 3px -2px; } }
+@keyframes daylight-far { to { translate: -2px 1px; } }
+@keyframes daylight-mid { to { translate: 4px -2px; } }
+@keyframes daylight-near { to { translate: -7px 3px; } }
+@keyframes daylight-sway { from { rotate: -3deg; } to { rotate: 3deg; } }
+@supports (animation-timeline: view()) {
+  .daylight-depth-far, .daylight-depth-mid, .daylight-depth-near {
+    animation: daylight-scroll linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+  .daylight-depth-far { --daylight-shift: 3px; }
+  .daylight-depth-mid { --daylight-shift: 7px; }
+  .daylight-depth-near { --daylight-shift: 12px; }
+  @keyframes daylight-scroll {
+    from { translate: 0 calc(var(--daylight-shift) * -1); }
+    to { translate: 0 var(--daylight-shift); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daylight-depth, .daylight-grass { animation: none !important; translate: none; rotate: none; }
+}
