@@ -17,7 +17,7 @@ export function MediaArtworkCard({
   lookupListening?: boolean;
 }) {
   const { ref, ready } = useNearViewport<HTMLAnchorElement>();
-  const [metadata, setMetadata] = useState<{ title: string; image?: Blob }>();
+  const [metadata, setMetadata] = useState<{ title: string; image?: Blob; imageAsset?: string }>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
   useEffect(() => {
     if (!ready) return;
@@ -53,6 +53,10 @@ export function MediaArtworkCard({
   useEffect(() => {
     setImage('');
     setColor('rgb(42, 42, 48)');
+    if (metadata?.imageAsset) {
+      setImage(metadata.imageAsset);
+      return;
+    }
     if (!metadata?.image) return;
     const url = URL.createObjectURL(metadata.image);
     setImage(url);
@@ -87,10 +91,15 @@ export function MediaArtworkCard({
           <img
             src={image}
             alt=""
-            loading="lazy"
+            loading="eager"
+            fetchPriority="low"
             decoding="async"
             className="absolute inset-0 size-full object-cover"
-            onError={() => setImage('')}
+            onError={() => {
+              if (metadata?.imageAsset === image && metadata.image) {
+                setMetadata({ ...metadata, imageAsset: undefined });
+              } else setImage('');
+            }}
             onLoad={(event) => {
               const canvas = document.createElement('canvas');
               canvas.width = canvas.height = 16;
