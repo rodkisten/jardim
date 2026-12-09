@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { memoryTransitionEnabled } from '../../../utils/memory-transition';
@@ -39,7 +39,7 @@ export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryD
               </span>
               <span className="mt-1 block truncate text-sm font-medium">{item.title}</span>
               <time className="text-xs text-muted-foreground" dateTime={item.createdAt}>
-                {formatDisplayDate(item.createdAt)}
+                {<DisplayDate value={item.createdAt} />}
               </time>
             </Link>
           ) : (
