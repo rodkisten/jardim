@@ -13,7 +13,7 @@ export function useEditorSerialization(onChange: (body: string, document: RichDo
     const instance = pendingEditor.current;
     if (!instance || instance.isDestroyed) return;
     pendingEditor.current = null;
-    const parsed = RichDocument.safeParse(instance.getJSON());
+    const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(instance.getJSON())));
     if (parsed.success) {
       const markdown = instance.getMarkdown();
       onChangeRef.current(hasGardenMarkdown(markdown) ? markdown : instance.getText(), parsed.data);
