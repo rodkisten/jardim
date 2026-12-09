@@ -1,3 +1,4 @@
+import { measureAsync } from '../app/observability/performance';
 import Dexie, { type Table } from 'dexie';
 import { BoundedRequestPool, isFresh } from './request-pool';
 import { decodePreviewImage } from './preview-image';
@@ -49,7 +50,7 @@ async function refreshLink(url: string, force: boolean, signal: AbortSignal): Pr
   )
     return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
-  return remotePool.run(url, (sharedSignal) => fetchLink(url, cached, sharedSignal), signal, force ? 10 : 0);
+  return remotePool.run(url, (sharedSignal) => measureAsync('preview.fetch', () => fetchLink(url, cached, sharedSignal)), signal, force ? 10 : 0);
 }
 
 async function fetchLink(url: string, cached: LinkMetadata | undefined, signal: AbortSignal): Promise<LinkMetadata | undefined> {
