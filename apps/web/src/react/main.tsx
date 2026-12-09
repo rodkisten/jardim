@@ -16,12 +16,18 @@ import posthog from 'posthog-js';
 import { PostHogProvider } from '@posthog/react';
 import { StartupBoundary } from '../app/StartupBoundary';
 import { initializeTelemetry } from '../app/telemetry';
+import { captureError, initializeErrorReporting } from '../app/observability/client';
+initializeErrorReporting();
 initializeTheme();
 initializeAccent();
 initializeTelemetry();
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing React root');
-createRoot(root).render(
+createRoot(root, {
+  onCaughtError: (error) => captureError(error, 'react'),
+  onUncaughtError: (error) => captureError(error, 'react'),
+  onRecoverableError: (error) => captureError(error, 'react'),
+}).render(
   <StartupBoundary>
     <PostHogProvider client={posthog}>
       <QueryClientProvider client={queryClient}>
