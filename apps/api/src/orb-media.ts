@@ -12,6 +12,7 @@ type Preset =
   | 'thumbnail'
   | 'preview'
   | 'cover'
+  | 'blur'
   | {
       width: number;
       height: number;
