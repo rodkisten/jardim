@@ -1,5 +1,15 @@
 import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
+import { SparklineWidget } from './SparklineWidget';
+import { GaugeWidget } from './GaugeWidget';
+import { SliderWidget } from './SliderWidget';
+import { TerminalWidget } from './TerminalWidget';
+import { PipelineWidget } from './PipelineWidget';
+import { FlashcardsWidget } from './FlashcardsWidget';
+import { CalculatorWidget } from './CalculatorWidget';
+import { TimerWidget } from './TimerWidget';
+import { DashboardWidget } from './DashboardWidget';
+import { FlowchartWidget } from './FlowchartWidget';
 import { Metric } from './Metric';
 import { Chart } from './Chart';
 import { Interactive } from './Interactive';
@@ -29,6 +39,26 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
       return <LinksWidget block={block} />;
     case 'diagram':
       return <DiagramWidget block={block} />;
+    case 'sparkline':
+      return <SparklineWidget block={block} />;
+    case 'gauge':
+      return <GaugeWidget block={block} />;
+    case 'slider':
+      return <SliderWidget key={JSON.stringify(block)} block={block} />;
+    case 'terminal':
+      return <TerminalWidget block={block} />;
+    case 'pipeline':
+      return <PipelineWidget block={block} />;
+    case 'flashcards':
+      return <FlashcardsWidget key={JSON.stringify(block)} block={block} />;
+    case 'calculator':
+      return <CalculatorWidget key={JSON.stringify(block)} block={block} />;
+    case 'timer':
+      return <TimerWidget key={JSON.stringify(block)} block={block} />;
+    case 'dashboard':
+      return <DashboardWidget block={block} />;
+    case 'flowchart':
+      return <FlowchartWidget block={block} />;
     case 'metric':
       return <Metric block={block} />;
     case 'reflection':

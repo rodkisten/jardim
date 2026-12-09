@@ -16,7 +16,7 @@ const fence = (value: unknown) =>
   '\x60\x60\x60garden\n' + JSON.stringify(value, null, 2) + '\n\x60\x60\x60';
 describe('Garden editor preservation', () => {
   it('covers every catalog type with unique valid blocks', () => {
-    expect(new Set(gardenTemplates.map((t) => t.block.type)).size).toBe(22);
+    expect(new Set(gardenTemplates.map((t) => t.block.type)).size).toBe(32);
     for (const template of gardenTemplates) {
       const first = createGardenBlock(template),
         second = createGardenBlock(template);
@@ -39,7 +39,7 @@ describe('Garden editor preservation', () => {
     expect(blocks(converted)).toEqual(blocks(source));
   });
   it('rejects lost identities, changed values and removed themes', () => {
-    const block = createGardenBlock(gardenTemplates[0]!);
+    const block = createGardenBlock(gardenTemplates.find((t) => t.block.type === 'metric')!);
     expect(markdownRoundTripMatches(fence(block), fence({ ...block, id: 'different' }))).toBe(
       false,
     );

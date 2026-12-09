@@ -128,11 +128,12 @@ export function BlockMenu({
             )}
             {entries.map((entry, i) => (
               <button
-                key={entry.label}
+                key=<entry.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 break-words">{entry.label}</span>
                 type="button"
                 disabled={entry.disabled}
                 className={
-                  'block w-full rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' +
+                  'flex w-full items-center gap-2.5 rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' +
                   (i === index ? 'bg-muted' : '')
                 }
                 onMouseDown={(e) => e.preventDefault()}
