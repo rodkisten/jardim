@@ -77,8 +77,7 @@ describe('legacy diary hydration', () => {
       },
     });
     if (result.markdown !== null) {
-      const { MarkdownManager } = await import('@tiptap/markdown');
-      const { getSchema } = await import('@tiptap/core');
+      const { MarkdownManager, getSchema } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
       const { RichDocument } = await import('@rodkisten/jardim-contracts');
       const extensions = createDiaryExtensions();
       const codec = new MarkdownManager({ extensions });
