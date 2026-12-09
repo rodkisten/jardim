@@ -1,3 +1,4 @@
+import { gardenComponentIcon } from '../garden-ui/component-icons';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { gardenTemplates, normalizeBlockQuery } from '../garden-ui/catalog';
 import { LabPreview } from './LabPreview';
@@ -29,7 +30,7 @@ export function GardenLab() {
           <nav aria-label="Componentes" className="grid max-h-64 gap-1 overflow-auto md:max-h-none">
             {matches.map(({ template, index }) => (
               <button key={index} type="button" aria-pressed={selected === index} onClick={() => setSelected(index)} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-muted aria-pressed:bg-muted aria-pressed:font-semibold">
-                {template.label}<span className="ml-2 text-xs text-muted-foreground">{template.category}</span>
+                {(() => { const Icon = gardenComponentIcon(template.block.type); return <Icon aria-hidden="true" className="mr-2 inline size-4 shrink-0 text-muted-foreground" />; })()}{template.label}<span className="ml-2 text-xs text-muted-foreground">{template.category}</span>
               </button>
             ))}
             {!matches.length && <p className="text-sm text-muted-foreground">Nenhum componente encontrado.</p>}
