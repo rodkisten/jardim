@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { useOracle } from '../../../hooks/useOracle';
@@ -146,7 +146,7 @@ export function AtlasInterpretation({
           {saved.map((row) => (
             <details key={row.id} className="rounded-xl border border-border p-3">
               <summary className="cursor-pointer text-sm">
-                {formatDisplayDate(row.createdAt)}
+                {<DisplayDate value={row.createdAt} />}
               </summary>
               <OracleResponse
                 archived
