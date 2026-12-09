@@ -56,3 +56,26 @@ describe('mixed diary Markdown', () => {
     expect(markdownRoundTripMatches(source, codec.serialize(parsed))).toBe(true);
   });
 });
+
+describe('legacy diary hydration', () => {
+  it.each([
+    '# Diário\n\n> Uma lembrança',
+    '# Diário\n\n' + fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
+  ])('recovers literal paragraphs into structured nodes', async (body) => {
+    const { createDiaryInitialState } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
+    const result = createDiaryInitialState({
+      title: 'Diário',
+      tags: '',
+      body,
+      document: {
+        type: 'doc',
+        content: body.split('\n').map((line) => ({
+          type: 'paragraph',
+          ...(line ? { content: [{ type: 'text', text: line }] } : {}),
+        })),
+      },
+    });
+    expect(result.markdown).toBeNull();
+    expect(result.content.content?.[0]?.type).toBe('heading');
+  });
+});
