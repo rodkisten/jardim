@@ -1,3 +1,4 @@
+import { reportDuration } from '../app/observability/performance';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { VideoPlayer } from './VideoPlayer';
 import { VoicePlayer } from './VoicePlayer';
@@ -42,6 +43,13 @@ export function Attachment({ id }: { id: string }) {
 
   useEffect(() => {
     if (!ready) return;
+    const started = performance.now();
+    let reported = false;
+    const finish = (failed = false) => {
+      if (disposed || reported) return;
+      reported = true;
+      reportDuration('media.load', started, failed);
+    };
     let disposed = false;
     let objectUrl = '';
     let originalUrl = '';
@@ -81,6 +89,7 @@ export function Attachment({ id }: { id: string }) {
             originalUrl: originalUrl || undefined,
             originalName: local.originalName,
           });
+          finish();
           if (online && local.uploaded && !originalUrl && isImage) {
             const remoteOriginal = await head(originalEndpoint);
             if (!disposed && remoteOriginal?.ok) {
@@ -109,12 +118,14 @@ export function Attachment({ id }: { id: string }) {
           displayUrl: isImage ? url : undefined,
           fullUrl: url,
         });
+        finish();
         if (isImage) {
           const original = await head(originalEndpoint);
           if (!disposed && original?.ok) setMedia((current) => current ? { ...current, originalUrl: originalEndpoint, originalName: decodeHeaderFilename(original.headers.get('X-Media-Original-Name'), 'original') } : current);
         }
       } catch (err) {
         if (!disposed && !(err instanceof DOMException && err.name === 'AbortError')) {
+          finish(true);
           setError(err instanceof Error ? err.message : 'Não foi possível abrir o anexo.');
         }
       }
