@@ -63,7 +63,7 @@ describe('legacy diary hydration', () => {
     '# Diário\n\n> Uma lembrança',
     '# Diário\n\n' + fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
   ])('recovers literal paragraphs into structured nodes', async (body) => {
-    const { createDiaryInitialState } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
+    const { createDiaryInitialState, createDiaryExtensions } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
     const result = createDiaryInitialState({
       title: 'Diário',
       tags: '',
@@ -76,6 +76,17 @@ describe('legacy diary hydration', () => {
         })),
       },
     });
+    if (result.markdown !== null) {
+      const { MarkdownManager } = await import('@tiptap/markdown');
+      const { getSchema } = await import('@tiptap/core');
+      const { RichDocument } = await import('@rodkisten/jardim-contracts');
+      const extensions = createDiaryExtensions();
+      const codec = new MarkdownManager({ extensions });
+      const parsed = codec.parse(body);
+      getSchema(extensions).nodeFromJSON(parsed).check();
+      expect(RichDocument.safeParse(parsed).success).toBe(true);
+      expect(codec.serialize(parsed)).toBe(body);
+    }
     expect(result.markdown).toBeNull();
     expect(result.content.content?.[0]?.type).toBe('heading');
   });
