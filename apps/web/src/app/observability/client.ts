@@ -48,7 +48,6 @@ export function initializeErrorReporting() {
       dsn: raw,
       defaultIntegrations: false,
       integrations: [],
-      sendDefaultPii: false,
       maxBreadcrumbs: 0,
       environment: 'production',
       release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '') ? import.meta.env.VITE_APP_RELEASE : undefined,
