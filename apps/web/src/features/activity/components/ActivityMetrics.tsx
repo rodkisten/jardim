@@ -1,6 +1,7 @@
+import { formatDisplayDate } from '../../../utils/display-date';
 import { Activity, Clock3, Copy, Database } from 'lucide-react';
 import { ActivityMetric } from './ActivityMetric';
-import { dateTime, formatNumber } from '../lib/formatting';
+import { formatNumber } from '../lib/formatting';
 import type { Overview } from '../lib/types';
 
 export function ActivityMetrics({ overview }: { overview?: Overview }) {
@@ -28,9 +29,9 @@ export function ActivityMetrics({ overview }: { overview?: Overview }) {
         icon={Clock3}
         label="Última sincronização"
         value={
-          overview?.lastSync ? dateTime(overview.lastSync).split(' ').slice(-2).join(' ') : '—'
+          overview?.lastSync ? formatDisplayDate(overview.lastSync, { mode: 'time' }) : '—'
         }
-        note={overview?.lastSync ? dateTime(overview.lastSync) : 'Nenhuma captura confirmada'}
+        note={overview?.lastSync ? formatDisplayDate(overview.lastSync) : 'Nenhuma captura confirmada'}
       />
     </section>
   );
