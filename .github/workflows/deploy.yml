@@ -55,13 +55,44 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
 
+      - name: Validate Rustrak upload access
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SENTRY_AUTH_TOKEN"
+          test -n "$CF_ACCESS_CLIENT_ID"
+          test -n "$CF_ACCESS_CLIENT_SECRET"
+          curl -fsS --max-time 30 \
+            -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            https://errors.migos.club/api/0/organizations/rustrak/chunk-upload/ |
+            jq -e '.url == "https://errors.migos.club/api/0/organizations/rustrak/chunk-upload/" and (.accept | index("artifact_bundles") != null)' >/dev/null
+
       - name: Build application
         env:
           VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
           VITE_APP_RELEASE: ${{ github.sha }}
+          RUSTRAK_UPLOAD_SOURCEMAPS: '1'
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
         with:
           command: pnpm build
+
+      - name: Ensure source maps are not public
+        shell: bash
+        run: |
+          test -d dist/web
+          if find dist/web -type f -name '*.map' -print -quit | grep -q .; then
+            echo "::error::Source maps remain in public build output"
+            exit 1
+          fi
 
       - name: Apply additive D1 migrations
         env:
