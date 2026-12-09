@@ -28,13 +28,13 @@ export function MemoryDetail({ id }: { id: string }) {
     return () => cancelAnimationFrame(frame);
   }, [id, loading, error, memory]);
   return (
-    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-3 pb-28">
+    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-1.5 pb-4">
       {!editing && (
         <Link
           viewTransition={memoryTransitionEnabled()}
           to="/timeline"
           search={context ?? {}}
-          className="inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-primary"
+          className="inline-flex min-h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary"
         >
           <CalendarDays className="size-4" aria-hidden="true" /> Voltar à timeline
         </Link>
