@@ -47,13 +47,14 @@ export function initializeErrorReporting() {
     Sentry.init({
       dsn: raw,
       defaultIntegrations: false,
-      integrations: [Sentry.debugIdsIntegration()],
+      integrations: [],
       sendDefaultPii: false,
       maxBreadcrumbs: 0,
       environment: 'production',
       release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '') ? import.meta.env.VITE_APP_RELEASE : undefined,
       beforeSend(event) {
         return {
+          type: event.type,
           event_id: event.event_id,
           timestamp: event.timestamp,
           platform: 'javascript',
