@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, Ellipsis, Info } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
@@ -9,7 +10,7 @@ import {
 } from '../../../components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
 import type { ActivityRecord } from '../lib/types';
-import { dateTime, labels } from '../lib/formatting';
+import { labels } from '../lib/formatting';
 
 export function ActivityActions({ item, href }: { item: ActivityRecord; href?: string }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +59,7 @@ export function ActivityActions({ item, href }: { item: ActivityRecord; href?: s
             </p>
             <p>
               <span className="text-muted-foreground">Recebido: </span>
-              {dateTime(item.receivedAt)}
+              <DisplayDate value={item.receivedAt} />
             </p>
             {href && (
               <a
