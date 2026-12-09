@@ -56,6 +56,9 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
 
       - name: Build application
+        env:
+          VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
+          VITE_APP_RELEASE: ${{ github.sha }}
         uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
         with:
           command: pnpm build
