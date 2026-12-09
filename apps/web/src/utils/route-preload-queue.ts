@@ -1,3 +1,5 @@
+import { measureAsync } from '../app/observability/performance';
+
 type Task = { key: string; run: () => Promise<unknown> };
 
 const pending: Task[] = [];
@@ -12,7 +14,7 @@ function drain() {
     const task = pending.shift()!;
     active.add(task.key);
     void Promise.resolve()
-      .then(task.run)
+      .then(() => measureAsync('route.preload', task.run))
       .then(() => {
         completed.set(task.key, Date.now());
         if (completed.size > 128) completed.delete(completed.keys().next().value!);
