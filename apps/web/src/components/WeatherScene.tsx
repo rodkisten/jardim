@@ -5,7 +5,7 @@ import './weather-scene.css';
 export function WeatherScene({ forecast }: { forecast?: z.infer<typeof Forecast> }) {
   const current = forecast?.current;
   const night = current?.is_day === 0;
-  const code = current?.weather_code ?? 0;
+  const code = current?.weather_code ?? forecast?.code ?? 0;
   const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
   const sunset = forecast?.sunset && current && Math.abs(Date.parse(forecast.sunset) - Date.parse(current.time)) < 3600000;
   const sunrise = forecast?.sunrise && current && Math.abs(Date.parse(forecast.sunrise) - Date.parse(current.time)) < 2700000;
