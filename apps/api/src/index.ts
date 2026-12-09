@@ -1,3 +1,4 @@
+import { reportFailure } from './observability';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
 import { tmdbByImdb } from './tmdb';
@@ -460,11 +461,12 @@ export async function limitedBody(request: Request, limit: number) {
   return new TextDecoder().decode(joined);
 }
 export default {
-  async scheduled(_controller: ScheduledController, env: Env) {
+  async scheduled(_controller: ScheduledController, env: Env, ctx?: ExecutionContext) {
     try {
       await enrichCapturedPages(env);
     } catch {
       console.error('metadata.scheduled_failed');
+      ctx?.waitUntil(reportFailure(env, 'metadata'));
     }
     const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
       .bind('spotify')
@@ -476,10 +478,12 @@ export default {
       console.info('spotify.scheduled_sync', await result.json());
     } catch {
       console.error('spotify.scheduled_sync_failed');
+      ctx?.waitUntil(reportFailure(env, 'spotify'));
       throw new Error('Scheduled Spotify sync failed');
     }
   },
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+    const requestId = crypto.randomUUID();
     let response: Response;
     try {
       response = await handle(request, env);
@@ -487,6 +491,7 @@ export default {
       console.error(
         JSON.stringify({ event: 'request_failed', path: new URL(request.url).pathname }),
       );
+      ctx?.waitUntil(reportFailure(env, 'request', requestId));
       response = json({ error: 'Não foi possível concluir. Tente novamente.' }, 500);
     }
     const result = new Response(response.body, response);
@@ -510,9 +515,11 @@ export default {
         } catch {
           // A temporary renewal failure must not invalidate an authenticated response.
           console.warn('session.renewal_failed');
+          ctx?.waitUntil(reportFailure(env, 'session', requestId));
         }
       }
     }
+    result.headers.set('X-Request-ID', requestId);
     result.headers.set('Cache-Control', 'no-store');
     result.headers.set('X-Content-Type-Options', 'nosniff');
     result.headers.set('Referrer-Policy', 'same-origin');
