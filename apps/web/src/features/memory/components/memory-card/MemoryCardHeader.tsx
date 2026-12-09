@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../../utils/display-date';
+import { DisplayDate } from '../../../../components/DisplayDate';
 import type { Memory } from '@rodkisten/jardim-contracts';
 import type { TimelineSearch } from '../../../../utils/timeline-context';
 import { memorySource, sources } from '../../../../utils/timeline';
@@ -46,7 +46,7 @@ export function MemoryCardHeader({
                 : sources[source]}
       </span>
       <time className="ml-auto" dateTime={new Date(memory.createdAt).toISOString()}>
-        {formatDisplayDate(memory.createdAt)}
+        {<DisplayDate value={memory.createdAt} />}
       </time>
       <details className="relative">
         <summary
