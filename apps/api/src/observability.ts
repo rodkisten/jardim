@@ -45,14 +45,16 @@ export async function reportFailure(
     const endpoint = new URL('/api/2/envelope/', dsn.origin);
     endpoint.searchParams.set('sentry_key', dsn.username);
     endpoint.searchParams.set('sentry_version', '7');
-    await fetch(endpoint, {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-sentry-envelope' },
       body,
       redirect: 'error',
       signal: AbortSignal.timeout(3000),
     });
+    if (!response.ok) console.warn('rustrak.delivery_failed', response.status);
   } catch {
     // Telemetry must never interrupt requests or scheduled jobs.
+    console.warn('rustrak.delivery_failed');
   }
 }
