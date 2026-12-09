@@ -17,6 +17,10 @@ export const Forecast = z.object({
   latitude: z.number(),
   longitude: z.number(),
   timezone: z.string(),
+  current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), weather_code: z.number(), is_day: z.number(), time: z.string() }).optional(),
+  sunrise: z.string().optional(),
+  sunset: z.string().optional(),
+  hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()), precipitation_probability: z.array(z.number().nullable()) }).optional(),
 });
 export const placeKey = 'jardim.city';
 export function read(key: string) {
