@@ -24,6 +24,7 @@
     "@rodkisten/jardim-cards": "workspace:*",
     "@rodkisten/jardim-contracts": "workspace:*",
     "@rodkisten/jardim-local-db": "workspace:*",
+    "@sentry/react": "^11.24.0",
     "@tailwindcss/typography": "0.5.20",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",

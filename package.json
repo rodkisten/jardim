@@ -28,11 +28,13 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261112.1",
+    "@rodkisten/code-standards": "main",
     "@rodkisten/jardim-capture": "workspace:*",
     "@rodkisten/jardim-cards": "workspace:*",
     "@rodkisten/jardim-contracts": "workspace:*",
     "@rodkisten/jardim-database": "workspace:*",
     "@rodkisten/jardim-local-db": "workspace:*",
+    "@sentry/vite-plugin": "^11.24.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
@@ -49,8 +51,7 @@
     "workbox-precaching": "^7.4.0",
     "workbox-routing": "^7.4.0",
     "workbox-window": "^7.4.0",
-    "wrangler": "4.161.0",
-    "@rodkisten/code-standards": "main"
+    "wrangler": "4.161.0"
   },
   "engines": {
     "node": ">=24.11.0 <25"
