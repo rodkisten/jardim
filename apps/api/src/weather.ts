@@ -49,17 +49,21 @@ export async function weather(url: URL, fetcher: typeof fetch = fetch) {
   const data = z
     .object({
       timezone: z.string(),
+      current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), weather_code: z.number(), is_day: z.number(), time: z.string() }).optional(),
+      hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()), precipitation_probability: z.array(z.number().nullable()) }).optional(),
       daily: z.object({
         time: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1),
         temperature_2m_min: z.array(z.number()).min(1),
         temperature_2m_max: z.array(z.number()).min(1),
         weather_code: z.array(z.number().int()).min(1),
+        sunrise: z.array(z.string()).optional(),
+        sunset: z.array(z.string()).optional(),
         precipitation_probability_max: z.array(z.number().min(0).max(100).nullable()).min(1),
       }),
     })
     .parse(
       await externalJson(
-        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=auto&forecast_days=1`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&timezone=auto&forecast_days=2`,
         {},
         fetcher,
       ),
@@ -76,5 +80,9 @@ export async function weather(url: URL, fetcher: typeof fetch = fetch) {
     latitude,
     longitude,
     timezone: data.timezone,
+    current: data.current,
+    sunrise: data.daily.sunrise?.[0],
+    sunset: data.daily.sunset?.[0],
+    hourly: data.hourly,
   });
 }
