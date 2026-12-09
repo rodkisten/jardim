@@ -41,20 +41,7 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
     void readerDb.preferences.put({ id: 'default', ...next }).catch(() => setError(true));
   }
   return (
-    <section className="petalas-reader-wrap">
-      <div className="flex items-center justify-end gap-1 border-b border-border/50">
-        <button
-          type="button"
-          className="min-h-9 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted"
-          aria-pressed={reader === 'focus'}
-          onClick={() =>
-            void navigate({
-              search: (old) => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }),
-            })
-          }
-        >
-          {reader === 'focus' ? 'Sair do foco' : 'Modo foco'}
-        </button>
+    <section className="petalas-reader-wrap relative">
         <Popover.Root
           open={reader === 'settings'}
           onOpenChange={(open) =>
@@ -64,15 +51,7 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
             })
           }
         >
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              aria-label="Aparência da leitura"
-              className="min-h-9 min-w-10 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted"
-            >
-              Aa
-            </button>
-          </Popover.Trigger>
+          <Popover.Anchor asChild><span className="absolute right-0 top-0" aria-hidden="true" /></Popover.Anchor>
           <Popover.Portal>
             <Popover.Content
               align="end"
@@ -155,7 +134,6 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
           </Popover.Portal>
         </Popover.Root>
         {actions}
-      </div>
       <div
         className="petalas-reader petalas-paper"
         data-paper={prefs.paper}
