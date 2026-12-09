@@ -6,6 +6,7 @@ import {
   describeMarkdownMismatch,
   hasGardenMarkdown,
   markdownRoundTripMatches,
+  normalizeLegacyTables,
 } from '../../../utils/markdown-engine';
 import { renderInWorker } from '../../../utils/markdown-worker-client';
 import { setUpdateBlocker } from '../../../utils/update-guard';
@@ -105,7 +106,7 @@ export function useDiaryMarkdownConversion(
       const previous = editor.getJSON();
       try {
         applying.current = true;
-        const applied = editor.commands.setContent(markdown, {
+        const applied = editor.commands.setContent(normalizeLegacyTables(markdown), {
           contentType: 'markdown',
           emitUpdate: false,
           errorOnInvalidContent: true,
