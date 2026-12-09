@@ -11,7 +11,15 @@ let initialized = false;
 export function captureError(error: unknown, source: ErrorSource) {
   if (!initialized) return;
   try {
-    const allowed = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'];
+    const allowed = [
+      'Error',
+      'TypeError',
+      'RangeError',
+      'ReferenceError',
+      'SyntaxError',
+      'URIError',
+      'AggregateError',
+    ];
     const name = error instanceof Error && allowed.includes(error.name) ? error.name : 'Error';
     const frames = safeStackFrames(error, window.location.origin);
     const top = frames.at(-1);
@@ -30,7 +38,19 @@ export function captureError(error: unknown, source: ErrorSource) {
       level: 'error',
       message: name + ' (' + source + ')',
       fingerprint: [fingerprint],
-      exception: { values: [{ type: name, stacktrace: { frames: frames.map((frame) => ({ ...frame, filename: window.location.origin + frame.filename })) } }] },
+      exception: {
+        values: [
+          {
+            type: name,
+            stacktrace: {
+              frames: frames.map((frame) => ({
+                ...frame,
+                filename: window.location.origin + frame.filename,
+              })),
+            },
+          },
+        ],
+      },
     });
   } catch {
     // Reporting must never interrupt the application.
@@ -43,7 +63,13 @@ export function initializeErrorReporting() {
     const raw = import.meta.env.VITE_RUSTRAK_DSN;
     if (!raw) return;
     const dsn = new URL(raw);
-    if (dsn.origin !== 'https://errors.migos.club' || dsn.pathname !== '/2' || !dsn.username || dsn.password) return;
+    if (
+      dsn.origin !== 'https://errors.migos.club' ||
+      dsn.pathname !== '/2' ||
+      !dsn.username ||
+      dsn.password
+    )
+      return;
     Sentry.init({
       dsn: raw,
       defaultIntegrations: false,
@@ -65,7 +91,9 @@ export function initializeErrorReporting() {
         };
       },
       environment: 'production',
-      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '') ? import.meta.env.VITE_APP_RELEASE : undefined,
+      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '')
+        ? import.meta.env.VITE_APP_RELEASE
+        : undefined,
       beforeSend(event) {
         return {
           type: event.type,

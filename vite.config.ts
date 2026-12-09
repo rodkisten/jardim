@@ -9,7 +9,10 @@ const authToken = process.env.SENTRY_AUTH_TOKEN;
 const clientId = process.env.CF_ACCESS_CLIENT_ID;
 const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
 
-if (uploadSourceMaps && (!authToken || !clientId || !clientSecret || !process.env.VITE_APP_RELEASE)) {
+if (
+  uploadSourceMaps &&
+  (!authToken || !clientId || !clientSecret || !process.env.VITE_APP_RELEASE)
+) {
   throw new Error('Missing Rustrak source map upload configuration');
 }
 

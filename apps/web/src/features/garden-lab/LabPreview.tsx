@@ -19,10 +19,22 @@ export function LabPreview({ index }: { index: number }) {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{template.label}</h2>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" aria-pressed={compact} onClick={() => setCompact(!compact)}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={compact}
+            onClick={() => setCompact(!compact)}
+          >
             {compact ? 'Expandir' : 'Mobile'}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => { setSource(initial); setRevision((value) => value + 1); }}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSource(initial);
+              setRevision((value) => value + 1);
+            }}
+          >
             Reset
           </Button>
         </div>
@@ -36,18 +48,33 @@ export function LabPreview({ index }: { index: number }) {
           <GardenProperties source={source} onChange={setSource} />
         </aside>
       </div>
-      <Button variant="outline" size="sm" disabled={!parseGardenBlock(source).ok} onClick={async () => {
-        try {
-          await navigator.clipboard.writeText('\x60\x60\x60garden\n' + source + '\n\x60\x60\x60');
-          setCopyStatus('Markdown copiado');
-        } catch {
-          setCopyStatus('Não foi possível copiar');
-        }
-      }}>Copiar Garden Markdown</Button>
-      <span role="status" className="text-xs text-muted-foreground">{copyStatus}</span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!parseGardenBlock(source).ok}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText('\x60\x60\x60garden\n' + source + '\n\x60\x60\x60');
+            setCopyStatus('Markdown copiado');
+          } catch {
+            setCopyStatus('Não foi possível copiar');
+          }
+        }}
+      >
+        Copiar Garden Markdown
+      </Button>
+      <span role="status" className="text-xs text-muted-foreground">
+        {copyStatus}
+      </span>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">JSON editável</summary>
-        <textarea aria-label="JSON do componente" spellCheck={false} value={source} onChange={(event) => setSource(event.target.value)} className="mt-2 min-h-48 w-full rounded-lg border border-border bg-muted p-3 font-mono text-sm" />
+        <textarea
+          aria-label="JSON do componente"
+          spellCheck={false}
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+          className="mt-2 min-h-48 w-full rounded-lg border border-border bg-muted p-3 font-mono text-sm"
+        />
       </details>
     </section>
   );

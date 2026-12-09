@@ -1,4 +1,22 @@
-import { Type, Heading1, Heading2, Heading3, List, ListOrdered, ListChecks, Quote, Code, Table2, Network, Sigma, Link, Minus, ImagePlus, Paperclip, type LucideIcon } from 'lucide-react';
+import {
+  Type,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  ListChecks,
+  Quote,
+  Code,
+  Table2,
+  Network,
+  Sigma,
+  Link,
+  Minus,
+  ImagePlus,
+  Paperclip,
+  type LucideIcon,
+} from 'lucide-react';
 import { gardenComponentIcon } from '../../garden-ui/component-icons';
 import type { Editor } from '@tiptap/core';
 import type { ComposerAttachment } from '../../../utils/composer-store';
@@ -39,21 +57,43 @@ export function createBlockMenuEntries(
           .run(),
     })),
     { label: 'Texto', icon: Type, run: () => editor.chain().focus().setParagraph().run() },
-    { label: 'Título 1', icon: Heading1, run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
-    { label: 'Título 2', icon: Heading2, run: () => editor.chain().focus().setHeading({ level: 2 }).run() },
-    { label: 'Título 3', icon: Heading3, run: () => editor.chain().focus().setHeading({ level: 3 }).run() },
+    {
+      label: 'Título 1',
+      icon: Heading1,
+      run: () => editor.chain().focus().setHeading({ level: 1 }).run(),
+    },
+    {
+      label: 'Título 2',
+      icon: Heading2,
+      run: () => editor.chain().focus().setHeading({ level: 2 }).run(),
+    },
+    {
+      label: 'Título 3',
+      icon: Heading3,
+      run: () => editor.chain().focus().setHeading({ level: 3 }).run(),
+    },
     { label: 'Lista', icon: List, run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: 'Lista numerada', icon: ListOrdered, run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: 'Checklist', icon: ListChecks, run: () => editor.chain().focus().toggleTaskList().run() },
+    {
+      label: 'Lista numerada',
+      icon: ListOrdered,
+      run: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: 'Checklist',
+      icon: ListChecks,
+      run: () => editor.chain().focus().toggleTaskList().run(),
+    },
     { label: 'Citação', icon: Quote, run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: 'Código snippet', icon: Code, run: () => editor.chain().focus().setCodeBlock().run() },
     {
-      label: 'Tabela', icon: Table2,
+      label: 'Tabela',
+      icon: Table2,
       run: () =>
         editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
     },
     {
-      label: 'Mermaid diagrama', icon: Network,
+      label: 'Mermaid diagrama',
+      icon: Network,
       run: () =>
         editor
           .chain()
@@ -66,7 +106,8 @@ export function createBlockMenuEntries(
           .run(),
     },
     {
-      label: 'Fórmula matemática KaTeX', icon: Sigma,
+      label: 'Fórmula matemática KaTeX',
+      icon: Sigma,
       run: () =>
         editor
           .chain()
@@ -79,7 +120,8 @@ export function createBlockMenuEntries(
           .run(),
     },
     {
-      label: 'Link, card ou embed', icon: Link,
+      label: 'Link, card ou embed',
+      icon: Link,
       run: () => {
         const value = prompt('Cole o endereço do link');
         const link = value && safeWebUrl(value);
@@ -94,7 +136,11 @@ export function createBlockMenuEntries(
           .run();
       },
     },
-    { label: 'Separador', icon: Minus, run: () => editor.chain().focus().setHorizontalRule().run() },
+    {
+      label: 'Separador',
+      icon: Minus,
+      run: () => editor.chain().focus().setHorizontalRule().run(),
+    },
     ...(onPhoto ? [{ label: 'Foto do dispositivo', icon: ImagePlus, run: onPhoto }] : []),
     ...attachments
       .filter((a) => a.id)

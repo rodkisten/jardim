@@ -36,13 +36,35 @@ export function TimerWidget({ block }: { block: Extract<GardenBlock, { type: 'ti
   return (
     <section className="space-y-3 rounded-xl border border-border p-3">
       <h3 className="text-sm font-medium">{block.title}</h3>
-      <p role="timer" className="text-center text-3xl font-semibold tabular-nums">{formatTime(Math.ceil(remaining / 1000))}</p>
-      <progress aria-label="Tempo decorrido" className="h-2 w-full accent-foreground" value={block.seconds * 1000 - remaining} max={block.seconds * 1000} />
+      <p role="timer" className="text-center text-3xl font-semibold tabular-nums">
+        {formatTime(Math.ceil(remaining / 1000))}
+      </p>
+      <progress
+        aria-label="Tempo decorrido"
+        className="h-2 w-full accent-foreground"
+        value={block.seconds * 1000 - remaining}
+        max={block.seconds * 1000}
+      />
       <div className="flex justify-center gap-2">
-        <button type="button" disabled={remaining === 0} onClick={toggle} className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-40">{deadline !== null ? 'Pausar' : 'Iniciar'}</button>
-        <button type="button" onClick={reset} className="rounded-md border border-border px-3 py-2 text-sm">Reset</button>
+        <button
+          type="button"
+          disabled={remaining === 0}
+          onClick={toggle}
+          className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-40"
+        >
+          {deadline !== null ? 'Pausar' : 'Iniciar'}
+        </button>
+        <button
+          type="button"
+          onClick={reset}
+          className="rounded-md border border-border px-3 py-2 text-sm"
+        >
+          Reset
+        </button>
       </div>
-      <p role="status" className="text-center text-xs text-muted-foreground">{remaining === 0 ? 'Tempo encerrado' : deadline !== null ? 'Executando' : 'Parado'}</p>
+      <p role="status" className="text-center text-xs text-muted-foreground">
+        {remaining === 0 ? 'Tempo encerrado' : deadline !== null ? 'Executando' : 'Parado'}
+      </p>
     </section>
   );
 }
