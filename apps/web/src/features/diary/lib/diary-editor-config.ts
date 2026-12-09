@@ -53,6 +53,18 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
       };
 }
 
+/** Only replace a legacy document when it contains the exact source as plain paragraphs. */
+function isLiteralMarkdownDocument(draft: Draft): boolean {
+  const nodes = draft.document?.content;
+  if (!nodes?.length) return false;
+  if (!nodes.every((node) => node.type === 'paragraph' && !node.attrs &&
+    (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length))) {
+    return false;
+  }
+  return nodes.map((node) => (node.content ?? []).map((child) => child.text ?? '').join(''))
+    .join('\n') === draft.body;
+}
+
 /** Promote legacy Markdown only when the complete editor codec preserves it. */
 export function createDiaryInitialState(draft: Draft) {
   const extensions = createDiaryExtensions();
@@ -73,7 +85,8 @@ export function createDiaryInitialState(draft: Draft) {
       RichDocument.safeParse(content).success &&
       markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
       (!draft.document ||
-        JSON.stringify(draft.document.content) === JSON.stringify(content.content))
+        JSON.stringify(draft.document.content) === JSON.stringify(content.content) ||
+        isLiteralMarkdownDocument(draft))
     ) {
       return { extensions, content, markdown: null };
     }
