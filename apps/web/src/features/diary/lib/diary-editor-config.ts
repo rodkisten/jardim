@@ -1,7 +1,7 @@
 import { getSchema } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
 import { RichDocument } from '@rodkisten/jardim-contracts';
-import { hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
+import { hasGardenMarkdown, markdownRoundTripMatches, normalizeLegacyTables } from '../../../utils/markdown-engine';
 import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -79,7 +79,7 @@ export function createDiaryInitialState(draft: Draft) {
   try {
     const codec = new MarkdownManager({ extensions });
     const schema = getSchema(extensions);
-    const node = schema.nodeFromJSON(codec.parse(draft.body));
+    const node = schema.nodeFromJSON(codec.parse(normalizeLegacyTables(draft.body)));
     node.check();
     const content: import('@tiptap/core').JSONContent = JSON.parse(JSON.stringify(node.toJSON()));
     if (
