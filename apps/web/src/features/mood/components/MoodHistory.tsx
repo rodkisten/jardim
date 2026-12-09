@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../../../utils/display-date';
 import { Button } from '@rodkisten/girassol/react';
 import { moods, moodDB, type MoodEntry, useMoodEntries } from '../../../utils/mood-db';
 import { emojis } from '../lib/constants';
@@ -30,7 +31,7 @@ export function MoodHistory({
               <strong>
                 {emojis[e.mood - 1]} {moods[e.mood - 1]}
               </strong>
-              <span className="text-xs">{new Date(e.createdAt).toLocaleString('pt-BR')}</span>
+              <span className="text-xs">{formatDisplayDate(e.createdAt)}</span>
             </div>
             <p className="text-xs">
               Energia {e.energy}/5 · Ansiedade {e.anxiety}/5{' '}
