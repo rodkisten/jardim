@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '../../../utils/display-date';
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
 import { Mic, Pause, Play, Square, X } from 'lucide-react';
@@ -201,7 +201,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {recovered.map((draft) => (
           <div key={draft.id} className="basis-full rounded border border-border p-2 text-sm">
-            <p>Gravação recuperável · {formatDisplayDate(draft.updated)}</p>
+            <p>Gravação recuperável · {<DisplayDate value={draft.updated} />}</p>
             <Button type="button" size="sm" onClick={() => recover(draft)}>
               Recuperar áudio
             </Button>
