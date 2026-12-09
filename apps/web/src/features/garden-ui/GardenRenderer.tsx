@@ -1,34 +1,22 @@
-import { OverviewWidget } from './overview/OverviewWidget';
+import { OverviewWidget, ProjectBoardWidget, DiagramWidget, TerminalWidget, DashboardWidget, FlowchartWidget, Chart, Calendar, TimelineWidget, MusicWidget, ProjectStatusWidget, GalleryWidget, CodeWidget } from './lazy-widgets';
 import type { GardenBlock } from './schema';
 import { SparklineWidget } from './SparklineWidget';
 import { GaugeWidget } from './GaugeWidget';
 import { SliderWidget } from './SliderWidget';
-import { TerminalWidget } from './TerminalWidget';
 import { PipelineWidget } from './PipelineWidget';
 import { FlashcardsWidget } from './FlashcardsWidget';
 import { CalculatorWidget } from './CalculatorWidget';
 import { TimerWidget } from './TimerWidget';
-import { DashboardWidget } from './DashboardWidget';
-import { FlowchartWidget } from './FlowchartWidget';
 import { Metric } from './Metric';
-import { Chart } from './Chart';
 import { Interactive } from './Interactive';
 import { Tabs } from './Tabs';
-import { Calendar } from './Calendar';
-import { CodeWidget } from './CodeWidget';
 import { CalloutWidget } from './CalloutWidget';
-import { GalleryWidget } from './GalleryWidget';
 import { TableWidget } from './TableWidget';
 import { ProgressWidget } from './ProgressWidget';
 import { AccordionWidget } from './AccordionWidget';
-import { ProjectStatusWidget } from './ProjectStatusWidget';
-import { MusicWidget } from './MusicWidget';
-import { TimelineWidget } from './TimelineWidget';
 import { GridWidget } from './GridWidget';
 import { ReflectionWidget } from './ReflectionWidget';
-import { DiagramWidget } from './DiagramWidget';
 import { LinksWidget } from './LinksWidget';
-import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
     case 'overview':
