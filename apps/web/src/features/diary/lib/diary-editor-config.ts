@@ -78,9 +78,10 @@ export function createDiaryInitialState(draft: Draft) {
   }
   try {
     const codec = new MarkdownManager({ extensions });
-    const content = codec.parse(draft.body);
     const schema = getSchema(extensions);
-    schema.nodeFromJSON(content).check();
+    const node = schema.nodeFromJSON(codec.parse(draft.body));
+    node.check();
+    const content: import('@tiptap/core').JSONContent = JSON.parse(JSON.stringify(node.toJSON()));
     if (
       RichDocument.safeParse(content).success &&
       markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
@@ -96,4 +97,3 @@ export function createDiaryInitialState(draft: Draft) {
   return { extensions, content: fallback, markdown: draft.body };
 }
 
-export { MarkdownManager, getSchema };
