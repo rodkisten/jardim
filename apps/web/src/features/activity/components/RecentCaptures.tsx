@@ -1,9 +1,10 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import type { CaptureLog } from '../lib/types';
-import { dateTime, labels } from '../lib/formatting';
+import { labels } from '../lib/formatting';
 
 export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
   const [expanded, setExpanded] = useState(false);
@@ -47,7 +48,7 @@ export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
                     {log.status === 'accepted' ? 'Recebido' : 'Duplicado'}
                   </Badge>
                   <span className="text-[11px] text-muted-foreground">
-                    {dateTime(log.receivedAt)}
+                    <DisplayDate value={log.receivedAt} />
                   </span>
                 </div>
                 <p className="line-clamp-2 text-xs font-medium">
