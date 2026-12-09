@@ -1,14 +1,14 @@
+import { WeatherCard } from '../../../components/WeatherCard';
 import { Link } from '@tanstack/react-router';
 import { Flower2, Plus } from 'lucide-react';
-export function HomeHero({ now, diary }: { now: Date; diary: boolean }) {
-  return (
-    <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 sm:px-6">
+export function HomeHero({ now, diary, weather = false }: { now: Date; diary: boolean; weather?: boolean }) {
+  const heading = (
       <div className="relative z-10">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs opacity-80">
           {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
         <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">O jardim do Rod</h1>
-        <p className="mt-1 text-sm italic text-muted-foreground">
+        <p className="mt-1 text-sm italic opacity-80">
           Todas as minhas eras florescem aqui.
         </p>
         {diary && (
@@ -20,6 +20,11 @@ export function HomeHero({ now, diary }: { now: Date; diary: boolean }) {
           </Link>
         )}
       </div>
+  );
+  if (weather) return <WeatherCard heading={heading} />;
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 sm:px-6">
+      {heading}
       <Flower2
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-8 -right-5 size-36 text-primary opacity-10"
