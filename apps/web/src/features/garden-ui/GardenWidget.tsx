@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { AlertCircle, ChevronDown } from 'lucide-react';
 import { Frame } from './widget-shared';
 import { parseGardenBlock } from './schema';
+import { WidgetSkeleton } from './WidgetSkeleton';
 import { RenderBlock } from './GardenRenderer';
 import './garden-ui.css';
 export function GardenWidget({ source, scope }: { source: string; scope?: string }) {
@@ -21,10 +22,12 @@ export function GardenWidget({ source, scope }: { source: string; scope?: string
       </Frame>
     );
   return (
-    <RenderBlock
-      key={JSON.stringify([scope, result.block.id, result.block.type])}
-      block={result.block}
-      scope={scope}
-    />
+    <Suspense fallback={<WidgetSkeleton type={result.block.type} />}>
+      <RenderBlock
+        key={JSON.stringify([scope, result.block.id, result.block.type])}
+        block={result.block}
+        scope={scope}
+      />
+    </Suspense>
   );
 }
