@@ -1,4 +1,3 @@
-import { useSearch } from '@tanstack/react-router';
 import { PetalasReader } from '../../../components/PetalasReader';
 import { memoryTransitionName } from '../../../utils/memory-transition';
 import { SentioPanel } from '../../../components/SentioPanel';
@@ -18,7 +17,6 @@ export function MemoryDetailBody({
   memory: NonNullable<Model['memory']>;
   hashtagIndex: Model['hashtagIndex'];
 }) {
-  const { mode } = useSearch({ from: '/memories/$id' });
   return (
     <>
       <p className="text-xs text-muted-foreground">
@@ -27,20 +25,16 @@ export function MemoryDetailBody({
           timeStyle: 'short',
         })}
       </p>
-      {mode !== 'edit' && memory.title.trim() && (
-        <h1
-          style={{ viewTransitionName: memoryTransitionName(memory.id) }}
-          className="jardim-memory-transition-title jardim-editorial break-words jardim-reading-title leading-tight"
-        >
-          {memory.title}
-        </h1>
-      )}
       <div className="jardim-memory-body">
         <MemoryActions key={memory.id} memory={memory}>
           {(actions) => (
             <>
+              <div className="flex items-center justify-between gap-2">
+                <h1 style={{ viewTransitionName: memoryTransitionName(memory.id) }} className="jardim-memory-transition-title jardim-editorial min-w-0 break-words jardim-reading-title leading-tight">{memory.title}</h1>
+                {actions}
+              </div>
               <HashtagMemories.Provider value={hashtagIndex}>
-                <PetalasReader actions={actions}>
+                <PetalasReader>
                   <RichMemory memory={memory} />
                 </PetalasReader>
               </HashtagMemories.Provider>
