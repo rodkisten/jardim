@@ -63,7 +63,7 @@ describe('legacy diary hydration', () => {
     '# Diário\n\n> Uma lembrança',
     '# Diário\n\n' + fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
   ])('recovers literal paragraphs into structured nodes', async (body) => {
-    const { createDiaryInitialState, createDiaryExtensions } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
+    const { createDiaryInitialState } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
     const result = createDiaryInitialState({
       title: 'Diário',
       tags: '',
@@ -76,17 +76,12 @@ describe('legacy diary hydration', () => {
         })),
       },
     });
-    if (result.markdown !== null) {
-      const { MarkdownManager, getSchema } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
-      const { RichDocument } = await import('@rodkisten/jardim-contracts');
-      const extensions = createDiaryExtensions();
-      const codec = new MarkdownManager({ extensions });
-      const parsed = codec.parse(body);
-      getSchema(extensions).nodeFromJSON(parsed).check();
-      expect(RichDocument.safeParse(parsed).success).toBe(true);
-      expect(codec.serialize(parsed)).toBe(body);
-    }
     expect(result.markdown).toBeNull();
     expect(result.content.content?.[0]?.type).toBe('heading');
+    if (body.includes('```garden')) {
+      const block = result.content.content?.find((node) => node.type === 'codeBlock');
+      expect(block?.attrs?.language).toBe('garden');
+      expect(block?.content?.map((node) => node.text).join('')).toBe(body.split('\n')[3]);
+    }
   });
 });
