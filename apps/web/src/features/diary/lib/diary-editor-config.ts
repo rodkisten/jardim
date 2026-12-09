@@ -55,7 +55,7 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
 
 /** Only replace a legacy document when it contains the exact source as plain paragraphs. */
 function isLiteralMarkdownDocument(draft: Draft): boolean {
-  const nodes = draft.document?.content;
+  const nodes = draft.document?.content as import('@tiptap/core').JSONContent[] | undefined;
   if (!nodes?.length) return false;
   if (!nodes.every((node) => node.type === 'paragraph' && !node.attrs &&
     (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length))) {
