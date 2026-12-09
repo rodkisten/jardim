@@ -71,6 +71,24 @@ export function markdownRoundTripMatches(source: string, converted: string): boo
   return normalize(source) === normalize(converted);
 }
 
+/** Locate the first top-level block changed by the visual codec. */
+export function describeMarkdownMismatch(source: string, converted: string): string {
+  const original = parser.parse(source);
+  const result = parser.parse(converted);
+  const normalize = (node: unknown) =>
+    JSON.stringify(node, (key, value) => (key === 'position' ? undefined : value));
+  const index = original.children.findIndex(
+    (node, i) => normalize(node) !== normalize(result.children[i]),
+  );
+  if (index === -1) return 'A conversão adicionou blocos ao documento.';
+  const node = original.children[index];
+  const start = node.position?.start;
+  const location = start ? 'Linha ' + start.line + ', coluna ' + start.column : 'Bloco ' + (index + 1);
+  const actual = result.children[index]?.type ?? 'ausente';
+  return location + ': bloco ' + node.type + ' convertido para ' + actual +
+    '. O conteúdo ou a estrutura foi alterado. O original foi preservado.';
+}
+
 export type GardenMarkdownPart =
   | { type: 'html'; html: string }
   | { type: 'garden'; source: string };
