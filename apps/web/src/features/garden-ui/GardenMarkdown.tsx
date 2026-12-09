@@ -50,7 +50,17 @@ export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
   return tokens as CSSProperties;
 }
 import { gardenMarkdownParts } from '../../utils/markdown-engine';
+import { useNearViewport } from '../../hooks/useNearViewport';
 import { GardenWidget } from './GardenWidget';
+
+function ProgressiveGardenWidget({ source, scope }: { source: string; scope?: string }) {
+  const { ref, ready } = useNearViewport<HTMLDivElement>();
+  return (
+    <div ref={ref} className="min-h-16">
+      {ready ? <GardenWidget source={source} scope={scope} /> : <div aria-hidden="true" className="h-16 rounded-lg bg-muted/30" />}
+    </div>
+  );
+}
 
 export const GardenScope = createContext<string | undefined>(undefined);
 
@@ -92,7 +102,7 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
             className="not-prose min-w-0 garden-theme-scope"
             style={style}
           >
-            <GardenWidget source={part.source} scope={scope} />
+            <ProgressiveGardenWidget source={part.source} scope={scope} />
           </div>
         );
       })}
