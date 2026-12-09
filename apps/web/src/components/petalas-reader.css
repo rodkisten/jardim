@@ -33,7 +33,7 @@
 }
 .petalas-reader {
   border-radius: 16px;
-  padding: 12px 0;
+  padding: 6px 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -51,7 +51,7 @@
 }
 .petalas-reader .jardim-rich-content {
   font-family: var(--reader-font);
-  font-size: var(--reader-size);
+  font-size: clamp(0.875rem, calc(var(--reader-size) * 0.8 + 0.65vw), min(var(--reader-size), 1.875rem));
   line-height: var(--reader-leading);
   --foreground: var(--reader-ink);
   --primary: var(--reader-accent);
