@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { RequestPool, isFresh } from './request-pool';
+import { BoundedRequestPool, RequestPool, isFresh } from './request-pool';
 import { decodePreviewImage } from './preview-image';
 export type LinkMetadata = {
   url: string;
@@ -22,6 +22,7 @@ class LinkCache extends Dexie {
 }
 export const linkCache = new LinkCache();
 const inFlight = new RequestPool<LinkMetadata | undefined>();
+const remotePool = new BoundedRequestPool<LinkMetadata | undefined>(4);
 const retryAfter = new Map<string, number>();
 
 export async function loadLink(url: string, signal: AbortSignal, force = false) {
@@ -49,6 +50,10 @@ async function refreshLink(url: string, force: boolean): Promise<LinkMetadata | 
   )
     return cached;
   if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
+  return remotePool.run(url, () => fetchLink(url, cached));
+}
+
+async function fetchLink(url: string, cached: LinkMetadata | undefined): Promise<LinkMetadata | undefined> {
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60000);
