@@ -60,7 +60,7 @@ export default defineConfig({
             },
             telemetry: false,
             release: { name: process.env.VITE_APP_RELEASE, create: false, finalize: false },
-            sourcemaps: { filesToDeleteAfterUpload: ['**/*.map'] },
+            sourcemaps: { delete: true },
           }),
         ]
       : []),
