@@ -17,6 +17,7 @@ import {
   Paperclip,
   type LucideIcon,
 } from 'lucide-react';
+import { preloadGardenWidget } from '../../garden-ui/lazy-widgets';
 import { gardenComponentIcon } from '../../garden-ui/component-icons';
 import type { Editor } from '@tiptap/core';
 import type { ComposerAttachment } from '../../../utils/composer-store';
@@ -35,7 +36,7 @@ export function createBlockMenuEntries(
   query: string,
   onPhoto?: () => void,
 ) {
-  const entries: { label: string; run: () => unknown; disabled?: boolean; icon: LucideIcon }[] = [
+  const entries: { label: string; run: () => unknown; disabled?: boolean; icon: LucideIcon; preload?: () => void }[] = [
     ...gardenPlannedTemplates.map((template) => ({
       label: 'Garden · ' + template.category + ' · ' + template.label + ' · Overview',
       disabled: template.disabled,
@@ -45,6 +46,7 @@ export function createBlockMenuEntries(
     ...gardenTemplates.map((template) => ({
       label: 'Garden · ' + template.category + ' · ' + template.label,
       icon: gardenComponentIcon(template.block.type),
+      preload: () => preloadGardenWidget(createGardenBlock(template).type),
       run: () =>
         editor
           .chain()
