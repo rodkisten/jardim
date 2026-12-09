@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import { formatDisplayDate } from '../../../utils/display-date';
 import { Activity, Clock3, Copy, Database } from 'lucide-react';
 import { ActivityMetric } from './ActivityMetric';
@@ -31,7 +32,7 @@ export function ActivityMetrics({ overview }: { overview?: Overview }) {
         value={
           overview?.lastSync ? formatDisplayDate(overview.lastSync, { mode: 'time' }) : '—'
         }
-        note={overview?.lastSync ? formatDisplayDate(overview.lastSync) : 'Nenhuma captura confirmada'}
+        note={overview?.lastSync ? <DisplayDate value={overview.lastSync} /> : 'Nenhuma captura confirmada'}
       />
     </section>
   );
