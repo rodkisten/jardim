@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { RichDocument } from '@rodkisten/jardim-contracts';
 import { recordPerformance } from '../../../utils/editor-performance';
-import { hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
+import { describeMarkdownMismatch, hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
 import { renderInWorker } from '../../../utils/markdown-worker-client';
 import { setUpdateBlocker } from '../../../utils/update-guard';
 
@@ -81,7 +81,7 @@ export function useDiaryMarkdownConversion(
         } else {
           validatedSource.current = null;
           latestChange.current(markdown, null);
-          setMarkdownError('Documento visual inválido.');
+          setMarkdownError(parsed.error.issues.map((issue) => issue.path.join('.') + ': ' + issue.message).join('; '));
           setConversionPending(false);
           return;
         }
@@ -105,13 +105,13 @@ export function useDiaryMarkdownConversion(
         if (!applied) throw new Error('Não foi possível converter o documento.');
         if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
           throw new Error(
-            'A conversão visual alterou a estrutura do Markdown. O original foi mantido; revise os blocos incompatíveis antes de publicar.',
+            describeMarkdownMismatch(markdown, editor.getMarkdown()),
           );
         }
         const parsed = RichDocument.safeParse(editor.getJSON());
         if (!parsed.success) {
           throw new Error(
-            parsed.error.issues.map((issue) => issue.message).join('; ') +
+            parsed.error.issues.map((issue) => issue.path.join('.') + ': ' + issue.message).join('; ') +
               ' (JSON: ' +
               JSON.stringify(editor.getJSON()).length +
               ' caracteres)',
