@@ -9,7 +9,7 @@ function Preview({ source, save }: { source: string; save: (value: string) => vo
   if (readTheme(source)?.success) return null;
   return (
     <div className="not-prose space-y-2 font-sans">
-      <GardenWidget source={source} />
+      <GardenWidget source={source} onChange={save} />
       <GardenInspector source={source} save={save} />
     </div>
   );
