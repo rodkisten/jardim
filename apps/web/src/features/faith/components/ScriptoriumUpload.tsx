@@ -26,7 +26,7 @@ export function ScriptoriumUpload({ bibleOnly }: { bibleOnly: boolean }) {
       });
       if (!edition.ok) throw Error('Cadastro falhou: HTTP ' + edition.status);
       await client.invalidateQueries({ queryKey: ['scriptorium','catalog'] });
-      setStatus('PDF armazenado e edição cadastrada. Extração do texto pendente.');
+      setStatus('PDF armazenado e edição cadastrada. A leitura ficará disponível após a importação do texto.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Falha no envio');
     } finally { setBusy(false); }

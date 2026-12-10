@@ -1,0 +1,59 @@
+"""Detect candidate markers without rewriting source text.
+
+Markers are not canonical references until sequence validation succeeds.
+Offsets use UTF-16 code units for compatibility with browser selections.
+"""
+import re
+import unicodedata
+
+BOOKS = """Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Tobias|Judite|Ester|1 Macabeus|2 Macabeus|Jó|Salmos|Provérbios|Eclesiastes|Cântico dos Cânticos|Sabedoria|Eclesiástico|Isaías|Jeremias|Lamentações|Baruc|Ezequiel|Daniel|Oseias|Joel|Amós|Abdias|Jonas|Miqueias|Naum|Habacuc|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos dos Apóstolos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filêmon|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse""".split("|")
+
+def normalize(value):
+    return "".join(c for c in unicodedata.normalize("NFD", value.casefold())
+                   if not unicodedata.combining(c))
+
+BOOK_LOOKUP = {normalize(book): book for book in BOOKS}
+# Edition-specific heading aliases, normalized before matching.
+for number, word in [(1, "primeiro"), (2, "segundo"), (3, "terceiro")]:
+    for name in ["Samuel", "Reis", "Crônicas", "Macabeus"]:
+        canonical = f"{number} {name}"
+        if canonical in BOOKS:
+            BOOK_LOOKUP[normalize(f"{word} {name}")] = canonical
+for name in ["Romanos", "Gálatas", "Efésios", "Filipenses", "Colossenses", "Hebreus"]:
+    BOOK_LOOKUP[normalize(f"Epístola aos {name}")] = name
+for number, word in [(1, "primeira"), (2, "segunda"), (3, "terceira")]:
+    for name in ["João", "Pedro", "Coríntios", "Tessalonicenses", "Timóteo"]:
+        canonical = f"{number} {name}"
+        if canonical in BOOKS:
+            for prefix in ["epístola de são", "epístola aos", "epístola a"]:
+                BOOK_LOOKUP[normalize(f"{word} {prefix} {name}")] = canonical
+for name in ["Mateus", "Marcos", "Lucas", "João"]:
+    for prefix in ["evangelho segundo", "evangelho segundo são", "evangelho de são"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
+CHAPTER = re.compile(r"(?m)^([1-9][0-9]{0,2})[ \t]+(?:1(?=[^\W\d_])|[^\n]{1,160}?—[ \t]*1(?=[^\W\d_]))")
+VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([ab])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
+
+def utf16_offset(text, offset):
+    return len(text[:offset].encode("utf-16-le")) // 2
+
+def candidates(text):
+    """Return source offsets and marker types, never inferred verse text."""
+    result = []
+    for line in re.finditer(r"(?m)^([^\n]+)$", text):
+        value = line.group(1).strip()
+        book = BOOK_LOOKUP.get(normalize(value))
+        if book and value == value.upper():
+            result.append({"kind": "book", "book": book,
+                           "offset": utf16_offset(text, line.start())})
+    chapters = list(CHAPTER.finditer(text))
+    excluded = {m.start(1) for m in chapters}
+    for match in chapters:
+        result.append({"kind": "chapter", "number": int(match.group(1)),
+                       "offset": utf16_offset(text, match.start(1))})
+    for match in VERSE.finditer(text):
+        if match.start() in excluded:
+            continue
+        result.append({"kind": "verse", "number": int(match.group(1)),
+                       "part": match.group(2) or "",
+                       "offset": utf16_offset(text, match.start())})
+    return sorted(result, key=lambda item: item["offset"])

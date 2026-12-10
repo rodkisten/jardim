@@ -60,6 +60,19 @@ export async function scriptorium(
       .all();
     return reply({ items: rows.results });
   }
+  if (path === '/faith/scriptorium/original') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const row = await db.prepare('SELECT source_key FROM scriptorium_editions WHERE owner_id=? AND id=?')
+      .bind(owner, edition).first<{source_key:string}>();
+    if (!row) return reply({ error: 'Not found' }, 404);
+    const original = await bucket.get(row.source_key);
+    if (!original) return reply({ error: 'Original missing' }, 404);
+    return new Response(original.body, { headers: {
+      'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline; filename="original.pdf"',
+    } });
+  }
   if (path === '/faith/scriptorium/units') {
     const edition = url.searchParams.get('edition');
     const after = Number(url.searchParams.get('after') ?? '-1');

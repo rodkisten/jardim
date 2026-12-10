@@ -1,0 +1,53 @@
+"""Conservative sequence validation across source pages."""
+from dataclasses import dataclass
+
+@dataclass
+class Sequence:
+    book: str | None = None
+    chapter: int = 0
+    verse: int = 0
+    part: str = ""
+
+    def accept(self, marker):
+        kind = marker["kind"]
+        if kind == "book":
+            if marker["book"] == self.book:
+                return "ambiguous"
+            self.book = marker["book"]
+            self.chapter = self.verse = 0
+            self.part = ""
+            return "candidate"
+        if not self.book:
+            return "ambiguous"
+        number = marker["number"]
+        if kind == "chapter":
+            if number != self.chapter + 1:
+                return "ambiguous"
+            self.chapter = number
+            self.verse = 0
+            self.part = ""
+            return "candidate"
+        if kind != "verse" or not self.chapter:
+            return "ambiguous"
+        part = marker.get("part", "")
+        if number == self.verse and self.part == "a" and part == "b":
+            self.part = part
+            return "candidate"
+        if number != self.verse + 1 or part == "b":
+            return "ambiguous"
+        self.verse = number
+        self.part = part
+        return "candidate"
+
+def validate_pages(pages):
+    """Preserve state across pages; emit ambiguous markers for review."""
+    state = Sequence()
+    previous = 0
+    for ordinal, markers in pages:
+        if ordinal <= previous:
+            raise ValueError("Pages must be in source order")
+        previous = ordinal
+        for marker in markers:
+            status = state.accept(marker)
+            yield {**marker, "page": ordinal, "status": status,
+                   "book": state.book, "chapter": state.chapter}
