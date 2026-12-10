@@ -71,19 +71,68 @@ export function MermaidDiagram({ source }: { source: string }) {
           <GitBranch size={14} /> Mermaid
         </span>
         <div className="flex items-center gap-1 text-muted-foreground">
-          <button type="button" aria-label="Diminuir zoom" className="rounded-md p-2 hover:bg-muted" disabled={zoom <= 50} onClick={() => setZoom(v => Math.max(50, v - 25))}><Minus size={14} /></button>
+          <button
+            type="button"
+            aria-label="Diminuir zoom"
+            className="rounded-md p-2 hover:bg-muted"
+            disabled={zoom <= 50}
+            onClick={() => setZoom((v) => Math.max(50, v - 25))}
+          >
+            <Minus size={14} />
+          </button>
           <span className="text-xs tabular-nums">{zoom}%</span>
-          <button type="button" aria-label="Aumentar zoom" className="rounded-md p-2 hover:bg-muted" disabled={zoom >= 300} onClick={() => setZoom(v => Math.min(300, v + 25))}><Plus size={14} /></button>
-          <button type="button" aria-label="Restaurar zoom" className="rounded-md p-2 hover:bg-muted" onClick={() => setZoom(100)}><RotateCcw size={14} /></button>
-          <button type="button" aria-label="Copiar código Mermaid" className="rounded-md p-2 hover:bg-muted" onClick={() => void copySource()}><Copy size={14} /></button>
-          {copied && <span role="status" className="text-xs">Copiado</span>}
+          <button
+            type="button"
+            aria-label="Aumentar zoom"
+            className="rounded-md p-2 hover:bg-muted"
+            disabled={zoom >= 300}
+            onClick={() => setZoom((v) => Math.min(300, v + 25))}
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="Restaurar zoom"
+            className="rounded-md p-2 hover:bg-muted"
+            onClick={() => setZoom(100)}
+          >
+            <RotateCcw size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="Copiar código Mermaid"
+            className="rounded-md p-2 hover:bg-muted"
+            onClick={() => void copySource()}
+          >
+            <Copy size={14} />
+          </button>
+          {copied && (
+            <span role="status" className="text-xs">
+              Copiado
+            </span>
+          )}
         </div>
       </header>
-      <div className="overflow-auto overscroll-contain bg-[#17191e] p-4" style={{ backgroundImage: 'radial-gradient(#343946 0.7px, transparent 0.7px)', backgroundSize: '16px 16px' }}>
+      <div
+        className="overflow-auto overscroll-contain bg-[#17191e] p-4"
+        style={{
+          backgroundImage: 'radial-gradient(#343946 0.7px, transparent 0.7px)',
+          backgroundSize: '16px 16px',
+        }}
+      >
         {svg ? (
-          <img alt="Diagrama Mermaid" className="mx-auto block max-w-none" style={{ width: zoom + '%' }} src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)} />
+          <img
+            alt="Diagrama Mermaid"
+            className="mx-auto block max-w-none"
+            style={{ width: zoom + '%' }}
+            src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)}
+          />
         ) : (
-          <p role="status" className="py-8 text-center text-sm text-slate-300">{failed ? 'Não foi possível renderizar o diagrama. Confira o código fonte.' : 'Renderizando diagrama…'}</p>
+          <p role="status" className="py-8 text-center text-sm text-slate-300">
+            {failed
+              ? 'Não foi possível renderizar o diagrama. Confira o código fonte.'
+              : 'Renderizando diagrama…'}
+          </p>
         )}
       </div>
       <details className="border-t border-border px-3 py-2">
