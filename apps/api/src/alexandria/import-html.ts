@@ -47,6 +47,7 @@ export async function importHtmlEdition(
   if (existing && (existing.customMetadata?.parserVersion !== parsed.parserVersion || existing.customMetadata?.contentSha256 !== contentSha256)) throw new Error('Existing edition parser differs');
   if (!existing) {
     await bucket.put(sourceKey, original.bytes, {
+      onlyIf: { etagDoesNotMatch: '*' },
       httpMetadata: { contentType: original.contentType },
       customMetadata: {
         sourceUrl: original.url,
@@ -57,6 +58,10 @@ export async function importHtmlEdition(
         permissionEvidence: input.permission.evidence,
       },
     });
+  }
+  const stored = await bucket.head(sourceKey);
+  if (!stored || stored.customMetadata?.parserVersion !== parsed.parserVersion || stored.customMetadata?.contentSha256 !== contentSha256) {
+    throw new Error('Stored edition differs from reviewed text');
   }
   const edition = await registerEdition(db, owner, {
     title: input.title,
