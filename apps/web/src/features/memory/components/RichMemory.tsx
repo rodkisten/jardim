@@ -1,6 +1,13 @@
+ M apps/web/src/features/garden-ui/GardenCodeViews.tsx
+ M apps/web/src/features/memory/components/RichMemory.tsx
+ M tests/markdown-engine.test.ts
 import { useMemo } from 'react';
 import type { Memory } from '@rodkisten/jardim-contracts';
-import { gardenMarkdownParts, hasGardenMarkdown, renderMarkdown } from '../../../utils/markdown-engine';
+import {
+  gardenMarkdownParts,
+  hasGardenMarkdown,
+  renderMarkdown,
+} from '../../../utils/markdown-engine';
 import { HashtagText } from '../../../components/Hashtag';
 import { LinkPreviews } from '../../../components/LinkPreviews';
 import { nodes } from '../lib/rich-node-utils';
@@ -35,8 +42,10 @@ export function RichMemory({
   const oracleMarkdown =
     !memory.richDocument && memory.tags.includes('oráculo') && memory.tags.includes('ia');
   const gardenMarkdown = useMemo(
-    () => hasGardenMarkdown(memory.body) ||
-      (memory.body.includes('mermaid') && gardenMarkdownParts(memory.body).some((part) => part.type === 'mermaid')),
+    () =>
+      hasGardenMarkdown(memory.body) ||
+      (memory.body.includes('mermaid') &&
+        gardenMarkdownParts(memory.body).some((part) => part.type === 'mermaid')),
     [memory.richDocument, memory.body],
   );
   const safeHtml = useMemo(

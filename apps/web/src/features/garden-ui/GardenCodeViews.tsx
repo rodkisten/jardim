@@ -1,3 +1,6 @@
+ M apps/web/src/features/garden-ui/GardenCodeViews.tsx
+ M apps/web/src/features/memory/components/RichMemory.tsx
+ M tests/markdown-engine.test.ts
 import { MermaidDiagram } from '../../components/MermaidDiagram';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
@@ -41,7 +44,8 @@ export const GardenCodeViews = Extension.create({
                   dom,
                   contentDOM: code,
                   update(next) {
-                    if (next.type !== current.type || next.attrs.language !== 'mermaid') return false;
+                    if (next.type !== current.type || next.attrs.language !== 'mermaid')
+                      return false;
                     const changed = !current.content.eq(next.content);
                     current = next;
                     if (changed) render();

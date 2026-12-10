@@ -1,3 +1,6 @@
+ M apps/web/src/features/garden-ui/GardenCodeViews.tsx
+ M apps/web/src/features/memory/components/RichMemory.tsx
+ M tests/markdown-engine.test.ts
 import { describe, expect, it } from 'vitest';
 import {
   formatMarkdown,
@@ -60,7 +63,7 @@ describe('legacy diary formatting', () => {
   });
 });
 
- it('preserves Mermaid source in rich Markdown segments', () => {
+it('preserves Mermaid source in rich Markdown segments', () => {
   const diagram = 'flowchart TD\n A --> B';
   const source = '# Architecture\n\n' + '\x60\x60\x60mermaid\n' + diagram + '\n\x60\x60\x60';
   expect(gardenMarkdownParts(source)[1]).toEqual({ type: 'mermaid', source: diagram });
