@@ -15,6 +15,9 @@ def canonical_audit(layout_pages, source_pages):
             candidates = markers.candidates(sources[ordinal]["body"])
             evidence = list(verse_evidence(page))
             matches, unresolved = recover(evidence, candidates)
+            for left, right in zip(matches, matches[1:]):
+                if right["number"] == left["number"] + 1 and not right.get("part"):
+                    left["recovery_anchor"] = True
             boundaries = [c for c in candidates if c["kind"] in ("book", "chapter")]
             # A chapter boundary must precede a structurally aligned verse one.
             accepted = []
