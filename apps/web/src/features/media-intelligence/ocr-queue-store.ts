@@ -4,7 +4,8 @@ export interface OcrJob {
   id: string;
   assetId: string;
   contentHash: string;
-  image: Blob;
+  image?: Blob;
+  result?: import('./contracts').MediaIntelligenceResult<'ocr'>;
   languages: string[];
   status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
   attempts: number;
@@ -13,6 +14,7 @@ export interface OcrJob {
   leaseUntil?: number;
   leaseToken?: string;
   error?: string;
+  retryAt?: number;
 }
 
 /** Separate database avoids coupling OCR migrations to note storage. */
@@ -37,7 +39,7 @@ export class OcrQueueStore extends Dexie {
   async claim(leaseMs = 120_000): Promise<OcrJob | undefined> {
     return this.transaction('rw', this.jobs, async () => {
       const now = Date.now();
-      const job = await this.jobs.where('status').equals('pending').first()
+      const job = await this.jobs.where('status').equals('pending').filter((item) => (item.retryAt ?? 0) <= now).first()
         ?? await this.jobs.where('leaseUntil').below(now).filter((item) => item.status === 'running').first();
       if (!job) return undefined;
       const claimed: OcrJob = {
@@ -53,11 +55,11 @@ export class OcrQueueStore extends Dexie {
     });
   }
 
-  async settle(id: string, leaseToken: string, status: 'completed' | 'failed' | 'pending', error?: string): Promise<boolean> {
+  async settle(id: string, leaseToken: string, status: 'completed' | 'failed' | 'pending', error?: string, result?: import('./contracts').MediaIntelligenceResult<'ocr'>): Promise<boolean> {
     return this.transaction('rw', this.jobs, async () => {
       const job = await this.jobs.get(id);
-      if (!job || job.status !== 'running' || job.leaseToken !== leaseToken) return false;
-      await this.jobs.put({ ...job, status, error, updatedAt: Date.now(), leaseUntil: undefined, leaseToken: undefined });
+      if (!job || job.status !== 'running' || job.leaseToken !== leaseToken || (job.leaseUntil ?? 0) <= Date.now()) return false;
+      await this.jobs.put({ ...job, status, error, result, image: status === 'completed' ? undefined : job.image, retryAt: status === 'pending' ? Date.now() + Math.min(60_000, 1000 * 2 ** job.attempts) : undefined, updatedAt: Date.now(), leaseUntil: undefined, leaseToken: undefined });
       return true;
     });
   }
