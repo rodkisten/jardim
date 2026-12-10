@@ -18,14 +18,22 @@ describe('lazyWithPreload', () => {
 
   it('retries transient failures with bounded backoff', async () => {
     vi.useFakeTimers();
-    const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(widget);
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('still offline'))
+      .mockResolvedValue(widget);
     const loader = lazyWithPreload(load);
     const result = loader.preload();
     await vi.advanceTimersByTimeAsync(249);
     expect(load).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
-    await expect(result).resolves.toBe(widget);
     expect(load).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(load).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toBe(widget);
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('renews the lazy identity after exhausting retries', async () => {
