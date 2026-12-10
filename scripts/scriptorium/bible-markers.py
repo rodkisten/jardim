@@ -13,6 +13,23 @@ def normalize(value):
                    if not unicodedata.combining(c))
 
 BOOK_LOOKUP = {normalize(book): book for book in BOOKS}
+# Edition-specific heading aliases, normalized before matching.
+for number, word in [(1, "primeiro"), (2, "segundo"), (3, "terceiro")]:
+    for name in ["Samuel", "Reis", "Crônicas", "Macabeus"]:
+        canonical = f"{number} {name}"
+        if canonical in BOOKS:
+            BOOK_LOOKUP[normalize(f"{word} {name}")] = canonical
+for name in ["Romanos", "Gálatas", "Efésios", "Filipenses", "Colossenses", "Hebreus"]:
+    BOOK_LOOKUP[normalize(f"Epístola aos {name}")] = name
+for number, word in [(1, "primeira"), (2, "segunda"), (3, "terceira")]:
+    for name in ["João", "Pedro", "Coríntios", "Tessalonicenses", "Timóteo"]:
+        canonical = f"{number} {name}"
+        if canonical in BOOKS:
+            for prefix in ["epístola de são", "epístola aos", "epístola a"]:
+                BOOK_LOOKUP[normalize(f"{word} {prefix} {name}")] = canonical
+for name in ["Mateus", "Marcos", "Lucas", "João"]:
+    for prefix in ["evangelho segundo", "evangelho segundo são", "evangelho de são"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
 CHAPTER = re.compile(r"(?m)^([1-9][0-9]{0,2})[ \t]+(?:1(?=[^\W\d_])|[^\n]{1,160}?—[ \t]*1(?=[^\W\d_]))")
 VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([ab])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
 
