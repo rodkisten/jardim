@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 from collections import Counter
 from bible_layout_events import verse_evidence
-from bible_alignment import align
+from bible_alignment import recover
 
 spec = importlib.util.spec_from_file_location("markers", Path(__file__).with_name("bible-markers.py"))
 markers = importlib.util.module_from_spec(spec)
@@ -22,7 +22,7 @@ def audit(layout_pages, source_pages):
             counts["missing_pages"] += 1
             counts["unresolved"] += len(evidence)
             continue
-        matches, unresolved = align(evidence, markers.candidates(sources[ordinal]["body"]))
+        matches, unresolved = recover(evidence, markers.candidates(sources[ordinal]["body"]))
         counts["aligned"] += len(matches)
         counts["unresolved"] += unresolved
         if unresolved:
