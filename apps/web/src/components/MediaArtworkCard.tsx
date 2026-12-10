@@ -1,3 +1,4 @@
+import './ui/surface-shapes.css';
 import { useEffect, useState } from 'react';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { Music2, Video } from 'lucide-react';
@@ -68,7 +69,7 @@ export function MediaArtworkCard({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl p-4 text-white focus-visible:outline focus-visible:outline-primary"
+      className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle p-4 text-white focus-visible:outline focus-visible:outline-primary"
       style={{ backgroundColor: 'var(--card)' }}
     >
       {metadata?.imageAsset && !backdropFailed && (
@@ -82,7 +83,7 @@ export function MediaArtworkCard({
         />
       )}
       <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
-      <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/30 shadow-lg">
+      <span style={{ borderRadius: 12 }} className="relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle bg-black/30 shadow-lg">
         {provider === 'Spotify' ? (
           <Music2 aria-hidden="true" className="size-6 text-white/70" />
         ) : (
