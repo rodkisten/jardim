@@ -1,3 +1,4 @@
+import { MermaidDiagram } from '../../components/MermaidDiagram';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -24,6 +25,38 @@ export const GardenCodeViews = Extension.create({
           nodeViews: {
             codeBlock(node, view, getPos) {
               const dom = document.createElement('div');
+              if (node.attrs.language === 'mermaid') {
+                const preview = document.createElement('div');
+                preview.contentEditable = 'false';
+                const pre = document.createElement('pre');
+                const code = document.createElement('code');
+                pre.appendChild(code);
+                dom.append(preview, pre);
+                const root = createRoot(preview);
+                let current = node;
+                const render = () => root.render(<MermaidDiagram source={current.textContent} />);
+                render();
+                return {
+                  dom,
+                  contentDOM: code,
+                  update(next) {
+                    if (next.type !== current.type || next.attrs.language !== 'mermaid') return false;
+                    const changed = !current.content.eq(next.content);
+                    current = next;
+                    if (changed) render();
+                    return true;
+                  },
+                  stopEvent(event) {
+                    return preview.contains(event.target as Node);
+                  },
+                  ignoreMutation(mutation) {
+                    return preview.contains(mutation.target);
+                  },
+                  destroy() {
+                    queueMicrotask(() => root.unmount());
+                  },
+                };
+              }
               if (node.attrs.language !== 'garden') {
                 const pre = document.createElement('pre');
                 const code = document.createElement('code');
