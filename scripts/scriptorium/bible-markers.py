@@ -30,6 +30,12 @@ for number, word in [(1, "primeira"), (2, "segunda"), (3, "terceira")]:
 for name in ["Mateus", "Marcos", "Lucas", "João"]:
     for prefix in ["evangelho segundo", "evangelho segundo são", "evangelho de são"]:
         BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
+for name in ["Tito", "Filêmon", "Tiago", "Judas"]:
+    for prefix in ["epístola a", "epístola de", "epístola de são", "carta a", "carta de"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
+for name in ["Esdras", "Naum"]:
+    for prefix in ["livro de", "profecia de", "profeta"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
 CHAPTER = re.compile(r"(?m)^([1-9][0-9]{0,2})[ \t]+(?:1(?=[^\W\d_])|[^\n]{1,160}?—[ \t]*1(?=[^\W\d_]))")
 VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([ab])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
 

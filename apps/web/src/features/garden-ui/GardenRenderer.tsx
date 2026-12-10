@@ -1,3 +1,4 @@
+import { BibleReferenceWidget } from './BibleReferenceWidget';
 import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
 import { SparklineWidget } from './SparklineWidget';
@@ -31,6 +32,8 @@ import { LinksWidget } from './LinksWidget';
 import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'bible-reference':
+      return <BibleReferenceWidget block={block} />;
     case 'overview':
       return <OverviewWidget block={block} />;
     case 'project-board':

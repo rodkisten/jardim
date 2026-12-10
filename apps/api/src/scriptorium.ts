@@ -1,3 +1,4 @@
+import { bibleNavigation } from './scriptorium-bible';
 import { uploadOriginal } from './scriptorium-upload';
 import { registerEdition, importUnits } from './scriptorium-import';
 import { annotations } from './scriptorium-annotations';
@@ -37,6 +38,7 @@ export async function scriptorium(
     }
   }
   if (request.method !== 'GET') return reply({ error: 'Method not allowed' }, 405);
+  if (path === '/faith/scriptorium/bible') return bibleNavigation(url, db, owner);
   if (path === '/faith/scriptorium') {
     const rows = await db
       .prepare(
