@@ -59,10 +59,11 @@ export async function renderOrbImage(
       await object.body.cancel();
     }
     const variant = JSON.stringify(preset);
+    const cacheControl = preset === 'ambient' ? 'private, max-age=300' : 'private, no-store';
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key + ':v2:' + variant));
     const cacheKey = 'derived/jardim/v2/' + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') + '.' + (typeof preset === 'string' ? 'webp' : preset.format);
     const cached = await ORB_MEDIA.get(cacheKey);
-    if (cached) return new Response(cached.body, { headers: { 'Content-Type': cached.httpMetadata?.contentType ?? 'image/webp', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Jardim-Media-Engine': 'orb-cache' } });
+    if (cached) return new Response(cached.body, { headers: { 'Content-Type': cached.httpMetadata?.contentType ?? 'image/webp', 'Cache-Control': cacheControl, 'X-Content-Type-Options': 'nosniff', 'X-Jardim-Media-Engine': 'orb-cache' } });
     const result = await ORB_MEDIA_API.fetch(
       new Request('https://media.migos.club/v1/image/transform', {
         method: 'POST',
@@ -83,9 +84,10 @@ export async function renderOrbImage(
       const cache = result.headers.get('X-Orb-Media-Cache');
       return new Response(result.body, { headers: {
         'Content-Type': expectedType,
-        'Cache-Control': 'private, no-store',
+        'Cache-Control': cacheControl,
         'X-Content-Type-Options': 'nosniff',
         'X-Jardim-Media-Engine': cache === 'HIT' ? 'orb-cache' : 'orb',
+        ...(cache ? { 'X-Orb-Media-Cache': cache } : {}),
       } });
     }
     const payload = (await result.json()) as { url?: string; expires?: number };
@@ -93,7 +95,7 @@ export async function renderOrbImage(
     const format = typeof preset === 'string' ? 'webp' : preset.format;
     const stored = target.origin === 'https://media-storage.migos.club' && /^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.(webp|avif)$/.test(target.pathname) && target.pathname.endsWith('.' + format);
     const now = Math.floor(Date.now() / 1000);
-    const signed = !!env.ORB_MEDIA_IMAGOR_ORIGIN && target.origin === env.ORB_MEDIA_IMAGOR_ORIGIN && /^\/[A-Za-z0-9_-]{43}\/(?:fit-in\/)?\d+x\d+\/filters:[^/]+\/b64:[A-Za-z0-9_-]+$/.test(target.pathname) && !target.search && Number.isSafeInteger(payload.expires) && payload.expires! >= now && payload.expires! <= now + 60;
+    const signed = !!env.ORB_MEDIA_IMAGOR_ORIGIN && target.origin === env.ORB_MEDIA_IMAGOR_ORIGIN && /^\/[A-Za-z0-9_-]{43}=\/(?:fit-in\/)?\d+x\d+\/filters:[^/]+\/b64:[A-Za-z0-9_-]+$/.test(target.pathname) && !target.search && Number.isSafeInteger(payload.expires) && payload.expires! >= now && payload.expires! <= now + 60;
     if (
       (!stored && !signed) || target.protocol !== 'https:' ||
       target.username ||
@@ -112,7 +114,7 @@ export async function renderOrbImage(
     return new Response(bytes, {
       headers: {
         'Content-Type': 'image/' + format,
-        'Cache-Control': 'private, no-store',
+        'Cache-Control': cacheControl,
         'X-Content-Type-Options': 'nosniff',
         'X-Jardim-Media-Engine': 'orb',
       },
