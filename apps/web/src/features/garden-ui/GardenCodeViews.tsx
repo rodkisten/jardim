@@ -31,7 +31,8 @@ export const GardenCodeViews = Extension.create({
                 const pre = document.createElement('pre');
                 const code = document.createElement('code');
                 pre.appendChild(code);
-                dom.append(preview, pre);
+                dom.appendChild(preview);
+                dom.appendChild(pre);
                 const root = createRoot(preview);
                 let current = node;
                 const render = () => root.render(<MermaidDiagram source={current.textContent} />);

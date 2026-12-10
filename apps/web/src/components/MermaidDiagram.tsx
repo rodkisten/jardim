@@ -61,7 +61,7 @@ export function MermaidDiagram({ source }: { source: string }) {
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = 'jardim-diagram.svg';
-    document.body.append(anchor);
+    document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
