@@ -24,7 +24,7 @@ export async function bibleNavigation(url: URL, db: D1Database, owner: string) {
   if (!Number.isSafeInteger(number) || number < 1 || number > 150)
     return reply({ error: 'Invalid chapter' }, 400);
   const rows = await db.prepare(
-    "SELECT r.id,r.verse,r.part,r.status,s.sequence,s.start_offset,s.end_offset,u.id AS unit_id,u.source_page,u.ordinal FROM scriptorium_bible_references r JOIN scriptorium_bible_spans s ON s.reference_id=r.id AND s.owner_id=r.owner_id JOIN scriptorium_units u ON u.id=s.unit_id AND u.owner_id=r.owner_id AND u.edition_id=r.edition_id WHERE r.owner_id=? AND r.edition_id=? AND r.book=? AND r.chapter=? AND r.status IN ('candidate','verified') ORDER BY r.verse,r.part,s.sequence",
-  ).bind(owner, edition, book, number).all();
-  return reply({ items: rows.results });
+    "SELECT r.id,r.verse,r.part,r.status,s.sequence,s.start_offset,s.end_offset,u.id AS unit_id,u.source_page,u.ordinal,u.body FROM scriptorium_bible_references r JOIN scriptorium_bible_spans s ON s.reference_id=r.id AND s.owner_id=r.owner_id JOIN scriptorium_units u ON u.id=s.unit_id AND u.owner_id=r.owner_id AND u.edition_id=r.edition_id WHERE r.owner_id=? AND r.edition_id=? AND r.book=? AND r.chapter=? AND r.status IN ('candidate','verified') ORDER BY r.verse,r.part,s.sequence",
+  ).bind(owner, edition, book, number).all<{ body: string; start_offset: number; end_offset: number }>();
+  return reply({ items: rows.results.map(({ body, ...span }) => ({ ...span, text: body.slice(span.start_offset, span.end_offset) })) });
 }
