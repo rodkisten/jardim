@@ -1,8 +1,10 @@
+import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@rodkisten/girassol/react';
 
 type ReadingUnit = { id: number; reference: string; ordinal: number; body: string };
 export function ScriptoriumReader({ edition }: { edition: string }) {
+  const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
     queryKey: ['scriptorium', 'units', edition],
     initialPageParam: -1,
@@ -20,10 +22,9 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
   const units = query.data?.pages.flat() ?? [];
   return <section aria-label="Leitor" className="space-y-5">
     {!units.length && <p className="text-muted-foreground">Esta edição ainda não contém texto.</p>}
-    {units.map(unit => <article key={unit.id} className="space-y-1">
-      <h3 className="text-xs font-semibold text-muted-foreground">{unit.reference}</h3>
-      <p className="whitespace-pre-wrap break-words font-serif text-lg leading-relaxed">{unit.body}</p>
-    </article>)}
+    {annotations.query.isError && <Button variant="outline" onClick={() => void annotations.query.refetch()}>Recarregar anotações</Button>}
+    {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
+    {units.map(unit => <AnnotatedUnit key={unit.id} unit={unit} state={annotations} />)}
     {query.hasNextPage && <Button variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
       {query.isFetchingNextPage ? 'Carregando…' : 'Continuar leitura'}
     </Button>}
