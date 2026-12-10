@@ -1,3 +1,5 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
+import { Button } from '@rodkisten/girassol/react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { biblePath, bookSlug, parseVerseRange } from './bible-location';
@@ -31,18 +33,19 @@ export function Bible() {
   return <section className="space-y-4">
     <h1 className="jardim-editorial text-3xl">Sagrada Escritura</h1>
     <p className="text-sm text-muted-foreground">Índice experimental. Confira as referências no original.</p>
-    <select aria-label="Edição" value={edition} onChange={e=>go(biblePath(),e.target.value)} className="w-full rounded-lg border bg-card p-2">
-      {editions.map(e=><option key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</option>)}
-    </select>
-    <select aria-label="Livro" value={book ?? ''} onChange={e=>go(biblePath(e.target.value || undefined))} className="w-full rounded-lg border bg-card p-2">
-      <option value="">Escolher livro</option>
-      {books.data?.map(b=><option key={b.book}>{b.book}</option>)}
-    </select>
-    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><button type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>go(biblePath(book,c.chapter))} className="rounded-lg border p-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.chapter}</button>)}</div>}
+    <Select value={edition} onValueChange={value=>go(biblePath(),value)}>
+      <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
+      <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
+    </Select>
+    <Select value={book ?? ''} onValueChange={value=>go(biblePath(value))}>
+      <SelectTrigger aria-label="Livro" className="w-full"><SelectValue placeholder="Escolher livro" /></SelectTrigger>
+      <SelectContent>{books.data?.map(b=><SelectItem key={b.book} value={b.book}>{b.book}</SelectItem>)}</SelectContent>
+    </Select>
+    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>go(biblePath(book,c.chapter))} className="rounded-lg border p-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.chapter}</Button>)}</div>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
     {spans.data?.map(s=><article key={s.id+':'+s.sequence} className={'rounded-lg border p-3 '+(range && s.verse>=range[0] && s.verse<=range[1]?'border-primary':'')}>
-      <button type="button" onClick={()=>go(biblePath(book,Number(chapter),String(s.verse)))} className="font-medium">{s.verse}{s.part}</button>
+      <Button variant="ghost" type="button" onClick={()=>go(biblePath(book,Number(chapter),String(s.verse)))}>{s.verse}{s.part}</Button>
       <span className="ml-2 text-xs text-muted-foreground">{s.status==='verified'?'Verificado':'Candidato'}</span>
       <a className="ml-2 underline" href={'/faith/scriptorium/original?'+new URLSearchParams({edition})+'#page='+s.source_page} target="_blank" rel="noreferrer">Página {s.source_page}</a>
     </article>)}
