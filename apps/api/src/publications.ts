@@ -36,6 +36,10 @@ export async function publishEntry(env: Env, key: string, raw: string) {
   if (!parsed.success) return Response.json({ error: 'Publicação inválida' }, { status: 400 });
   const entry = parsed.data;
   const id = await publicationId(key);
+  const current = await env.DB.prepare('SELECT deleted_at FROM memories WHERE id=?')
+    .bind(id).first<{ deleted_at: string | null }>();
+  if (current?.deleted_at)
+    return Response.json({ error: 'Publicação excluída' }, { status: 409 });
   const response = await mutate(env, JSON.stringify({
     operationId: entry.operationId,
     memoryId: id,
