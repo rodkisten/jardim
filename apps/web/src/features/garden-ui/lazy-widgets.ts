@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react';
+import { createElement, lazy, type ComponentType, type ComponentProps } from 'react';
 import type { GardenBlock } from './schema';
 
 function lazyWithPreload<T extends ComponentType<never>>(load: () => Promise<{ default: T }>) {
@@ -13,11 +13,18 @@ function lazyWithPreload<T extends ComponentType<never>>(load: () => Promise<{ d
       }
     }
   };
-  const preload = () => (pending ??= loadWithRetry().catch((error: unknown) => {
-    pending = undefined;
-    throw error;
-  }));
-  return { Component: lazy(preload), preload };
+  let current = lazy(preload);
+  function preload() {
+    return (pending ??= loadWithRetry().catch((error: unknown) => {
+      pending = undefined;
+      current = lazy(preload);
+      throw error;
+    }));
+  }
+  function Component(props: ComponentProps<T>) {
+    return createElement(current as ComponentType<ComponentProps<T>>, props);
+  }
+  return { Component, preload };
 }
 
 const OverviewWidgetModule = lazyWithPreload(() => import('./overview/OverviewWidget').then((module) => ({ default: module.OverviewWidget })));
