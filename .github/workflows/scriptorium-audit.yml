@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/scriptorium-audit.yml'
       - 'scripts/scriptorium/bible*.py'
-      - 'scripts/scriptorium/test_bible.py'
+      - 'scripts/scriptorium/test_bible*.py'
       - 'scripts/scriptorium/audit-bible.py'
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest discover -s scripts/scriptorium -p test_bible.py -v
+      - run: python3 -m unittest discover -s scripts/scriptorium -p 'test_bible*.py' -v
       - run: python3 scripts/scriptorium/audit-bible.py
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
