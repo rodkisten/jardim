@@ -1,6 +1,12 @@
+import { musicFixtures } from './music/fixtures';
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  ...musicFixtures.map(({ id: _id, version: _version, ...block }) => ({
+    label: block.type,
+    category: 'Música',
+    block,
+  })),
   {
     label: 'Dashboard',
     category: 'Dados',
