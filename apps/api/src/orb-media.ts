@@ -4,6 +4,7 @@ type MediaEngineEnv = Env & {
   ORB_MEDIA?: R2Bucket;
   ORB_MEDIA_API?: Fetcher;
   ORB_MEDIA_TOKEN?: string;
+  ORB_MEDIA_IMAGOR_ORIGIN?: string;
 };
 
 const rasterTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -76,13 +77,14 @@ export async function renderOrbImage(
       await result.body?.cancel();
       return null;
     }
-    const payload = (await result.json()) as { url?: string };
+    const payload = (await result.json()) as { url?: string; expires?: number };
     const target = new URL(payload.url ?? '');
     const format = typeof preset === 'string' ? 'webp' : preset.format;
+    const stored = target.origin === 'https://media-storage.migos.club' && /^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.(webp|avif)$/.test(target.pathname) && target.pathname.endsWith('.' + format);
+    const now = Math.floor(Date.now() / 1000);
+    const signed = !!env.ORB_MEDIA_IMAGOR_ORIGIN && target.origin === env.ORB_MEDIA_IMAGOR_ORIGIN && /^\/[A-Za-z0-9_-]{43}\/(?:fit-in\/)?\d+x\d+\/filters:[^/]+\/b64:[A-Za-z0-9_-]+$/.test(target.pathname) && !target.search && Number.isSafeInteger(payload.expires) && payload.expires! >= now && payload.expires! <= now + 60;
     if (
-      target.origin !== 'https://media-storage.migos.club' ||
-      !/^\/v1\/media\/derived\/jardim\/v1\/[a-f0-9]{64}\.(webp|avif)$/.test(target.pathname) ||
-      !target.pathname.endsWith('.' + format) ||
+      (!stored && !signed) || target.protocol !== 'https:' ||
       target.username ||
       target.password ||
       target.hash
