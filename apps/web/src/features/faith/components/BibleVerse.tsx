@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Popover } from 'radix-ui';
+import { Button, Input } from '@rodkisten/girassol/react';
+import { Bookmark, Highlighter, NotebookPen, MoreHorizontal } from 'lucide-react';
+import { useScriptoriumAnnotations } from './ScriptoriumAnnotations';
+
+export type BibleSpan = {
+  id: number; verse: number; part: string; status: string; sequence: number;
+  source_page: number; unit_id: number; start_offset: number; end_offset: number; text: string;
+};
+
+export function BibleVerse({ span, edition, selected, select, state }: {
+  span: BibleSpan; edition: string; selected: boolean; select: () => void;
+  state: ReturnType<typeof useScriptoriumAnnotations>;
+}) {
+  const [note, setNote] = useState('');
+  const entries = (state.query.data ?? []).filter(a => a.unit_id === span.unit_id && a.start_offset === span.start_offset && a.end_offset === span.end_offset);
+  const range = { unitId: span.unit_id, start: span.start_offset, end: span.end_offset };
+  const bookmark = entries.find(a => a.kind === 'bookmark');
+  const highlight = entries.find(a => a.kind === 'highlight');
+  const disabled = state.mutation.isPending || !state.query.isSuccess;
+  return <article data-verse={span.verse} className={'scroll-mt-24 rounded-lg border p-3 '+(selected?'border-primary':'border-transparent')}>
+    <div className="flex items-start gap-2">
+      <Button variant="ghost" onClick={select} aria-label={'Selecionar versículo '+span.verse}>{span.verse}{span.part}</Button>
+      <p className={'min-w-0 flex-1 whitespace-pre-wrap break-words font-serif text-lg leading-relaxed '+(highlight?'bg-primary/10':'')}>{span.text}</p>
+      <Popover.Root>
+        <Popover.Trigger asChild><Button variant="ghost" aria-label="Ações da passagem"><MoreHorizontal className="size-4" /></Button></Popover.Trigger>
+        <Popover.Portal><Popover.Content sideOffset={6} className="z-50 w-72 space-y-2 rounded-lg border bg-popover p-3 text-popover-foreground shadow-md">
+          <Button variant="ghost" disabled={disabled} aria-pressed={!!bookmark} onClick={()=>state.mutation.mutate(bookmark?.id ?? {...range,kind:'bookmark'})}><Bookmark className="size-4" /> Marcador</Button>
+          <Button variant="ghost" disabled={disabled} aria-pressed={!!highlight} onClick={()=>state.mutation.mutate(highlight?.id ?? {...range,kind:'highlight',color:'purple'})}><Highlighter className="size-4" /> Destaque</Button>
+          <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(note.trim())state.mutation.mutate({...range,kind:'note',note:note.trim()},{onSuccess:()=>setNote('')});}}>
+            <Input aria-label="Nota pessoal" value={note} onChange={e=>setNote(e.target.value)} placeholder="Sua anotação" />
+            <Button type="submit" disabled={disabled || !note.trim()}><NotebookPen className="size-4" /> Salvar nota</Button>
+          </form>
+          {entries.filter(a=>a.kind==='note').map(a=><div key={a.id} className="rounded-md bg-muted p-2 text-sm"><p>{a.note}</p><Button variant="ghost" disabled={disabled} onClick={()=>state.mutation.mutate(a.id)}>Excluir</Button></div>)}
+          {state.mutation.isError && <p role="alert" className="text-sm">Não foi possível salvar.</p>}
+          <a className="block text-sm underline" href={'/faith/scriptorium/original?'+new URLSearchParams({edition})+'#page='+span.source_page} target="_blank" rel="noreferrer">Conferir página {span.source_page}</a>
+        </Popover.Content></Popover.Portal>
+      </Popover.Root>
+    </div>
+    {span.status !== 'verified' && <p className="text-xs text-muted-foreground">Referência candidata · p. {span.source_page}</p>}
+  </article>;
+}
