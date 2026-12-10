@@ -1,5 +1,5 @@
-import { embedUrl } from '@/utils/cultural-link';
-import { safeWebUrl } from '@/utils/link-preview';
+import { embedUrl } from '../../../utils/cultural-link';
+import { safeWebUrl } from '../../../utils/link-preview';
 
 export function normalizeSocialBlocks(content: import('@tiptap/core').JSONContent[] = []) {
   return content.map((node) => {

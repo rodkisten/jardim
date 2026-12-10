@@ -4,8 +4,6 @@ import { MoodTrendsWidget } from '../../../components/MoodTrends';
 import { MoodWidget } from '../../../components/MoodWidget';
 import { moduleForPath, type WidgetId } from '../../../hooks/useModules';
 import { type ReactNode } from 'react';
-import { isPreview } from '../../../utils/preview';
-import { WeatherCard } from '../../../components/WeatherCard';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowUpRight,
@@ -179,7 +177,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
       </section>
     ),
     mood: modules.mood && widgets.mood && <MoodWidget />,
-    weather: widgets.weather && !isPreview && <WeatherCard />,
+    weather: null,
     daily: widgets.daily && (
       <section className="space-y-3">
         <div className="flex items-center justify-between">

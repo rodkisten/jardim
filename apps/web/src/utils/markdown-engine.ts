@@ -15,7 +15,34 @@ import type { Diagnostic } from '@codemirror/lint';
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter);
 const formatter = parser().use(remarkStringify);
 const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
-const html = parser().use(remarkRehype).use(rehypeSanitize).use(rehypeStringify);
+const html = parser()
+  .use(remarkRehype)
+  .use(rehypeSanitize)
+  .use(
+    () =>
+      (
+        tree: import('unified').Plugin extends never
+          ? never
+          : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0],
+      ) => {
+        visit(tree, 'element', (node, index, parent) => {
+          if (node.tagName !== 'table' || index === undefined || !parent) return;
+          parent.children[index] = {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              className: ['jardim-table-scroll'],
+              tabIndex: 0,
+              role: 'region',
+              ariaLabel: 'Tabela com rolagem horizontal',
+            },
+            children: [node],
+          };
+          return 'skip';
+        });
+      },
+  )
+  .use(rehypeStringify);
 
 // Bound retained source and output sizes; edits naturally use a new cache key.
 class MarkdownCache<T> {
@@ -48,14 +75,53 @@ const htmlCache = new MarkdownCache<string>();
 const gardenCache = new MarkdownCache<GardenMarkdownPart[]>();
 const detectionCache = new MarkdownCache<boolean>();
 
+/** Repair only isolated pipe-table paragraphs outside fenced code. */
+export function normalizeLegacyTables(source: string): string {
+  const tree = parser.parse(source);
+  const ranges: { start: number; end: number; value: string }[] = [];
+  const nodes = tree.children;
+  const row = (i: number) => {
+    const node = nodes[i];
+    if (node?.type !== 'paragraph') return '';
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined) return '';
+    const value = source.slice(start, end);
+    return /^\|[^\n]+\|[ \t]*$/.test(value) ? value : '';
+  };
+  for (let i = 0; i + 1 < nodes.length; i++) {
+    const header = row(i);
+    const separator = row(i + 1);
+    if (!header || !/^\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*$/.test(separator)) continue;
+    const rows = [header, separator];
+    let end = i + 1;
+    while (row(end + 1)) rows.push(row(++end));
+    if (rows.length < 3) continue;
+    const startOffset = nodes[i].position?.start.offset;
+    const endOffset = nodes[end].position?.end.offset;
+    if (startOffset !== undefined && endOffset !== undefined) {
+      const value = rows.join('\n');
+      if (parser.parse(value).children[0]?.type === 'table')
+        ranges.push({ start: startOffset, end: endOffset, value });
+    }
+    i = end;
+  }
+  return ranges
+    .reverse()
+    .reduce(
+      (value, range) => value.slice(0, range.start) + range.value + value.slice(range.end),
+      source,
+    );
+}
+
 export function formatMarkdown(source: string): string {
-  return String(formatter.processSync(source));
+  return String(formatter.processSync(normalizeLegacyTables(source)));
 }
 
 export function renderMarkdown(source: string): string {
   return htmlCache.get(
     source,
-    () => String(html.processSync(source)),
+    () => String(html.processSync(normalizeLegacyTables(source))),
     (value) => value.length,
   );
 }
@@ -103,7 +169,9 @@ export function markdownDiagnostics(source: string): Diagnostic[] {
 /** Compare normalized syntax trees rather than whitespace or delimiter choices. */
 export function markdownRoundTripMatches(source: string, converted: string): boolean {
   const normalize = (value: string) =>
-    JSON.stringify(parser.parse(value), (key, item) => (key === 'position' ? undefined : item));
+    JSON.stringify(parser.parse(normalizeLegacyTables(value)), (key, item) =>
+      key === 'position' || key === 'spread' ? undefined : item,
+    );
   return normalize(source) === normalize(converted);
 }
 
@@ -135,7 +203,9 @@ export function describeMarkdownMismatch(source: string, converted: string): str
 
 export type GardenMarkdownPart =
   | { type: 'html'; html: string }
-  | { type: 'garden'; source: string };
+  | { type: 'garden'; source: string }
+  | { type: 'mermaid'; source: string }
+  | { type: 'code'; source: string; language: string };
 
 /** Only actual top-level fenced garden blocks are executable as declarative widgets.
  * Preserve Markdown references by retaining definitions when rendering each segment.
@@ -155,7 +225,7 @@ export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
 }
 
 function computeGardenParts(source: string): GardenMarkdownPart[] {
-  const tree = parser.parse(source);
+  const tree = parser.parse(normalizeLegacyTables(source));
   const definitions = tree.children.filter((node) => node.type === 'definition');
   const parts: GardenMarkdownPart[] = [];
   let pending: typeof tree.children = [];
@@ -166,9 +236,13 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
     pending = [];
   };
   for (const node of tree.children) {
-    if (node.type === 'code' && node.lang === 'garden') {
+    if (node.type === 'code') {
       flush();
-      parts.push({ type: 'garden', source: node.value });
+      if (node.lang === 'garden' || node.lang === 'mermaid') {
+        parts.push({ type: node.lang, source: node.value });
+      } else {
+        parts.push({ type: 'code', source: node.value, language: node.lang || 'plaintext' });
+      }
     } else if (node.type !== 'definition') pending.push(node);
   }
   flush();

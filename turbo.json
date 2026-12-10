@@ -3,7 +3,9 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "cache": false
+      "cache": false,
+      "env": ["VITE_RUSTRAK_DSN", "VITE_APP_RELEASE", "RUSTRAK_UPLOAD_SOURCEMAPS"],
+      "passThroughEnv": ["SENTRY_AUTH_TOKEN", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"]
     },
     "dev": {
       "cache": false,

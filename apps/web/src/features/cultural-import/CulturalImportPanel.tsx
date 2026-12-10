@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../components/DisplayDate';
 import { useEffect, useRef, useState } from 'react';
 import { stageArchive, type ImportProgress } from './controller';
 import { culturalStaging, discardSession, type StagedPlay } from './staging';
@@ -121,8 +122,7 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
             <li key={play.id} className="py-2">
               <p className="font-medium">{play.title}</p>
               <p className="text-muted-foreground">
-                {play.creator ?? play.provider} ·{' '}
-                {new Date(play.timestamp).toLocaleDateString('pt-BR')}
+                {play.creator ?? play.provider} · {<DisplayDate value={play.timestamp} />}
               </p>
             </li>
           ))}

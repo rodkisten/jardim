@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { celestialDB, type CelestialReading } from '../../../utils/celestial-db';
@@ -51,7 +52,7 @@ export function CelestialLibrary() {
           <summary className="cursor-pointer font-semibold">
             {row.label}
             <span className="block text-xs text-muted-foreground">
-              {new Date(row.createdAt).toLocaleString('pt-BR')}
+              {<DisplayDate value={row.createdAt} />}
             </span>
           </summary>
           <OracleResponse

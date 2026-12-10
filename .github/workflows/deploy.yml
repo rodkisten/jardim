@@ -89,6 +89,7 @@ jobs:
         shell: bash
         run: |
           test -d dist/web
+          find dist/web -type f -name '*.map' -print -delete
           if find dist/web -type f -name '*.map' -print -quit | grep -q .; then
             echo "::error::Source maps remain in public build output"
             exit 1
@@ -118,12 +119,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
-        with:
-          command: pnpm exec wrangler deploy
+          RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RUSTRAK_DSN"
+          pnpm exec wrangler deploy --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
 
       - name: Deployment summary
-        if: success()
+        if: success() && steps.freshness.outputs.skip != 'true'
         run: |
           echo "### 🚀 Jardim deployed" >> "$GITHUB_STEP_SUMMARY"
           echo "Production: https://jardim.migos.club" >> "$GITHUB_STEP_SUMMARY"

@@ -1,3 +1,5 @@
+import { publishEntry, readPublication } from './publications';
+import { reportFailure } from './observability';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
 import { tmdbByImdb } from './tmdb';
@@ -12,6 +14,7 @@ import { ingestInbox, listInbox, decideInbox } from './inbox';
 import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
+import { scriptorium } from './scriptorium';
 import { publishFaith } from './faith-publications';
 import { saintCalendar } from './saints-calendar';
 import { saintImage } from './saints-image';
@@ -82,6 +85,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return body === null
       ? json({ error: 'Publicação muito grande' }, 413)
       : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
+  }
+  const publication = path.match(/^\/v2\/publications\/([a-z0-9][a-z0-9-]{0,79})$/);
+  if (publication) {
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    if (request.method === 'GET') return readPublication(env, publication[1]);
+    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    const body = await limitedBody(request, 524288);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishEntry(env, publication[1], body);
   }
   // Same-origin writes protect the password session against cross-site form submissions.
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
@@ -226,6 +243,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
       headers: { Location: '/', 'Set-Cookie': cookie('', 0) },
     });
   }
+  // Jardim uses a single authenticated personal workspace.
+  if (path === '/faith/scriptorium' || path.startsWith('/faith/scriptorium/'))
+    return scriptorium(request, env.DB, 'personal', env.MEDIA);
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))
     return lectio(
       url,
@@ -322,7 +342,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
   if (artifact) return media(request, env, artifact[1]);
   if (path === '/v2/mutations' && request.method === 'POST') {
-    const text = await limitedBody(request, 131072);
+    const text = await limitedBody(request, 4 * 1024 * 1024);
     return text === null ? json({ error: 'Alteração muito grande' }, 413) : mutate(env, text);
   }
   if (path === '/v2/sync/pull' && request.method === 'GET') {
@@ -460,11 +480,12 @@ export async function limitedBody(request: Request, limit: number) {
   return new TextDecoder().decode(joined);
 }
 export default {
-  async scheduled(_controller: ScheduledController, env: Env) {
+  async scheduled(_controller: ScheduledController, env: Env, ctx?: ExecutionContext) {
     try {
       await enrichCapturedPages(env);
     } catch {
       console.error('metadata.scheduled_failed');
+      ctx?.waitUntil(reportFailure(env, 'metadata'));
     }
     const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
       .bind('spotify')
@@ -476,10 +497,12 @@ export default {
       console.info('spotify.scheduled_sync', await result.json());
     } catch {
       console.error('spotify.scheduled_sync_failed');
+      ctx?.waitUntil(reportFailure(env, 'spotify'));
       throw new Error('Scheduled Spotify sync failed');
     }
   },
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+    const requestId = crypto.randomUUID();
     let response: Response;
     try {
       response = await handle(request, env);
@@ -487,6 +510,7 @@ export default {
       console.error(
         JSON.stringify({ event: 'request_failed', path: new URL(request.url).pathname }),
       );
+      ctx?.waitUntil(reportFailure(env, 'request', requestId));
       response = json({ error: 'Não foi possível concluir. Tente novamente.' }, 500);
     }
     const result = new Response(response.body, response);
@@ -510,16 +534,18 @@ export default {
         } catch {
           // A temporary renewal failure must not invalidate an authenticated response.
           console.warn('session.renewal_failed');
+          ctx?.waitUntil(reportFailure(env, 'session', requestId));
         }
       }
     }
+    result.headers.set('X-Request-ID', requestId);
     result.headers.set('Cache-Control', 'no-store');
     result.headers.set('X-Content-Type-Options', 'nosniff');
     result.headers.set('Referrer-Policy', 'same-origin');
     result.headers.set('X-Frame-Options', 'DENY');
     result.headers.set(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://errors.migos.club; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
     return result;
   },

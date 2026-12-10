@@ -6,9 +6,8 @@ import { mediaWidth } from '../../../utils/markdown-media';
 import { culturalLink } from '../../../utils/cultural-link';
 import { SpotifyTimelineRow } from '../../../components/SpotifyTimelineRow';
 import { SocialPreview } from '../../editor/components/CulturalEmbedNode';
-import { TechnicalContent } from '../../../components/TechnicalContent';
+import { GardenCodeBlock } from '../../garden-ui/GardenCodeBlock';
 import { Attachment } from '../../../components/Attachment';
-import { Snippet } from '../../../components/Snippet';
 import { LinkPreviews } from '../../../components/LinkPreviews';
 import { safeWebUrl } from '../../../utils/link-preview';
 import { nodes, attrs, safeLink, type Node } from '../lib/rich-node-utils';
@@ -164,7 +163,7 @@ export function RichNode({
       return <Heading>{children}</Heading>;
     }
     case 'blockquote':
-      return <blockquote className="border-l-2 border-primary pl-3">{children}</blockquote>;
+      return <blockquote>{children}</blockquote>;
     case 'bulletList':
       return <ul className="list-disc pl-5">{children}</ul>;
     case 'orderedList':
@@ -189,7 +188,12 @@ export function RichNode({
       return <li>{children}</li>;
     case 'table':
       return (
-        <div className="jardim-table-scroll overflow-x-auto">
+        <div
+          className="jardim-table-scroll overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela com rolagem horizontal"
+        >
           <table className="w-full border-collapse">
             <tbody>{children}</tbody>
           </table>
@@ -217,18 +221,9 @@ export function RichNode({
             scope={gardenScope}
           />
         );
-      if (['mermaid', 'math', 'latex'].includes(String(attrs(node).language)))
-        return (
-          <TechnicalContent
-            language={String(attrs(node).language)}
-            source={nodes(node.content)
-              .map((n) => (typeof n.text === 'string' ? n.text : ''))
-              .join('')}
-          />
-        );
       return (
-        <Snippet
-          code={nodes(node.content)
+        <GardenCodeBlock
+          source={nodes(node.content)
             .map((n) => (typeof n.text === 'string' ? n.text : ''))
             .join('')}
           language={

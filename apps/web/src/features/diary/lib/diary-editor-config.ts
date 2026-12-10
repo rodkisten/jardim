@@ -1,7 +1,11 @@
 import { getSchema } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
 import { RichDocument } from '@rodkisten/jardim-contracts';
-import { hasGardenMarkdown, markdownRoundTripMatches } from '../../../utils/markdown-engine';
+import {
+  hasGardenMarkdown,
+  markdownRoundTripMatches,
+  normalizeLegacyTables,
+} from '../../../utils/markdown-engine';
 import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -53,6 +57,27 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
       };
 }
 
+/** Only replace a legacy document when it contains the exact source as plain paragraphs. */
+function isLiteralMarkdownDocument(draft: Draft): boolean {
+  const nodes = draft.document?.content as import('@tiptap/core').JSONContent[] | undefined;
+  if (!nodes?.length) return false;
+  if (
+    !nodes.every(
+      (node) =>
+        node.type === 'paragraph' &&
+        (!node.attrs || Object.values(node.attrs).every((value) => value == null)) &&
+        (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length),
+    )
+  ) {
+    return false;
+  }
+  return (
+    nodes
+      .map((node) => (node.content ?? []).map((child) => child.text ?? '').join(''))
+      .join('\n') === draft.body
+  );
+}
+
 /** Promote legacy Markdown only when the complete editor codec preserves it. */
 export function createDiaryInitialState(draft: Draft) {
   const extensions = createDiaryExtensions();
@@ -61,19 +86,21 @@ export function createDiaryInitialState(draft: Draft) {
   const structured = /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(
     draft.body,
   );
-  if (!garden && (draft.document || !structured)) {
+  if (!garden && (!structured || (draft.document && !isLiteralMarkdownDocument(draft)))) {
     return { extensions, content: fallback, markdown: null };
   }
   try {
     const codec = new MarkdownManager({ extensions });
-    const content = codec.parse(draft.body);
     const schema = getSchema(extensions);
-    schema.nodeFromJSON(content).check();
+    const node = schema.nodeFromJSON(codec.parse(normalizeLegacyTables(draft.body)));
+    node.check();
+    const content: import('@tiptap/core').JSONContent = JSON.parse(JSON.stringify(node.toJSON()));
     if (
       RichDocument.safeParse(content).success &&
       markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
       (!draft.document ||
-        JSON.stringify(draft.document.content) === JSON.stringify(content.content))
+        JSON.stringify(draft.document.content) === JSON.stringify(content.content) ||
+        isLiteralMarkdownDocument(draft))
     ) {
       return { extensions, content, markdown: null };
     }

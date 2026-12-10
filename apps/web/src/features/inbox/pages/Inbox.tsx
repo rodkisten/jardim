@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../../components/DisplayDate';
 import { Button, Card, CardContent } from '@rodkisten/girassol/react';
 import { useInboxPage } from '../hooks/useInboxPage';
 export function Inbox() {
@@ -23,7 +24,7 @@ export function Inbox() {
         <Card key={item.id}>
           <CardContent className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              {item.source} · {item.kind} · {new Date(item.observedAt).toLocaleString('pt-BR')}
+              {item.source} · {item.kind} · {<DisplayDate value={item.observedAt} />}
             </p>
             <h2 className="font-medium">{item.title}</h2>
             {item.url && <p className="break-all text-xs">{item.url}</p>}

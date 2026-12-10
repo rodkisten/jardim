@@ -3,7 +3,7 @@ import { reportDuration } from '../../../app/observability/performance';
 import '../../../components/media-motion.css';
 import { memoryTransitionEnabled } from '../../../utils/memory-transition';
 import { SurfaceReveal } from '../../../components/SurfaceState';
-import { CalendarDays } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useSearch } from '@tanstack/react-router';
 import { useMemoryDetail } from '../hooks/useMemoryDetail';
 import { MemoryDetailBody } from '../components/MemoryDetailBody';
@@ -28,15 +28,15 @@ export function MemoryDetail({ id }: { id: string }) {
     return () => cancelAnimationFrame(frame);
   }, [id, loading, error, memory]);
   return (
-    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-3 pb-28">
+    <article className="jardim-memory-detail mx-auto min-w-0 max-w-2xl space-y-1.5 pb-4">
       {!editing && (
         <Link
           viewTransition={memoryTransitionEnabled()}
           to="/timeline"
           search={context ?? {}}
-          className="inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-primary"
+          className="inline-flex min-h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary"
         >
-          <CalendarDays className="size-4" aria-hidden="true" /> Voltar à timeline
+          <ArrowLeft className="size-4" aria-hidden="true" /> Voltar à timeline
         </Link>
       )}
       <SurfaceReveal loading={loading && !error} label="Carregando memória">

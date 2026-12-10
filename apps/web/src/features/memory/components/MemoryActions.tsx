@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { ChevronLeft, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, Ellipsis, Pencil, Trash2, Maximize, Minimize, Type } from 'lucide-react';
 import { TagInput } from '../../../components/TagInput';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -23,7 +23,7 @@ export function MemoryActions({
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const navigate = useNavigate({ from: '/memories/$id' });
-  const { mode = 'idle' } = useSearch({ from: '/memories/$id' });
+  const { mode = 'idle', reader } = useSearch({ from: '/memories/$id' });
   const setMode = (value: 'idle' | 'edit' | 'delete') =>
     void navigate({ search: (old) => ({ ...old, mode: value === 'idle' ? undefined : value }) });
   useEffect(() => {
@@ -95,6 +95,28 @@ export function MemoryActions({
             sideOffset={4}
             className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg"
           >
+            <DropdownMenu.Item
+              onSelect={() =>
+                void navigate({
+                  search: (old) => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }),
+                })
+              }
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+            >
+              {reader === 'focus' ? (
+                <Minimize className="size-4" />
+              ) : (
+                <Maximize className="size-4" />
+              )}
+              {reader === 'focus' ? 'Sair do foco' : 'Modo foco'}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              onSelect={() => void navigate({ search: (old) => ({ ...old, reader: 'settings' }) })}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+            >
+              <Type className="size-4" /> Tipografia
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item
               onSelect={edit}
               className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"

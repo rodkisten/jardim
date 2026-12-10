@@ -83,7 +83,9 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
       throw Error(
         response.status === 401
           ? 'Entre novamente para sincronizar.'
-          : 'Alterações preservadas. Não foi possível enviar.',
+          : response.status === 413
+            ? 'Alterações preservadas. Documento excede o limite de envio (HTTP 413).'
+            : 'Alterações preservadas. Não foi possível enviar (HTTP ' + response.status + ').',
       );
     const receipt = MutationReceipt.parse(await response.json());
     if (

@@ -1,7 +1,18 @@
+import type { ComponentProps } from 'react';
 import { cn } from 'cn';
+import { Squircle } from './squircle';
 
-function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="skeleton" className={cn('rounded-md bg-accent', className)} {...props} />;
+export function Skeleton({
+  className,
+  radius = 8,
+  ...props
+}: ComponentProps<'div'> & { radius?: string | number }) {
+  return (
+    <Squircle
+      {...props}
+      radius={radius}
+      aria-hidden="true"
+      className={cn('jardim-skeleton-shape', className)}
+    />
+  );
 }
-
-export { Skeleton };

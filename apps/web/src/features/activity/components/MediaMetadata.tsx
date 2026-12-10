@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../../../utils/display-date';
 import { Clock, Film, Star } from 'lucide-react';
 import type { ActivityRecord } from '../lib/types';
 
@@ -48,7 +49,9 @@ export function MediaMetadata({ item }: { item: ActivityRecord }) {
       {media.ratedDate && (
         <p className="text-xs text-muted-foreground">
           Avaliado em{' '}
-          <time dateTime={media.ratedDate}>{media.ratedDate.split('-').reverse().join('/')}</time>
+          <time dateTime={media.ratedDate}>
+            {formatDisplayDate(media.ratedDate + 'T12:00:00Z', { mode: 'date', timeZone: 'UTC' })}
+          </time>
         </p>
       )}
     </section>

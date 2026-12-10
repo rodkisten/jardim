@@ -1,0 +1,39 @@
+.jardim-squircle {
+  border-radius: var(--squircle-radius, 18px);
+}
+@supports not (corner-shape: squircle) {
+  @supports (clip-path: shape(from 0 10px, curve to 10px 0 with 0 1px / 1px 0, close)) {
+    .jardim-squircle {
+      --shape-r: min(var(--squircle-radius, 18px), 50%);
+      --shape-c: calc(var(--shape-r) * 0.12);
+      border-radius: 0;
+      clip-path: shape(
+        from 0 var(--shape-r),
+        curve to var(--shape-r) 0 with 0 var(--shape-c) / var(--shape-c) 0,
+        line to calc(100% - var(--shape-r)) 0,
+        curve to 100% var(--shape-r) with calc(100% - var(--shape-c)) 0 / 100% var(--shape-c),
+        line to 100% calc(100% - var(--shape-r)),
+        curve to calc(100% - var(--shape-r)) 100% with 100% calc(100% - var(--shape-c)) /
+          calc(100% - var(--shape-c)) 100%,
+        line to var(--shape-r) 100%,
+        curve to 0 calc(100% - var(--shape-r)) with var(--shape-c) 100% / 0
+          calc(100% - var(--shape-c)),
+        close
+      );
+    }
+  }
+}
+@supports (corner-shape: squircle) {
+  .jardim-squircle {
+    corner-shape: squircle;
+  }
+}
+.jardim-skeleton-shape {
+  background: var(--muted);
+  animation: jardim-loading-pulse 1.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardim-skeleton-shape {
+    animation: none;
+  }
+}

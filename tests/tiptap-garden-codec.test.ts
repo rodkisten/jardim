@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { createMarkdownCodec } from '../apps/web/src/features/diary/lib/markdown-codec';
 import { gardenTemplates, createGardenBlock } from '../apps/web/src/features/garden-ui/catalog';
@@ -54,5 +55,35 @@ describe('mixed diary Markdown', () => {
         .join(''),
     ).toBe(payload);
     expect(markdownRoundTripMatches(source, codec.serialize(parsed))).toBe(true);
+  });
+});
+
+describe('legacy diary hydration', () => {
+  it.each([
+    '# Diário\n\n> Uma lembrança',
+    '# Diário\n\n' +
+      fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
+  ])('recovers literal paragraphs into structured nodes', async (body) => {
+    const { createDiaryInitialState } =
+      await import('../apps/web/src/features/diary/lib/diary-editor-config');
+    const result = createDiaryInitialState({
+      title: 'Diário',
+      tags: '',
+      body,
+      document: {
+        type: 'doc',
+        content: body.split('\n').map((line) => ({
+          type: 'paragraph',
+          ...(line ? { content: [{ type: 'text', text: line }] } : {}),
+        })),
+      },
+    });
+    expect(result.markdown).toBeNull();
+    expect(result.content.content?.[0]?.type).toBe('heading');
+    if (body.includes('```garden')) {
+      const block = result.content.content?.find((node) => node.type === 'codeBlock');
+      expect(block?.attrs?.language).toBe('garden');
+      expect(block?.content?.map((node) => node.text).join('')).toBe(body.split('\n')[3]);
+    }
   });
 });

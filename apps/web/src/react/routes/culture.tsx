@@ -17,6 +17,14 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     }),
     component: lazyRouteComponent(() => import('../../features/faith/pages/Faith'), 'Faith'),
   });
+  const bibleSearch = (search: Record<string, unknown>): { edition?: string } => ({
+    edition: typeof search.edition === 'string' ? search.edition.slice(0, 128) : undefined,
+  });
+  const bibleComponent = lazyRouteComponent(() => import('../../features/faith/pages/Bible'), 'Bible');
+  const bible = createRoute({ getParentRoute: () => parent, path: '/fe/biblia', validateSearch: bibleSearch, component: bibleComponent });
+  const bibleBook = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book', validateSearch: bibleSearch, component: bibleComponent });
+  const bibleChapter = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book/$chapter', validateSearch: bibleSearch, component: bibleComponent });
+  const bibleVerse = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book/$chapter/$verses', validateSearch: bibleSearch, component: bibleComponent });
   const acervo = createRoute({
     getParentRoute: () => parent,
     path: '/acervo',
@@ -190,5 +198,5 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     ),
   });
 
-  return [faith, acervo, astro, herbarium, mood, insights] as const;
+  return [faith, bible, bibleBook, bibleChapter, bibleVerse, acervo, astro, herbarium, mood, insights] as const;
 }

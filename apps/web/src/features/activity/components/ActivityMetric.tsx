@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '../../../components/ui/card';
 
@@ -10,7 +11,7 @@ export function ActivityMetric({
   icon: LucideIcon;
   label: string;
   value: string;
-  note: string;
+  note: ReactNode;
 }) {
   return (
     <Card className="gap-3 rounded-2xl border-border/70 bg-card/90 py-4 shadow-none">

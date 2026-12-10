@@ -78,6 +78,19 @@ export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
   z.object({
     ...common,
+    type: z.literal('bible-reference'),
+    book: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
+    chapter: z.number().int().min(1).max(150),
+    verses: z.string().regex(/^\d{1,3}(-\d{1,3})?$/).optional(),
+    edition: z.string().min(1).max(128).optional(),
+    title: text.optional(),
+  }).refine(b => {
+    if (!b.verses) return true;
+    const [start, end = start] = b.verses.split('-').map(Number);
+    return start > 0 && end >= start;
+  }),
+  z.object({
+    ...common,
     type: z.literal('dashboard'),
     title,
     metrics: items(

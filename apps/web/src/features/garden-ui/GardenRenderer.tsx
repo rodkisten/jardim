@@ -1,4 +1,6 @@
 import { OverviewWidget, ProjectBoardWidget, DiagramWidget, TerminalWidget, DashboardWidget, FlowchartWidget, Chart, Calendar, TimelineWidget, MusicWidget, ProjectStatusWidget, GalleryWidget, CodeWidget } from './lazy-widgets';
+import { BibleReferenceWidget } from './BibleReferenceWidget';
+import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
 import { SparklineWidget } from './SparklineWidget';
 import { GaugeWidget } from './GaugeWidget';
@@ -19,6 +21,8 @@ import { ReflectionWidget } from './ReflectionWidget';
 import { LinksWidget } from './LinksWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'bible-reference':
+      return <BibleReferenceWidget block={block} />;
     case 'overview':
       return <OverviewWidget block={block} />;
     case 'project-board':

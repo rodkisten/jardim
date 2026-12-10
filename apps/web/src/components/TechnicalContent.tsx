@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-let renderQueue = Promise.resolve();
+import { MermaidDiagram } from './MermaidDiagram';
 export function TechnicalContent({ language, source }: { language: string; source: string }) {
   const [output, setOutput] = useState<ReactNode>(null);
   useEffect(() => {
@@ -27,35 +27,12 @@ export function TechnicalContent({ language, source }: { language: string; sourc
             );
         })
         .catch(() => {});
-    } else if (language === 'mermaid') {
-      renderQueue = renderQueue
-        .then(async () => {
-          if (cancelled) return;
-          const { default: m } = await import('mermaid');
-          m.initialize({
-            startOnLoad: false,
-            securityLevel: 'strict',
-            theme: 'dark',
-            maxTextSize: 12000,
-            maxEdges: 100,
-            suppressErrorRendering: true,
-          });
-          const result = await m.render('jardim-' + crypto.randomUUID(), source);
-          if (!cancelled)
-            setOutput(
-              <img
-                alt="Diagrama Mermaid"
-                className="max-w-full"
-                src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(result.svg)}
-              />,
-            );
-        })
-        .catch(() => {});
     }
     return () => {
       cancelled = true;
     };
   }, [language, source]);
+  if (language === 'mermaid') return <MermaidDiagram source={source} />;
   return (
     <div className="space-y-2 rounded-lg border border-border p-3">
       {output ?? (

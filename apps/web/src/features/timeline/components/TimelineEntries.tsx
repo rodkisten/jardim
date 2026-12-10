@@ -1,3 +1,4 @@
+import { TimelineMotion } from '../../../components/TimelineMotion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { fetchSpotifyTrack } from '../../../utils/music-providers';
@@ -139,7 +140,7 @@ export function TimelineEntries({
           ? 'grid grid-cols-2 items-start gap-2'
           : mode === 'compact'
             ? 'divide-y divide-border'
-            : 'space-y-1 border-l border-border pl-3'
+            : 'space-y-2'
       }
     >
       {feedStacks(
@@ -151,11 +152,11 @@ export function TimelineEntries({
       ).map((stack, index) => {
         const memory = stack[0]!;
         return (
-          <div
+          <TimelineMotion
             key={memory.id}
             data-timeline-id={memory.id}
             style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
-            className={'timeline-entry ' + entryClass(memory, mode)}
+            className={entryClass(memory, mode)}
           >
             {isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
               <TimelineMediaStack
@@ -181,7 +182,7 @@ export function TimelineEntries({
                 timeline={!!mode}
               />
             )}
-          </div>
+          </TimelineMotion>
         );
       })}
     </div>

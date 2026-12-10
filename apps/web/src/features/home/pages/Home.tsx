@@ -1,3 +1,4 @@
+import { isPreview } from '../../../utils/preview';
 import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
 import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
 import { reorderWidgets, widgets as widgetDefinitions } from '../../../hooks/useModules';
@@ -11,7 +12,7 @@ export function Home() {
   const panels = homePanels(dashboard);
   return (
     <div className="space-y-4">
-      <HomeHero now={now} diary={modules.diary} />
+      <HomeHero now={now} diary={modules.diary} weather={dashboard.widgets.weather && !isPreview} />
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
         <Link

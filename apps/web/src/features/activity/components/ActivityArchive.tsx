@@ -1,3 +1,5 @@
+import { SurfaceLoading } from '../../../components/SurfaceState';
+import { TimelineMotion } from '../../../components/TimelineMotion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
@@ -98,9 +100,7 @@ export function ActivityArchive({
         </label>
       </div>
       {archive.isPending && !isPreview ? (
-        <p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">
-          Consultando arquivo privado…
-        </p>
+        <SurfaceLoading label="Consultando arquivo privado" count={3} media />
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center">
           <FileJson2 className="mx-auto mb-3 size-7 text-muted-foreground" />
@@ -112,12 +112,12 @@ export function ActivityArchive({
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
           {feedStacks(items, activityStackKey, (item) => item.observedAt).map((stack) => (
-            <div
+            <TimelineMotion
               key={stack[0]!.id}
               className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
             >
               <ActivityStack items={stack} />
-            </div>
+            </TimelineMotion>
           ))}
         </div>
       )}

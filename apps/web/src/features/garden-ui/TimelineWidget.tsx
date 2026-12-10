@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '../../utils/display-date';
 import { type GardenBlock } from './schema';
 
 import { Frame } from './widget-shared';
@@ -15,12 +16,7 @@ export function TimelineWidget({ block }: { block: Extract<GardenBlock, { type: 
             <div className="min-w-0 pb-3 last:pb-0">
               <div className="garden-ui-caption">
                 <time dateTime={item.date}>
-                  {new Intl.DateTimeFormat('pt-BR', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  }).format(new Date(item.date + 'T12:00:00Z'))}
+                  {formatDisplayDate(item.date + 'T12:00:00Z', { mode: 'date', timeZone: 'UTC' })}
                 </time>
               </div>
               <div className="font-medium">{item.title}</div>

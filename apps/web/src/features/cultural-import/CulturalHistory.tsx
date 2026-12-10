@@ -1,3 +1,4 @@
+import { DisplayDate } from '../../components/DisplayDate';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CulturalArtwork } from './CulturalArtwork';
@@ -43,7 +44,7 @@ export function CulturalHistory() {
                     .join(' · ')}
                 </p>
                 <time className="text-xs text-muted-foreground" dateTime={play.timestamp}>
-                  {new Date(play.timestamp).toLocaleString('pt-BR')}
+                  {<DisplayDate value={play.timestamp} />}
                 </time>
               </div>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

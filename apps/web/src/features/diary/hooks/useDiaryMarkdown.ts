@@ -6,6 +6,7 @@ import {
   describeMarkdownMismatch,
   hasGardenMarkdown,
   markdownRoundTripMatches,
+  normalizeLegacyTables,
 } from '../../../utils/markdown-engine';
 import { renderInWorker } from '../../../utils/markdown-worker-client';
 import { setUpdateBlocker } from '../../../utils/update-guard';
@@ -76,7 +77,7 @@ export function useDiaryMarkdownConversion(
     setUpdateBlocker('markdown:' + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
-        const parsed = RichDocument.safeParse(editor.getJSON());
+        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
         if (parsed.success) {
           latestChange.current(
             hasGardenMarkdown(markdown) ? markdown : editor.getText(),
@@ -105,7 +106,7 @@ export function useDiaryMarkdownConversion(
       const previous = editor.getJSON();
       try {
         applying.current = true;
-        const applied = editor.commands.setContent(markdown, {
+        const applied = editor.commands.setContent(normalizeLegacyTables(markdown), {
           contentType: 'markdown',
           emitUpdate: false,
           errorOnInvalidContent: true,
@@ -114,7 +115,7 @@ export function useDiaryMarkdownConversion(
         if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
           throw new Error(describeMarkdownMismatch(markdown, editor.getMarkdown()));
         }
-        const parsed = RichDocument.safeParse(editor.getJSON());
+        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
         if (!parsed.success) {
           throw new Error(
             parsed.error.issues

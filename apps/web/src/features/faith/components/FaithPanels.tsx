@@ -1,3 +1,4 @@
+import { Scriptorium } from './Scriptorium';
 import { PrayerLibrary, ChurchDates } from './FaithLibrary';
 import { Novena } from './Novena';
 import { DimensionNotes } from './DimensionNotes';
@@ -19,16 +20,8 @@ export function FaithPanels({ state }: { state: ReturnType<typeof useFaithPage> 
         empty="As aulas de formação aparecerão aqui."
       />
     ),
-    scripture: (
-      <FaithPublications
-        key="scripture"
-        tag="sacra-scriptura"
-        empty="Nenhuma edição bíblica importada."
-      />
-    ),
-    library: (
-      <FaithPublications key="library" tag="bibliotheca" empty="Nenhuma publicação no acervo." />
-    ),
+    scripture: <Scriptorium key="scripture" bibleOnly />,
+    library: <Scriptorium key="library" />,
     novenas: <Novena />,
     prayers: <PrayerLibrary category="saints" />,
     ejaculations: <PrayerLibrary category="short" />,

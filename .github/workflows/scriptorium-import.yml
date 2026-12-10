@@ -1,0 +1,29 @@
+name: '📜 Scriptorium import'
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition UUID
+        required: true
+        default: '9e8c6bed-b551-4580-90bb-501998f7ca43'
+permissions:
+  contents: read
+concurrency:
+  group: scriptorium-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      EDITION: ${{ inputs.edition }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Import and verify
+        run: python3 scripts/scriptorium/import-cloudflare.py
