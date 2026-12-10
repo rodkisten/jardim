@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { ScriptoriumUpload } from './ScriptoriumUpload';
 import { ScriptoriumMemory } from './ScriptoriumMemory';
 import { ScriptoriumReader } from './ScriptoriumReader';
@@ -41,6 +42,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         <h2 className="jardim-editorial text-3xl">Scriptorium</h2>
         <p className="text-sm text-muted-foreground">Sua biblioteca de fé e estudo.</p>
       </header>
+      {bibleOnly && <Link to="/fe/biblia" className="block rounded-lg border border-border p-3">Navegar por livros e capítulos</Link>}
       <Button variant="outline" aria-pressed={memory} onClick={() => setMemory(!memory)}>
         {memory ? 'Voltar à biblioteca' : 'Memoria'}
       </Button>
