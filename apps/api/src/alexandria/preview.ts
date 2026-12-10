@@ -1,3 +1,5 @@
+import { parsePdfManifest } from './pdf-manifest';
+import { PDF_PARSER_VERSION } from './pdf-text';
 import { acquireDocument } from './acquire';
 import { parseSourceHtml } from './adapters';
 
@@ -6,9 +8,9 @@ import { parseEpub, EPUB_PARSER_VERSION } from './epub';
 export const PARSER_VERSION = 'html-v1';
 
 /** Preview bounded plain text, never executable source markup. */
-export async function previewEdition(url: string) {
+export async function previewEdition(url: string, manifest?: unknown) {
   const original = await acquireDocument(url);
-  const parsed = await parseDocument(original);
+  const parsed = await parseDocument(original, manifest);
   return {
     url: original.url,
     sourceId: original.sourceId,
@@ -22,7 +24,12 @@ export async function previewEdition(url: string) {
   };
 }
 
-export async function parseDocument(original: Awaited<ReturnType<typeof acquireDocument>>) {
+export async function parseDocument(original: Awaited<ReturnType<typeof acquireDocument>>, manifest?: unknown) {
+  if (original.contentType === 'application/pdf') {
+    const parsed = parsePdfManifest(manifest, original.sha256);
+    if (!parsed.units.length) throw new Error('PDF requires OCR');
+    return { ...parsed, parserVersion: PDF_PARSER_VERSION };
+  }
   if (original.html === null) return { units: await parseEpub(original.bytes), parserVersion: EPUB_PARSER_VERSION };
   return { ...await parseSourceHtml(original.url, original.html), parserVersion: PARSER_VERSION };
 }
