@@ -7,7 +7,7 @@ export async function annotations(request: Request, db: D1Database, owner: strin
   if (request.method === 'GET') {
     const edition = url.searchParams.get('edition');
     const rows = await db.prepare(
-      'SELECT a.* FROM scriptorium_annotations a JOIN scriptorium_units u ON u.id=a.unit_id AND u.owner_id=a.owner_id WHERE a.owner_id=? AND (? IS NULL OR u.edition_id=?) ORDER BY a.created_at DESC,a.id LIMIT 500'
+      'SELECT a.*,u.reference,u.body,u.edition_id FROM scriptorium_annotations a JOIN scriptorium_units u ON u.id=a.unit_id AND u.owner_id=a.owner_id WHERE a.owner_id=? AND (? IS NULL OR u.edition_id=?) ORDER BY a.created_at DESC,a.id LIMIT 500'
     ).bind(owner, edition, edition).all();
     return reply({ items: rows.results });
   }
