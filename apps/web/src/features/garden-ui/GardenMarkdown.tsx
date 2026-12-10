@@ -1,3 +1,4 @@
+import { MermaidDiagram } from '../../components/MermaidDiagram';
 import { useMountTiming } from '../../app/observability/useMountTiming';
 import { createContext, useMemo, type CSSProperties } from 'react';
 import { z } from 'zod';
@@ -88,6 +89,12 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
       {parts.map((part, i) => {
         if (part.type === 'html')
           return <div key={i} dangerouslySetInnerHTML={{ __html: part.html }} />;
+        if (part.type === 'mermaid')
+          return (
+            <div key={i} className="not-prose min-w-0">
+              <MermaidDiagram source={part.source} />
+            </div>
+          );
         if (readTheme(part.source)?.success) return null;
         // Duplicate identities must never share persisted state.
         let id: unknown;

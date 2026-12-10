@@ -203,7 +203,8 @@ export function describeMarkdownMismatch(source: string, converted: string): str
 
 export type GardenMarkdownPart =
   | { type: 'html'; html: string }
-  | { type: 'garden'; source: string };
+  | { type: 'garden'; source: string }
+  | { type: 'mermaid'; source: string };
 
 /** Only actual top-level fenced garden blocks are executable as declarative widgets.
  * Preserve Markdown references by retaining definitions when rendering each segment.
@@ -234,9 +235,9 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
     pending = [];
   };
   for (const node of tree.children) {
-    if (node.type === 'code' && node.lang === 'garden') {
+    if (node.type === 'code' && (node.lang === 'garden' || node.lang === 'mermaid')) {
       flush();
-      parts.push({ type: 'garden', source: node.value });
+      parts.push({ type: node.lang, source: node.value });
     } else if (node.type !== 'definition') pending.push(node);
   }
   flush();
