@@ -8,6 +8,8 @@ on:
       - 'scripts/scriptorium/bible*.py'
       - 'scripts/scriptorium/test_bible*.py'
       - 'scripts/scriptorium/audit-bible.py'
+      - 'scripts/scriptorium/run-layout-audit.py'
+      - 'scripts/scriptorium/pdf-layout.py'
 permissions:
   contents: read
 jobs:
