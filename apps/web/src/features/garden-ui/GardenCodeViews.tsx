@@ -1,6 +1,3 @@
- M apps/web/src/features/garden-ui/GardenCodeViews.tsx
- M apps/web/src/features/memory/components/RichMemory.tsx
- M tests/markdown-engine.test.ts
 import { MermaidDiagram } from '../../components/MermaidDiagram';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';

@@ -1,6 +1,3 @@
- M apps/web/src/features/garden-ui/GardenCodeViews.tsx
- M apps/web/src/features/memory/components/RichMemory.tsx
- M tests/markdown-engine.test.ts
 import { describe, expect, it } from 'vitest';
 import {
   formatMarkdown,
