@@ -9,6 +9,8 @@ import urllib.request
 from pathlib import Path
 import fitz
 from bible_layout_audit import audit
+from bible_canonical_audit import canonical_audit
+from collections import Counter
 
 def load(name, filename):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
@@ -30,7 +32,11 @@ def main():
         if hashlib.sha256(path.read_bytes()).hexdigest() != key.split("/")[-1]:
             raise RuntimeError("Source digest mismatch")
         with fitz.open(path) as document:
-            report = audit((layout.extract_page(page) for page in document), source.load_pages())
+            pages = list(source.load_pages())
+            report = audit((layout.extract_page(page) for page in document), pages)
+            refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages)
+            keys = Counter((r["book"], r["chapter"], r["verse"], r["part"]) for r in refs)
+            print(json.dumps({"canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
     print(json.dumps(report["counts"], indent=2))
     print("Pages with unresolved markers:", len(report["unresolved_pages"]))
     print(json.dumps(report["unresolved_pages"][:20], indent=2))
