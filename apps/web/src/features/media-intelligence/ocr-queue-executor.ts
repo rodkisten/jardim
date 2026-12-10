@@ -24,7 +24,17 @@ export class OcrQueueExecutor {
     const job = await this.store.claim();
     if (!job?.leaseToken) return false;
     const token = job.leaseToken;
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+    const heartbeat = setInterval(() => {
+      void this.store.renew(job.id, token).then((renewed) => {
+        if (!renewed) controller.abort();
+      }).catch(() => controller.abort());
+    }, 30_000);
     try {
+      controller.signal.throwIfAborted();
       if (!job.image) throw new Error('Missing OCR image');
       const provider = await this.registry.resolve('ocr', this.policy);
       const result = await provider.analyze('ocr', {
@@ -32,16 +42,19 @@ export class OcrQueueExecutor {
         contentHash: job.contentHash,
         image: job.image,
         languages: job.languages,
-        signal,
+        signal: controller.signal,
       });
       if (result.capability !== 'ocr' || result.contentHash !== job.contentHash || result.assetId !== job.assetId) {
         throw new Error('Invalid OCR provider result');
       }
-      signal?.throwIfAborted();
+      controller.signal.throwIfAborted();
       await this.store.settle(job.id, token, 'completed', undefined, result);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await this.store.settle(job.id, token, signal?.aborted || job.attempts < 3 ? 'pending' : 'failed', message);
+      await this.store.settle(job.id, token, controller.signal.aborted || job.attempts < 3 ? 'pending' : 'failed', message);
+    } finally {
+      clearInterval(heartbeat);
+      signal?.removeEventListener('abort', abort);
     }
     return true;
   }
