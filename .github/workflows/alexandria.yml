@@ -5,6 +5,11 @@ on:
       - 'scripts/scriptorium/**'
       - '.github/workflows/alexandria.yml'
   workflow_dispatch:
+    inputs:
+      pdf_url:
+        description: 'Authorized PDF URL (optional extraction)'
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -27,3 +32,15 @@ jobs:
         run: python -m unittest discover -s scripts/scriptorium -p 'test_*.py' -v
       - name: Verify extractor CLI
         run: python scripts/scriptorium/alexandria-acquire.py --help
+      - name: Acquire authorized PDF for review
+        if: github.event_name == 'workflow_dispatch' && inputs.pdf_url != ''
+        env:
+          PDF_URL: ${{ inputs.pdf_url }}
+        run: python scripts/scriptorium/alexandria-acquire.py "$PDF_URL" "$RUNNER_TEMP/alexandria.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.pdf_url != ''
+        with:
+          name: alexandria-review-manifest
+          path: ${{ runner.temp }}/alexandria.json
+          retention-days: 1
+          if-no-files-found: error
