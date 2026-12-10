@@ -16,6 +16,7 @@ export async function previewEdition(url: string, manifest?: unknown) {
     sourceId: original.sourceId,
     sha256: original.sha256,
     parserVersion: parsed.parserVersion,
+    contentSha256: await readingDigest(parsed.units),
     unitCount: parsed.units.length,
     sample: parsed.units.slice(0, 8).map(unit => ({
       reference: unit.reference,
@@ -32,4 +33,10 @@ export async function parseDocument(original: Awaited<ReturnType<typeof acquireD
   }
   if (original.html === null) return { units: await parseEpub(original.bytes), parserVersion: EPUB_PARSER_VERSION };
   return { ...await parseSourceHtml(original.url, original.html), parserVersion: PARSER_VERSION };
+}
+
+/** Bind reviewed reading units to the final import. */
+export async function readingDigest(units: readonly unknown[]) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(units)));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }

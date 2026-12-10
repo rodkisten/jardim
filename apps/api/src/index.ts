@@ -232,7 +232,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   // Jardim uses a single authenticated personal workspace.
   if (path.startsWith('/faith/alexandria/')) {
     return alexandriaRoute(request, env.DB, env.MEDIA, 'personal',
-      request.method === 'POST' ? await limitedBody(request, 12000) : null);
+      request.method === 'POST' ? await limitedBody(request, 8 * 1024 * 1024) : null);
   }
   if (path === '/faith/scriptorium' || path.startsWith('/faith/scriptorium/'))
     return scriptorium(request, env.DB, 'personal', env.MEDIA);

@@ -1,4 +1,4 @@
-import { parseDocument } from './preview';
+import { parseDocument, readingDigest } from './preview';
 import { importUnits, registerEdition } from '../scriptorium-import';
 import { acquireDocument } from './acquire';
 import { unitBatches } from './normalize';
@@ -7,6 +7,8 @@ type ImportRequest = {
   url: string;
   expectedSha256: string;
   parserVersion: string;
+  contentSha256: string;
+  manifest?: unknown;
   title: string;
   label: string;
   kind: 'book' | 'document' | 'catechism' | 'bible';
@@ -36,11 +38,13 @@ export async function importHtmlEdition(
   if (input.expectedSha256 !== original.sha256) {
     throw new Error('Preview changed; review the document again');
   }
-  const parsed = await parseDocument(original);
+  const parsed = await parseDocument(original, input.manifest);
+  const contentSha256 = await readingDigest(parsed.units);
+  if (input.contentSha256 !== contentSha256) throw new Error('Reviewed text changed');
   if (input.parserVersion !== parsed.parserVersion) throw new Error('Parser changed; preview again');
   const sourceKey = 'scriptorium/' + owner + '/' + original.sha256;
   const existing = await bucket.head(sourceKey);
-  if (existing && existing.customMetadata?.parserVersion !== parsed.parserVersion) throw new Error('Existing edition parser differs');
+  if (existing && (existing.customMetadata?.parserVersion !== parsed.parserVersion || existing.customMetadata?.contentSha256 !== contentSha256)) throw new Error('Existing edition parser differs');
   if (!existing) {
     await bucket.put(sourceKey, original.bytes, {
       httpMetadata: { contentType: original.contentType },
@@ -48,6 +52,7 @@ export async function importHtmlEdition(
         sourceUrl: original.url,
         sourceId: original.sourceId,
         parserVersion: parsed.parserVersion,
+        contentSha256,
         permissionBasis: input.permission.basis,
         permissionEvidence: input.permission.evidence,
       },

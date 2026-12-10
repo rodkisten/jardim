@@ -6,6 +6,7 @@ type Preview = {
   url: string;
   sha256: string;
   parserVersion: string;
+  contentSha256: string;
   unitCount: number;
   sample: { reference: string; body: string }[];
 };
@@ -24,9 +25,13 @@ async function post<T>(path: string, input: unknown): Promise<T> {
 export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   const client = useQueryClient();
   const [url, setUrl] = useState('');
-  const preview = useMutation({ mutationFn: (value: string) => post<Preview>('preview', { url: value }) });
+  const [manifest, setManifest] = useState<File | null>(null);
+  const preview = useMutation({ mutationFn: async (value: string) => {
+    if (manifest && manifest.size > 7 * 1024 * 1024) throw new Error('Manifesto excede 7 MiB.');
+    return post<Preview>('preview', { url: value, manifest: manifest ? JSON.parse(await manifest.text()) : undefined });
+  } });
   const imported = useMutation({
-    mutationFn: (input: unknown) => post('import', input),
+    mutationFn: async (input: Record<string, unknown>) => post('import', { ...input, manifest: manifest ? JSON.parse(await manifest.text()) : undefined }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['scriptorium', 'catalog'] }),
   });
   const busy = preview.isPending || imported.isPending;
@@ -45,6 +50,13 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
             imported.reset();
           }} />
         </label>
+        <label className="block text-sm">Manifesto Poppler (PDF, opcional)
+          <input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
+            setManifest(event.target.files?.[0] ?? null);
+            preview.reset();
+            imported.reset();
+          }} />
+        </label>
         <Button type="submit" disabled={busy || !url.trim()}>Pré-visualizar</Button>
       </form>
       {preview.data && <form className="mt-4 space-y-3" onSubmit={event => {
@@ -53,7 +65,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
         const data = preview.data;
         if (!data || busy) return;
         imported.mutate({
-          url: data.url, expectedSha256: data.sha256, parserVersion: data.parserVersion,
+          url: data.url, expectedSha256: data.sha256, parserVersion: data.parserVersion, contentSha256: data.contentSha256,
           title: fields.get('title'), label: fields.get('label'),
           kind: bibleOnly ? 'bible' : fields.get('kind'),
           permission: { basis: fields.get('basis'), evidence: fields.get('evidence') },
