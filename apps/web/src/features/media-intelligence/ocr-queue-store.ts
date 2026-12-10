@@ -55,6 +55,16 @@ export class OcrQueueStore extends Dexie {
     });
   }
 
+  async renew(id: string, token: string, leaseMs = 120_000): Promise<boolean> {
+    return this.transaction('rw', this.jobs, async () => {
+      const job = await this.jobs.get(id);
+      const now = Date.now();
+      if (!job || job.status !== 'running' || job.leaseToken !== token || (job.leaseUntil ?? 0) <= now) return false;
+      await this.jobs.update(id, { leaseUntil: now + leaseMs, updatedAt: now });
+      return true;
+    });
+  }
+
   async settle(id: string, leaseToken: string, status: 'completed' | 'failed' | 'pending', error?: string, result?: import('./contracts').MediaIntelligenceResult<'ocr'>): Promise<boolean> {
     return this.transaction('rw', this.jobs, async () => {
       const job = await this.jobs.get(id);
