@@ -1,3 +1,4 @@
+import { AlexandriaCatalog } from './AlexandriaCatalog';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
@@ -38,6 +39,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   return (
     <details className="rounded-2xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">Alexandria · Importar por URL</summary>
+      <AlexandriaCatalog onChoose={value => { setUrl(value); preview.reset(); imported.reset(); }} disabled={busy} />
       <form className="mt-4 space-y-3" onSubmit={event => {
         event.preventDefault();
         imported.reset();
