@@ -47,6 +47,9 @@ class Sequence:
             self.part = part
             return "candidate"
         if number != self.verse + 1 or part == "b":
+            if marker.get("recovery_anchor") and number > self.verse and part != "b":
+                self.verse = number
+                self.part = part
             return "ambiguous"
         self.verse = number
         self.part = part
