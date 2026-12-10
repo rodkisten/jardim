@@ -1,3 +1,4 @@
+import { ScriptoriumUpload } from './ScriptoriumUpload';
 import { ScriptoriumMemory } from './ScriptoriumMemory';
 import { ScriptoriumReader } from './ScriptoriumReader';
 import { useState } from 'react';
@@ -36,6 +37,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
       </header>
       <Button variant="outline" aria-pressed={memory} onClick={() => setMemory(!memory)}>{memory ? 'Voltar à biblioteca' : 'Memoria'}</Button>
       {memory ? <ScriptoriumMemory /> : <>
+      <ScriptoriumUpload bibleOnly={bibleOnly} />
       <form className="flex gap-2" onSubmit={event => { event.preventDefault(); setSearch(draft.trim()); }}>
         <Input aria-label="Pesquisar na biblioteca" placeholder="Palavra ou referência" value={draft} onChange={event => setDraft(event.target.value)} />
         <Button type="submit" aria-label="Pesquisar"><Search className="size-4" /></Button>
