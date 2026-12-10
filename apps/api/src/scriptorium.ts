@@ -70,7 +70,7 @@ export async function scriptorium(
     if (!original) return reply({ error: 'Original missing' }, 404);
     return new Response(original.body, { headers: {
       'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment; filename="original.pdf"',
+      'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline; filename="original.pdf"',
     } });
   }
   if (path === '/faith/scriptorium/units') {
