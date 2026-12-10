@@ -1,4 +1,4 @@
-import { GardenCodeBlock } from './GardenCodeBlock';
+import { createGardenCodeView } from './createGardenCodeView';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -26,45 +26,7 @@ export const GardenCodeViews = Extension.create({
             codeBlock(node, view, getPos) {
               const dom = document.createElement('div');
               if (node.attrs.language !== 'garden') {
-                dom.className = 'not-prose garden-theme-scope min-w-0';
-                const preview = document.createElement('div');
-                preview.contentEditable = 'false';
-                const pre = document.createElement('pre');
-                const code = document.createElement('code');
-                pre.appendChild(code);
-                dom.appendChild(preview);
-                dom.appendChild(pre);
-                const root = createRoot(preview);
-                let current = node;
-                const render = () =>
-                  root.render(
-                    <GardenCodeBlock
-                      source={current.textContent}
-                      language={current.attrs.language || 'plaintext'}
-                    />,
-                  );
-                render();
-                return {
-                  dom,
-                  contentDOM: code,
-                  update(next) {
-                    if (next.type !== current.type || next.attrs.language !== current.attrs.language)
-                      return false;
-                    const changed = !current.content.eq(next.content);
-                    current = next;
-                    if (changed) render();
-                    return true;
-                  },
-                  stopEvent(event) {
-                    return preview.contains(event.target as Node);
-                  },
-                  ignoreMutation(mutation) {
-                    return preview.contains(mutation.target);
-                  },
-                  destroy() {
-                    queueMicrotask(() => root.unmount());
-                  },
-                };
+                return createGardenCodeView(node, view, getPos);
               }
               dom.contentEditable = 'false';
               const root = createRoot(dom);
