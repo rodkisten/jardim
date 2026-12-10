@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 import fitz
-from bible_layout_audit import audit
+from bible_layout_audit import audit, markers
 from bible_canonical_audit import canonical_audit
 from collections import Counter
 
@@ -36,7 +36,8 @@ def main():
             report = audit((layout.extract_page(page) for page in document), pages)
             refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages)
             keys = Counter((r["book"], r["chapter"], r["verse"], r["part"]) for r in refs)
-            print(json.dumps({"canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
+            usable = Counter(r["book"] for r in refs if r["status"] == "candidate")
+            print(json.dumps({"missing_books": [b for b in markers.BOOKS if b not in usable], "candidate_books": dict(usable), "canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
     print(json.dumps(report["counts"], indent=2))
     print("Pages with unresolved markers:", len(report["unresolved_pages"]))
     print(json.dumps(report["unresolved_pages"][:20], indent=2))
