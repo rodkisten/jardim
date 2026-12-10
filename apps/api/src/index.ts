@@ -14,6 +14,7 @@ import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
 import { scriptorium } from './scriptorium';
+import { alexandriaRoute } from './alexandria/route';
 import { publishFaith } from './faith-publications';
 import { saintCalendar } from './saints-calendar';
 import { saintImage } from './saints-image';
@@ -229,6 +230,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   // Jardim uses a single authenticated personal workspace.
+  if (path.startsWith('/faith/alexandria/')) {
+    return alexandriaRoute(request, env.DB, env.MEDIA, 'personal',
+      request.method === 'POST' ? await limitedBody(request, 12000) : null);
+  }
   if (path === '/faith/scriptorium' || path.startsWith('/faith/scriptorium/'))
     return scriptorium(request, env.DB, 'personal', env.MEDIA);
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))

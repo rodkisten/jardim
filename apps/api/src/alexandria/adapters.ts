@@ -1,0 +1,23 @@
+import { parseHtml } from './html';
+import { identifySource } from './sources';
+
+const roots: Record<string, readonly string[]> = {
+  vatican: ['.documento', '.document', 'article', 'main'],
+  didasteia: ['.entry-content', 'article', 'main'],
+  wikisource: ['.mw-parser-output'],
+  gutenberg: ['#pg-body', 'main', 'body'],
+};
+
+/** Parse an already acquired document; fetching and licensing are separate concerns. */
+export async function parseSourceHtml(url: string, html: string) {
+  const source = identifySource(url);
+  if (!source || !source.formats.includes('html')) {
+    throw new Error('Unsupported HTML source');
+  }
+  if (html.length > 8_000_000) throw new Error('HTML exceeds import limit');
+  for (const root of roots[source.id] ?? []) {
+    const units = await parseHtml(html, root);
+    if (units.length) return { sourceId: source.id, root, units };
+  }
+  throw new Error('No readable content found for source');
+}

@@ -1,0 +1,37 @@
+import { previewEdition } from './preview';
+import { importHtmlEdition } from './import-html';
+import { sources } from './sources';
+
+export async function alexandriaRoute(
+  request: Request,
+  db: D1Database,
+  bucket: R2Bucket,
+  owner: string,
+  body: string | null,
+) {
+  const reply = (data: unknown, status = 200) =>
+    Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
+  if (!owner) return reply({ error: 'Unauthorized' }, 401);
+  const path = new URL(request.url).pathname;
+  if (path === '/faith/alexandria/sources' && request.method === 'GET') {
+    return reply({ items: sources });
+  }
+  if (!['/faith/alexandria/import', '/faith/alexandria/preview'].includes(path) || request.method !== 'POST') {
+    return reply({ error: 'Not found' }, 404);
+  }
+  if (body === null) return reply({ error: 'Too large' }, 413);
+  if (!request.headers.get('content-type')?.startsWith('application/json')) {
+    return reply({ error: 'Expected JSON' }, 415);
+  }
+  try {
+    const input = JSON.parse(body);
+    if (path === '/faith/alexandria/preview') {
+      if (typeof input?.url !== 'string') return reply({ error: 'Invalid URL' }, 400);
+      return reply(await previewEdition(input.url));
+    }
+    const result = await importHtmlEdition(db, bucket, owner, input);
+    return reply(result, 201);
+  } catch {
+    return reply({ error: 'Import failed; verify source and edition metadata' }, 422);
+  }
+}
