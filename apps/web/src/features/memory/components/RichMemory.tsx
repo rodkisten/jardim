@@ -41,8 +41,8 @@ export function RichMemory({
   const gardenMarkdown = useMemo(
     () =>
       hasGardenMarkdown(memory.body) ||
-      (memory.body.includes('mermaid') &&
-        gardenMarkdownParts(memory.body).some((part) => part.type === 'mermaid')),
+      (!memory.richDocument &&
+        gardenMarkdownParts(memory.body).some((part) => part.type !== 'html')),
     [memory.richDocument, memory.body],
   );
   const safeHtml = useMemo(

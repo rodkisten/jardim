@@ -1,4 +1,4 @@
-import { MermaidDiagram } from '../../components/MermaidDiagram';
+import { GardenCodeBlock } from './GardenCodeBlock';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -25,7 +25,8 @@ export const GardenCodeViews = Extension.create({
           nodeViews: {
             codeBlock(node, view, getPos) {
               const dom = document.createElement('div');
-              if (node.attrs.language === 'mermaid') {
+              if (node.attrs.language !== 'garden') {
+                dom.className = 'not-prose garden-theme-scope min-w-0';
                 const preview = document.createElement('div');
                 preview.contentEditable = 'false';
                 const pre = document.createElement('pre');
@@ -35,13 +36,19 @@ export const GardenCodeViews = Extension.create({
                 dom.appendChild(pre);
                 const root = createRoot(preview);
                 let current = node;
-                const render = () => root.render(<MermaidDiagram source={current.textContent} />);
+                const render = () =>
+                  root.render(
+                    <GardenCodeBlock
+                      source={current.textContent}
+                      language={current.attrs.language || 'plaintext'}
+                    />,
+                  );
                 render();
                 return {
                   dom,
                   contentDOM: code,
                   update(next) {
-                    if (next.type !== current.type || next.attrs.language !== 'mermaid')
+                    if (next.type !== current.type || next.attrs.language !== current.attrs.language)
                       return false;
                     const changed = !current.content.eq(next.content);
                     current = next;
@@ -56,19 +63,6 @@ export const GardenCodeViews = Extension.create({
                   },
                   destroy() {
                     queueMicrotask(() => root.unmount());
-                  },
-                };
-              }
-              if (node.attrs.language !== 'garden') {
-                const pre = document.createElement('pre');
-                const code = document.createElement('code');
-                pre.appendChild(code);
-                dom.appendChild(pre);
-                return {
-                  dom,
-                  contentDOM: code,
-                  update(next) {
-                    return next.type === node.type && next.attrs.language === node.attrs.language;
                   },
                 };
               }
