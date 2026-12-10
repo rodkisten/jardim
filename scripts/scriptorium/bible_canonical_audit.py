@@ -19,7 +19,7 @@ def canonical_audit(layout_pages, source_pages):
             # A chapter boundary must precede a structurally aligned verse one.
             accepted = []
             for boundary in boundaries:
-                if boundary["kind"] == "book":
+                if boundary["kind"] == "book" or boundary.get("psalm_heading"):
                     accepted.append(boundary)
                     continue
                 following = next((m for m in matches if m["offset"] > boundary["offset"]), None)
