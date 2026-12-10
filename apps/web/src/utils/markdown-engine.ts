@@ -18,23 +18,30 @@ const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
 const html = parser()
   .use(remarkRehype)
   .use(rehypeSanitize)
-  .use(() => (tree: import('unified').Plugin extends never ? never : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0]) => {
-    visit(tree, 'element', (node, index, parent) => {
-      if (node.tagName !== 'table' || index === undefined || !parent) return;
-      parent.children[index] = {
-        type: 'element',
-        tagName: 'div',
-        properties: {
-          className: ['jardim-table-scroll'],
-          tabIndex: 0,
-          role: 'region',
-          ariaLabel: 'Tabela com rolagem horizontal',
-        },
-        children: [node],
-      };
-      return 'skip';
-    });
-  })
+  .use(
+    () =>
+      (
+        tree: import('unified').Plugin extends never
+          ? never
+          : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0],
+      ) => {
+        visit(tree, 'element', (node, index, parent) => {
+          if (node.tagName !== 'table' || index === undefined || !parent) return;
+          parent.children[index] = {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              className: ['jardim-table-scroll'],
+              tabIndex: 0,
+              role: 'region',
+              ariaLabel: 'Tabela com rolagem horizontal',
+            },
+            children: [node],
+          };
+          return 'skip';
+        });
+      },
+  )
   .use(rehypeStringify);
 
 // Bound retained source and output sizes; edits naturally use a new cache key.
