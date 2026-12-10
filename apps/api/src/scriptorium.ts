@@ -1,3 +1,5 @@
+import { uploadOriginal } from './scriptorium-upload';
+import { registerEdition, importUnits } from './scriptorium-import';
 import { annotations } from './scriptorium-annotations';
 
 /** Private library queries. The caller must authenticate and resolve the owner. */
@@ -5,6 +7,7 @@ export async function scriptorium(
   request: Request,
   db: D1Database,
   owner: string,
+  bucket: R2Bucket,
 ): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, '');
@@ -12,6 +15,24 @@ export async function scriptorium(
     Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
   if (!owner) return reply({ error: 'Unauthorized' }, 401);
   if (path === '/faith/scriptorium/annotations') return annotations(request, db, owner);
+  if (path === '/faith/scriptorium/upload') return uploadOriginal(request, bucket, owner);
+  if (request.method === 'POST' && ['/faith/scriptorium/editions','/faith/scriptorium/import'].includes(path)) {
+    try {
+      const raw = await request.text();
+      if (raw.length > 2000000) return reply({ error: 'Too large' }, 413);
+      const input = JSON.parse(raw);
+      if (path.endsWith('/editions')) {
+        if (typeof input.sourceSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(input.sourceSha256))
+          return reply({ error: 'Invalid digest' }, 400);
+        const sourceKey = 'scriptorium/' + owner + '/' + input.sourceSha256;
+        if (!(await bucket.head(sourceKey))) return reply({ error: 'Original missing' }, 404);
+        return reply(await registerEdition(db, owner, { ...input, sourceKey }), 201);
+      }
+      return reply(await importUnits(db, owner, input.edition, input.units));
+    } catch {
+      return reply({ error: 'Import rejected' }, 400);
+    }
+  }
   if (request.method !== 'GET') return reply({ error: 'Method not allowed' }, 405);
   if (path === '/faith/scriptorium') {
     const rows = await db
