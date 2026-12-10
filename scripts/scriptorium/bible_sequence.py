@@ -20,6 +20,14 @@ class Sequence:
             self.verse = 0
             self.part = ""
             return "candidate"
+        if kind == "chapter" and marker.get("psalm_heading"):
+            if self.book != "Salmos":
+                if number := marker["number"]:
+                    if number != 1:
+                        return "ambiguous"
+                self.book = "Salmos"
+                self.chapter = self.verse = 0
+                self.part = ""
         if not self.book:
             return "ambiguous"
         number = marker["number"]
