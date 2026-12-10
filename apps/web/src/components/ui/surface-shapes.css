@@ -1,6 +1,11 @@
 .jardim-squircle {
   border-radius: var(--squircle-radius, 18px);
 }
+@supports not (corner-shape: squircle) {
+  .jardim-squircle {
+    clip-path: shape(from 0 24px, curve to 24px 0 with 0 0, line to calc(100% - 24px) 0, curve to 100% 24px with 100% 0, line to 100% calc(100% - 24px), curve to calc(100% - 24px) 100% with 100% 100%, line to 24px 100%, curve to 0 calc(100% - 24px) with 0 100%, close);
+  }
+}
 @supports (corner-shape: squircle) {
   .jardim-squircle {
     corner-shape: squircle;
