@@ -1,3 +1,4 @@
+import { ScriptoriumMemory } from './ScriptoriumMemory';
 import { ScriptoriumReader } from './ScriptoriumReader';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   return (await response.json()).items;
 }
 export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
+  const [memory, setMemory] = useState(false);
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
   const [edition, setEdition] = useState('');
@@ -32,6 +34,8 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         <h2 className="jardim-editorial text-3xl">Scriptorium</h2>
         <p className="text-sm text-muted-foreground">Sua biblioteca de fé e estudo.</p>
       </header>
+      <Button variant="outline" aria-pressed={memory} onClick={() => setMemory(!memory)}>{memory ? 'Voltar à biblioteca' : 'Memoria'}</Button>
+      {memory ? <ScriptoriumMemory /> : <>
       <form className="flex gap-2" onSubmit={event => { event.preventDefault(); setSearch(draft.trim()); }}>
         <Input aria-label="Pesquisar na biblioteca" placeholder="Palavra ou referência" value={draft} onChange={event => setDraft(event.target.value)} />
         <Button type="submit" aria-label="Pesquisar"><Search className="size-4" /></Button>
@@ -54,6 +58,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
       {search && results.isError && <Button variant="outline" onClick={() => void results.refetch()}>Repetir pesquisa</Button>}
       {search && results.isSuccess && !visible.length && <p>Nenhum resultado.</p>}
       {search && visible.map(unit => <article key={unit.id} className="space-y-2 rounded-xl border border-border p-4"><h3 className="font-semibold">{unit.reference}</h3><p className="whitespace-pre-wrap break-words leading-relaxed">{unit.body}</p></article>)}
+      </>}
     </section>
   );
 }
