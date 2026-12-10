@@ -27,7 +27,9 @@ def canonical_audit(layout_pages, source_pages):
                     continue
                 following = next((m for m in matches if m["offset"] > boundary["offset"]), None)
                 if following and following["number"] == 1:
-                    accepted.append(boundary)
+                    subsequent = next((m for m in matches if m["offset"] > following["offset"]), None)
+                    intervening = any(following["offset"] < b["offset"] < subsequent["offset"] for b in boundaries) if subsequent else True
+                    accepted.append({**boundary, "chapter_anchor": bool(subsequent and subsequent["number"] == 2 and not intervening)})
             # Preserve aligned markers but bound spans at unresolved candidates and page edges.
             if unresolved:
                 accepted.append({"kind": "barrier", "number": 0, "offset": 0})
