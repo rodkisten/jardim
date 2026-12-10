@@ -25,10 +25,11 @@ def canonical_audit(layout_pages, source_pages):
                 following = next((m for m in matches if m["offset"] > boundary["offset"]), None)
                 if following and following["number"] == 1:
                     accepted.append(boundary)
-            # Never extend spans across pages containing unresolved evidence.
+            # Preserve aligned markers but bound spans at unresolved candidates and page edges.
             if unresolved:
                 accepted.append({"kind": "barrier", "number": 0, "offset": 0})
-                matches = []
+                accepted.extend({"kind": "barrier", "number": 0, "offset": c["offset"]} for c in candidates if c["kind"] == "verse" and c["offset"] not in {m["offset"] for m in matches})
+                accepted.append({"kind": "barrier", "number": 0, "offset": len(sources[ordinal]["body"].encode("utf-16-le")) // 2})
             yield ordinal, sorted(accepted + matches, key=lambda m: m["offset"])
     validated = list(validate_pages(events()))
     return build_spans(sorted(sources.values(), key=lambda p: p["ordinal"]), validated)
