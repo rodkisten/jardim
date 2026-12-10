@@ -11,7 +11,7 @@ export async function parseHtml(html: string, root = 'body') {
   let section = 0;
   const rewriter = new HTMLRewriter()
     .on(EXCLUDED, { element(element) { element.remove(); } })
-    .on(root + ' :is(' + BLOCKS + ')', {
+    .on(BLOCKS.split(',').map(tag => root + ' ' + tag).join(','), {
       element(element) {
         const block = { text: '', tag: element.tagName };
         active.push(block);

@@ -1,5 +1,6 @@
 import { previewEdition } from './preview';
 import { importHtmlEdition } from './import-html';
+import { discoverWorks } from './discovery';
 import { sources } from './sources';
 
 export async function alexandriaRoute(
@@ -16,7 +17,7 @@ export async function alexandriaRoute(
   if (path === '/faith/alexandria/sources' && request.method === 'GET') {
     return reply({ items: sources });
   }
-  if (!['/faith/alexandria/import', '/faith/alexandria/preview'].includes(path) || request.method !== 'POST') {
+  if (!['/faith/alexandria/import', '/faith/alexandria/preview', '/faith/alexandria/discover'].includes(path) || request.method !== 'POST') {
     return reply({ error: 'Not found' }, 404);
   }
   if (body === null) return reply({ error: 'Too large' }, 413);
@@ -25,6 +26,10 @@ export async function alexandriaRoute(
   }
   try {
     const input = JSON.parse(body);
+    if (path === '/faith/alexandria/discover') {
+      if (typeof input?.url !== 'string') return reply({ error: 'Invalid URL' }, 400);
+      return reply(await discoverWorks(input.url));
+    }
     if (path === '/faith/alexandria/preview') {
       if (typeof input?.url !== 'string') return reply({ error: 'Invalid URL' }, 400);
       return reply(await previewEdition(input.url, input.manifest));

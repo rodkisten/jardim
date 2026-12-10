@@ -2,7 +2,7 @@ import { parseHtml } from './html';
 import { identifySource } from './sources';
 
 const roots: Record<string, readonly string[]> = {
-  vatican: ['.documento', '.document', 'article', 'main'],
+  vatican: ['.documento', '.document', '.text', 'article', 'main'],
   didasteia: ['.entry-content', 'article', 'main'],
   wikisource: ['.mw-parser-output'],
   gutenberg: ['#pg-body', 'main', 'body'],
