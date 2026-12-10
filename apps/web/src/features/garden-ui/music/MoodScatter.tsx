@@ -1,0 +1,10 @@
+import { Frame } from '../widget-shared';
+import type { MusicBlockOf } from './schema';
+
+export function MoodScatter({ block }: { block: MusicBlockOf<'mood-scatter'> }) {
+  return (
+    <Frame title={block.title}>
+      <div><svg viewBox="0 0 240 180" className="w-full" role="img" aria-label="Valência horizontal, energia vertical"><path d="M20 10V160H230 M125 10V160 M20 85H230" stroke="currentColor" opacity=".25" fill="none"/>{block.points.map(p => <circle key={p.id} cx={20+p.valence*210} cy={160-p.energy*150} r="5" fill="var(--primary)"><title>{p.label}</title></circle>)}</svg><p className="text-xs text-muted-foreground">Valência → · Energia ↑</p></div>
+    </Frame>
+  );
+}
