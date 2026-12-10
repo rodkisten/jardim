@@ -1,3 +1,4 @@
+import { ScriptoriumReader } from './ScriptoriumReader';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Search } from 'lucide-react';
@@ -48,6 +49,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         ))}
       </div>
       {catalog.isSuccess && !editions.length && <p className="text-sm text-muted-foreground">Nenhuma obra importada.</p>}
+      {edition && !search && <ScriptoriumReader key={edition} edition={edition} />}
       {search && results.isPending && <p role="status">Pesquisando…</p>}
       {search && results.isError && <Button variant="outline" onClick={() => void results.refetch()}>Repetir pesquisa</Button>}
       {search && results.isSuccess && !visible.length && <p>Nenhum resultado.</p>}
