@@ -66,7 +66,7 @@ export async function renderOrbImage(
     const result = await ORB_MEDIA_API.fetch(
       new Request('https://media.migos.club/v1/image/transform', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + ORB_MEDIA_TOKEN, 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer ' + ORB_MEDIA_TOKEN, 'Content-Type': 'application/json', Accept: 'application/vnd.orb.image' },
         body: JSON.stringify(
           typeof preset === 'string' ? { key, preset } : { key, transform: preset },
         ),
@@ -77,6 +77,16 @@ export async function renderOrbImage(
     if (!result.ok) {
       await result.body?.cancel();
       return null;
+    }
+    const expectedType = 'image/' + (typeof preset === 'string' ? 'webp' : preset.format);
+    if (result.headers.get('Content-Type')?.split(';')[0] === expectedType) {
+      const cache = result.headers.get('X-Orb-Media-Cache');
+      return new Response(result.body, { headers: {
+        'Content-Type': expectedType,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Jardim-Media-Engine': cache === 'HIT' ? 'orb-cache' : 'orb',
+      } });
     }
     const payload = (await result.json()) as { url?: string; expires?: number };
     const target = new URL(payload.url ?? '');
