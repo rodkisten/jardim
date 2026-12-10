@@ -21,7 +21,7 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
   if (query.isError && !query.data) return <Button onClick={() => void query.refetch()}>Tentar novamente</Button>;
   const units = query.data?.pages.flat() ?? [];
   return <section aria-label="Leitor" className="space-y-5">
-    {!units.length && <div className="space-y-3"><p className="text-muted-foreground">Texto ainda não indexado. O PDF original está disponível para leitura.</p><a className="inline-flex rounded-lg border border-border px-4 py-2" href={'/faith/scriptorium/original?' + new URLSearchParams({ edition })} target="_blank" rel="noopener noreferrer">Abrir PDF original</a></div>
+    {!units.length && <div className="space-y-3"><p className="text-muted-foreground">Texto ainda não indexado. O PDF original está disponível para leitura.</p><a className="inline-flex rounded-lg border border-border px-4 py-2" href={'/faith/scriptorium/original?' + new URLSearchParams({ edition })} target="_blank" rel="noopener noreferrer">Abrir PDF original</a></div>}
     {annotations.query.isError && <Button variant="outline" onClick={() => void annotations.query.refetch()}>Recarregar anotações</Button>}
     {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
     {units.map(unit => <AnnotatedUnit key={unit.id} unit={unit} state={annotations} />)}
