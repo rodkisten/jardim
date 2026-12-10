@@ -1,48 +1,46 @@
-import { defineConfig } from 'vite';
+
+import { defineConfig, type Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import './tooling/pwa-icons.mjs';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
-import { transform } from 'lightningcss';
-import smoothCorners from './scripts/lightningcss-smooth-corners.js';
+import { compileSmoothCorners } from './scripts/lightningcss-smooth-corners.js';
 
-function lightningSmoothCornersPlugin() {
-  const visitor = smoothCorners({
-    auto: true,
-    autoMinSize: 5,
-    props: /^--radius/,
-  });
-
+function lightningSmoothCornersPlugin(): Plugin {
   return {
     name: 'vite-lightningcss-smooth-corners',
     enforce: 'post',
+    apply: 'build',
+
     generateBundle(_, bundle) {
       for (const [fileName, asset] of Object.entries(bundle)) {
-        if (fileName.endsWith('.css') && asset.type === 'asset') {
-          const result = transform({
-            filename: fileName,
-            code: Buffer.from(asset.source),
-            minify: true,
-            errorRecovery: true,
-            visitor,
-          });
+        if (!fileName.endsWith('.css')) continue;
+        if (asset.type !== 'asset') continue;
 
-          const supportsBlock = visitor.flushSupports();
-          let finalCss = result.code.toString();
+        const source = Buffer.from(asset.source).toString();
 
-          if (supportsBlock) {
-            const minifiedSupports = transform({
-              filename: fileName,
-              code: Buffer.from(supportsBlock),
-              minify: true,
-              errorRecovery: true,
-            });
-            finalCss += minifiedSupports.code.toString();
-          }
+        asset.source = compileSmoothCorners(
+          source,
+          {
+            auto: true,
+            autoMinSize: 5,
+            scale: 1.715,
+            rootFontSize: 16,
 
-          asset.source = finalCss;
-        }
+            vars: {
+              '--radius-xs': '0.125rem',
+              '--radius-sm': '0.25rem',
+              '--radius-md': '0.375rem',
+              '--radius-lg': '0.5rem',
+              '--radius-xl': '0.75rem',
+              '--radius-2xl': '1rem',
+              '--radius-3xl': '1.5rem',
+              '--radius-4xl': '2rem',
+            },
+          },
+          fileName,
+        );
       }
     },
   };
@@ -65,18 +63,24 @@ export default defineConfig({
 
   plugins: [
     tailwindcss(),
+
     lightningSmoothCornersPlugin(),
+
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'prompt',
       injectRegister: false,
+
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}'],
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}',
+        ],
         globIgnores: ['**/downloads/**'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },
+
       manifest: {
         name: 'Jardim',
         short_name: 'Jardim',
@@ -87,12 +91,24 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#101113',
         theme_color: '#101113',
+
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          {
+            src: '/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
         ],
       },
     }),
+
     ...(uploadSourceMaps
       ? [
           sentryVitePlugin({
@@ -100,27 +116,57 @@ export default defineConfig({
             org: 'rustrak',
             project: 'jardim',
             authToken,
+
             headers: {
               'CF-Access-Client-Id': clientId!,
               'CF-Access-Client-Secret': clientSecret!,
             },
+
             telemetry: false,
-            release: { name: process.env.VITE_APP_RELEASE, create: false, finalize: false },
-            sourcemaps: { delete: true },
+
+            release: {
+              name: process.env.VITE_APP_RELEASE,
+              create: false,
+              finalize: false,
+            },
+
+            sourcemaps: {
+              delete: true,
+            },
           }),
         ]
       : []),
   ],
-  oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
+
+  oxc: {
+    jsx: {
+      runtime: 'automatic',
+      importSource: 'react',
+    },
+  },
+
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./apps/web/src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(
+        new URL('./apps/web/src', import.meta.url),
+      ),
+    },
+
     dedupe: ['react', 'react-dom'],
   },
+
   build: {
-    outDir: fileURLToPath(new URL('./dist/web', import.meta.url)),
+    outDir: fileURLToPath(
+      new URL('./dist/web', import.meta.url),
+    ),
+
     emptyOutDir: true,
+
+    // CSS is optimized by compileSmoothCorners.
     cssMinify: false,
+
     sourcemap: uploadSourceMaps ? 'hidden' : false,
+
     rolldownOptions: {
       onwarn(warning, warn) {
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
@@ -128,6 +174,7 @@ export default defineConfig({
       },
     },
   },
+
   server: {
     proxy: {
       '/v1': 'http://localhost:8787',
