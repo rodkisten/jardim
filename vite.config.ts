@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import './tooling/pwa-icons.mjs';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
+import { collectRadiusTokens, resolveStableTokens } from './scripts/smooth-corners/tokens.js';
 import { compileSmoothCorners } from './scripts/lightningcss-smooth-corners.js';
 
 function lightningSmoothCornersPlugin(): Plugin {
@@ -14,6 +15,12 @@ function lightningSmoothCornersPlugin(): Plugin {
     apply: 'build',
 
     generateBundle(_, bundle) {
+      const sources = Object.entries(bundle).flatMap(([name, asset]) =>
+        name.endsWith('.css') && asset.type === 'asset'
+          ? [Buffer.from(asset.source).toString()]
+          : [],
+      );
+      const vars = resolveStableTokens(collectRadiusTokens(sources));
       for (const [fileName, asset] of Object.entries(bundle)) {
         if (!fileName.endsWith('.css')) continue;
         if (asset.type !== 'asset') continue;
@@ -27,17 +34,7 @@ function lightningSmoothCornersPlugin(): Plugin {
             autoMinSize: 5,
             scale: 1.715,
             rootFontSize: 16,
-
-            vars: {
-              '--radius-xs': '0.125rem',
-              '--radius-sm': '0.25rem',
-              '--radius-md': '0.375rem',
-              '--radius-lg': '0.5rem',
-              '--radius-xl': '0.75rem',
-              '--radius-2xl': '1rem',
-              '--radius-3xl': '1.5rem',
-              '--radius-4xl': '2rem',
-            },
+            vars,
           },
           fileName,
         );

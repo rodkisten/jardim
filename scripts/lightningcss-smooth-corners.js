@@ -1,6 +1,8 @@
 
 import postcss from 'postcss'
 import { transform } from 'lightningcss'
+import { collectRadiusTokens, resolveStableTokens } from './smooth-corners/tokens.js'
+import { hasEnhancement } from './smooth-corners/idempotency.js'
 
 const DEFAULTS = {
   auto: true,
@@ -313,7 +315,7 @@ function enhanceRule(rule, options) {
     }
   }
 
-  if (!enhanced.nodes.length) return
+  if (!enhanced.nodes.length || hasEnhancement(rule, enhanced)) return
 
   const supports = postcss.atRule({
     name: 'supports',
@@ -342,6 +344,7 @@ export default function smoothCorners(css, userOptions = {}) {
   }
 
   const root = postcss.parse(css)
+  options.vars = userOptions.vars ?? resolveStableTokens(collectRadiusTokens([root]))
 
   // Snapshot original rules to avoid visiting generated rules.
   const rules = []
