@@ -56,6 +56,11 @@ export async function renderOrbImage(
     } else {
       await object.body.cancel();
     }
+    const variant = JSON.stringify(preset);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key + ':v2:' + variant));
+    const cacheKey = 'derived/jardim/v2/' + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') + '.' + (typeof preset === 'string' ? 'webp' : preset.format);
+    const cached = await ORB_MEDIA.get(cacheKey);
+    if (cached) return new Response(cached.body, { headers: { 'Content-Type': cached.httpMetadata?.contentType ?? 'image/webp', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Jardim-Media-Engine': 'orb-cache' } });
     const result = await ORB_MEDIA_API.fetch(
       new Request('https://media.migos.club/v1/image/transform', {
         method: 'POST',
@@ -88,7 +93,10 @@ export async function renderOrbImage(
       await image.body?.cancel();
       return null;
     }
-    return new Response(image.body, {
+    const bytes = await image.arrayBuffer();
+    if (bytes.byteLength > 8 * 1024 * 1024 || !bytes.byteLength) return null;
+    await ORB_MEDIA.put(cacheKey, bytes, { httpMetadata: { contentType: 'image/' + format } });
+    return new Response(bytes, {
       headers: {
         'Content-Type': 'image/' + format,
         'Cache-Control': 'private, no-store',
