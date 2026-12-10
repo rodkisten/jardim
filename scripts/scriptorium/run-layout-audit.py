@@ -1,0 +1,39 @@
+"""Audit original PDF against imported D1 pages without writes."""
+import hashlib
+import importlib.util
+import json
+import os
+import tempfile
+import urllib.parse
+import urllib.request
+from pathlib import Path
+import fitz
+from bible_layout_audit import audit
+
+def load(name, filename):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def main():
+    source = load("source_audit", "audit-bible.py")
+    layout = load("pdf_layout", "pdf-layout.py")
+    account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    base = f"https://api.cloudflare.com/client/v4/accounts/{account}"
+    key = "scriptorium/personal/2deaec3e7684cf9fe399fa11d7372c01c47ce74f2d33d7594f871d12a66e01bd"
+    req = urllib.request.Request(base + "/r2/buckets/jardim-media/objects/" + urllib.parse.quote(key, safe=""), headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"]})
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "original.pdf"
+        with urllib.request.urlopen(req, timeout=120) as response:
+            path.write_bytes(response.read())
+        if hashlib.sha256(path.read_bytes()).hexdigest() != key.split("/")[-1]:
+            raise RuntimeError("Source digest mismatch")
+        with fitz.open(path) as document:
+            report = audit((layout.extract_page(page) for page in document), source.load_pages())
+    print(json.dumps(report["counts"], indent=2))
+    print("Pages with unresolved markers:", len(report["unresolved_pages"]))
+    print(json.dumps(report["unresolved_pages"][:20], indent=2))
+
+if __name__ == "__main__":
+    main()
