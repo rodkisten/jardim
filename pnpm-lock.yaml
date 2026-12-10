@@ -227,6 +227,9 @@ importers:
       happy-dom:
         specifier: 21.0.4
         version: 21.0.4
+      lightningcss:
+        specifier: ^1.33.0
+        version: 1.33.0
       oxfmt:
         specifier: ^0.81.0
         version: 0.81.0

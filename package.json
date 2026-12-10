@@ -41,6 +41,7 @@
     "fake-indexeddb": "6.2.8",
     "globals": "17.14.0",
     "happy-dom": "21.0.4",
+    "lightningcss": "^1.33.0",
     "oxfmt": "^0.81.0",
     "prisma": "7.10.1",
     "turbo": "2.11.11",

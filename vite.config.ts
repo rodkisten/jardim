@@ -4,6 +4,50 @@ import tailwindcss from '@tailwindcss/vite';
 import './tooling/pwa-icons.mjs';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
+import { transform } from 'lightningcss';
+import smoothCorners from './scripts/lightningcss-smooth-corners.js';
+
+function lightningSmoothCornersPlugin() {
+  const visitor = smoothCorners({
+    auto: true,
+    autoMinSize: 5,
+    props: /^--radius/,
+  });
+
+  return {
+    name: 'vite-lightningcss-smooth-corners',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      for (const [fileName, asset] of Object.entries(bundle)) {
+        if (fileName.endsWith('.css') && asset.type === 'asset') {
+          const result = transform({
+            filename: fileName,
+            code: Buffer.from(asset.source),
+            minify: true,
+            errorRecovery: true,
+            visitor,
+          });
+
+          const supportsBlock = visitor.flushSupports();
+          let finalCss = result.code.toString();
+
+          if (supportsBlock) {
+            const minifiedSupports = transform({
+              filename: fileName,
+              code: Buffer.from(supportsBlock),
+              minify: true,
+              errorRecovery: true,
+            });
+            finalCss += minifiedSupports.code.toString();
+          }
+
+          asset.source = finalCss;
+        }
+      }
+    },
+  };
+}
+
 const uploadSourceMaps = process.env.RUSTRAK_UPLOAD_SOURCEMAPS === '1';
 const authToken = process.env.SENTRY_AUTH_TOKEN;
 const clientId = process.env.CF_ACCESS_CLIENT_ID;
@@ -18,8 +62,10 @@ if (
 
 export default defineConfig({
   root: fileURLToPath(new URL('./apps/web', import.meta.url)),
+
   plugins: [
     tailwindcss(),
+    lightningSmoothCornersPlugin(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -73,7 +119,14 @@ export default defineConfig({
   build: {
     outDir: fileURLToPath(new URL('./dist/web', import.meta.url)),
     emptyOutDir: true,
+    cssMinify: false,
     sourcemap: uploadSourceMaps ? 'hidden' : false,
+    rolldownOptions: {
+      onwarn(warning, warn) {
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
+        warn(warning);
+      },
+    },
   },
   server: {
     proxy: {
