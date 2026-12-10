@@ -65,6 +65,7 @@ export async function publishEntry(env: Env, key: string, raw: string) {
         createdAt: entry.createdAt,
       },
     }),
+    true,
   );
   if (!response.ok) return response;
   const receipt = MutationReceipt.parse(await response.json());
