@@ -26,7 +26,10 @@ describe('publications', () => {
 
   it('rejects invalid revisions and unknown properties', async () => {
     const { env, prepare } = environment();
-    for (const input of [{ ...entry, baseRevision: -1 }, { ...entry, extra: true }]) {
+    for (const input of [
+      { ...entry, baseRevision: -1 },
+      { ...entry, extra: true },
+    ]) {
       expect((await publishEntry(env, 'test', JSON.stringify(input))).status).toBe(400);
     }
     expect(prepare).not.toHaveBeenCalled();
