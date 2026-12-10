@@ -45,6 +45,10 @@ def candidates(text):
         if book and value == value.upper():
             result.append({"kind": "book", "book": book,
                            "offset": utf16_offset(text, line.start())})
+    for match in re.finditer(r"(?mi)^\s*SALMO[ \t]+([1-9][0-9]{0,2})(?:[ \t]*\(([1-9][0-9]{0,2})\))?[ \t]*$", text):
+        number = int(match.group(1))
+        if number <= 150:
+            result.append({"kind": "chapter", "number": number, "offset": utf16_offset(text, match.start()), "psalm_heading": True, "alternate_number": int(match.group(2)) if match.group(2) else None})
     chapters = list(CHAPTER.finditer(text))
     excluded = {m.start(1) for m in chapters}
     for match in chapters:

@@ -1,4 +1,5 @@
 import './ui/surface-shapes.css';
+import './timeline-presence.css';
 import { useEffect, useState } from 'react';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { Music2, Video } from 'lucide-react';
@@ -17,7 +18,7 @@ export function MediaArtworkCard({
   provider?: string;
   lookupListening?: boolean;
 }) {
-  const { ref, ready } = useNearViewport<HTMLAnchorElement>();
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>('640px');
   const [metadata, setMetadata] = useState<{ title: string; image?: Blob; imageAsset?: string }>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
   useEffect(() => {
@@ -40,6 +41,7 @@ export function MediaArtworkCard({
   }, [href, lookupListening, subtitle, ready]);
   const [image, setImage] = useState('');
   const [backdropFailed, setBackdropFailed] = useState(false);
+  const [backdropReady, setBackdropReady] = useState(false);
   useEffect(() => {
     if (!ready) return;
     const controller = new AbortController();
@@ -54,6 +56,7 @@ export function MediaArtworkCard({
   useEffect(() => {
     setImage('');
     setBackdropFailed(false);
+    setBackdropReady(false);
     if (metadata?.imageAsset) {
       setImage(metadata.imageAsset);
       return;
@@ -66,24 +69,27 @@ export function MediaArtworkCard({
   return (
     <a
       ref={ref}
+      data-artwork-ready={ready}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle p-4 text-white focus-visible:outline focus-visible:outline-primary"
-      style={{ backgroundColor: 'var(--card)' }}
+      className="jardim-artwork-entry relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle [--squircle-radius:22px] p-4 text-white focus-visible:outline focus-visible:outline-primary"
+      style={{ backgroundColor: '#252525' }}
     >
       {metadata?.imageAsset && !backdropFailed && (
         <img
-          src={metadata.imageAsset + '?preset=blur'}
+          src={metadata.imageAsset + '?preset=ambient'}
+          onLoad={() => setBackdropReady(true)}
           onError={() => setBackdropFailed(true)}
           alt=""
-          loading="lazy"
+          loading="eager"
           decoding="async"
-          className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35"
+          data-loaded={backdropReady}
+          className="jardim-artwork-ambient pointer-events-none absolute inset-0 -z-10 size-full object-cover"
         />
       )}
-      <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
-      <span style={{ borderRadius: 12 }} className="relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle bg-black/30 shadow-lg">
+      <span className="pointer-events-none absolute inset-0 -z-10 bg-black/25" />
+      <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle [--squircle-radius:12px] bg-black/30 shadow-lg">
         {provider === 'Spotify' ? (
           <Music2 aria-hidden="true" className="size-6 text-white/70" />
         ) : (

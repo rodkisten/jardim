@@ -1,3 +1,4 @@
+import { GardenCodeBlock } from './GardenCodeBlock';
 import { useMountTiming } from '../../app/observability/useMountTiming';
 import { createContext, useMemo, type CSSProperties } from 'react';
 import { z } from 'zod';
@@ -88,6 +89,14 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
       {parts.map((part, i) => {
         if (part.type === 'html')
           return <div key={i} dangerouslySetInnerHTML={{ __html: part.html }} />;
+        if (part.type === 'mermaid' || part.type === 'code')
+          return (
+            <GardenCodeBlock
+              key={i}
+              source={part.source}
+              language={part.type === 'mermaid' ? 'mermaid' : part.language}
+            />
+          );
         if (readTheme(part.source)?.success) return null;
         // Duplicate identities must never share persisted state.
         let id: unknown;

@@ -1,6 +1,8 @@
 """Conservative sequence validation across source pages."""
 from dataclasses import dataclass
 
+SINGLE_CHAPTER = frozenset({'Abdias', 'Filêmon', '2 João', '3 João', 'Judas'})
+
 @dataclass
 class Sequence:
     book: str | None = None
@@ -14,14 +16,29 @@ class Sequence:
             if marker["book"] == self.book:
                 return "ambiguous"
             self.book = marker["book"]
-            self.chapter = self.verse = 0
+            self.chapter = 1 if self.book in SINGLE_CHAPTER else 0
+            self.verse = 0
             self.part = ""
             return "candidate"
+        if kind == "chapter" and marker.get("psalm_heading"):
+            if self.book != "Salmos":
+                if number := marker["number"]:
+                    if number != 1:
+                        return "ambiguous"
+                self.book = "Salmos"
+                self.chapter = self.verse = 0
+                self.part = ""
         if not self.book:
             return "ambiguous"
         number = marker["number"]
         if kind == "chapter":
+            if self.book in SINGLE_CHAPTER and number == 1 and self.verse == 0:
+                return "candidate"
             if number != self.chapter + 1:
+                if marker.get("chapter_anchor") and number > self.chapter and self.book not in SINGLE_CHAPTER:
+                    self.chapter = number
+                    self.verse = 0
+                    self.part = ""
                 return "ambiguous"
             self.chapter = number
             self.verse = 0
@@ -34,6 +51,9 @@ class Sequence:
             self.part = part
             return "candidate"
         if number != self.verse + 1 or part == "b":
+            if marker.get("recovery_anchor") and number > self.verse and part != "b":
+                self.verse = number
+                self.part = part
             return "ambiguous"
         self.verse = number
         self.part = part

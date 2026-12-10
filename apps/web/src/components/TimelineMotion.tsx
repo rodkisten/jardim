@@ -10,8 +10,12 @@ export function TimelineMotion({ className, ...props }: ComponentProps<'div'>) {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        if (entry.isIntersecting) element.dataset.presence = 'visible';
-        else element.dataset.presence = 'outside';
+        if (entry.isIntersecting) {
+          element.dataset.presence = 'visible';
+          observer.unobserve(element);
+        } else {
+          element.dataset.presence = 'outside';
+        }
       },
       { threshold: 0 },
     );

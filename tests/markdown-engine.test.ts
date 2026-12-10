@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatMarkdown,
+  gardenMarkdownParts,
   markdownDiagnostics,
   markdownRoundTripMatches,
   renderMarkdown,
@@ -57,4 +58,10 @@ describe('legacy diary formatting', () => {
     expect(markdownRoundTripMatches('- A\n\n- B', '- A\n- B')).toBe(true);
     expect(markdownRoundTripMatches('- A\n\n- B', '- A\n- C')).toBe(false);
   });
+});
+
+it('preserves Mermaid source in rich Markdown segments', () => {
+  const diagram = 'flowchart TD\n A --> B';
+  const source = '# Architecture\n\n' + '\x60\x60\x60mermaid\n' + diagram + '\n\x60\x60\x60';
+  expect(gardenMarkdownParts(source)[1]).toEqual({ type: 'mermaid', source: diagram });
 });
