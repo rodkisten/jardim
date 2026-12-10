@@ -26,7 +26,7 @@ export function MusicPlayground() {
           <textarea className="mt-1 min-h-80 w-full rounded-md border bg-background p-3 font-mono text-xs" value={source} onChange={(event) => setSource(event.target.value)} spellCheck={false} />
         </label>}
         </div>
-        <div className="min-w-0"><GardenWidget source={source} scope="music-playground" /></div>
+        <div className="min-w-0"><GardenWidget source={source} scope="music-playground" onChange={setSource} /></div>
       </div>
       <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => selectFixture(index)}>Restaurar exemplo</button>
     </section>
