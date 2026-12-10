@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { GardenProperties } from '../GardenProperties';
 import { GardenWidget } from '../GardenWidget';
 import { musicFixtures } from './fixtures';
 
 export function MusicPlayground() {
   const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<'props' | 'json'>('props');
   const [source, setSource] = useState(() => JSON.stringify(musicFixtures[0], null, 2));
   function selectFixture(next: number) {
     setIndex(next);
@@ -18,10 +20,12 @@ export function MusicPlayground() {
         </select>
       </label>
       <div className="grid gap-4 lg:grid-cols-2">
-        <label className="block text-sm">
-          Props JSON
+        <div className="space-y-2">
+          <div className="flex gap-2">{(['props', 'json'] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item} className="rounded border px-3 py-1 text-sm" onClick={() => setMode(item)}>{item === 'props' ? 'Propriedades' : 'JSON'}</button>)}</div>
+          {mode === 'props' ? <GardenProperties source={source} onChange={setSource} /> : <label className="block text-sm">Props JSON
           <textarea className="mt-1 min-h-80 w-full rounded-md border bg-background p-3 font-mono text-xs" value={source} onChange={(event) => setSource(event.target.value)} spellCheck={false} />
-        </label>
+        </label>}
+        </div>
         <div className="min-w-0"><GardenWidget source={source} scope="music-playground" /></div>
       </div>
       <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => selectFixture(index)}>Restaurar exemplo</button>
