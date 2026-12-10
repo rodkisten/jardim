@@ -1,7 +1,6 @@
-import { PARSER_VERSION } from './preview';
+import { parseDocument } from './preview';
 import { importUnits, registerEdition } from '../scriptorium-import';
-import { acquireHtml } from './acquire';
-import { parseSourceHtml } from './adapters';
+import { acquireDocument } from './acquire';
 import { unitBatches } from './normalize';
 
 type ImportRequest = {
@@ -33,19 +32,22 @@ export async function importHtmlEdition(
     !['book', 'document', 'catechism', 'bible'].includes(input.kind)) {
     throw new Error('Invalid edition or missing permission evidence');
   }
-  const original = await acquireHtml(input.url);
-  if (input.expectedSha256 !== original.sha256 || input.parserVersion !== PARSER_VERSION) {
+  const original = await acquireDocument(input.url);
+  if (input.expectedSha256 !== original.sha256) {
     throw new Error('Preview changed; review the document again');
   }
-  const parsed = await parseSourceHtml(original.url, original.html);
+  const parsed = await parseDocument(original);
+  if (input.parserVersion !== parsed.parserVersion) throw new Error('Parser changed; preview again');
   const sourceKey = 'scriptorium/' + owner + '/' + original.sha256;
-  if (!(await bucket.head(sourceKey))) {
+  const existing = await bucket.head(sourceKey);
+  if (existing && existing.customMetadata?.parserVersion !== parsed.parserVersion) throw new Error('Existing edition parser differs');
+  if (!existing) {
     await bucket.put(sourceKey, original.bytes, {
-      httpMetadata: { contentType: 'text/html' },
+      httpMetadata: { contentType: original.contentType },
       customMetadata: {
         sourceUrl: original.url,
         sourceId: original.sourceId,
-        parserVersion: PARSER_VERSION,
+        parserVersion: parsed.parserVersion,
         permissionBasis: input.permission.basis,
         permissionEvidence: input.permission.evidence,
       },
