@@ -14,6 +14,7 @@ type Preset =
   | 'preview'
   | 'cover'
   | 'blur'
+  | 'ambient'
   | {
       width: number;
       height: number;
