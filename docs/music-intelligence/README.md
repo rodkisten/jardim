@@ -1,0 +1,132 @@
+# 🌻 Invisible String & Harmonia
+
+> O Spotify é uma fonte de dados. O Jardim é o dono da memória.
+
+**Status:** proposta de implementação · 10/12/2026
+
+## 🎯 Visão
+
+Transformar músicas em entidades navegáveis, conectadas a reproduções, notas, lugares e memórias. Invisible String é a experiência autobiográfica; Harmonia é o motor de enriquecimento musical. O histórico Spotify já foi importado: reutilizá-lo, sem reimportação obrigatória.
+
+## 🎧 Experiência da faixa
+
+- Rotas internas /music/track/:id, /music/artist/:id, /music/album/:id, /music/playlist/:id e /music.
+- Capa, artista, álbum, duração, gêneros, ação secundária de abrir Spotify e criação de nota vinculada.
+- Reproduções, tempo efetivamente ouvido, dias distintos, ranking, primeira/última escuta, maior sequência e sessões de repetição.
+- Filtros URL: semana, mês, ano, tudo e intervalo personalizado; comparação com período anterior.
+- Histograma por hora local, dia da semana, calendário heatmap, série temporal e lista de eventos.
+- View Transition API: identidade compartilhada da capa, cor dominante, fallback e reduced motion. Mobile-first, dark graphite, tokens semânticos, sem amarelo fixo.
+- Estados de loading, vazio, erro, dados parciais e ausência de permissão.
+
+## 🕸️ Invisible Strings
+
+Conexões diretas: embed, menção explícita, vínculo manual. Indiretas: reprodução durante edição, proximidade temporal, contexto de álbum/artista, semântica de notas quando autorizada. Exibir motivo, evidência, confiança e permitir rejeitar sugestões. Não inferir estado mental pessoal a partir de músicas.
+
+Geografia: somente localização consentida do Jardim correlacionada temporalmente; nunca presumir GPS do Spotify. Mostrar precisão, fonte e desconhecido. Mapas por cidade, filtros e exclusão de dados.
+
+Timeline: agrupar sessões, repetições, notas, fotos e vídeos. Trilha sonora de uma nota; navegação bidirecional; grafo de memórias com relações diretas e inferidas distintas.
+
+## 🧬 Harmonia
+
+| Dimensão | Atributos |
+| --- | --- |
+| Acústica | BPM, tonalidade, modo, compasso, loudness, energia, danceability, acousticness, instrumentalness, liveness, speechiness, valence |
+| Emocional | nostalgia, serenidade, euforia, melancolia, tensão, contemplação, romance, esperança |
+| Autobiográfica | coescuta, notas, sessões, lugares, eras, anotações pessoais |
+
+Mood musical não equivale ao humor do usuário. Valores de diferentes modelos não são necessariamente comparáveis. Não inventar BPM ou substituir ausentes por zero.
+
+### 🔌 Providers
+
+| Fonte | Papel | Condição |
+| --- | --- | --- |
+| [ReccoBeats](https://reccobeats.com/) | Primeiro candidato a audio features | Verificar cobertura, API, quotas, licença e armazenamento |
+| [MusicBrainz](https://musicbrainz.org/) | Identidade, ISRC, MBID, metadados | Respeitar rate limit e licença |
+| [Last.fm](https://www.last.fm/api) | Tags e similaridade | Verificar termos e credenciais |
+| [AcousticBrainz](https://acousticbrainz.org/data) | Dataset histórico | Coleta encerrada; cobertura limitada |
+| [Essentia](https://essentia.upf.edu/) | Análise própria na VPS | Apenas áudio autorizado; verificar licenças de biblioteca/modelos |
+
+Spotify restringe endpoints de audio features, analysis e recommendations; verificar permissões atuais da aplicação. Não baixar streams protegidos, nem usar conteúdo Spotify para treinamento de IA. Avaliar termos de cada fonte antes de processamento, embeddings ou persistência.
+
+Essentia: RhythmExtractor, KeyExtractor, loudness, MFCC, modelos Discogs-EffNet/MusiCNN e classificadores de mood/dança quando disponíveis e licenciados. Chromaprint para identificação. FFmpeg para entrada autorizada. Modelos locais opcionais, sem LLM obrigatória.
+
+### 🏗️ Arquitetura proposta
+
+```mermaid
+flowchart TD
+  A[Histórico existente] --> B[Catálogo normalizado]
+  B --> C[Enrichment queue]
+  C --> D[Provider registry]
+  D --> E[ReccoBeats]
+  D --> F[MusicBrainz / Last.fm]
+  D --> G[Essentia VPS opcional]
+  E --> H[Feature store]
+  F --> H
+  G --> H
+  H --> I[Music API]
+  A --> I
+  J[Notas e contexto autorizado] --> I
+  I --> K[Music Observatory]
+```
+
+Reutilizar arquitetura existente após auditoria: React 19, TanStack Router/Query, Dexie, shadcn/ui, Tailwind v4, Cloudflare + VPS. D1/Queues/Vectorize são candidatos, não dependências confirmadas. Sem GCP. Componentes pequenos, lazy loading, contratos tipados, sem duplicar integração existente.
+
+Entidades propostas: MusicTrack, MusicArtist, MusicAlbum, MusicPlaylist, ListeningEvent, ListeningSession, MusicAudioFeatures, MusicRelation, MusicNoteRelation, MusicLocation, MusicEra, MusicAnnotation, MusicImportJob.
+
+```ts
+interface MusicFeature<T> {
+  value: T;
+  provider: string;
+  method: "analysis" | "catalog" | "inference" | "manual";
+  confidence?: number;
+  modelVersion?: string;
+  updatedAt: string;
+}
+```
+
+Registry por capability, limites, timeout, retry com jitter, circuit breaker, fallback e proveniência por atributo. Matching Spotify ID, ISRC, MBID; fallback por título/artista/duração com confiança e revisão de ambiguidades (live/remaster/version). Preservar observações conflitantes e overrides manuais.
+
+Backfill incremental por faixa única, priorizar favoritas; checkpoint, idempotência, dedup, cancelamento, retry limitado e dead letter. Métricas de cobertura por atributo/provedor, custo e falhas. Nenhuma chamada externa em render. Não enviar notas privadas a providers musicais.
+
+## 📊 Music Observatory
+
+Dashboard por período: plays, minutos, faixas, artistas, álbuns, gêneros, ranking, heatmap, eras, descoberta e sessões. Mood Explorer: valência × ativação, filtros e seleção de faixa; Mood Timeline: energia/valência ao longo do dia com cobertura explícita. DNA radar, barras e BPM; similaridade acústica, harmônica, por tags, coescuta e memórias, com razões explicáveis. Busca combinável por BPM, energia, gênero, mood, data, local, artista e notas; embeddings opcionais somente sobre dados autorizados.
+
+### ✨ Experiências adicionais
+
+| Recurso | Resultado |
+| --- | --- |
+| Music Time Machine / On This Day | Reviver trilha sonora de uma data |
+| Daily Replay / Jardim Wrapped | Retrospectivas diária, semanal, mensal e anual |
+| Album Journey | Progresso na discografia |
+| Forgotten Songs / Obsessions | Redescobertas e períodos de repetição |
+| Musical Eras / Music DNA | Evolução de hábitos e gosto |
+| Listening Graph | Transições entre faixas |
+| Discovery Timeline | Primeira escuta observada |
+| Music Annotations | Notas pessoais por timestamp |
+| Memory Soundtrack | Fotos, vídeos e músicas do período |
+| Listening Rituals | Padrões de escuta por rotina |
+| Musical Constellations | Grafo navegável |
+| Semantic Search | Busca por descrição e lembranças |
+
+## 🌱 Garden UI
+
+Reutilizar schema e registry existentes; auditar antes de criar novos widgets. Propostas: MusicTrackCard, MusicStatsGrid, ListeningHeatmap, ListeningHistory, MusicDNA, MoodScatter, MoodTimeline, MusicRelations, MusicLocationMap, MusicSessionTimeline, MusicTopAlbums, MusicEnrichmentProgress. Componentes editáveis no Tiptap, lazy e reutilizáveis em notas; dados reais via IDs e filtros, não snapshots fictícios por padrão. Fixtures de demonstração claramente rotuladas.
+
+## 📐 Métricas e privacidade
+
+ListeningEvent é fonte de verdade. Distinguir eventos observados, plays qualificados e tempo ouvido; documentar limiar e cobertura, não estimar duração integral quando desconhecida. Intervalos semiabertos, UTC armazenado e timezone selecionável; semanas ISO, DST, dedup sem colapsar repetições legítimas. Escopos por usuário, autorização em cada endpoint, logs sem tokens/coord. Exportação/exclusão e consentimento granular. Migrações aditivas, feature flag, rollback sem apagar histórico.
+
+## 🚀 Roadmap e critérios de aceite
+
+- [ ] F0: inventário de código, schema, histórico, permissões e Garden registry; amostra estratificada de catálogo e teste de cobertura/licença/quotas ReccoBeats.
+- [ ] F1: registry, identidade, feature store e backfill idempotente; mocks, retries, métricas, sem reimportar histórico.
+- [ ] F2: Track Detail, agregações, filtros URL, transições e navegação interna; testes de timezone, ausência de dados e acessibilidade.
+- [ ] F3: Invisible Strings, notas, sessões, localização consentida e timeline; explicabilidade e rejeição de relações.
+- [ ] F4: Observatory, artistas, álbuns, playlists, heatmaps e retrospectivas.
+- [ ] F5: mood, similaridade, busca, providers adicionais e Essentia opcional após validação de recursos/licenças.
+- [ ] F6: Garden widgets, Wrapped, eras, anotações e polish.
+
+Validação: testes unitários Vitest, integração com fixtures, isolamento de usuário, migração/rollback, typecheck na VPS, build e smoke test mobile. Lint conforme política vigente. Sem deploy/merge automático desta proposta. Custos, cobertura, permissões e schema real ainda não verificados.
+
+**Próximo passo:** F0 antes de alterar runtime ou banco.
