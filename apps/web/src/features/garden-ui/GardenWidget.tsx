@@ -5,7 +5,15 @@ import { Frame } from './widget-shared';
 import { parseGardenBlock } from './schema';
 import { RenderBlock } from './GardenRenderer';
 import './garden-ui.css';
-export function GardenWidget({ source, scope, onChange }: { source: string; scope?: string; onChange?: (source: string) => void }) {
+export function GardenWidget({
+  source,
+  scope,
+  onChange,
+}: {
+  source: string;
+  scope?: string;
+  onChange?: (source: string) => void;
+}) {
   const result = useMemo(() => parseGardenBlock(source), [source]);
   if (!result.ok)
     return (
@@ -30,7 +38,13 @@ export function GardenWidget({ source, scope, onChange }: { source: string; scop
       target = (target as Record<string, unknown>)[key];
     }
     const last = keys.at(-1);
-    if (!last || !target || typeof target !== 'object' || ['__proto__', 'constructor', 'prototype', 'id', 'type', 'version'].includes(last)) return;
+    if (
+      !last ||
+      !target ||
+      typeof target !== 'object' ||
+      ['__proto__', 'constructor', 'prototype', 'id', 'type', 'version'].includes(last)
+    )
+      return;
     (target as Record<string, unknown>)[last] = value;
     const next = JSON.stringify(draft, null, 2);
     if (parseGardenBlock(next).ok) onChange?.(next);

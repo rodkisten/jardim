@@ -22,15 +22,34 @@ describe('music widget contracts', () => {
 
   it('rejects out-of-range mood scores', () => {
     const fixture = musicFixtures.find((item) => item.type === 'mood-scatter');
-    expect(MusicBlock.safeParse({ ...fixture, points: [{ id: 'bad', label: 'Bad', energy: 2, valence: 0 }] }).success).toBe(false);
+    expect(
+      MusicBlock.safeParse({
+        ...fixture,
+        points: [{ id: 'bad', label: 'Bad', energy: 2, valence: 0 }],
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects invalid latitude', () => {
     const fixture = musicFixtures.find((item) => item.type === 'music-location-map');
-    expect(MusicBlock.safeParse({ ...fixture, locations: [{ id: 'bad', label: 'Bad', latitude: 91, longitude: 0, plays: 1 }] }).success).toBe(false);
+    expect(
+      MusicBlock.safeParse({
+        ...fixture,
+        locations: [{ id: 'bad', label: 'Bad', latitude: 91, longitude: 0, plays: 1 }],
+      }).success,
+    ).toBe(false);
   });
 
   it('preserves legacy music blocks', () => {
-    expect(GardenBlock.safeParse({ version: 1, id: 'legacy', type: 'music', title: 'Track', artist: 'Artist', url: 'https://open.spotify.com/' }).success).toBe(true);
+    expect(
+      GardenBlock.safeParse({
+        version: 1,
+        id: 'legacy',
+        type: 'music',
+        title: 'Track',
+        artist: 'Artist',
+        url: 'https://open.spotify.com/',
+      }).success,
+    ).toBe(true);
   });
 });

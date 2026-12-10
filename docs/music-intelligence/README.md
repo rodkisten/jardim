@@ -28,23 +28,23 @@ Timeline: agrupar sessões, repetições, notas, fotos e vídeos. Trilha sonora 
 
 ## 🧬 Harmonia
 
-| Dimensão | Atributos |
-| --- | --- |
-| Acústica | BPM, tonalidade, modo, compasso, loudness, energia, danceability, acousticness, instrumentalness, liveness, speechiness, valence |
-| Emocional | nostalgia, serenidade, euforia, melancolia, tensão, contemplação, romance, esperança |
-| Autobiográfica | coescuta, notas, sessões, lugares, eras, anotações pessoais |
+| Dimensão       | Atributos                                                                                                                        |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Acústica       | BPM, tonalidade, modo, compasso, loudness, energia, danceability, acousticness, instrumentalness, liveness, speechiness, valence |
+| Emocional      | nostalgia, serenidade, euforia, melancolia, tensão, contemplação, romance, esperança                                             |
+| Autobiográfica | coescuta, notas, sessões, lugares, eras, anotações pessoais                                                                      |
 
 Mood musical não equivale ao humor do usuário. Valores de diferentes modelos não são necessariamente comparáveis. Não inventar BPM ou substituir ausentes por zero.
 
 ### 🔌 Providers
 
-| Fonte | Papel | Condição |
-| --- | --- | --- |
-| [ReccoBeats](https://reccobeats.com/) | Primeiro candidato a audio features | Verificar cobertura, API, quotas, licença e armazenamento |
-| [MusicBrainz](https://musicbrainz.org/) | Identidade, ISRC, MBID, metadados | Respeitar rate limit e licença |
-| [Last.fm](https://www.last.fm/api) | Tags e similaridade | Verificar termos e credenciais |
-| [AcousticBrainz](https://acousticbrainz.org/data) | Dataset histórico | Coleta encerrada; cobertura limitada |
-| [Essentia](https://essentia.upf.edu/) | Análise própria na VPS | Apenas áudio autorizado; verificar licenças de biblioteca/modelos |
+| Fonte                                             | Papel                               | Condição                                                          |
+| ------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
+| [ReccoBeats](https://reccobeats.com/)             | Primeiro candidato a audio features | Verificar cobertura, API, quotas, licença e armazenamento         |
+| [MusicBrainz](https://musicbrainz.org/)           | Identidade, ISRC, MBID, metadados   | Respeitar rate limit e licença                                    |
+| [Last.fm](https://www.last.fm/api)                | Tags e similaridade                 | Verificar termos e credenciais                                    |
+| [AcousticBrainz](https://acousticbrainz.org/data) | Dataset histórico                   | Coleta encerrada; cobertura limitada                              |
+| [Essentia](https://essentia.upf.edu/)             | Análise própria na VPS              | Apenas áudio autorizado; verificar licenças de biblioteca/modelos |
 
 Spotify restringe endpoints de audio features, analysis e recommendations; verificar permissões atuais da aplicação. Não baixar streams protegidos, nem usar conteúdo Spotify para treinamento de IA. Avaliar termos de cada fonte antes de processamento, embeddings ou persistência.
 
@@ -77,7 +77,7 @@ Entidades propostas: MusicTrack, MusicArtist, MusicAlbum, MusicPlaylist, Listeni
 interface MusicFeature<T> {
   value: T;
   provider: string;
-  method: "analysis" | "catalog" | "inference" | "manual";
+  method: 'analysis' | 'catalog' | 'inference' | 'manual';
   confidence?: number;
   modelVersion?: string;
   updatedAt: string;
@@ -94,20 +94,20 @@ Dashboard por período: plays, minutos, faixas, artistas, álbuns, gêneros, ran
 
 ### ✨ Experiências adicionais
 
-| Recurso | Resultado |
-| --- | --- |
-| Music Time Machine / On This Day | Reviver trilha sonora de uma data |
-| Daily Replay / Jardim Wrapped | Retrospectivas diária, semanal, mensal e anual |
-| Album Journey | Progresso na discografia |
-| Forgotten Songs / Obsessions | Redescobertas e períodos de repetição |
-| Musical Eras / Music DNA | Evolução de hábitos e gosto |
-| Listening Graph | Transições entre faixas |
-| Discovery Timeline | Primeira escuta observada |
-| Music Annotations | Notas pessoais por timestamp |
-| Memory Soundtrack | Fotos, vídeos e músicas do período |
-| Listening Rituals | Padrões de escuta por rotina |
-| Musical Constellations | Grafo navegável |
-| Semantic Search | Busca por descrição e lembranças |
+| Recurso                          | Resultado                                      |
+| -------------------------------- | ---------------------------------------------- |
+| Music Time Machine / On This Day | Reviver trilha sonora de uma data              |
+| Daily Replay / Jardim Wrapped    | Retrospectivas diária, semanal, mensal e anual |
+| Album Journey                    | Progresso na discografia                       |
+| Forgotten Songs / Obsessions     | Redescobertas e períodos de repetição          |
+| Musical Eras / Music DNA         | Evolução de hábitos e gosto                    |
+| Listening Graph                  | Transições entre faixas                        |
+| Discovery Timeline               | Primeira escuta observada                      |
+| Music Annotations                | Notas pessoais por timestamp                   |
+| Memory Soundtrack                | Fotos, vídeos e músicas do período             |
+| Listening Rituals                | Padrões de escuta por rotina                   |
+| Musical Constellations           | Grafo navegável                                |
+| Semantic Search                  | Busca por descrição e lembranças               |
 
 ## 🌱 Garden UI
 
