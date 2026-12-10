@@ -3,7 +3,17 @@ import type { GardenBlock } from './schema';
 
 function lazyWithPreload<T extends ComponentType<never>>(load: () => Promise<{ default: T }>) {
   let pending: Promise<{ default: T }> | undefined;
-  const preload = () => (pending ??= load().catch((error: unknown) => {
+  const loadWithRetry = async () => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await load();
+      } catch (error) {
+        if (attempt >= 2) throw error;
+        await new Promise<void>((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+      }
+    }
+  };
+  const preload = () => (pending ??= loadWithRetry().catch((error: unknown) => {
     pending = undefined;
     throw error;
   }));
