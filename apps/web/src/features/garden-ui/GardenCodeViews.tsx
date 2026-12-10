@@ -1,3 +1,5 @@
+import { DashboardWidget } from './DashboardWidget';
+import { parseGardenBlock } from './schema';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -5,12 +7,24 @@ import { createRoot } from 'react-dom/client';
 import { GardenWidget } from './GardenWidget';
 import { readTheme } from './GardenMarkdown';
 
-function Preview({ source, save }: { source: string; save: (value: string) => void }) {
+function Preview({ source, save, editable }: { source: string; save: (value: string) => void; editable: boolean }) {
   if (readTheme(source)?.success) return null;
+  const parsed = parseGardenBlock(source);
+  if (editable && parsed.ok && parsed.block.type === 'dashboard') {
+    return (
+      <DashboardWidget
+        block={parsed.block}
+        onChange={(block) => {
+          const next = JSON.stringify(block, null, 2);
+          if (parseGardenBlock(next).ok) save(next);
+        }}
+      />
+    );
+  }
   return (
     <div className="not-prose space-y-2 font-sans">
       <GardenWidget source={source} />
-      <GardenInspector source={source} save={save} />
+      {editable && <GardenInspector source={source} save={save} />}
     </div>
   );
 }
@@ -45,6 +59,7 @@ export const GardenCodeViews = Extension.create({
                   <Preview
                     key={current.textContent}
                     source={current.textContent}
+                    editable={view.editable}
                     save={(value) => {
                       const pos = getPos();
                       if (typeof pos !== 'number' || !view.editable) return;
