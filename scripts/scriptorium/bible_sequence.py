@@ -35,6 +35,10 @@ class Sequence:
             if self.book in SINGLE_CHAPTER and number == 1 and self.verse == 0:
                 return "candidate"
             if number != self.chapter + 1:
+                if marker.get("chapter_anchor") and number > self.chapter and self.book not in SINGLE_CHAPTER:
+                    self.chapter = number
+                    self.verse = 0
+                    self.part = ""
                 return "ambiguous"
             self.chapter = number
             self.verse = 0
