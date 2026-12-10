@@ -1,6 +1,6 @@
 import { Mutation, Snapshot } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
-export async function mutate(env: Env, text: string) {
+export async function mutate(env: Env, text: string, publicationOnly = false) {
   let input: unknown;
   try {
     input = JSON.parse(text);
@@ -52,7 +52,8 @@ export async function mutate(env: Env, text: string) {
         ]
       : []),
     env.DB.prepare(
-      'UPDATE memories SET title=?,body=?,tags=?,rich_document=?,deleted_at=?,revision=revision+1,revision_operation=? WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM mutation_receipts WHERE operation_id=?)',
+      'UPDATE memories SET title=?,body=?,tags=?,rich_document=?,deleted_at=?,revision=revision+1,revision_operation=? WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM mutation_receipts WHERE operation_id=?)' +
+        (publicationOnly ? ' AND deleted_at IS NULL AND rich_document IS NULL' : ''),
     ).bind(
       m.title,
       m.body,

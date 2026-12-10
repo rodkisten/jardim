@@ -1,3 +1,4 @@
+import { bibleNavigation } from './scriptorium-bible';
 import { uploadOriginal } from './scriptorium-upload';
 import { registerEdition, importUnits } from './scriptorium-import';
 import { annotations } from './scriptorium-annotations';
@@ -16,7 +17,10 @@ export async function scriptorium(
   if (!owner) return reply({ error: 'Unauthorized' }, 401);
   if (path === '/faith/scriptorium/annotations') return annotations(request, db, owner);
   if (path === '/faith/scriptorium/upload') return uploadOriginal(request, bucket, owner);
-  if (request.method === 'POST' && ['/faith/scriptorium/editions','/faith/scriptorium/import'].includes(path)) {
+  if (
+    request.method === 'POST' &&
+    ['/faith/scriptorium/editions', '/faith/scriptorium/import'].includes(path)
+  ) {
     try {
       const raw = await request.text();
       if (raw.length > 2000000) return reply({ error: 'Too large' }, 413);
@@ -34,6 +38,7 @@ export async function scriptorium(
     }
   }
   if (request.method !== 'GET') return reply({ error: 'Method not allowed' }, 405);
+  if (path === '/faith/scriptorium/bible') return bibleNavigation(url, db, owner);
   if (path === '/faith/scriptorium') {
     const rows = await db
       .prepare(
@@ -59,6 +64,25 @@ export async function scriptorium(
       .bind(expression, owner, edition, edition)
       .all();
     return reply({ items: rows.results });
+  }
+  if (path === '/faith/scriptorium/original') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const row = await db
+      .prepare('SELECT source_key FROM scriptorium_editions WHERE owner_id=? AND id=?')
+      .bind(owner, edition)
+      .first<{ source_key: string }>();
+    if (!row) return reply({ error: 'Not found' }, 404);
+    const original = await bucket.get(row.source_key);
+    if (!original) return reply({ error: 'Original missing' }, 404);
+    return new Response(original.body, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'inline; filename="original.pdf"',
+      },
+    });
   }
   if (path === '/faith/scriptorium/units') {
     const edition = url.searchParams.get('edition');

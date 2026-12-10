@@ -18,23 +18,30 @@ const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
 const html = parser()
   .use(remarkRehype)
   .use(rehypeSanitize)
-  .use(() => (tree: import('unified').Plugin extends never ? never : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0]) => {
-    visit(tree, 'element', (node, index, parent) => {
-      if (node.tagName !== 'table' || index === undefined || !parent) return;
-      parent.children[index] = {
-        type: 'element',
-        tagName: 'div',
-        properties: {
-          className: ['jardim-table-scroll'],
-          tabIndex: 0,
-          role: 'region',
-          ariaLabel: 'Tabela com rolagem horizontal',
-        },
-        children: [node],
-      };
-      return 'skip';
-    });
-  })
+  .use(
+    () =>
+      (
+        tree: import('unified').Plugin extends never
+          ? never
+          : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0],
+      ) => {
+        visit(tree, 'element', (node, index, parent) => {
+          if (node.tagName !== 'table' || index === undefined || !parent) return;
+          parent.children[index] = {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              className: ['jardim-table-scroll'],
+              tabIndex: 0,
+              role: 'region',
+              ariaLabel: 'Tabela com rolagem horizontal',
+            },
+            children: [node],
+          };
+          return 'skip';
+        });
+      },
+  )
   .use(rehypeStringify);
 
 // Bound retained source and output sizes; edits naturally use a new cache key.
@@ -196,7 +203,9 @@ export function describeMarkdownMismatch(source: string, converted: string): str
 
 export type GardenMarkdownPart =
   | { type: 'html'; html: string }
-  | { type: 'garden'; source: string };
+  | { type: 'garden'; source: string }
+  | { type: 'mermaid'; source: string }
+  | { type: 'code'; source: string; language: string };
 
 /** Only actual top-level fenced garden blocks are executable as declarative widgets.
  * Preserve Markdown references by retaining definitions when rendering each segment.
@@ -227,9 +236,13 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
     pending = [];
   };
   for (const node of tree.children) {
-    if (node.type === 'code' && node.lang === 'garden') {
+    if (node.type === 'code') {
       flush();
-      parts.push({ type: 'garden', source: node.value });
+      if (node.lang === 'garden' || node.lang === 'mermaid') {
+        parts.push({ type: node.lang, source: node.value });
+      } else {
+        parts.push({ type: 'code', source: node.value, language: node.lang || 'plaintext' });
+      }
     } else if (node.type !== 'definition') pending.push(node);
   }
   flush();

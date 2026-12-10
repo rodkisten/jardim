@@ -1,0 +1,66 @@
+import { useEffect } from 'react';
+import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
+import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
+import { Button } from '@rodkisten/girassol/react';
+import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import { biblePath, bookSlug, parseVerseRange } from './bible-location';
+
+type Edition = { edition_id: string; title: string; kind: string; label: string };
+type Book = { book: string; chapters: number };
+type Chapter = { chapter: number };
+
+async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
+  const response = await fetch('/faith/scriptorium' + path, { signal });
+  if (!response.ok) throw new Error('Scriptorium indisponível');
+  return (await response.json()).items;
+}
+
+export function Bible() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [, , , slug, chapter, verses] = location.pathname.split('/');
+  const search = new URLSearchParams(location.searchStr);
+  const catalog = useQuery({ queryKey: ['scriptorium','catalog'], queryFn: ({signal}) => items<Edition>('',signal) });
+  const editions = (catalog.data ?? []).filter(e => e.kind === 'bible');
+  const edition = search.get('edition') ?? editions[0]?.edition_id ?? '';
+  const query = (params: Record<string,string>) => '/bible?' + new URLSearchParams({edition,...params});
+  const books = useQuery({queryKey:['bible',edition,'books'], enabled:!!edition, queryFn:({signal})=>items<Book>(query({}),signal)});
+  const book = books.data?.find(b=>bookSlug(b.book)===slug)?.book;
+  const chapters = useQuery({queryKey:['bible',edition,book,'chapters'],enabled:!!book,queryFn:({signal})=>items<Chapter>(query({book:book ?? ''}),signal)});
+  const spans = useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book && !!chapter,queryFn:({signal})=>items<BibleSpan>(query({book:book ?? '',chapter:chapter ?? ''}),signal)});
+  const go = (path: string, selected = edition) => void navigate({href:path+'?'+new URLSearchParams({edition:selected})});
+  const range = verses ? parseVerseRange(verses) : undefined;
+  const annotations = useScriptoriumAnnotations(edition);
+  const firstVerse = range?.[0];
+  const loaded = spans.isSuccess;
+  useEffect(() => {
+    if (loaded && firstVerse) document.querySelector('[data-verse="'+firstVerse+'"]')?.scrollIntoView({block:'start'});
+  }, [loaded, firstVerse, chapter, book, edition]);
+  const chapterIndex = chapters.data?.findIndex(c=>String(c.chapter)===chapter) ?? -1;
+  const previous = chapterIndex > 0 ? chapters.data?.[chapterIndex-1] : undefined;
+  const next = chapterIndex >= 0 ? chapters.data?.[chapterIndex+1] : undefined;
+  return <section className="space-y-4">
+    <h1 className="jardim-editorial text-3xl">Sagrada Escritura</h1>
+    <p className="text-sm text-muted-foreground">Índice experimental. Confira as referências no original.</p>
+    <Select value={edition} onValueChange={value=>go(biblePath(),value)}>
+      <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
+      <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
+    </Select>
+    <Select value={book ?? ''} onValueChange={value=>go(biblePath(value))}>
+      <SelectTrigger aria-label="Livro" className="w-full"><SelectValue placeholder="Escolher livro" /></SelectTrigger>
+      <SelectContent>{books.data?.map(b=><SelectItem key={b.book} value={b.book}>{b.book}</SelectItem>)}</SelectContent>
+    </Select>
+    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>go(biblePath(book,c.chapter))} className="rounded-lg border p-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.chapter}</Button>)}</div>}
+    {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
+    {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
+    {chapter && <div className="flex items-center justify-between gap-2">
+      <Button variant="outline" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}>Anterior</Button>
+      <h2 className="font-semibold">{book} {chapter}</h2>
+      <Button variant="outline" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}>Próximo</Button>
+    </div>}
+    {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
+    {spans.data?.map(s=><BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>go(biblePath(book,Number(chapter),String(s.verse)))}/> )}
+  </section>;
+}

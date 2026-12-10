@@ -21,14 +21,19 @@ export async function uploadOriginal(request: Request, bucket: R2Bucket, owner: 
       }
       chunks.push(value);
     }
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
   const bytes = new Uint8Array(size);
   let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-')
     return reply({ error: 'Invalid PDF' }, 400);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const sha = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+  const sha = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
   const key = 'scriptorium/' + owner + '/' + sha;
   if (!(await bucket.head(key)))
     await bucket.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } });

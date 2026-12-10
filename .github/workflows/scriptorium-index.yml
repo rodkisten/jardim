@@ -1,0 +1,30 @@
+name: Scriptorium candidate index
+on:
+  workflow_dispatch:
+    inputs:
+      persist:
+        description: Persist unverified candidate references to production
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: scriptorium-candidate-index
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts/scriptorium -p 'test_bible*.py' -v
+      - run: python3 -m pip install 'PyMuPDF==1.26.7'
+      - run: |
+          args=()
+          if [[ "$PERSIST" == "true" ]]; then args+=(--persist-candidates); fi
+          python3 scripts/scriptorium/run-layout-audit.py "${args[@]}"
+        env:
+          PERSIST: ${{ inputs.persist }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

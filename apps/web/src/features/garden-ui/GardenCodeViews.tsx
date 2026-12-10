@@ -1,5 +1,6 @@
 import { DashboardWidget } from './DashboardWidget';
 import { parseGardenBlock } from './schema';
+import { createGardenCodeView } from './createGardenCodeView';
 import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -39,17 +40,7 @@ export const GardenCodeViews = Extension.create({
             codeBlock(node, view, getPos) {
               const dom = document.createElement('div');
               if (node.attrs.language !== 'garden') {
-                const pre = document.createElement('pre');
-                const code = document.createElement('code');
-                pre.appendChild(code);
-                dom.appendChild(pre);
-                return {
-                  dom,
-                  contentDOM: code,
-                  update(next) {
-                    return next.type === node.type && next.attrs.language === node.attrs.language;
-                  },
-                };
+                return createGardenCodeView(node, view, getPos);
               }
               dom.contentEditable = 'false';
               const root = createRoot(dom);
