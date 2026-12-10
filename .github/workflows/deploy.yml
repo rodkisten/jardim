@@ -127,7 +127,7 @@ jobs:
           pnpm exec wrangler deploy --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
 
       - name: Deployment summary
-        if: success()
+        if: success() && steps.freshness.outputs.skip != 'true'
         run: |
           echo "### 🚀 Jardim deployed" >> "$GITHUB_STEP_SUMMARY"
           echo "Production: https://jardim.migos.club" >> "$GITHUB_STEP_SUMMARY"
