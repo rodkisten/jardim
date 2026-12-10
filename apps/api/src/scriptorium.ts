@@ -1,3 +1,5 @@
+import { annotations } from './scriptorium-annotations';
+
 /** Private library queries. The caller must authenticate and resolve the owner. */
 export async function scriptorium(
   request: Request,
@@ -9,6 +11,7 @@ export async function scriptorium(
   const reply = (data: unknown, status = 200) =>
     Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
   if (!owner) return reply({ error: 'Unauthorized' }, 401);
+  if (path === '/faith/scriptorium/annotations') return annotations(request, db, owner);
   if (request.method !== 'GET') return reply({ error: 'Method not allowed' }, 405);
   if (path === '/faith/scriptorium') {
     const rows = await db
