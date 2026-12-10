@@ -8,7 +8,15 @@ import { createRoot } from 'react-dom/client';
 import { GardenWidget } from './GardenWidget';
 import { readTheme } from './GardenMarkdown';
 
-function Preview({ source, save, editable }: { source: string; save: (value: string) => void; editable: boolean }) {
+function Preview({
+  source,
+  save,
+  editable,
+}: {
+  source: string;
+  save: (value: string) => void;
+  editable: boolean;
+}) {
   if (readTheme(source)?.success) return null;
   const parsed = parseGardenBlock(source);
   if (editable && parsed.ok && parsed.block.type === 'dashboard') {

@@ -18,7 +18,8 @@ export function DashboardWidget({
     });
   return (
     <section className="space-y-3 rounded-xl border border-border p-3">
-      <h3 className="text-sm font-medium"><InlineGardenText
+      <h3 className="text-sm font-medium">
+        <InlineGardenText
           value={block.title}
           label="Título do painel"
           onSave={onChange && ((title) => onChange({ ...block, title }))}
@@ -30,7 +31,8 @@ export function DashboardWidget({
             key={metric.id}
             className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
           >
-            <p className="break-words text-xs text-muted-foreground"><InlineGardenText
+            <p className="break-words text-xs text-muted-foreground">
+              <InlineGardenText
                 value={metric.title}
                 label="Título da métrica"
                 onSave={onChange && ((title) => updateMetric(metric.id, { title }))}
@@ -40,12 +42,18 @@ export function DashboardWidget({
               <InlineGardenText
                 value={metric.value.toLocaleString('pt-BR')}
                 label="Valor da métrica"
-                onSave={onChange && ((value) => {
-                  const normalized = value.trim().replace(/\./g, '').replace(',', '.');
-                  if (/^[+-]?\d+(?:\.\d+)?$/.test(normalized) && Number.isFinite(Number(normalized))) {
-                    updateMetric(metric.id, { value: Number(normalized) });
-                  }
-                })}
+                onSave={
+                  onChange &&
+                  ((value) => {
+                    const normalized = value.trim().replace(/\./g, '').replace(',', '.');
+                    if (
+                      /^[+-]?\d+(?:\.\d+)?$/.test(normalized) &&
+                      Number.isFinite(Number(normalized))
+                    ) {
+                      updateMetric(metric.id, { value: Number(normalized) });
+                    }
+                  })
+                }
               />
               <InlineGardenText
                 value={metric.unit ?? ''}
