@@ -12,8 +12,8 @@ export class WidgetErrorBoundary extends Component<{ children: ReactNode }, { fa
     return (
       <div role="alert" className="rounded-xl border border-border p-4 text-sm">
         <p>Não foi possível carregar este componente.</p>
-        <button type="button" className="mt-2 underline" onClick={() => window.location.reload()}>
-          Recarregar página
+        <button type="button" className="mt-2 underline" onClick={() => this.setState({ failed: false })}>
+          Tentar novamente
         </button>
       </div>
     );
