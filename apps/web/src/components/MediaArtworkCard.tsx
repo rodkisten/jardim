@@ -70,19 +70,19 @@ export function MediaArtworkCard({
       target="_blank"
       rel="noopener noreferrer"
       className="relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle p-4 text-white focus-visible:outline focus-visible:outline-primary"
-      style={{ backgroundColor: 'var(--card)' }}
+      style={{ backgroundColor: '#252525' }}
     >
       {metadata?.imageAsset && !backdropFailed && (
         <img
-          src={metadata.imageAsset + '?preset=blur'}
+          src={metadata.imageAsset + '?preset=ambient'}
           onError={() => setBackdropFailed(true)}
           alt=""
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35"
+          className="pointer-events-none absolute inset-0 -z-10 size-full object-cover"
         />
       )}
-      <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/75 to-black/50" />
+      <span className="pointer-events-none absolute inset-0 -z-10 bg-black/25" />
       <span style={{ borderRadius: 12 }} className="relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle bg-black/30 shadow-lg">
         {provider === 'Spotify' ? (
           <Music2 aria-hidden="true" className="size-6 text-white/70" />
