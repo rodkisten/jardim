@@ -9,7 +9,6 @@ import recommended from 'remark-preset-lint-recommended';
 import remarkRehype from 'remark-rehype';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
-import type { Root } from 'hast';
 import { visit } from 'unist-util-visit';
 import type { Diagnostic } from '@codemirror/lint';
 
@@ -19,7 +18,7 @@ const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
 const html = parser()
   .use(remarkRehype)
   .use(rehypeSanitize)
-  .use(() => (tree: Root) => {
+  .use(() => (tree: import('unified').Plugin extends never ? never : Parameters<NonNullable<ReturnType<typeof rehypeSanitize>>>[0]) => {
     visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'table' || index === undefined || !parent) return;
       parent.children[index] = {
