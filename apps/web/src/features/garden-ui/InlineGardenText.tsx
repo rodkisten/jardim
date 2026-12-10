@@ -1,0 +1,41 @@
+import { useRef } from 'react';
+
+export function InlineGardenText({
+  value,
+  label,
+  onSave,
+}: {
+  value: string;
+  label: string;
+  onSave?: (value: string) => void;
+}) {
+  const cancelled = useRef(false);
+  if (!onSave) return <>{value}</>;
+  return (
+    <span
+      role="textbox"
+      aria-label={label}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      className="inline-block min-w-2 cursor-text rounded-sm outline-none focus:ring-1 focus:ring-ring"
+      onFocus={() => {
+        cancelled.current = false;
+      }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape' || event.key === 'Enter') {
+          event.preventDefault();
+          cancelled.current = event.key === 'Escape';
+          event.currentTarget.blur();
+        }
+      }}
+      onBlur={(event) => {
+        const next = event.currentTarget.textContent ?? '';
+        event.currentTarget.textContent = value;
+        if (!cancelled.current && next !== value) onSave(next);
+      }}
+    >
+      {value}
+    </span>
+  );
+}
