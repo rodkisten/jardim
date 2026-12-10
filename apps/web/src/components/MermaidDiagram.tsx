@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, GitBranch, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Copy, Download, GitBranch, Minus, Plus, RotateCcw } from 'lucide-react';
 
 let renderQueue = Promise.resolve();
 
@@ -55,6 +55,18 @@ export function MermaidDiagram({ source }: { source: string }) {
     };
   }, [source]);
 
+  function downloadSvg() {
+    if (!svg) return;
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'jardim-diagram.svg';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function copySource() {
     try {
       await navigator.clipboard.writeText(source);
@@ -105,6 +117,16 @@ export function MermaidDiagram({ source }: { source: string }) {
             onClick={() => void copySource()}
           >
             <Copy size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="Baixar diagrama SVG"
+            title="Baixar SVG"
+            className="rounded-md p-2 hover:bg-muted disabled:opacity-40"
+            disabled={!svg}
+            onClick={downloadSvg}
+          >
+            <Download size={14} />
           </button>
           {copied && (
             <span role="status" className="text-xs">
