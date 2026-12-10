@@ -164,7 +164,7 @@ export function RichNode({
       return <Heading>{children}</Heading>;
     }
     case 'blockquote':
-      return <blockquote >{children}</blockquote>;
+      return <blockquote>{children}</blockquote>;
     case 'bulletList':
       return <ul className="list-disc pl-5">{children}</ul>;
     case 'orderedList':
@@ -189,7 +189,12 @@ export function RichNode({
       return <li>{children}</li>;
     case 'table':
       return (
-        <div className="jardim-table-scroll overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
+        <div
+          className="jardim-table-scroll overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela com rolagem horizontal"
+        >
           <table className="w-full border-collapse">
             <tbody>{children}</tbody>
           </table>

@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import { WeatherScene } from './WeatherScene';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "./ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from './ui/dropdown-menu';
 import { Squircle } from './ui/squircle';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -37,7 +42,8 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
     },
     initialData: () => {
       const cached = Forecast.safeParse(read('jardim.weather.v2'));
-      return cached.success && cached.data.current &&
+      return cached.success &&
+        cached.data.current &&
         cached.data.latitude === city?.latitude &&
         cached.data.longitude === city?.longitude
         ? cached.data
@@ -141,55 +147,121 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
       {heading}
       <div className="mt-5 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-xs opacity-80"><MapPin className="size-3" />{city?.label.split(',')[0] || 'Escolher cidade'}</span>
+          <span className="flex items-center gap-1 text-xs opacity-80">
+            <MapPin className="size-3" />
+            {city?.label.split(',')[0] || 'Escolher cidade'}
+          </span>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><button type="button" aria-label="Opções do clima" className="rounded-full bg-black/20 p-2"><Ellipsis className="size-4" /></button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Opções do clima"
+                className="rounded-full bg-black/20 p-2"
+              >
+                <Ellipsis className="size-4" />
+              </button>
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={forecast.isFetching || !city} onSelect={() => void forecast.refetch()}>Atualizar clima</DropdownMenuItem>
-              <DropdownMenuItem disabled={!value || recorded || save.isPending || value.date !== day} onSelect={() => save.mutate()}>Guardar previsão</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setCityPicker(true)}>Trocar cidade</DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={forecast.isFetching || !city}
+                onSelect={() => void forecast.refetch()}
+              >
+                Atualizar clima
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!value || recorded || save.isPending || value.date !== day}
+                onSelect={() => save.mutate()}
+              >
+                Guardar previsão
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setCityPicker(true)}>
+                Trocar cidade
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {value ? <>
-          {value.current ? <p className="daylight-degrees tabular-nums">{Math.round(value.current.temperature_2m)}°</p> : <p className="text-xs opacity-80">Temperatura atual indisponível</p>}
-          <p className="text-sm font-medium">{condition(value.current?.weather_code ?? value.code)}</p>
-          <p className="text-xs opacity-80">{Math.round(value.minimum)}° / {Math.round(value.maximum)}°{value.current && ' · Sensação ' + Math.round(value.current.apparent_temperature) + '°'}</p>
-          {value.hourly && value.current && <div className="mt-3 flex gap-2 overflow-x-auto rounded-2xl bg-black/25 p-3">
-            {value.hourly.time.map((time, index) => ({ time, index })).filter(({ time }) => time >= value.current!.time).slice(0, 5).map(({ time, index }) => <div key={time} className="min-w-10 flex-1 text-center text-xs"><div className="opacity-70">{time.slice(11, 16).replace(':', 'h')}</div><div className="my-1 font-bold text-lg">{Math.round(value.hourly!.temperature_2m[index]!)}°</div><div className="opacity-70">{value.hourly!.precipitation_probability[index] ?? '–'}%</div></div>)}
-          </div>}
-          <p className="text-[10px] opacity-70">{value.date === day ? 'Open-Meteo' : 'Previsão anterior · ' + value.date}</p>
-        </> : <p className="text-xs opacity-80">{city ? 'Consultando clima…' : 'Configure sua cidade no menu.'}</p>}
-        {cityPicker && <div className="rounded-xl bg-black/30 p-3">
-          <button type="button" className="text-xs" onClick={() => setCityPicker(false)}>Fechar</button>
-          <form
-            className="mt-2 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              search.mutate();
-            }}
-          >
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              minLength={2}
-              maxLength={80}
-              required
-              placeholder="Buscar cidade"
-            />
-            <Button disabled={search.isPending}>Buscar</Button>
-          </form>
-          {search.data?.cities.map((place) => (
-            <Button
-              key={place.latitude + ':' + place.longitude}
-              variant="ghost"
-              disabled={choose.isPending}
-              onClick={() => { choose.mutate(place); setCityPicker(false); }}
+        {value ? (
+          <>
+            {value.current ? (
+              <p className="daylight-degrees tabular-nums">
+                {Math.round(value.current.temperature_2m)}°
+              </p>
+            ) : (
+              <p className="text-xs opacity-80">Temperatura atual indisponível</p>
+            )}
+            <p className="text-sm font-medium">
+              {condition(value.current?.weather_code ?? value.code)}
+            </p>
+            <p className="text-xs opacity-80">
+              {Math.round(value.minimum)}° / {Math.round(value.maximum)}°
+              {value.current &&
+                ' · Sensação ' + Math.round(value.current.apparent_temperature) + '°'}
+            </p>
+            {value.hourly && value.current && (
+              <div className="mt-3 flex gap-2 overflow-x-auto rounded-2xl bg-black/25 p-3">
+                {value.hourly.time
+                  .map((time, index) => ({ time, index }))
+                  .filter(({ time }) => time >= value.current!.time)
+                  .slice(0, 5)
+                  .map(({ time, index }) => (
+                    <div key={time} className="min-w-10 flex-1 text-center text-xs">
+                      <div className="opacity-70">{time.slice(11, 16).replace(':', 'h')}</div>
+                      <div className="my-1 font-bold text-lg">
+                        {Math.round(value.hourly!.temperature_2m[index]!)}°
+                      </div>
+                      <div className="opacity-70">
+                        {value.hourly!.precipitation_probability[index] ?? '–'}%
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+            <p className="text-[10px] opacity-70">
+              {value.date === day ? 'Open-Meteo' : 'Previsão anterior · ' + value.date}
+            </p>
+          </>
+        ) : (
+          <p className="text-xs opacity-80">
+            {city ? 'Consultando clima…' : 'Configure sua cidade no menu.'}
+          </p>
+        )}
+        {cityPicker && (
+          <div className="rounded-xl bg-black/30 p-3">
+            <button type="button" className="text-xs" onClick={() => setCityPicker(false)}>
+              Fechar
+            </button>
+            <form
+              className="mt-2 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search.mutate();
+              }}
             >
-              {place.label}
-            </Button>
-          ))}
-        </div>}
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                minLength={2}
+                maxLength={80}
+                required
+                placeholder="Buscar cidade"
+              />
+              <Button disabled={search.isPending}>Buscar</Button>
+            </form>
+            {search.data?.cities.map((place) => (
+              <Button
+                key={place.latitude + ':' + place.longitude}
+                variant="ghost"
+                disabled={choose.isPending}
+                onClick={() => {
+                  choose.mutate(place);
+                  setCityPicker(false);
+                }}
+              >
+                {place.label}
+              </Button>
+            ))}
+          </div>
+        )}
         {message && <p role="status">{message}</p>}
         {[forecast.error, search.error, choose.error, save.error]
           .filter(Boolean)

@@ -1,5 +1,9 @@
 type DateValue = string | number | Date;
-type DateOptions = { mode?: 'relative' | 'absolute' | 'date' | 'time'; now?: number; timeZone?: string };
+type DateOptions = {
+  mode?: 'relative' | 'absolute' | 'date' | 'time';
+  now?: number;
+  timeZone?: string;
+};
 
 /** Format presentation dates only; never use this for storage or calendar keys. */
 export function formatDisplayDate(value: DateValue, options: DateOptions = {}): string {
@@ -14,8 +18,13 @@ export function formatDisplayDate(value: DateValue, options: DateOptions = {}): 
     return 'Há ' + Math.floor(minutes / 60) + 'h';
   }
   const parts = new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit', month: '2-digit', year: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone,
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
   }).formatToParts(date);
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
   const day = part('day') + '/' + part('month') + '/' + part('year');

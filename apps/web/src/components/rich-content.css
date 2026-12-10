@@ -186,8 +186,28 @@
   margin-bottom: 0;
 }
 
-.jardim-rich-content, .jardim-memory-body, .petalas-reader, .jardim-rich-content > div { min-width: 0; max-width: 100%; }
-.jardim-rich-content .jardim-table-scroll, .jardim-rich-content .tableWrapper { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; border-radius: 12px; }
-.jardim-rich-content .jardim-table-scroll table { margin-block: 0; }
-.jardim-rich-content table { overflow-wrap: anywhere; }
-.jardim-rich-content blockquote { border-radius: 12px; }
+.jardim-rich-content,
+.jardim-memory-body,
+.petalas-reader,
+.jardim-rich-content > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.jardim-rich-content .jardim-table-scroll,
+.jardim-rich-content .tableWrapper {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: 12px;
+}
+.jardim-rich-content .jardim-table-scroll table {
+  margin-block: 0;
+}
+.jardim-rich-content table {
+  overflow-wrap: anywhere;
+}
+.jardim-rich-content blockquote {
+  border-radius: 12px;
+}

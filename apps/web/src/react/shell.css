@@ -450,6 +450,13 @@ body {
 }
 
 /* Fluid, route-aware reading chrome. */
-.jardim-brand-link { color: var(--jardim-brand); }
-.jardim-brand-title { font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.75rem); line-height: 1.1; }
-.jardim-reading-title { font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem); }
+.jardim-brand-link {
+  color: var(--jardim-brand);
+}
+.jardim-brand-title {
+  font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.75rem);
+  line-height: 1.1;
+}
+.jardim-reading-title {
+  font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem);
+}

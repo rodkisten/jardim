@@ -2,12 +2,16 @@
   border-radius: var(--squircle-radius, 18px);
 }
 @supports (corner-shape: squircle) {
-  .jardim-squircle { corner-shape: squircle; }
+  .jardim-squircle {
+    corner-shape: squircle;
+  }
 }
 .jardim-skeleton-shape {
   background: var(--muted);
   animation: jardim-loading-pulse 1.6s ease-in-out infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
-  .jardim-skeleton-shape { animation: none; }
+  .jardim-skeleton-shape {
+    animation: none;
+  }
 }

@@ -1,7 +1,11 @@
 import { getSchema } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
 import { RichDocument } from '@rodkisten/jardim-contracts';
-import { hasGardenMarkdown, markdownRoundTripMatches, normalizeLegacyTables } from '../../../utils/markdown-engine';
+import {
+  hasGardenMarkdown,
+  markdownRoundTripMatches,
+  normalizeLegacyTables,
+} from '../../../utils/markdown-engine';
 import { GardenCodeViews } from '../../garden-ui/GardenCodeViews';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -57,12 +61,21 @@ export function createDiaryContent(draft: Draft): import('@tiptap/core').JSONCon
 function isLiteralMarkdownDocument(draft: Draft): boolean {
   const nodes = draft.document?.content as import('@tiptap/core').JSONContent[] | undefined;
   if (!nodes?.length) return false;
-  if (!nodes.every((node) => node.type === 'paragraph' && (!node.attrs || Object.values(node.attrs).every((value) => value == null)) &&
-    (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length))) {
+  if (
+    !nodes.every(
+      (node) =>
+        node.type === 'paragraph' &&
+        (!node.attrs || Object.values(node.attrs).every((value) => value == null)) &&
+        (node.content ?? []).every((child) => child.type === 'text' && !child.marks?.length),
+    )
+  ) {
     return false;
   }
-  return nodes.map((node) => (node.content ?? []).map((child) => child.text ?? '').join(''))
-    .join('\n') === draft.body;
+  return (
+    nodes
+      .map((node) => (node.content ?? []).map((child) => child.text ?? '').join(''))
+      .join('\n') === draft.body
+  );
 }
 
 /** Promote legacy Markdown only when the complete editor codec preserves it. */
@@ -96,4 +109,3 @@ export function createDiaryInitialState(draft: Draft) {
   }
   return { extensions, content: fallback, markdown: draft.body };
 }
-

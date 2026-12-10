@@ -101,7 +101,6 @@ export function MediaArtworkCard({
                 setMetadata({ ...metadata, imageAsset: undefined });
               } else setImage('');
             }}
-
           />
         )}
       </span>

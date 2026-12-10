@@ -1,12 +1,23 @@
 import { Link } from '@tanstack/react-router';
-import { Flower2, ChartNoAxesCombined, Inbox as InboxIcon, Activity, Settings, Ellipsis } from 'lucide-react';
+import {
+  Flower2,
+  ChartNoAxesCombined,
+  Inbox as InboxIcon,
+  Activity,
+  Settings,
+  Ellipsis,
+} from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { JardimCommand } from '../components/JardimCommand';
 
 export function AppHeader({ insights }: { insights: boolean }) {
   return (
     <header className="jardim-header flex items-center gap-1 px-4 pb-1">
-      <Link to="/" aria-label="Jardim, início" className="jardim-brand-link flex items-center gap-1.5">
+      <Link
+        to="/"
+        aria-label="Jardim, início"
+        className="jardim-brand-link flex items-center gap-1.5"
+      >
         <Flower2 className="size-5" />
         <span className="jardim-editorial jardim-brand-title">jardim.</span>
       </Link>
@@ -28,14 +39,25 @@ export function AppHeader({ insights }: { insights: boolean }) {
       </Link>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <button type="button" aria-label="Mais opções" className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
+          <button
+            type="button"
+            aria-label="Mais opções"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+          >
             <Ellipsis className="size-5" />
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-lg">
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={6}
+            className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-lg"
+          >
             <DropdownMenu.Item asChild>
-              <Link to="/settings" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted">
+              <Link
+                to="/settings"
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+              >
                 <Settings className="size-4" /> Configurações
               </Link>
             </DropdownMenu.Item>

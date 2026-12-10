@@ -28,6 +28,10 @@ function subscribe(listener: () => void) {
 }
 
 export function DisplayDate({ value }: { value: string | number | Date }) {
-  const current = useSyncExternalStore(subscribe, () => now, () => now);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => now,
+    () => now,
+  );
   return <>{formatDisplayDate(value, { now: current })}</>;
 }

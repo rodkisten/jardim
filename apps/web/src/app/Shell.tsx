@@ -115,7 +115,6 @@ export function Shell() {
           (noteEditing ? '' : ' pb-[calc(7rem+env(safe-area-inset-bottom))]')
         }
       >
-
         {editing && (
           <div className="mb-3 flex justify-end">
             <LayoutEditToggle />
@@ -129,7 +128,11 @@ export function Shell() {
             <Outlet />
           </RouteMotion>
         )}
-        {!noteEditing && <footer className="mt-5 border-t border-border/50 pt-2"><SyncStatus /></footer>}
+        {!noteEditing && (
+          <footer className="mt-5 border-t border-border/50 pt-2">
+            <SyncStatus />
+          </footer>
+        )}
       </main>
 
       {!readingNote && <BottomNavigation pathname={pathname} editing={editing} />}

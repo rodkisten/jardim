@@ -49,7 +49,9 @@ describe('legacy diary formatting', () => {
     const source = '| A | B |\n\n| --- | --- |\n\n| 1 | 2 |';
     expect(renderMarkdown(source)).toContain('<table>');
     expect(markdownRoundTripMatches(source, source.replaceAll('\n\n', '\n'))).toBe(true);
-    expect(renderMarkdown('\x60\x60\x60text\n' + source + '\n\x60\x60\x60')).not.toContain('<table>');
+    expect(renderMarkdown('\x60\x60\x60text\n' + source + '\n\x60\x60\x60')).not.toContain(
+      '<table>',
+    );
   });
   it('accepts loose versus tight lists but rejects changed items', () => {
     expect(markdownRoundTripMatches('- A\n\n- B', '- A\n- B')).toBe(true);

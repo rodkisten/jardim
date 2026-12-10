@@ -16,7 +16,9 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
           <span aria-hidden="true"> · </span>
           {kindLabels[presentation.kind]}
         </span>
-        <time dateTime={item.observedAt}><DisplayDate value={item.observedAt} /></time>
+        <time dateTime={item.observedAt}>
+          <DisplayDate value={item.observedAt} />
+        </time>
       </header>
 
       <ActivityContent key={item.url} item={item} presentation={presentation} />

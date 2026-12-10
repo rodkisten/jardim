@@ -29,10 +29,14 @@ export function ActivityMetrics({ overview }: { overview?: Overview }) {
       <ActivityMetric
         icon={Clock3}
         label="Última sincronização"
-        value={
-          overview?.lastSync ? formatDisplayDate(overview.lastSync, { mode: 'time' }) : '—'
+        value={overview?.lastSync ? formatDisplayDate(overview.lastSync, { mode: 'time' }) : '—'}
+        note={
+          overview?.lastSync ? (
+            <DisplayDate value={overview.lastSync} />
+          ) : (
+            'Nenhuma captura confirmada'
+          )
         }
-        note={overview?.lastSync ? <DisplayDate value={overview.lastSync} /> : 'Nenhuma captura confirmada'}
       />
     </section>
   );

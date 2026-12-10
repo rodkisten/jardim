@@ -96,10 +96,18 @@ export function MemoryActions({
             className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg"
           >
             <DropdownMenu.Item
-              onSelect={() => void navigate({ search: (old) => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }) })}
+              onSelect={() =>
+                void navigate({
+                  search: (old) => ({ ...old, reader: reader === 'focus' ? undefined : 'focus' }),
+                })
+              }
               className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
             >
-              {reader === 'focus' ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+              {reader === 'focus' ? (
+                <Minimize className="size-4" />
+              ) : (
+                <Maximize className="size-4" />
+              )}
               {reader === 'focus' ? 'Sair do foco' : 'Modo foco'}
             </DropdownMenu.Item>
             <DropdownMenu.Item

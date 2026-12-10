@@ -7,7 +7,8 @@ export function Metric({
 }: {
   block: { title: string; value?: number; before?: number; after?: number; unit?: string };
 }) {
-  const display = (value: number) => format(value) + (block.unit?.trim() ? '\u00a0' + block.unit.trim() : '');
+  const display = (value: number) =>
+    format(value) + (block.unit?.trim() ? '\u00a0' + block.unit.trim() : '');
   return (
     <Frame title={block.title}>
       {block.value !== undefined ? (
@@ -21,7 +22,9 @@ export function Metric({
             ].map(([label, value]) => (
               <div key={label} className="garden-ui-inset flex flex-col gap-2">
                 <div className="garden-ui-caption">{label}</div>
-                <div className="garden-ui-kpi !text-foreground break-words">{display(Number(value))}</div>
+                <div className="garden-ui-kpi !text-foreground break-words">
+                  {display(Number(value))}
+                </div>
                 {block.unit === '%' && (
                   <Progress
                     value={Math.max(0, Math.min(100, Number(value)))}

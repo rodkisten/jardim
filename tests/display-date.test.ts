@@ -10,7 +10,9 @@ describe('display dates', () => {
     expect(formatDisplayDate(value, { now: now + 82800000 })).toBe('Há 23h');
   });
   it('switches at exactly 24 hours', () => {
-    expect(formatDisplayDate(value, { now: now + 86400000, timeZone: 'UTC' })).toBe('08/12/26 às 21h45');
+    expect(formatDisplayDate(value, { now: now + 86400000, timeZone: 'UTC' })).toBe(
+      '08/12/26 às 21h45',
+    );
   });
   it('preserves absolute future dates and handles invalid input', () => {
     expect(formatDisplayDate(value, { now: now - 1, timeZone: 'UTC' })).toBe('08/12/26 às 21h45');

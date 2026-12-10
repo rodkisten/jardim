@@ -16,7 +16,9 @@ it('sends a minimal envelope with release and request correlation', async () => 
   vi.stubGlobal('fetch', transport);
   await reportFailure(env, 'request', 'test-request');
   const [url, init] = transport.mock.calls[0];
-  expect(String(url)).toBe('https://errors.migos.club/api/2/envelope/?sentry_key=test-key&sentry_version=7');
+  expect(String(url)).toBe(
+    'https://errors.migos.club/api/2/envelope/?sentry_key=test-key&sentry_version=7',
+  );
   const [, item, body] = String(init?.body).split('\n');
   expect(JSON.parse(item).length).toBe(new TextEncoder().encode(body).length);
   expect(JSON.parse(body)).toMatchObject({
@@ -36,11 +38,14 @@ it('rejects unexpected ingestion destinations', async () => {
 
 it('isolates HTTP and network failures', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 })).mockRejectedValueOnce(new Error('private')));
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockRejectedValueOnce(new Error('private')),
+  );
   await reportFailure(env, 'metadata');
   await reportFailure(env, 'spotify');
-  expect(warn.mock.calls).toEqual([
-    ['rustrak.delivery_failed', 503],
-    ['rustrak.delivery_failed'],
-  ]);
+  expect(warn.mock.calls).toEqual([['rustrak.delivery_failed', 503], ['rustrak.delivery_failed']]);
 });

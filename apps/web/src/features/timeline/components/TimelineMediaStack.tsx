@@ -77,9 +77,7 @@ export function TimelineMediaStack({
           params={{ id: first.id }}
           className="block px-2 text-xs text-muted-foreground"
         >
-          <time dateTime={first.createdAt}>
-            {<DisplayDate value={first.createdAt} />}
-          </time>
+          <time dateTime={first.createdAt}>{<DisplayDate value={first.createdAt} />}</time>
         </Link>
       )}
       {stacked && (

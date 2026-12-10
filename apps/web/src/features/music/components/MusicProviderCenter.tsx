@@ -93,9 +93,11 @@ export function MusicProviderCenter({
                   <>
                     <p>
                       Última sincronização:{' '}
-                      {checkpoint?.lastRecentAt
-                        ? <DisplayDate value={checkpoint.lastRecentAt} />
-                        : 'Ainda não realizada'}
+                      {checkpoint?.lastRecentAt ? (
+                        <DisplayDate value={checkpoint.lastRecentAt} />
+                      ) : (
+                        'Ainda não realizada'
+                      )}
                     </p>
                     <p>
                       Histórico:{' '}

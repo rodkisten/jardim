@@ -26,7 +26,10 @@ export async function readPreviewAsset(request: Request, env: Env, id: string) {
     if (source) {
       const requested = new URL(request.url).searchParams.get('preset');
       const preset =
-        requested === 'favicon' || requested === 'thumbnail' || requested === 'cover' || requested === 'blur'
+        requested === 'favicon' ||
+        requested === 'thumbnail' ||
+        requested === 'cover' ||
+        requested === 'blur'
           ? requested
           : 'preview';
       const rendered = await renderOrbImage(env, source, 'preview/' + id, preset);

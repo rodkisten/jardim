@@ -111,12 +111,27 @@ test('weather requests stay on fixed origins, validate location and preserve mod
     expect(url.hostname).toBe('api.open-meteo.com');
     expect(url.searchParams.get('timezone')).toBe('auto');
     expect(url.searchParams.get('forecast_days')).toBe('2');
-    expect(url.searchParams.get('current')).toBe('temperature_2m,apparent_temperature,weather_code,is_day');
-    expect(url.searchParams.get('hourly')).toBe('temperature_2m,weather_code,precipitation_probability');
+    expect(url.searchParams.get('current')).toBe(
+      'temperature_2m,apparent_temperature,weather_code,is_day',
+    );
+    expect(url.searchParams.get('hourly')).toBe(
+      'temperature_2m,weather_code,precipitation_probability',
+    );
     return Response.json({
       timezone: 'America/Sao_Paulo',
-      current: { temperature_2m: 24, apparent_temperature: 25, weather_code: 2, is_day: 1, time: '2026-11-13T23:00' },
-      hourly: { time: ['2026-11-14T00:00'], temperature_2m: [22], weather_code: [2], precipitation_probability: [40] },
+      current: {
+        temperature_2m: 24,
+        apparent_temperature: 25,
+        weather_code: 2,
+        is_day: 1,
+        time: '2026-11-13T23:00',
+      },
+      hourly: {
+        time: ['2026-11-14T00:00'],
+        temperature_2m: [22],
+        weather_code: [2],
+        precipitation_probability: [40],
+      },
       daily: {
         sunrise: ['2026-11-13T05:15'],
         sunset: ['2026-11-13T18:15'],

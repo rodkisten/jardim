@@ -16,13 +16,27 @@ import type { Diagnostic } from '@codemirror/lint';
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter);
 const formatter = parser().use(remarkStringify);
 const analyzer = parser().use(remarkLint).use(recommended).use(remarkStringify);
-const html = parser().use(remarkRehype).use(rehypeSanitize).use(() => (tree: Root) => {
-  visit(tree, 'element', (node, index, parent) => {
-    if (node.tagName !== 'table' || index === undefined || !parent) return;
-    parent.children[index] = { type: 'element', tagName: 'div', properties: { className: ['jardim-table-scroll'], tabIndex: 0, role: 'region', ariaLabel: 'Tabela com rolagem horizontal' }, children: [node] };
-    return 'skip';
-  });
-}).use(rehypeStringify);
+const html = parser()
+  .use(remarkRehype)
+  .use(rehypeSanitize)
+  .use(() => (tree: Root) => {
+    visit(tree, 'element', (node, index, parent) => {
+      if (node.tagName !== 'table' || index === undefined || !parent) return;
+      parent.children[index] = {
+        type: 'element',
+        tagName: 'div',
+        properties: {
+          className: ['jardim-table-scroll'],
+          tabIndex: 0,
+          role: 'region',
+          ariaLabel: 'Tabela com rolagem horizontal',
+        },
+        children: [node],
+      };
+      return 'skip';
+    });
+  })
+  .use(rehypeStringify);
 
 // Bound retained source and output sizes; edits naturally use a new cache key.
 class MarkdownCache<T> {
@@ -81,11 +95,17 @@ export function normalizeLegacyTables(source: string): string {
     const endOffset = nodes[end].position?.end.offset;
     if (startOffset !== undefined && endOffset !== undefined) {
       const value = rows.join('\n');
-      if (parser.parse(value).children[0]?.type === 'table') ranges.push({ start: startOffset, end: endOffset, value });
+      if (parser.parse(value).children[0]?.type === 'table')
+        ranges.push({ start: startOffset, end: endOffset, value });
     }
     i = end;
   }
-  return ranges.reverse().reduce((value, range) => value.slice(0, range.start) + range.value + value.slice(range.end), source);
+  return ranges
+    .reverse()
+    .reduce(
+      (value, range) => value.slice(0, range.start) + range.value + value.slice(range.end),
+      source,
+    );
 }
 
 export function formatMarkdown(source: string): string {
@@ -143,7 +163,9 @@ export function markdownDiagnostics(source: string): Diagnostic[] {
 /** Compare normalized syntax trees rather than whitespace or delimiter choices. */
 export function markdownRoundTripMatches(source: string, converted: string): boolean {
   const normalize = (value: string) =>
-    JSON.stringify(parser.parse(normalizeLegacyTables(value)), (key, item) => (key === 'position' || key === 'spread' ? undefined : item));
+    JSON.stringify(parser.parse(normalizeLegacyTables(value)), (key, item) =>
+      key === 'position' || key === 'spread' ? undefined : item,
+    );
   return normalize(source) === normalize(converted);
 }
 

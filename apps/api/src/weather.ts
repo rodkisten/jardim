@@ -49,8 +49,23 @@ export async function weather(url: URL, fetcher: typeof fetch = fetch) {
   const data = z
     .object({
       timezone: z.string(),
-      current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), weather_code: z.number(), is_day: z.number(), time: z.string() }).optional(),
-      hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()), precipitation_probability: z.array(z.number().nullable()) }).optional(),
+      current: z
+        .object({
+          temperature_2m: z.number(),
+          apparent_temperature: z.number(),
+          weather_code: z.number(),
+          is_day: z.number(),
+          time: z.string(),
+        })
+        .optional(),
+      hourly: z
+        .object({
+          time: z.array(z.string()),
+          temperature_2m: z.array(z.number()),
+          weather_code: z.array(z.number()),
+          precipitation_probability: z.array(z.number().nullable()),
+        })
+        .optional(),
       daily: z.object({
         time: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1),
         temperature_2m_min: z.array(z.number()).min(1),

@@ -61,9 +61,11 @@ describe('mixed diary Markdown', () => {
 describe('legacy diary hydration', () => {
   it.each([
     '# Diário\n\n> Uma lembrança',
-    '# Diário\n\n' + fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
+    '# Diário\n\n' +
+      fence('{"version":1,"id":"metric","type":"metric","title":"Espaço","value":116.4}'),
   ])('recovers literal paragraphs into structured nodes', async (body) => {
-    const { createDiaryInitialState } = await import('../apps/web/src/features/diary/lib/diary-editor-config');
+    const { createDiaryInitialState } =
+      await import('../apps/web/src/features/diary/lib/diary-editor-config');
     const result = createDiaryInitialState({
       title: 'Diário',
       tags: '',

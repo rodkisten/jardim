@@ -7,11 +7,14 @@ export function TimelineMotion({ className, ...props }: ComponentProps<'div'>) {
   useEffect(() => {
     const element = ref.current;
     if (!element || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry) return;
-      if (entry.isIntersecting) element.dataset.presence = 'visible';
-      else element.dataset.presence = 'outside';
-    }, { threshold: 0 });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting) element.dataset.presence = 'visible';
+        else element.dataset.presence = 'outside';
+      },
+      { threshold: 0 },
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
