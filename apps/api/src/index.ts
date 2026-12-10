@@ -1,3 +1,4 @@
+import { publishEntry, readPublication } from './publications';
 import { reportFailure } from './observability';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
@@ -84,6 +85,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return body === null
       ? json({ error: 'Publicação muito grande' }, 413)
       : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
+  }
+  const publication = path.match(/^\/v2\/publications\/([a-z0-9][a-z0-9-]{0,79})$/);
+  if (publication) {
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    if (request.method === 'GET') return readPublication(env, publication[1]);
+    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    const body = await limitedBody(request, 524288);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishEntry(env, publication[1], body);
   }
   // Same-origin writes protect the password session against cross-site form submissions.
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
