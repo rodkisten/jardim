@@ -61,8 +61,10 @@ const tones: Record<string, string> = {
 export function AnnotatedUnit({
   unit,
   state,
+  immersive = false,
 }: {
   unit: { id: number; reference: string; body: string };
+  immersive?: boolean;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -105,7 +107,7 @@ export function AnnotatedUnit({
   const disabled = state.mutation.isPending || !state.query.isSuccess;
   return (
     <article className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
+      {!immersive && <div className="flex items-center justify-between gap-2">
         <h3 className="text-[11px] font-medium text-muted-foreground">{unit.reference}{bookmark ? " · Marcado" : ""}</h3>
         <div className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Ferramentas de anotação" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}><Highlighter className="size-4" /></Button>
@@ -136,7 +138,7 @@ export function AnnotatedUnit({
           </Button>
           </>}
         </div>
-      </div>
+      </div>}
       <p
         ref={paragraph}
         className="whitespace-pre-wrap break-words font-serif text-base leading-[1.8]"
@@ -154,7 +156,7 @@ export function AnnotatedUnit({
           );
         })}
       </p>
-      {toolsOpen && <div className="flex flex-wrap items-center gap-2">
+      {!immersive && toolsOpen && <div className="flex flex-wrap items-center gap-2">
         {Object.keys(tones).map((tone) => (
           <button
             key={tone}
@@ -195,7 +197,7 @@ export function AnnotatedUnit({
             </Button>
           </div>
         ))}
-      {editing && (
+      {!immersive && editing && (
         <form
           className="space-y-2"
           onSubmit={(event) => {

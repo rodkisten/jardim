@@ -101,7 +101,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
           {catalog.isSuccess && !editions.length && (
             <p className="text-sm text-muted-foreground">Nenhuma obra importada.</p>
           )}
-          {sourceMode && edition && !search && <ScriptoriumReader key={edition} edition={edition} />}
+          {sourceMode && edition && !search && <ScriptoriumReader key={edition} edition={edition} title={editions.find(item => item.edition_id === edition)?.title} label={editions.find(item => item.edition_id === edition)?.label} />}
           {search && results.isPending && <p role="status">Pesquisando…</p>}
           {search && results.isError && (
             <Button variant="outline" onClick={() => void results.refetch()}>

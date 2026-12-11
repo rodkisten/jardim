@@ -6,7 +6,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@rodkisten/girassol/react';
 
 type ReadingUnit = { id: number; reference: string; ordinal: number; body: string };
-export function ScriptoriumReader({ edition }: { edition: string }) {
+export function ScriptoriumReader({ edition, title, label }: { edition: string; title?: string; label?: string }) {
+  const [immersive, setImmersive] = useState(false);
   const [cursor, setCursor] = useState(-1);
   const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
@@ -32,6 +33,14 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
   const units = query.data?.pages.flat() ?? [];
   return (
     <section aria-label="Leitor" className="mx-auto max-w-prose space-y-3 pb-28">
+      <header className="sticky top-0 z-10 space-y-1 border-b border-border bg-background py-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="jardim-editorial text-xl">{title ?? 'Leitura'}</h2>
+          <Button variant="ghost" aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>{immersive ? 'Ferramentas' : 'Só texto'}</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">{units.length} unidades carregadas{query.hasNextPage ? ' · mais disponíveis' : ''}</p>
+      </header>
       {!units.length && (
         <div className="space-y-3">
           <p className="text-muted-foreground">
@@ -53,12 +62,12 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
         </Button>
       )}
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
-      <ScriptoriumOriginalPages edition={edition} />
-      <ScriptoriumOutline edition={edition} onChoose={ordinal => setCursor(ordinal - 1)} />
+      {!immersive && <ScriptoriumOriginalPages edition={edition} />}
+      {!immersive && <ScriptoriumOutline edition={edition} onChoose={ordinal => setCursor(ordinal - 1)} />}
       {cursor !== -1 && <Button variant="outline" onClick={() => setCursor(-1)}>Voltar ao início</Button>}
       {units.map((unit) => (
         <div key={unit.id} id={'scriptorium-unit-' + unit.id} className="scroll-mt-24">
-          <AnnotatedUnit unit={unit} state={annotations} />
+          <AnnotatedUnit unit={unit} state={annotations} immersive={immersive} />
         </div>
       ))}
       {query.hasNextPage && (
