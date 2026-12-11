@@ -1,4 +1,4 @@
-import { Node, nodePasteRule } from '@tiptap/core';
+import { Node, InputRule, nodePasteRule } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { Popover } from 'radix-ui';
 import { Link } from '@tanstack/react-router';
@@ -34,7 +34,7 @@ function ScriptureView({ node }: NodeViewProps) {
   );
 }
 
-// Convert explicit verse references on paste; typing remains unchanged.
+// Convert explicit verse references only after a terminating space.
 const pattern = String.raw`(?<![\p{L}\d])([1-3]?\s*[\p{L}]+(?:\s+[\p{L}]+){0,3}\s+\d{1,3}\s*[:,]\s*\d{1,3}(?:[-–]\d{1,3})?)`;
 
 export const ScriptureNode = Node.create({
@@ -56,6 +56,30 @@ export const ScriptureNode = Node.create({
   },
   renderMarkdown(node) {
     return String(node.attrs?.label ?? '');
+  },
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /[^\n]+ $/u,
+        handler: ({ state, range, match }) => {
+          const text = match[0].slice(0, -1);
+          // Try suffixes, so surrounding prose is never consumed.
+          const candidates = [0, ...Array.from(text.matchAll(/\s+/g), (m) => m.index! + m[0].length)];
+          for (const offset of candidates) {
+            const label = text.slice(offset);
+            if (!parseScriptureReference(label)?.verses) continue;
+            const from = range.from + offset;
+            const to = range.to;
+            if (state.doc.resolve(from).parent.type.spec.code) return null;
+            if (state.schema.marks.code && state.doc.rangeHasMark(from, to, state.schema.marks.code)) return null;
+            const node = this.type.create({ label });
+            state.tr.replaceWith(from, to, [node, state.schema.text(' ')]);
+            return;
+          }
+          return null;
+        },
+      }),
+    ];
   },
   addPasteRules() {
     return [nodePasteRule({
