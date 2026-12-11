@@ -3,9 +3,10 @@ const books: Record<string,string> = Object.fromEntries('Gn:genesis|Ex:exodo|Lv:
 export function parseBibleReference(input: string, available: string[]): string | undefined {
   const match = /^(.+?)\s*(\d{1,3})(?:\s*[:,]\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?))?$/.exec(input.trim());
   if (!match) return;
-  const name = bookSlug(match[1].trim());
-  const alias = Object.entries(books).find(([key])=>bookSlug(key).replace(/-/g,'')===name.replace(/-/g,''))?.[1];
-  const book = available.find(value=>bookSlug(value)===name) ?? available.find(value=>bookSlug(value)===alias);
+  const inputBook = match[1].trim().normalize('NFC').toLocaleLowerCase('pt-BR');
+  const name = bookSlug(inputBook);
+  const alias = Object.entries(books).find(([key])=>key.toLocaleLowerCase('pt-BR')===inputBook)?.[1] ?? Object.entries(books).find(([key])=>bookSlug(key).replace(/-/g,'')===name.replace(/-/g,''))?.[1];
+  const book = inputBook === 'jo' ? available.find(value=>bookSlug(value)==='joao') : available.find(value=>bookSlug(value)===name) ?? available.find(value=>bookSlug(value)===alias);
   const chapter = Number(match[2]);
   const verses = match[3]?.replace(/\s/g,'').replace('–','-');
   if (!book || chapter<1 || chapter>150 || (verses&&!parseVerseRange(verses))) return;
