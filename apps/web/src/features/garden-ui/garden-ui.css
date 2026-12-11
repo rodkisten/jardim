@@ -75,11 +75,11 @@
   [data-garden-atmosphere='true']::before { display: none; }
 }
 [data-garden-atmosphere='true'] {
-  background: var(--garden-card, var(--card));
+  background: var(--garden-atmosphere-base, var(--card));
   background:
-    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-primary, var(--primary)) var(--garden-atmosphere-intensity, 12%), var(--garden-card, var(--card))), transparent 65%),
-    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-primary, var(--primary)) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-card, var(--card))), transparent 65%),
-    var(--garden-card, var(--card));
+    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-atmosphere-secondary, #888888) var(--garden-atmosphere-intensity, 12%), var(--garden-atmosphere-base, var(--card))), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-atmosphere-secondary, #888888) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-atmosphere-base, var(--card))), transparent 65%),
+    var(--garden-atmosphere-base, var(--card));
   color: var(--garden-foreground, var(--foreground));
 }
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
