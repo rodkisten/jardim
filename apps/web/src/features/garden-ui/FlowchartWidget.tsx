@@ -4,7 +4,7 @@ import type { GardenBlock } from './schema';
 // Encode labels as Mermaid entity codes; never interpolate raw graph syntax.
 function encodeLabel(value: string) {
   return Array.from(value)
-    .map((character) => '#' + character.codePointAt(0) + ';')
+    .map((character) => /^[\p{L}\p{N} .·,:!?_-]$/u.test(character) ? character : '#' + character.codePointAt(0) + ';')
     .join('');
 }
 
