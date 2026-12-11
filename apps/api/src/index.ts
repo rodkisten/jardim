@@ -43,70 +43,279 @@ import { findReceipts, findSession } from '@rodkisten/jardim-database';
 import { cookie, equalSecret, hash, sessionToken, SESSION_AGE_SECONDS } from './auth';
 import { loginPage } from './login';
 import { assets } from './assets.generated';
+
+const BATCH_INGEST_MAX_BYTES = 2 * 1024 * 1024; // 2 MiB (suporta blocos maiores configurados na UI)
+const ALLOWED_CAPTURE_SOURCES = ['youtube_history', 'google_my_activity', 'imdb', 'netflix'];
+
 const json = (data: unknown, status = 200) => Response.json(data, { status });
+
+const jsonError = (
+  status: number,
+  code: string,
+  error: string,
+  context: Record<string, unknown> = {},
+) =>
+  Response.json(
+    {
+      ok: false,
+      code,
+      error,
+      ...context,
+    },
+    { status },
+  );
+
+function diagnoseBatchPayload(rawText: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (err) {
+    return {
+      validJson: false,
+      parseError: err instanceof Error ? err.message : 'JSON malformado',
+      payloadBytes: rawText.length,
+    };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      validJson: true,
+      payloadType: Array.isArray(parsed) ? 'array' : typeof parsed,
+      expectedType: 'object com chave "events": Array<CaptureEvent>',
+    };
+  }
+
+  const events = (parsed as { events?: unknown }).events;
+  if (!Array.isArray(events)) {
+    return {
+      validJson: true,
+      hasEventsKey: 'events' in (parsed as Record<string, unknown>),
+      eventsType: typeof events,
+      expectedType: 'Array<CaptureEvent>',
+    };
+  }
+
+  const fieldAnomalies: Array<{
+    index: number;
+    id: unknown;
+    issues: string[];
+    keys: string[];
+  }> = [];
+
+  events.forEach((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      fieldAnomalies.push({
+        index,
+        id: null,
+        issues: [`Item não é um objeto (recebido: ${typeof item})`],
+        keys: [],
+      });
+      return;
+    }
+    const ev = item as Record<string, unknown>;
+    const issues: string[] = [];
+
+    if (typeof ev.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(ev.id)) {
+      issues.push(`id inválido (${String(ev.id)})`);
+    }
+    if (typeof ev.title !== 'string' || !ev.title.trim()) {
+      issues.push('title ausente ou vazio');
+    } else if (ev.title.length > 500) {
+      issues.push(`title excede 500 chars (${ev.title.length})`);
+    }
+    if (typeof ev.url !== 'string' || !ev.url.trim()) {
+      issues.push('url ausente ou vazia');
+    } else {
+      try {
+        new URL(ev.url);
+      } catch {
+        issues.push(`url malformada (${ev.url.slice(0, 80)})`);
+      }
+    }
+    if (typeof ev.observedAt !== 'string' || Number.isNaN(Date.parse(ev.observedAt))) {
+      issues.push(`observedAt ISO inválido (${String(ev.observedAt)})`);
+    }
+    if (
+      ev.source !== undefined &&
+      (typeof ev.source !== 'string' || !ALLOWED_CAPTURE_SOURCES.includes(ev.source))
+    ) {
+      issues.push(
+        `source inválido ("${String(ev.source)}"; permitidos: ${ALLOWED_CAPTURE_SOURCES.join(', ')})`,
+      );
+    }
+
+    if (issues.length > 0 && fieldAnomalies.length < 10) {
+      fieldAnomalies.push({
+        index,
+        id: ev.id ?? null,
+        issues,
+        keys: Object.keys(ev),
+      });
+    }
+  });
+
+  return {
+    validJson: true,
+    payloadBytes: rawText.length,
+    eventCount: events.length,
+    fieldAnomaliesCount: fieldAnomalies.length,
+    fieldAnomalies,
+    firstEventKeys:
+      events[0] && typeof events[0] === 'object' ? Object.keys(events[0] as object) : [],
+  };
+}
+
+async function handleBatchIngestWithRichErrors(
+  request: Request,
+  env: Env,
+  rawText: string,
+): Promise<Response> {
+  let response: Response;
+  try {
+    response = await ingest(request, env, rawText);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const stack = err instanceof Error ? err.stack?.split('\n').slice(0, 4).join(' | ') : undefined;
+    return jsonError(500, 'INGEST_UNHANDLED_EXCEPTION', `Falha interna ao processar lote: ${message}`, {
+      endpoint: '/v1/events/batch',
+      stack,
+      diagnostics: diagnoseBatchPayload(rawText),
+    });
+  }
+
+  if (response.status >= 400) {
+    const originalBodyText = await response.text();
+    let originalJson: Record<string, unknown> = {};
+    try {
+      const parsed = JSON.parse(originalBodyText);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        originalJson = parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Mantém texto bruto no contexto se não for JSON
+    }
+
+    const baseMessage =
+      typeof originalJson.error === 'string'
+        ? originalJson.error
+        : originalBodyText.trim() || `Falha na ingestão (HTTP ${response.status})`;
+
+    return jsonError(
+      response.status,
+      typeof originalJson.code === 'string'
+        ? originalJson.code
+        : `INGEST_HTTP_${response.status}`,
+      baseMessage,
+      {
+        ...originalJson,
+        endpoint: '/v1/events/batch',
+        httpStatus: response.status,
+        rawServerError: originalBodyText && !Object.keys(originalJson).length ? originalBodyText : undefined,
+        allowedSources: ALLOWED_CAPTURE_SOURCES,
+        diagnostics: diagnoseBatchPayload(rawText),
+      },
+    );
+  }
+
+  return response;
+}
+
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url),
     path = url.pathname;
   if (path === '/health') return json({ ok: true, service: 'jardim' });
-  if (!env.JARDIM_PASSWORD) return json({ error: 'Serviço não configurado' }, 503);
+  if (!env.JARDIM_PASSWORD) {
+    return jsonError(503, 'SERVICE_NOT_CONFIGURED', 'Serviço não configurado (JARDIM_PASSWORD ausente).');
+  }
   if (path === '/v2/spotify/callback' && request.method === 'GET') return spotifyCallback(env, url);
+
   // GM_xmlhttpRequest uses an explicit scoped token and does not rely on the web session cookie.
   if (path === '/v1/events/batch' && request.method === 'POST') {
-    const text = await limitedBody(request, 65536);
-    return text === null ? json({ error: 'Lote muito grande' }, 413) : ingest(request, env, text);
+    const contentLength = Number(request.headers.get('content-length') || 0);
+    const text = await limitedBody(request, BATCH_INGEST_MAX_BYTES);
+    if (text === null) {
+      return jsonError(413, 'BATCH_PAYLOAD_TOO_LARGE', 'Lote excede o limite máximo de tamanho.', {
+        endpoint: '/v1/events/batch',
+        contentLengthHeader: contentLength || null,
+        maxBytes: BATCH_INGEST_MAX_BYTES,
+        hint: 'Reduza o "Envio por bloco" no painel do userscript (ex.: 25 ou 100 eventos).',
+      });
+    }
+    return handleBatchIngestWithRichErrors(request, env, text);
   }
+
   if (path === '/v2/inbox/events' && request.method === 'POST') {
     const text = await limitedBody(request, 8192);
-    return text === null ? json({ error: 'Too large' }, 413) : ingestInbox(request, env, text);
+    return text === null
+      ? jsonError(413, 'INBOX_PAYLOAD_TOO_LARGE', 'Payload do inbox excede 8192 bytes.', {
+          maxBytes: 8192,
+        })
+      : ingestInbox(request, env, text);
   }
+
   if (
     ['/v2/faith/publications', '/faith/publications'].includes(path) &&
     request.method === 'POST'
   ) {
     const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
-    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    if (!serviceKey)
+      return jsonError(503, 'AUTOMATION_NOT_CONFIGURED', 'Publicação automática não configurada');
     const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
     if (!supplied || !(await equalSecret(supplied, serviceKey)))
-      return json({ error: 'Autenticação necessária' }, 401);
+      return jsonError(401, 'UNAUTHORIZED', 'Autenticação necessária');
     const body = await limitedBody(request, 131072);
     return body === null
-      ? json({ error: 'Publicação muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Publicação muito grande', { maxBytes: 131072 })
       : publishFaith(env, body);
   }
+
   // Service-authenticated publication is independent from browser sessions and CORS origins.
   const automation = path.match(/^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)$/);
   if (automation) {
-    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    if (request.method !== 'PUT')
+      return jsonError(405, 'METHOD_NOT_ALLOWED', 'Método inválido', { allowed: ['PUT'] });
     const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
-    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    if (!serviceKey)
+      return jsonError(503, 'AUTOMATION_NOT_CONFIGURED', 'Publicação automática não configurada');
     const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
     if (!supplied || !(await equalSecret(supplied, serviceKey)))
-      return json({ error: 'Autenticação necessária' }, 401);
+      return jsonError(401, 'UNAUTHORIZED', 'Autenticação necessária');
     const body = await limitedBody(request, 131072);
     return body === null
-      ? json({ error: 'Publicação muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Publicação muito grande', { maxBytes: 131072 })
       : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
   }
+
   const publication = path.match(/^\/v2\/publications\/([a-z0-9][a-z0-9-]{0,79})$/);
   if (publication) {
     const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
-    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    if (!serviceKey)
+      return jsonError(503, 'AUTOMATION_NOT_CONFIGURED', 'Publicação automática não configurada');
     const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
     if (!supplied || !(await equalSecret(supplied, serviceKey)))
-      return json({ error: 'Autenticação necessária' }, 401);
+      return jsonError(401, 'UNAUTHORIZED', 'Autenticação necessária');
     if (request.method === 'GET') return readPublication(env, publication[1]);
-    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    if (request.method !== 'PUT')
+      return jsonError(405, 'METHOD_NOT_ALLOWED', 'Método inválido', { allowed: ['GET', 'PUT'] });
     const body = await limitedBody(request, 524288);
     return body === null
-      ? json({ error: 'Publicação muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Publicação muito grande', { maxBytes: 524288 })
       : publishEntry(env, publication[1], body);
   }
+
   // Same-origin writes protect the password session against cross-site form submissions.
-  if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
-    return json({ error: 'Origem inválida' }, 403);
+  if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin) {
+    return jsonError(403, 'INVALID_ORIGIN', 'Origem inválida para escrita baseada em sessão.', {
+      receivedOrigin: request.headers.get('origin'),
+      expectedOrigin: url.origin,
+      path,
+      method: request.method,
+    });
+  }
+
   if (path === '/auth/login' && request.method === 'POST') {
     if (Number(request.headers.get('content-length') || 0) > 2048)
-      return json({ error: 'Pedido muito grande' }, 413);
+      return jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 2048 });
     const ip = await hash(request.headers.get('CF-Connecting-IP') || 'local');
     const now = Date.now();
     await env.DB.prepare(
@@ -123,7 +332,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
         headers: { 'Retry-After': '900' },
       });
     const text = await limitedBody(request, 2048);
-    if (text === null) return json({ error: 'Pedido muito grande' }, 413);
+    if (text === null)
+      return jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 2048 });
     const password = new URLSearchParams(text).get('password') || '';
     if (!(await equalSecret(password, env.JARDIM_PASSWORD)))
       return new Response(loginPage(true), {
@@ -145,6 +355,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       headers: { Location: '/', 'Set-Cookie': cookie(token) },
     });
   }
+
   // The installer contains no account data or credentials and must remain available for userscript updates.
   if (
     [
@@ -170,15 +381,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
         )
       : new Response('Não encontrado', { status: 404 });
   }
+
   const token = sessionToken(request);
   const session = token ? await findSession(env.DB, await hash(token), Date.now()) : null;
   if (!session)
     return path.startsWith('/v1/') || path.startsWith('/v2/') || path.startsWith('/faith/')
-      ? json({ error: 'Autenticação necessária' }, 401)
+      ? jsonError(401, 'SESSION_REQUIRED', 'Autenticação necessária', { path })
       : new Response(loginPage(), {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
+
   const automatedTxt = path.match(
     /^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/,
   );
@@ -188,7 +401,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return listCulturalPlays(env, url);
   if (path === '/v2/cultural-import' && request.method === 'POST') {
     const body = await limitedBody(request, 524288);
-    return body === null ? json({ error: 'Too large' }, 413) : ingestCulturalPlays(env, body);
+    return body === null
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Importação cultural muito grande', { maxBytes: 524288 })
+      : ingestCulturalPlays(env, body);
   }
   if (path === '/v2/activity' && request.method === 'GET') return activityList(env, url);
   if (path === '/v2/activity/overview' && request.method === 'GET') return activityOverview(env);
@@ -197,7 +412,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (inboxDecision && request.method === 'POST') {
     const text = await limitedBody(request, 1024);
     return text === null
-      ? json({ error: 'Too large' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Decisão muito grande', { maxBytes: 1024 })
       : decideInbox(env, inboxDecision[1], text);
   }
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
@@ -208,7 +423,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
   if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
     const body = await limitedBody(request, 1024);
-    if (body === null) return json({ error: 'Too large' }, 413);
+    if (body === null)
+      return jsonError(413, 'PAYLOAD_TOO_LARGE', 'Diagnóstico muito grande', { maxBytes: 1024 });
     try {
       const event = JSON.parse(body);
       if (
@@ -217,8 +433,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
         !['loaded', 'image_error'].includes(event.result) ||
         typeof event.host !== 'string' ||
         !/^[a-z0-9.-]{1,253}$/i.test(event.host)
-      )
-        return json({ error: 'Invalid event' }, 400);
+      ) {
+        return jsonError(400, 'INVALID_PREVIEW_DIAGNOSTIC', 'Evento de diagnóstico inválido', {
+          expected: {
+            source: ['blob', 'http'],
+            result: ['loaded', 'image_error'],
+            host: 'hostname válido',
+          },
+          received: event,
+        });
+      }
       const dimension = (value: unknown) =>
         typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100000
           ? value
@@ -231,8 +455,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
         height: dimension(event.height),
       });
       return new Response(null, { status: 204 });
-    } catch {
-      return json({ error: 'Invalid event' }, 400);
+    } catch (err) {
+      return jsonError(400, 'INVALID_JSON', 'JSON inválido em /v2/preview-diagnostics', {
+        detail: err instanceof Error ? err.message : 'Parse error',
+      });
     }
   }
   if (path === '/auth/logout' && request.method === 'POST') {
@@ -244,10 +470,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
       headers: { Location: '/', 'Set-Cookie': cookie('', 0) },
     });
   }
+
   // Jardim uses a single authenticated personal workspace.
   if (path.startsWith('/faith/alexandria/')) {
-    return alexandriaRoute(request, env.DB, env.MEDIA, 'personal',
-      request.method === 'POST' ? await limitedBody(request, 8 * 1024 * 1024) : null);
+    return alexandriaRoute(
+      request,
+      env.DB,
+      env.MEDIA,
+      'personal',
+      request.method === 'POST' ? await limitedBody(request, 8 * 1024 * 1024) : null,
+    );
   }
   if (path === '/faith/scriptorium' || path.startsWith('/faith/scriptorium/'))
     return scriptorium(request, env.DB, 'personal', env.MEDIA);
@@ -273,19 +505,24 @@ async function handle(request: Request, env: Env): Promise<Response> {
     path.startsWith('/faith/') ||
     (path === '/faith' && request.method !== 'GET' && request.method !== 'HEAD')
   )
-    return json({ error: 'Método inválido' }, 405);
+    return jsonError(405, 'METHOD_NOT_ALLOWED', 'Método inválido', {
+      path,
+      method: request.method,
+    });
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
   if (path === '/v2/cloud-sync/push' && request.method === 'POST') {
     const body = await limitedBody(request, 65536);
-    return body === null ? json({ error: 'Too large' }, 413) : cloudSyncPush(env, body);
+    return body === null
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Cloud sync payload muito grande', { maxBytes: 65536 })
+      : cloudSyncPush(env, body);
   }
   if (path === '/v2/preferences') {
     if (request.method === 'GET') return preferences(env);
     if (request.method === 'PUT') {
       const text = await limitedBody(request, 2048);
       return text === null
-        ? json({ error: 'Configuração muito grande' }, 413)
+        ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Configuração muito grande', { maxBytes: 2048 })
         : preferences(env, text);
     }
   }
@@ -294,26 +531,26 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/intelligence/plan' && request.method === 'POST') {
     const body = await limitedBody(request, 4096);
     return body === null
-      ? json({ error: 'Pedido muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 4096 })
       : sophiaPlan(env.AI, env.DB, body);
   }
   if (path === '/v2/intelligence/search' && request.method === 'POST') {
     const body = await limitedBody(request, 100000);
     return body === null
-      ? json({ error: 'Pedido muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 100000 })
       : semanticSearch(env.AI, env.DB, body);
   }
   if (path === '/v2/oracle/usage' && request.method === 'GET') {
     try {
       return json(await oracleUsage(env.DB));
     } catch {
-      return json({ error: 'Consumo indisponível' }, 503);
+      return jsonError(503, 'ORACLE_USAGE_UNAVAILABLE', 'Consumo indisponível');
     }
   }
   if (path === '/v2/oracle/astro' && request.method === 'POST') {
     const body = await limitedBody(request, 20000);
     return body === null
-      ? json({ error: 'Pedido muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 20000 })
       : oracle(env.AI, body, env.DB);
   }
   if (path === '/v2/integrations' && request.method === 'GET') return integrationStatus(env);
@@ -334,7 +571,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (request.method === 'GET') return listCapsules(env);
     if (request.method === 'POST') {
       const text = await limitedBody(request, 4 * 1024 * 1024);
-      return text === null ? json({ error: 'Cápsula muito grande' }, 413) : sealCapsule(env, text);
+      return text === null
+        ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Cápsula muito grande', { maxBytes: 4 * 1024 * 1024 })
+        : sealCapsule(env, text);
     }
   }
   const card = path.match(/^\/v2\/capsules\/([a-f0-9-]{36})\/card\.svg$/);
@@ -348,11 +587,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (artifact) return media(request, env, artifact[1]);
   if (path === '/v2/mutations' && request.method === 'POST') {
     const text = await limitedBody(request, 4 * 1024 * 1024);
-    return text === null ? json({ error: 'Alteração muito grande' }, 413) : mutate(env, text);
+    return text === null
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Alteração muito grande', {
+          maxBytes: 4 * 1024 * 1024,
+        })
+      : mutate(env, text);
   }
   if (path === '/v2/sync/pull' && request.method === 'GET') {
-    const cursor = Number(url.searchParams.get('cursor') || 0);
-    if (!Number.isSafeInteger(cursor) || cursor < 0) return json({ error: 'Cursor inválido' }, 400);
+    const rawCursor = url.searchParams.get('cursor') || '0';
+    const cursor = Number(rawCursor);
+    if (!Number.isSafeInteger(cursor) || cursor < 0)
+      return jsonError(400, 'INVALID_CURSOR', 'Cursor inválido', {
+        receivedCursor: rawCursor,
+        expected: 'inteiro >= 0',
+      });
     return revisionPage(env, cursor);
   }
   const revisions = path.match(/^\/v2\/memories\/([a-f0-9-]{36})\/revisions$/);
@@ -360,7 +608,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v1/devices') {
     const text = request.method === 'POST' ? await limitedBody(request, 2048) : '';
     return text === null
-      ? json({ error: 'Pedido muito grande' }, 413)
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Pedido muito grande', { maxBytes: 2048 })
       : devices(request, env, text);
   }
   const revoke = path.match(/^\/v1\/devices\/([a-f0-9-]{36})$/);
@@ -372,15 +620,22 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (path === '/v1/sync/push' && request.method === 'POST') {
     const text = await limitedBody(request, 1048576);
-    if (text === null) return json({ error: 'Lote muito grande' }, 413);
+    if (text === null)
+      return jsonError(413, 'PAYLOAD_TOO_LARGE', 'Lote muito grande', { maxBytes: 1048576 });
     let body: unknown;
     try {
       body = JSON.parse(text);
-    } catch {
-      return json({ error: 'JSON inválido' }, 400);
+    } catch (err) {
+      return jsonError(400, 'INVALID_JSON', 'JSON inválido em /v1/sync/push', {
+        detail: err instanceof Error ? err.message : 'Parse error',
+      });
     }
     const parsed = Push.safeParse(body);
-    if (!parsed.success) return json({ error: 'Lote inválido' }, 400);
+    if (!parsed.success) {
+      return jsonError(400, 'INVALID_SYNC_BATCH', 'Lote inválido em /v1/sync/push', {
+        issues: parsed.error.issues.slice(0, 15),
+      });
+    }
     const statements = parsed.data.operations.map(({ operationId, memory: m }) =>
       env.DB.prepare(
         'INSERT INTO memories(id,operation_id,title,body,tags,created_at,rich_document) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
@@ -412,8 +667,13 @@ async function handle(request: Request, env: Env): Promise<Response> {
     request.method === 'GET'
   ) {
     // Bootstrap always starts at zero; keep /v1/memories for already deployed clients.
-    const cursor = path === '/v1/sync/bootstrap' ? 0 : Number(url.searchParams.get('cursor') || 0);
-    if (!Number.isSafeInteger(cursor) || cursor < 0) return json({ error: 'Cursor inválido' }, 400);
+    const rawCursor = url.searchParams.get('cursor') || '0';
+    const cursor = path === '/v1/sync/bootstrap' ? 0 : Number(rawCursor);
+    if (!Number.isSafeInteger(cursor) || cursor < 0)
+      return jsonError(400, 'INVALID_CURSOR', 'Cursor inválido', {
+        receivedCursor: rawCursor,
+        expected: 'inteiro >= 0',
+      });
     const rows = await env.DB.prepare(
       'SELECT rowid AS sequence,* FROM memories WHERE rowid>? ORDER BY rowid LIMIT 100',
     )
@@ -441,9 +701,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   if (path.startsWith('/v1/') || path.startsWith('/v2/'))
-    return json({ error: 'Rota não encontrada' }, 404);
+    return jsonError(404, 'ROUTE_NOT_FOUND', 'Rota não encontrada', {
+      path,
+      method: request.method,
+    });
   if (request.method !== 'GET' && request.method !== 'HEAD')
-    return json({ error: 'Método inválido' }, 405);
+    return jsonError(405, 'METHOD_NOT_ALLOWED', 'Método inválido', {
+      path,
+      method: request.method,
+    });
   const asset = assets[path] || (path.includes('.') ? null : assets['/index.html']);
   return asset
     ? new Response(
@@ -461,6 +727,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       )
     : new Response('Não encontrado', { status: 404 });
 }
+
 export async function limitedBody(request: Request, limit: number) {
   const reader = request.body?.getReader();
   if (!reader) return '';
@@ -484,6 +751,7 @@ export async function limitedBody(request: Request, limit: number) {
   }
   return new TextDecoder().decode(joined);
 }
+
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx?: ExecutionContext) {
     try {
@@ -508,15 +776,28 @@ export default {
   },
   async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     const requestId = crypto.randomUUID();
+    const url = new URL(request.url);
     let response: Response;
     try {
       response = await handle(request, env);
-    } catch {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
       console.error(
-        JSON.stringify({ event: 'request_failed', path: new URL(request.url).pathname }),
+        JSON.stringify({
+          event: 'request_failed',
+          requestId,
+          path: url.pathname,
+          method: request.method,
+          error: message,
+        }),
       );
       ctx?.waitUntil(reportFailure(env, 'request', requestId));
-      response = json({ error: 'Não foi possível concluir. Tente novamente.' }, 500);
+      response = jsonError(500, 'INTERNAL_ERROR', 'Não foi possível concluir. Tente novamente.', {
+        requestId,
+        path: url.pathname,
+        method: request.method,
+        detail: message,
+      });
     }
     const result = new Response(response.body, response);
     // Renew only authenticated HTML navigations, never failed requests or logout.
