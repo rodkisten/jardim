@@ -42,7 +42,7 @@ export function Lectio({
   passages,
 }: {
   date: string;
-  passages: { label: string; content: string }[];
+  passages: { label: string; content: string; reference?: string }[];
 }) {
   const [journey, setJourney] = useState<Journey>({
     date,
@@ -128,7 +128,8 @@ export function Lectio({
               <p className="mt-3 whitespace-pre-wrap font-serif text-lg leading-relaxed">
                 {p.content}
               </p>
-              <LectioBibleLink label={p.label} />
+              {p.reference && p.reference !== p.label && <p className="text-xs text-muted-foreground">{p.reference}</p>}
+              <LectioBibleLink label={p.reference ?? p.label} />
             </details>
           ))
         ) : (
@@ -224,9 +225,9 @@ export function Lectio({
               try {
                 await garden.plant({
                   title: 'Lectio · ' + date,
-                  body: journey.notes
+                  body: ('## Leituras do dia\n'+passages.map(p=>'- '+p.label+(p.reference&&p.reference!==p.label?' · '+p.reference:'')).join('\n')+'\n\n'+journey.notes
                     .map((note, i) => stages[i].name + '\\n' + note)
-                    .join('\\n\\n')
+                    .join('\\n\\n'))
                     .slice(0, 20000),
                   tags: ['fé', 'lectio'],
                 });
