@@ -34,7 +34,7 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
       {!units.length && (
         <div className="space-y-3">
           <p className="text-muted-foreground">
-            Texto ainda não indexado. O PDF original está disponível para leitura.
+            Texto ainda não indexado. Consulte o documento original.
           </p>
           <a
             className="inline-flex rounded-lg border border-border px-4 py-2"
@@ -42,7 +42,7 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Abrir PDF original
+            Consultar original
           </a>
         </div>
       )}

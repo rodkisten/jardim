@@ -75,12 +75,16 @@ export async function scriptorium(
     if (!row) return reply({ error: 'Not found' }, 404);
     const original = await bucket.get(row.source_key);
     if (!original) return reply({ error: 'Original missing' }, 404);
+    const type = original.httpMetadata?.contentType ?? 'application/pdf';
+    const pdf = type === 'application/pdf';
+    const extension = type === 'application/json' ? 'json' : type === 'application/epub+zip' ? 'epub' : type === 'text/html' ? 'html' : 'bin';
     return new Response(original.body, {
       headers: {
-        'Content-Type': 'application/pdf',
+        'Content-Type': pdf ? 'application/pdf' : 'application/octet-stream',
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
-        'Content-Disposition': 'inline; filename="original.pdf"',
+        'Content-Disposition': pdf ? 'inline; filename="original.pdf"' : 'attachment; filename="original.' + extension + '"',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
   }
