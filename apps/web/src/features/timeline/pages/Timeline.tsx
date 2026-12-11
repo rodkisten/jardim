@@ -14,6 +14,7 @@ export function Timeline() {
   const context = useTimelineContext();
   const {
     state,
+    activities,
     search,
     period,
     query,
@@ -96,6 +97,22 @@ export function Timeline() {
         compact={mode === 'compact'}
         mode={mode}
       />
+      {(activities.google.isError || activities.youtube.isError) && (
+        <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar todas as atividades.</p>
+      )}
+      {(activities.google.hasNextPage || activities.youtube.hasNextPage) && (
+        <button
+          type="button"
+          disabled={activities.google.isFetchingNextPage || activities.youtube.isFetchingNextPage}
+          className="w-full rounded-lg border border-border p-3 text-sm"
+          onClick={() => {
+            if (activities.google.hasNextPage) void activities.google.fetchNextPage();
+            if (activities.youtube.hasNextPage) void activities.youtube.fetchNextPage();
+          }}
+        >
+          Carregar mais atividades
+        </button>
+      )}
     </div>
   );
 }
