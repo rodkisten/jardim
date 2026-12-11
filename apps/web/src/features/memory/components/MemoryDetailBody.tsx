@@ -27,12 +27,12 @@ export function MemoryDetailBody({
           {(actions) => (
             <>
               <div className="flex items-center justify-between gap-2">
-                <h1
+                {memory.title && <h1
                   style={{ viewTransitionName: memoryTransitionName(memory.id) }}
                   className="jardim-memory-transition-title jardim-editorial min-w-0 break-words jardim-reading-title leading-tight"
                 >
                   {memory.title}
-                </h1>
+                </h1>}
                 {actions}
               </div>
               <HashtagMemories.Provider value={hashtagIndex}>

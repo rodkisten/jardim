@@ -67,11 +67,10 @@ export function DiaryComposerPanels({
           panels={{
             title: (
               <label className="block space-y-1 text-sm">
-                Título
+                Título (opcional)
                 <Input
-                  required
                   className="text-base"
-                  placeholder="Dê um nome a este momento"
+                  placeholder="Automático pelo primeiro H1"
                   maxLength={160}
                   value={draft.title}
                   onChange={(event) => onTitleChange(event.target.value)}

@@ -4,6 +4,8 @@ import { Button, Input } from '@rodkisten/girassol/react';
 import { Bookmark, Highlighter, NotebookPen, MoreHorizontal } from 'lucide-react';
 import { useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 
+import { bibleDisplayText } from './bible-display-text';
+
 export type BibleSpan = {
   id: number; verse: number; part: string; status: string; sequence: number;
   source_page: number; unit_id: number; start_offset: number; end_offset: number; text: string;
@@ -20,8 +22,8 @@ export function BibleVerse({ span, edition, selected, select, state, continuous 
   const bookmark = entries.find(a => a.kind === 'bookmark');
   const highlight = entries.find(a => a.kind === 'highlight');
   const disabled = state.mutation.isPending || !state.query.isSuccess;
-  const displayText = (span.sequence === 0 ? span.text.replace(new RegExp('^\\s*'+span.verse+span.part+'(?=\\s|[^0-9])'), '') : span.text).replace(/\s+/g, ' ').trim();
-  if (continuous) return <span data-verse={span.verse} className={'scroll-mt-24 '+(selected?'bg-violet-400/20 ':'')+(highlight?({yellow:'bg-amber-400/20',green:'bg-emerald-400/20',blue:'bg-blue-400/20',pink:'bg-pink-400/20',purple:'bg-violet-400/20'}[highlight.color as 'yellow'|'green'|'blue'|'pink'|'purple'] ?? 'bg-violet-400/20'):'')}><button type="button" onClick={select} aria-label={'Selecionar versículo '+span.verse} className="mr-1 align-super text-[0.65em] font-medium tabular-nums opacity-70">{span.sequence===0?span.verse+span.part:'↳'}</button>{displayText}{' '}</span>;
+  const displayText = bibleDisplayText(span);
+  if (continuous) return <span data-verse={span.verse} className={'scroll-mt-24 '+(selected?'bg-violet-400/20 ':'')+(highlight?({yellow:'bg-amber-400/20',green:'bg-emerald-400/20',blue:'bg-blue-400/20',pink:'bg-pink-400/20',purple:'bg-violet-400/20'}[highlight.color as 'yellow'|'green'|'blue'|'pink'|'purple'] ?? 'bg-violet-400/20'):'')}>{span.sequence===0 && <button type="button" onClick={select} aria-label={'Selecionar versículo '+span.verse} className="mr-1 align-super text-[0.65em] font-medium tabular-nums opacity-70">{span.verse+span.part}</button>}{displayText}{' '}</span>;
   return <article data-verse={span.verse} className={'scroll-mt-24 rounded-md px-1 py-2 '+(selected?'bg-muted':'bg-transparent')}>
     <div className="flex items-start gap-2">
       <button type="button" className="mt-1 min-w-5 text-xs tabular-nums text-muted-foreground" onClick={select} aria-label={'Selecionar versículo '+span.verse}>{span.sequence === 0 ? span.verse+span.part : '↳'}</button>

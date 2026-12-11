@@ -44,6 +44,7 @@ export function BlockMenu({
     if (!entry || entry.disabled) return;
     if (slash && !manual)
       editor.chain().focus().deleteRange({ from: slash.from, to: slash.to }).run();
+    entry.preload?.();
     entry.run();
     setManual(false);
     setFilter('');
@@ -135,6 +136,8 @@ export function BlockMenu({
                   'flex w-full items-center gap-2.5 rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' +
                   (i === index ? 'bg-muted' : '')
                 }
+                onFocus={entry.preload}
+                onPointerDown={entry.preload}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
               >

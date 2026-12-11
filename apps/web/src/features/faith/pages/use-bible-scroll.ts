@@ -1,13 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export function useBibleScroll(options: {
   enabled: boolean;
   onChapter: (chapter: number) => void;
+  onPrevious: () => void;
   onPreload: () => void;
   pageCount: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const pending = useRef<{ chapter: string; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = pending.current;
+    if (!saved || !root.current) return;
+    const section = root.current.querySelector<HTMLElement>('[data-bible-chapter="'+saved.chapter+'"]');
+    if (section && root.current.querySelector<HTMLElement>('[data-bible-chapter]') !== section) {
+      window.scrollBy({top:section.getBoundingClientRect().top-saved.top,behavior:'instant'});
+      pending.current = null;
+    }
+  }, [options.pageCount]);
   const callbacks = useRef(options);
   useEffect(() => { callbacks.current = options; }, [options]);
   useEffect(() => {
@@ -28,9 +40,17 @@ export function useBibleScroll(options: {
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) callbacks.current.onPreload();
-    }, { rootMargin: '0px 0px 1000px 0px' });
+      for (const entry of entries) if (entry.isIntersecting) {
+        if (entry.target === end) callbacks.current.onPreload();
+        else {
+          const first = container.querySelector<HTMLElement>('[data-bible-chapter]');
+          if (first?.dataset.bibleChapter) pending.current = {chapter:first.dataset.bibleChapter,top:first.getBoundingClientRect().top};
+          callbacks.current.onPrevious();
+        }
+      }
+    }, { rootMargin: '800px 0px 1000px 0px' });
     observer.observe(end);
+    if (top.current) observer.observe(top.current);
     window.addEventListener('scroll', schedule, { passive: true, capture: true });
     window.addEventListener('resize', schedule);
     schedule();
@@ -41,5 +61,5 @@ export function useBibleScroll(options: {
       cancelAnimationFrame(frame);
     };
   }, [options.enabled, options.pageCount]);
-  return { root, sentinel };
+  return { root, sentinel, top };
 }

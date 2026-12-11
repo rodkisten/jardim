@@ -7,11 +7,20 @@ import {
 } from '../../../utils/markdown-engine';
 import { HashtagText } from '../../../components/Hashtag';
 import { LinkPreviews } from '../../../components/LinkPreviews';
-import { nodes } from '../lib/rich-node-utils';
+import { attrs, nodes } from '../lib/rich-node-utils';
 import { RichNode } from './RichNode';
 import '../../../components/rich-content.css';
 import { GardenMarkdown, GardenScope } from '../../garden-ui/GardenMarkdown';
 import { GardenTimelinePreview } from '../../garden-ui/GardenTimelinePreview';
+function visibleNodes(memory: Memory, preview: boolean) {
+  const content = nodes(memory.richDocument?.content);
+  const first = content[0];
+  if (first?.type === 'heading' && attrs(first).level === 1 && memory.title &&
+    nodes(first.content).map(node => typeof node.text === 'string' ? node.text : '').join('').trim() === memory.title)
+    content.shift();
+  return preview ? content.filter(node => node.type !== 'paragraph' || nodes(node.content).length > 0).slice(0, 3) : content;
+}
+
 export function RichMemory({
   memory,
   preview = false,
@@ -66,12 +75,7 @@ export function RichMemory({
         ) : oracleMarkdown ? (
           <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: safeHtml }} />
         ) : memory.richDocument ? (
-          (preview
-            ? nodes(memory.richDocument.content)
-                .filter((node) => node.type !== 'paragraph' || nodes(node.content).length > 0)
-                .slice(0, 3)
-            : nodes(memory.richDocument.content)
-          ).map((node, i) => (
+          visibleNodes(memory, preview).map((node, i) => (
             <RichNode key={i} node={node} preview={preview} compactSpotify={compactSpotify} />
           ))
         ) : (

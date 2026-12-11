@@ -92,18 +92,19 @@ export function MemoryCard({
         >
           <Link
             ref={titleRef}
+            aria-label={memory.title || 'Abrir nota'}
             viewTransition={memoryTransitionEnabled()}
             className="flex items-start justify-between gap-2"
             to="/memories/$id"
             params={{ id: memory.id }}
             search={{ context }}
           >
-            <span
+            {memory.title && <span
               className="jardim-memory-transition-title"
               style={{ viewTransitionName: memoryTransitionName(memory.id) }}
             >
               {memory.title}
-            </span>
+            </span>}
             <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
         </h3>
