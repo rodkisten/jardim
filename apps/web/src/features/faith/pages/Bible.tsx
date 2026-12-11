@@ -47,6 +47,10 @@ export function Bible() {
   const annotations = useScriptoriumAnnotations(edition);
   const firstVerse = range?.[0];
   const loaded = spans.isSuccess;
+  const lastPosition = useLiveQuery(() => readerDb.positions.get(edition), [edition]);
+  useEffect(() => {
+    if (edition && book && chapter && loaded && spans.data?.length) void readerDb.positions.put({id:edition,path:location.pathname,label:book+' '+chapter+(verses?':'+verses:'')}).catch(()=>undefined);
+  }, [edition, book, chapter, verses, loaded, spans.data, location.pathname]);
   useEffect(() => {
     if (loaded && firstVerse) document.querySelector('[data-verse="'+firstVerse+'"]')?.scrollIntoView({block:'start'});
   }, [loaded, firstVerse, chapter, book, edition]);
@@ -77,6 +81,7 @@ export function Bible() {
     </header>
     <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
     {range && <BibleSelection edition={edition} key={location.pathname} spans={(spans.data ?? []).filter(s=>s.verse>=range[0] && s.verse<=range[1])} label={book+' '+chapter+':'+range[0]+(range[1]!==range[0]?'–'+range[1]:'')} clear={()=>go(biblePath(book,Number(chapter)))} />}
+    {!chapter && lastPosition && /^\/fe\/biblia\/[a-z0-9-]+\/[0-9]+(?:\/[0-9-]+)?$/.test(lastPosition.path) && <Button variant="outline" onClick={()=>go(lastPosition.path)}>Continuar lendo · {lastPosition.label}</Button>}
     {!chapter && <Button variant="outline" onClick={()=>setNavigatorOpen(true)}>Escolher livro e capítulo</Button>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
