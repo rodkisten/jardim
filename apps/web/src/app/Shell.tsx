@@ -11,6 +11,7 @@ import { useScrollActions } from '../hooks/useScrollActions';
 import { RouteMotion } from '../react/RouteMotion';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { SyncStatus } from '../components/SyncStatus';
+import './date-snap.css';
 import { ReaderNavigation } from './ReaderNavigation';
 import { AppHeader } from './AppHeader';
 import { GardenBreadcrumbs } from './GardenBreadcrumbs';
@@ -90,6 +91,12 @@ export function Shell() {
   });
 
   useDocumentArea(pathname);
+  useLayoutEffect(()=>{
+    if(pathname!=='/timeline'&&pathname!=='/activity')return;
+    const root=document.documentElement;
+    root.dataset.dateSnap='true';
+    return ()=>{delete root.dataset.dateSnap;};
+  },[pathname]);
   const actionsHidden = useScrollActions(pathname);
 
   const activeModule = moduleForPath(pathname);
