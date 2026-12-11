@@ -1,3 +1,4 @@
+import { useGardenInline } from './inline-editing';
 import {
   OverviewWidget,
   ProjectBoardWidget,
@@ -47,6 +48,7 @@ import { GridWidget } from './GridWidget';
 import { ReflectionWidget } from './ReflectionWidget';
 import { LinksWidget } from './LinksWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
+  const editor = useGardenInline();
   switch (block.type) {
     case 'music-track-card':
       return <MusicTrackCard block={block} />;
@@ -97,7 +99,7 @@ export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: stri
     case 'pipeline':
       return <PipelineWidget block={block} />;
     case 'flashcards':
-      return <FlashcardsWidget key={JSON.stringify(block)} block={block} />;
+      return <FlashcardsWidget key={editor ? block.id : JSON.stringify(block)} block={block} />;
     case 'calculator':
       return <CalculatorWidget key={JSON.stringify(block)} block={block} />;
     case 'timer':
