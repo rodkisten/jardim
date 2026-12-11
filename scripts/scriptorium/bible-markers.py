@@ -55,6 +55,27 @@ def candidates(text):
         number = int(match.group(1))
         if number <= 150:
             result.append({"kind": "chapter", "number": number, "offset": utf16_offset(text, match.start()), "psalm_heading": True, "alternate_number": int(match.group(2)) if match.group(2) else None})
+    # This edition joins the Esdras heading to the preceding closing quotation.
+    for match in re.finditer(r'(?m)"[ \t]+(ESDRAS)[ \t]*
+    excluded = {m.start(1) for m in chapters}
+    for match in chapters:
+        result.append({"kind": "chapter", "number": int(match.group(1)),
+                       "offset": utf16_offset(text, match.start(1))})
+    for match in VERSE.finditer(text):
+        if match.start() in excluded:
+            continue
+        result.append({"kind": "verse", "number": int(match.group(1)),
+                       "part": match.group(2) or "",
+                       "offset": utf16_offset(text, match.start())})
+    return sorted(result, key=lambda item: item["offset"])
+, text):
+        result.append({"kind": "book", "book": "Esdras", "offset": utf16_offset(text, match.start(1))})
+    # The opening chapter number is glued to the heading in Esdras.
+    # Naum begins with an unnumbered chapter heading followed by verse one.
+    for match in re.finditer(r'(?m)^1(?=O retorno dos sionistas\s*—\s*1)', text):
+        result.append({"kind": "chapter", "number": 1, "offset": utf16_offset(text, match.start()), "chapter_anchor": True})
+    for match in re.finditer(r'(?m)^NAUM[ \t]*\n(?=1\s*\n\s*Oráculo sobre Nínive)', text):
+        result.append({"kind": "chapter", "number": 1, "offset": utf16_offset(text, match.end()), "chapter_anchor": True})
     chapters = list(CHAPTER.finditer(text))
     excluded = {m.start(1) for m in chapters}
     for match in chapters:
