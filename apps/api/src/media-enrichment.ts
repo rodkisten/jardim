@@ -36,10 +36,13 @@ export async function backfillMediaEnrichment(env: Env) {
 export async function processMediaEnrichment(env: Env) {
   await backfillMediaEnrichment(env);
   const now = Date.now();
+  const deadline = now + 90000;
   const rows = await env.DB.prepare("SELECT url,attempts FROM media_enrichment WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 12").bind(now).all<{url:string;attempts:number}>();
   for (let offset = 0; offset < rows.results.length; offset += 2) {
+    if (Date.now() >= deadline) break;
     await Promise.all(rows.results.slice(offset, offset + 2).map(async (row) => {
-    const claim = await env.DB.prepare("UPDATE media_enrichment SET retry_at=?,attempts=attempts+1 WHERE url=? AND state='pending' AND retry_at<=? AND attempts=?").bind(now+300000,row.url,now,row.attempts).run();
+    const claimedAt = Date.now();
+    const claim = await env.DB.prepare("UPDATE media_enrichment SET retry_at=?,attempts=attempts+1 WHERE url=? AND state='pending' AND retry_at<=? AND attempts=?").bind(claimedAt+300000,row.url,claimedAt,row.attempts).run();
     if (!claim.meta.changes) return;
     try {
       const request = new URL('/v2/link-preview',env.APP_ORIGIN);
