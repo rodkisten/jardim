@@ -1,3 +1,4 @@
+import { acquireCollection } from './collection';
 import { parsePdfManifest } from './pdf-manifest';
 import { PDF_PARSER_VERSION } from './pdf-text';
 import { acquireDocument } from './acquire';
@@ -8,15 +9,17 @@ import { parseEpub, EPUB_PARSER_VERSION } from './epub';
 export const PARSER_VERSION = 'html-v2';
 
 /** Preview bounded plain text, never executable source markup. */
-export async function previewEdition(url: string, manifest?: unknown) {
-  const original = await acquireDocument(url);
-  const parsed = await parseDocument(original, manifest);
+export async function previewEdition(url: string, manifest?: unknown, chapters?: unknown) {
+  const collection = chapters === undefined ? null : await acquireCollection(url, chapters);
+  const original = collection ?? await acquireDocument(url);
+  const parsed = collection ?? await parseDocument(original as Awaited<ReturnType<typeof acquireDocument>>, manifest);
   return {
     url: original.url,
     sourceId: original.sourceId,
     sha256: original.sha256,
     parserVersion: parsed.parserVersion,
     contentSha256: await readingDigest(parsed.units),
+    documents: collection?.documents,
     unitCount: parsed.units.length,
     sample: parsed.units.slice(0, 8).map(unit => ({
       reference: unit.reference,

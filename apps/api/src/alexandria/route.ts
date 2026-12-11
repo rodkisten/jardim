@@ -32,7 +32,7 @@ export async function alexandriaRoute(
     }
     if (path === '/faith/alexandria/preview') {
       if (typeof input?.url !== 'string') return reply({ error: 'Invalid URL' }, 400);
-      return reply(await previewEdition(input.url, input.manifest));
+      return reply(await previewEdition(input.url, input.manifest, input.chapters));
     }
     const result = await importHtmlEdition(db, bucket, owner, input);
     return reply(result, 201);

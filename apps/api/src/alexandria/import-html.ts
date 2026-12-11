@@ -1,3 +1,4 @@
+import { acquireCollection } from './collection';
 import { parseDocument, readingDigest } from './preview';
 import { importUnits, registerEdition } from '../scriptorium-import';
 import { acquireDocument } from './acquire';
@@ -9,6 +10,7 @@ type ImportRequest = {
   parserVersion: string;
   contentSha256: string;
   manifest?: unknown;
+  chapters?: string[];
   title: string;
   label: string;
   kind: 'book' | 'document' | 'catechism' | 'bible';
@@ -34,11 +36,12 @@ export async function importHtmlEdition(
     !['book', 'document', 'catechism', 'bible'].includes(input.kind)) {
     throw new Error('Invalid edition or missing permission evidence');
   }
-  const original = await acquireDocument(input.url);
+  const collection = input.chapters === undefined ? null : await acquireCollection(input.url, input.chapters);
+  const original = collection ?? await acquireDocument(input.url);
   if (input.expectedSha256 !== original.sha256) {
     throw new Error('Preview changed; review the document again');
   }
-  const parsed = await parseDocument(original, input.manifest);
+  const parsed = collection ?? await parseDocument(original as Awaited<ReturnType<typeof acquireDocument>>, input.manifest);
   const contentSha256 = await readingDigest(parsed.units);
   if (input.contentSha256 !== contentSha256) throw new Error('Reviewed text changed');
   if (input.parserVersion !== parsed.parserVersion) throw new Error('Parser changed; preview again');
