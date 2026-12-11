@@ -8,23 +8,23 @@ async function load<T>(suffix:string, signal:AbortSignal):Promise<T[]> {
   if(!r.ok)throw Error('Scriptorium indisponível');
   return (await r.json()).items;
 }
-export function LectioBiblePreview({path}:{path:string}) {
+export function LectioBiblePreview({path, preferredEdition}:{path:string; preferredEdition?:string}) {
   const [, , , slug, chapter, verses]=path.split('/');
   const range=verses?parseVerseRange(verses):undefined;
   const catalog=useQuery({queryKey:['scriptorium','catalog'],queryFn:({signal})=>load<{edition_id:string;kind:string;title:string;label:string}>('',signal)});
-  const selected=catalog.data?.find(e=>e.kind==='bible' && /jerusal[eé]m/i.test(e.title+' '+e.label));
+  const selected=catalog.data?.find(e=>e.kind==='bible' && (preferredEdition ? e.edition_id===preferredEdition : /jerusal[eé]m/i.test(e.title+' '+e.label)));
   const edition=selected?.edition_id ?? '';
   const books=useQuery({queryKey:['bible',edition,'books'],enabled:!!edition,queryFn:({signal})=>load<{book:string}>('/bible?'+new URLSearchParams({edition}),signal)});
   const book=books.data?.find(b=>bookSlug(b.book)===slug)?.book;
-  const spans=useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book&&!!range&&!!chapter,queryFn:({signal})=>load<BibleSpan>('/bible?'+new URLSearchParams({edition,book:book??'',chapter:chapter??''}),signal)});
+  const spans=useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book&&(!verses||!!range)&&!!chapter,queryFn:({signal})=>load<BibleSpan>('/bible?'+new URLSearchParams({edition,book:book??'',chapter:chapter??''}),signal)});
   const annotations=useScriptoriumAnnotations(edition);
-  const rows=(spans.data??[]).filter(s=>range&&s.verse>=range[0]&&s.verse<=range[1]);
+  const rows=(spans.data??[]).filter(s=>!verses||(range&&s.verse>=range[0]&&s.verse<=range[1]));
   return <section className="space-y-2 rounded-lg border border-border p-3">
-    <h4 className="text-sm font-semibold">Bíblia de Jerusalém · {book??slug} {chapter}:{verses}</h4>
+    <h4 className="text-sm font-semibold">{selected?.title??'Bíblia'} · {book??slug} {chapter}{verses?':'+verses:''}</h4>
     <p className="text-xs text-muted-foreground">Tradução para estudo, distinta do texto litúrgico. Índice experimental.</p>
     {(catalog.isPending||books.isFetching||spans.isFetching)&&<p className="text-sm">Carregando…</p>}
     {(catalog.isError||books.isError||spans.isError)&&<p role="alert">Não foi possível carregar a passagem.</p>}
-    {catalog.isSuccess&&!edition&&<p className="text-sm">Edição de Jerusalém não identificada no acervo.</p>}
+    {catalog.isSuccess&&!edition&&<p className="text-sm">Edição bíblica não identificada no acervo.</p>}
     {books.isSuccess&&!book&&<p className="text-sm">Livro ainda não indexado.</p>}
     {spans.isSuccess&&!rows.length&&<p className="text-sm">Passagem ainda não indexada.</p>}
     {range&&rows.length>0&&new Set(rows.map(s=>s.verse)).size<range[1]-range[0]+1&&<p className="text-xs text-muted-foreground">Há versículos ausentes nesta passagem.</p>}
