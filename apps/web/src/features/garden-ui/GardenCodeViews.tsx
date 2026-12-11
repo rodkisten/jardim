@@ -4,12 +4,14 @@ import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import { createRoot } from 'react-dom/client';
 import { GardenWidget } from './GardenWidget';
+import { StudyInlineEditor } from './StudyInlineEditor';
 import { readTheme } from './GardenMarkdown';
 
-function Preview({ source, save }: { source: string; save: (value: string) => void }) {
+function Preview({ source, save, editable }: { source: string; save: (value: string) => void; editable: boolean }) {
   if (readTheme(source)?.success) return null;
   return (
     <div className="not-prose space-y-2 font-sans">
+      {editable && <StudyInlineEditor source={source} save={save} />}
       <GardenWidget source={source} />
       <GardenInspector source={source} save={save} />
     </div>
@@ -36,6 +38,7 @@ export const GardenCodeViews = Extension.create({
                   <Preview
                     key={current.textContent}
                     source={current.textContent}
+                    editable={view.editable}
                     save={(value) => {
                       const pos = getPos();
                       if (typeof pos !== 'number' || !view.editable) return;
