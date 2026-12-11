@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { readerDb, normalizeReader } from '../../../utils/reader-preferences';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
@@ -102,7 +102,7 @@ export function Bible() {
   const nextBookChapters = useQuery({queryKey:['bible',edition,nextBook,'chapters'],enabled:!!nextBook&&!next&&!!chapter,queryFn:({signal})=>items<Chapter>(query({book:nextBook??''}),signal)});
   const previousPath = previous ? biblePath(book,previous.chapter) : previousBook && previousBookChapters.data?.length ? biblePath(previousBook,previousBookChapters.data.at(-1)?.chapter) : undefined;
   const nextPath = next ? biblePath(book,next.chapter) : nextBook && nextBookChapters.data?.length ? biblePath(nextBook,nextBookChapters.data[0].chapter) : undefined;
-  return <section className="mx-auto max-w-2xl space-y-3">
+  return <section className="bible-reader-shell mx-auto max-w-2xl space-y-3" style={{"--reader-paper":({system:"var(--background)",graphite:"#202124",sepia:"#e8dcc3",ivory:"#faf8f2",oled:"#000"})[appearance.paper]} as CSSProperties}>
     <header className="bible-reader-header sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
       <ReaderNavigation pathname={location.pathname}/>
       <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previousPath} onClick={()=>previousPath && go(previousPath)}><ChevronLeft className="size-5" /></Button>
