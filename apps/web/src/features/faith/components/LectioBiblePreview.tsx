@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { BibleVerse, type BibleSpan } from './BibleVerse';
-import { useScriptoriumAnnotations } from './ScriptoriumAnnotations';
+import type { BibleSpan } from './BibleVerse';
+import { bibleDisplayText } from './bible-display-text';
 import { bookSlug, parseVerseRange } from '../pages/bible-location';
 
 async function load<T>(suffix:string, signal:AbortSignal):Promise<T[]> {
@@ -17,7 +17,6 @@ export function LectioBiblePreview({path, preferredEdition}:{path:string; prefer
   const books=useQuery({queryKey:['bible',edition,'books'],enabled:!!edition,queryFn:({signal})=>load<{book:string}>('/bible?'+new URLSearchParams({edition}),signal)});
   const book=books.data?.find(b=>bookSlug(b.book)===slug)?.book;
   const spans=useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book&&(!verses||!!range)&&!!chapter,queryFn:({signal})=>load<BibleSpan>('/bible?'+new URLSearchParams({edition,book:book??'',chapter:chapter??''}),signal)});
-  const annotations=useScriptoriumAnnotations(edition);
   const rows=(spans.data??[]).filter(s=>!verses||(range&&s.verse>=range[0]&&s.verse<=range[1]));
   return <section className="space-y-2 rounded-lg border border-border p-3">
     <h4 className="text-sm font-semibold">{selected?.title??'Bíblia'} · {book??slug} {chapter}{verses?':'+verses:''}</h4>
@@ -28,6 +27,6 @@ export function LectioBiblePreview({path, preferredEdition}:{path:string; prefer
     {books.isSuccess&&!book&&<p className="text-sm">Livro ainda não indexado.</p>}
     {spans.isSuccess&&!rows.length&&<p className="text-sm">Passagem ainda não indexada.</p>}
     {range&&rows.length>0&&new Set(rows.map(s=>s.verse)).size<range[1]-range[0]+1&&<p className="text-xs text-muted-foreground">Há versículos ausentes nesta passagem.</p>}
-    <div className="font-serif text-lg leading-relaxed">{rows.map(s=><BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={false} select={()=>{}}/>)}</div>
+    <div className="font-serif text-lg leading-relaxed">{rows.map(s=><span key={s.id+':'+s.sequence}>{s.sequence===0&&<sup className="mr-1 font-sans text-xs text-muted-foreground">{s.verse}{s.part}</sup>}{bibleDisplayText(s)}{' '}</span>)}</div>
   </section>;
 }
