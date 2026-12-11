@@ -359,7 +359,7 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
                 .nullable(),
               name: z.string(),
               artists: z.array(z.object({ name: z.string() })),
-              album: z.object({ id: z.string(), name: z.string() }).optional(),
+              album: z.object({ id: z.string(), name: z.string(), images: z.array(z.object({url: z.string()})).optional() }).optional(),
             }),
             context: z.object({ uri: z.string().optional() }).nullish(),
           }),
