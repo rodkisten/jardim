@@ -13,16 +13,20 @@ export function TimelineWidget({ block }: { block: Extract<GardenBlock, { type: 
               data-last={i === block.items.length - 1}
               aria-hidden="true"
             />
-            <div className="min-w-0 pb-3 last:pb-0">
-              <div className="garden-ui-caption">
+            <div className="garden-ui-timeline-event" data-last={i === block.items.length - 1}>
+              <div className="garden-ui-timeline-date">
                 <time dateTime={item.date}>
                   {/^\d{4}-\d{2}-\d{2}$/.test(item.date) && Number.isFinite(Date.parse(item.date))
                     ? formatDisplayDate(item.date + 'T12:00:00Z', { mode: 'date', timeZone: 'UTC' })
                     : item.date}
                 </time>
               </div>
-              <div className="font-medium">{item.title}</div>
-              {item.description && <MarkdownText source={item.description} />}
+              <div className="garden-ui-timeline-title">{item.title}</div>
+              {item.description && item.description.trim() !== item.title.trim() && (
+                <div className="garden-ui-timeline-description">
+                  <MarkdownText source={item.description} />
+                </div>
+              )}
             </div>
           </div>
         ))}

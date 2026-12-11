@@ -512,7 +512,37 @@
 .garden-ui-card .garden-ui-timeline {
   display: grid;
   grid-template-columns: 15px minmax(0, 1fr);
-  column-gap: 8px;
+  column-gap: 14px;
+}
+.garden-ui-card:has(.garden-ui-timeline) {
+  border-color: color-mix(in oklab, var(--garden-line) 45%, transparent);
+  border-radius: 20px;
+}
+.garden-ui-card .garden-ui-timeline-event {
+  min-width: 0;
+  padding-bottom: 22px;
+}
+.garden-ui-card .garden-ui-timeline-event[data-last='true'] {
+  padding-bottom: 0;
+}
+.garden-ui-card .garden-ui-timeline-date {
+  color: var(--garden-primary, var(--primary));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.garden-ui-card .garden-ui-timeline-title {
+  color: var(--garden-foreground, var(--foreground));
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  margin-block: 5px 6px;
+}
+.garden-ui-card .garden-ui-timeline-description,
+.garden-ui-card .garden-ui-timeline-description .garden-ui-copy {
+  color: var(--garden-muted-foreground, var(--muted-foreground));
+  font-size: 13px;
+  line-height: 1.6;
 }
 .garden-ui-card .garden-ui-timeline-marker {
   display: flex;
