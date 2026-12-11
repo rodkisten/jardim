@@ -1,4 +1,5 @@
-import { ActivityEntry } from '../../activity/components/ActivityEntry';
+import { ActivityStack } from '../../activity/components/ActivityStack';
+import { activityStackKey } from '../../activity/lib/stack-key';
 import { TimelineMotion } from '../../../components/TimelineMotion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -150,6 +151,11 @@ export function TimelineEntries({
       {feedStacks(
         memories,
         (memory) => {
+          const activity = activities?.get(memory.id);
+          if (activity) {
+            const key = activityStackKey(activity);
+            return key ? 'activity:' + key : undefined;
+          }
           return resolveStackKey(memory, resolveListening, albums);
         },
         (memory) => memory.createdAt,
@@ -163,7 +169,7 @@ export function TimelineEntries({
             className={entryClass(memory, mode)}
           >
             {activities?.has(memory.id) ? (
-              <ActivityEntry item={activities.get(memory.id)!} />
+              <ActivityStack items={stack.flatMap(entry => { const activity = activities.get(entry.id); return activity ? [activity] : []; })} />
             ) : memory.id.startsWith('activity:') ? (
               <article className="space-y-2 rounded-xl border border-border bg-card p-3">
                 <div className="text-xs text-muted-foreground">
