@@ -6,7 +6,7 @@ import { bookSlug, parseVerseRange } from '../pages/bible-location';
 async function load<T>(suffix:string, signal:AbortSignal):Promise<T[]> {
   const r=await fetch('/faith/scriptorium'+suffix,{signal});
   if(!r.ok)throw Error('Scriptorium indisponível');
-  return (await r.json()).items;
+  return ((await r.json()) as { items: T[] }).items;
 }
 export function LectioBiblePreview({path, preferredEdition}:{path:string; preferredEdition?:string}) {
   const [, , , slug, chapter, verses]=path.split('/');
