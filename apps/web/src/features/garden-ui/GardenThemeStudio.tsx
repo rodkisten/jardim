@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { themeDb, contrastRatio } from './theme-library';
 import { gardenMarkdownParts, removeGardenBlocks } from '../../utils/markdown-engine';
@@ -7,7 +7,6 @@ import type { z } from 'zod';
 import { Button } from '../../components/ui/button';
 import { Palette } from 'lucide-react';
 import { AtmosphereSwatch } from './AtmosphereSwatch';
-import { useMemo } from 'react';
 const previewBlocks = [
   { version: 1, id: 'preview-progress', type: 'progress', title: 'Progresso', value: 75, max: 100 },
   {
@@ -126,7 +125,7 @@ export function GardenThemeStudio({
               ] as const
             ).map((key) => (
               <label key={key} className="flex items-center justify-between gap-2 text-xs">
-                {key}
+                {key === 'primary' ? 'Cor de destaque' : 'Texto sobre destaque'}
                 <input
                   type="color"
                   value={draft[key] ?? defaults[key] ?? '#000000'}
@@ -138,13 +137,31 @@ export function GardenThemeStudio({
           <div className="space-y-3">
             <label className="block text-xs">
               Intensidade da atmosfera · {draft.intensity ?? 12}%
-              <input className="block w-full accent-primary" type="range" min={0} max={35}
-                value={draft.intensity ?? 12} onChange={event => setDraft(old => ({ ...old, intensity: Number(event.target.value) }))} />
+              <input
+                className="block w-full"
+                style={{ accentColor: draft.primary }}
+                type="range"
+                min={0}
+                max={35}
+                value={draft.intensity ?? 12}
+                onChange={(event) =>
+                  setDraft((old) => ({ ...old, intensity: Number(event.target.value) }))
+                }
+              />
             </label>
             <label className="block text-xs">
               Textura mineral · {draft.grain ?? 4}%
-              <input className="block w-full accent-primary" type="range" min={0} max={12}
-                value={draft.grain ?? 4} onChange={event => setDraft(old => ({ ...old, grain: Number(event.target.value) }))} />
+              <input
+                className="block w-full"
+                style={{ accentColor: draft.primary }}
+                type="range"
+                min={0}
+                max={12}
+                value={draft.grain ?? 4}
+                onChange={(event) =>
+                  setDraft((old) => ({ ...old, grain: Number(event.target.value) }))
+                }
+              />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
