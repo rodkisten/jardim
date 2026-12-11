@@ -17,7 +17,21 @@ export async function enrichedPreview(env: Env, request: URL) {
   return persistLinkPreview(env, await linkPreview(request));
 }
 
+/** Discover historical records in bounded batches without resetting failed jobs. */
+export async function backfillMediaEnrichment(env: Env) {
+  const rows = await env.DB.prepare(
+    "SELECT url FROM (SELECT DISTINCT url FROM activity_records WHERE source IN ('google_my_activity','youtube_history') AND url LIKE 'https://%' AND (instr(url,'?')=0 OR url LIKE 'https://www.youtube.com/watch?v=%') UNION SELECT DISTINCT 'https://open.spotify.com/track/' || json_extract(payload,'$.trackId') FROM integration_events WHERE source='spotify' AND json_valid(payload) AND json_extract(payload,'$.trackId') IS NOT NULL) AS candidates WHERE NOT EXISTS (SELECT 1 FROM media_enrichment m WHERE m.url=candidates.url) LIMIT 40"
+  ).all<{url:string}>();
+  const jobs = rows.results.flatMap(({url}) => {
+    const job = enqueueMedia(env,url);
+    // Record excluded URLs so they cannot starve later historical records.
+    return [job ?? env.DB.prepare("INSERT INTO media_enrichment(url,state) VALUES(?,'excluded') ON CONFLICT DO NOTHING").bind(url)];
+  });
+  if (jobs.length) await env.DB.batch(jobs);
+}
+
 export async function processMediaEnrichment(env: Env) {
+  await backfillMediaEnrichment(env);
   const now = Date.now();
   const rows = await env.DB.prepare("SELECT url,attempts FROM media_enrichment WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 3").bind(now).all<{url:string;attempts:number}>();
   for (const row of rows.results) {
