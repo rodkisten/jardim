@@ -1,3 +1,4 @@
+import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
 import type { GardenBlock } from './schema';
 
 import { EditableText, EditableNumber } from './inline-editing';
@@ -11,30 +12,44 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
       <h3 className="text-sm font-medium">
         <EditableText path="title" value={block.title} />
       </h3>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        {block.metrics.map((metric, index) => (
-          <div
-            key={metric.id}
-            className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
-          >
-            <GardenCollectionControls path="metrics" items={block.metrics} index={index} min={1} />
-            <p className="break-words text-xs text-muted-foreground">
-              <EditableText path={`metrics.${index}.title`} value={metric.title} />
-            </p>
-            <p className="break-all text-xl font-semibold tabular-nums">
-              <EditableNumber path={`metrics.${index}.value`} value={metric.value} />
-              <EditableText path={`metrics.${index}.unit`} value={metric.unit ?? ''} />
-            </p>
-            {metric.change !== undefined && (
-              <p className="text-xs tabular-nums text-muted-foreground">
-                {metric.change > 0 ? '↑ +' : metric.change < 0 ? '↓ ' : ''}
-                {metric.change.toLocaleString('pt-BR')}%
+      <GardenSortableCollection items={block.metrics} path="metrics">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+          {block.metrics.map((metric, index) => (
+            <GardenSortableItem
+              key={metric.id}
+              id={metric.id}
+              className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
+            >
+              <GardenCollectionControls
+                path="metrics"
+                items={block.metrics}
+                index={index}
+                min={1}
+              />
+              <p className="break-words text-xs text-muted-foreground">
+                <EditableText path={`metrics.${index}.title`} value={metric.title} />
               </p>
-            )}
-          </div>
-        ))}
-      </div>
-      <GardenCollectionAdd path="metrics" items={block.metrics} max={12} label="Adicionar métrica" create={() => ({ id: crypto.randomUUID(), title: 'Nova métrica', value: 0 })} />
+              <p className="break-all text-xl font-semibold tabular-nums">
+                <EditableNumber path={`metrics.${index}.value`} value={metric.value} />
+                <EditableText path={`metrics.${index}.unit`} value={metric.unit ?? ''} />
+              </p>
+              {metric.change !== undefined && (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {metric.change > 0 ? '↑ +' : metric.change < 0 ? '↓ ' : ''}
+                  {metric.change.toLocaleString('pt-BR')}%
+                </p>
+              )}
+            </GardenSortableItem>
+          ))}
+        </div>
+      </GardenSortableCollection>
+      <GardenCollectionAdd
+        path="metrics"
+        items={block.metrics}
+        max={12}
+        label="Adicionar métrica"
+        create={() => ({ id: crypto.randomUUID(), title: 'Nova métrica', value: 0 })}
+      />
     </section>
   );
 }

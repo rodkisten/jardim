@@ -21,7 +21,8 @@ export function InlineGardenText({
       inputMode={inputMode}
       contentEditable="plaintext-only"
       suppressContentEditableWarning
-      className="inline-block min-w-2 cursor-text rounded-sm outline-none focus:ring-1 focus:ring-ring"
+      data-placeholder="Editar…"
+      className="inline-block min-h-[1em] min-w-2 cursor-text rounded-sm outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] focus:ring-1 focus:ring-ring"
       onFocus={() => {
         cancelled.current = false;
       }}
