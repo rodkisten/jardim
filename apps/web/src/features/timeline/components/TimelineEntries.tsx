@@ -48,6 +48,7 @@ function resolveStackKey(
   resolveListening: (memory: Memory) => LocalListening | undefined,
   albums: Map<string, { artist: string; album: string }>,
 ) {
+  if (memory.id.startsWith('activity:')) return undefined;
   if (!isMedia(memory)) return githubStackKey(memory);
   const links = timelineMediaLinks(memory);
   const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
@@ -158,7 +159,16 @@ export function TimelineEntries({
             style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
             className={entryClass(memory, mode)}
           >
-            {isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
+            {memory.id.startsWith('activity:') ? (
+              <article className="space-y-2 rounded-xl border border-border bg-card p-3">
+                <div className="text-xs text-muted-foreground">
+                  {memory.tags.includes('youtube') ? 'YouTube' : 'Google'}
+                  {' · '}
+                  {new Date(memory.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                </div>
+                <p className="break-words text-sm font-medium">{memory.title}</p>
+              </article>
+            ) : isMedia(memory) && timelineMediaLinks(memory).length > 0 ? (
               <TimelineMediaStack
                 memories={stack}
                 listening={resolveListening(memory)}
