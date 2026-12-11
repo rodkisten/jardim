@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 
+export type BibleCursor = { book: string; chapter: number };
+
 type Chapter = { chapter: number };
 
 export function useBibleStream<T>(options: {
@@ -15,17 +17,24 @@ export function useBibleStream<T>(options: {
   const stream = useInfiniteQuery({
     queryKey: ['bible-stream', edition, book, initialChapter],
     enabled: enabled && Boolean(book && edition && initialChapter),
-    initialPageParam: initialChapter,
+    initialPageParam: {book, chapter: initialChapter} as BibleCursor,
     queryFn: async ({ pageParam, signal }) => ({
-      chapter: pageParam,
+      book: pageParam.book,
+      chapter: pageParam.chapter,
       spans: await client.fetchQuery({
-        queryKey: ['bible', edition, book, String(pageParam)],
-        queryFn: () => load(pageParam, signal),
+        queryKey: ['bible', edition, pageParam.book, String(pageParam.chapter)],
+        queryFn: () => load(pageParam.chapter, signal),
         staleTime: 300_000,
       }),
     }),
-    getPreviousPageParam: first => [...chapters].reverse().find(c => c.chapter < first.chapter)?.chapter,
-    getNextPageParam: last => chapters.find(c => c.chapter > last.chapter)?.chapter,
+    getPreviousPageParam: first => {
+      const previous = [...chapters].reverse().find(c => c.chapter < first.chapter);
+      return previous ? {book:first.book,chapter:previous.chapter} : undefined;
+    },
+    getNextPageParam: last => {
+      const next = chapters.find(c => c.chapter > last.chapter);
+      return next ? {book:last.book,chapter:next.chapter} : undefined;
+    },
     staleTime: 300_000,
   });
   return stream;
