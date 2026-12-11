@@ -8,6 +8,12 @@ export async function bibleNavigation(url: URL, db: D1Database, owner: string) {
   if (!edition || edition.length > 128 || (book && book.length > 128))
     return reply({ error: 'Invalid edition or book' }, 400);
   const scope = 'owner_id=? AND edition_id=? AND status IN (\'candidate\',\'verified\')';
+  if (!book && url.searchParams.get('sequence') === '1') {
+    const rows = await db.prepare(
+      'SELECT book, chapter FROM scriptorium_bible_references WHERE ' + scope + ' GROUP BY book, chapter ORDER BY book, chapter',
+    ).bind(owner, edition).all();
+    return reply({ items: rows.results });
+  }
   if (!book) {
     const rows = await db.prepare(
       'SELECT book, COUNT(DISTINCT chapter) AS chapters, COUNT(*) AS references_count FROM scriptorium_bible_references WHERE ' + scope + ' GROUP BY book ORDER BY MIN(id)',
