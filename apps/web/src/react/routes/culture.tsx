@@ -21,11 +21,34 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     edition: typeof search.edition === 'string' ? search.edition.slice(0, 128) : undefined,
     immersive: String(search.immersive) === '1' ? '1' : undefined,
   });
-  const bibleComponent = lazyRouteComponent(() => import('../../features/faith/pages/Bible'), 'Bible');
-  const bible = createRoute({ getParentRoute: () => parent, path: '/fe/biblia', validateSearch: bibleSearch, component: bibleComponent });
-  const bibleBook = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book', validateSearch: bibleSearch, component: bibleComponent });
-  const bibleChapter = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book/$chapter', validateSearch: bibleSearch, component: bibleComponent });
-  const bibleVerse = createRoute({ getParentRoute: () => parent, path: '/fe/biblia/$book/$chapter/$verses', validateSearch: bibleSearch, component: bibleComponent });
+  const bibleComponent = lazyRouteComponent(
+    () => import('../../features/faith/pages/Bible'),
+    'Bible',
+  );
+  const bible = createRoute({
+    getParentRoute: () => parent,
+    path: '/fe/biblia',
+    validateSearch: bibleSearch,
+    component: bibleComponent,
+  });
+  const bibleBook = createRoute({
+    getParentRoute: () => parent,
+    path: '/fe/biblia/$book',
+    validateSearch: bibleSearch,
+    component: bibleComponent,
+  });
+  const bibleChapter = createRoute({
+    getParentRoute: () => parent,
+    path: '/fe/biblia/$book/$chapter',
+    validateSearch: bibleSearch,
+    component: bibleComponent,
+  });
+  const bibleVerse = createRoute({
+    getParentRoute: () => parent,
+    path: '/fe/biblia/$book/$chapter/$verses',
+    validateSearch: bibleSearch,
+    component: bibleComponent,
+  });
   const acervo = createRoute({
     getParentRoute: () => parent,
     path: '/acervo',
@@ -154,6 +177,13 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
       tab?: 'music';
       provider?: 'spotify' | 'lastfm' | 'musicbrainz' | 'essentia';
       mq?: string;
+      hlimit?: number;
+      hq?: string;
+      htrack?: string;
+      hmin?: number;
+      hmax?: number;
+      henergy?: number;
+      hcoverage?: 'known' | 'missing';
       artist?: string;
       track?: string;
       from?: string;
@@ -175,6 +205,31 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
           ? search.provider
           : undefined,
       mq: typeof search.mq === 'string' ? search.mq.slice(0, 500) : undefined,
+      hlimit:
+        typeof search.hlimit === 'number' &&
+        Number.isInteger(search.hlimit) &&
+        search.hlimit >= 30 &&
+        search.hlimit <= 3000
+          ? search.hlimit
+          : undefined,
+      hq: typeof search.hq === 'string' ? search.hq.slice(0, 300) : undefined,
+      htrack: typeof search.htrack === 'string' ? search.htrack.slice(0, 300) : undefined,
+      hmin:
+        typeof search.hmin === 'number' && search.hmin > 0 && search.hmin <= 500
+          ? search.hmin
+          : undefined,
+      hmax:
+        typeof search.hmax === 'number' && search.hmax > 0 && search.hmax <= 500
+          ? search.hmax
+          : undefined,
+      henergy:
+        typeof search.henergy === 'number' && search.henergy >= 0 && search.henergy <= 1
+          ? search.henergy
+          : undefined,
+      hcoverage:
+        search.hcoverage === 'known' || search.hcoverage === 'missing'
+          ? search.hcoverage
+          : undefined,
       artist: typeof search.artist === 'string' ? search.artist.slice(0, 500) : undefined,
       track: typeof search.track === 'string' ? search.track.slice(0, 500) : undefined,
       from: typeof search.from === 'string' ? search.from.slice(0, 500) : undefined,
@@ -199,5 +254,16 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     ),
   });
 
-  return [faith, bible, bibleBook, bibleChapter, bibleVerse, acervo, astro, herbarium, mood, insights] as const;
+  return [
+    faith,
+    bible,
+    bibleBook,
+    bibleChapter,
+    bibleVerse,
+    acervo,
+    astro,
+    herbarium,
+    mood,
+    insights,
+  ] as const;
 }

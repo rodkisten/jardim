@@ -11,6 +11,7 @@ import { applyAtmosphere, type AtmosphereSnapshot } from '../../../utils/music-a
 import { MusicChronos } from '../../music/components/MusicChronos';
 import { MusicConstellations } from '../../music/components/MusicConstellations';
 import { MusicDiscoveries } from '../../music/components/MusicDiscoveries';
+import { HarmoniaPanel } from '../../music/components/HarmoniaPanel';
 import { MusicExplorer } from '../../music/components/MusicExplorer';
 import { deriveContext } from '../../../utils/music-context';
 import { useMoodEntries } from '../../../utils/mood-db';
@@ -303,6 +304,7 @@ export function MusicInsights() {
                     discoveries: <MusicDiscoveries rows={contextualRows} />,
                     constellations: <MusicConstellations rows={contextualRows} />,
                     chronos: <MusicChronos rows={contextualRows} />,
+                    harmonia: <HarmoniaPanel rows={rows ?? []} />,
                     explorer: <MusicExplorer rows={contextualRows} />,
                   }[id]
                 }
