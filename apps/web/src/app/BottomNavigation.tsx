@@ -73,7 +73,7 @@ export function BottomNavigation({ pathname, editing, rail = false, onNavigate }
     }
   }
 
-  if (rail) return <nav aria-label="Navegação principal" className="grid gap-1">{visibleItems.map(({to,label,icon:Icon})=><Link key={to} to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted" activeProps={{className:'bg-muted font-semibold'}} activeOptions={{exact:to==='/'}}><Icon className="size-5"/>{label}</Link>)}</nav>;
+  if (rail) return <nav aria-label="Navegação principal" className="grid gap-1">{visibleItems.map(({to,label,icon:Icon})=><Link key={to} to={to} onClick={onNavigate} className={"flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-400 "+(isRouteActive(pathname,to)||(to==='/faith'&&pathname.startsWith('/fe/'))?'bg-white/10 text-neutral-100 font-medium':'text-neutral-300 hover:bg-white/5')} activeOptions={{exact:to==='/'}}><Icon className="size-4 text-neutral-400"/>{label}</Link>)}</nav>;
   return (
     <LayoutSortable order={visibleItems.map((item) => item.to)} onChange={handleReorder}>
       <nav
