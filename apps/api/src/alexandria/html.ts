@@ -7,7 +7,8 @@ const EXCLUDED = 'script,style,nav,footer,aside,template,noscript,iframe,form';
 /** Collect text once, flushing at semantic boundaries even without explicit end tags. */
 export function createBlockCollector() {
   const blocks: SourceBlock[] = [];
-  let current: { text: string; tag: string } | undefined;
+  const scopes: symbol[] = [];
+  let current: { text: string; tag: string; owner?: symbol } | undefined;
   let heading = '';
   let section = 0;
   function flush() {
@@ -26,13 +27,18 @@ export function createBlockCollector() {
   return {
     start(tag: string) {
       flush();
-      current = { text: '', tag };
-      const block = current;
-      return () => { if (current === block) flush(); };
+      const owner = Symbol(tag);
+      scopes.push(owner);
+      current = { text: '', tag, owner };
+      return () => {
+        if (current?.owner === owner) flush();
+        const index = scopes.lastIndexOf(owner);
+        if (index !== -1) scopes.splice(index, 1);
+      };
     },
     text(value: string) {
       if (current) current.text += value;
-      else if (value.trim()) current = { text: value, tag: 'p' };
+      else if (value.trim()) current = { text: value, tag: 'p', owner: scopes.at(-1) };
     },
     finish() {
       flush();
