@@ -1,7 +1,7 @@
-import { createElement, lazy, type ComponentType } from 'react';
+import { createElement, lazy, type ComponentType, type ComponentProps } from 'react';
 
-export function lazyWithPreload<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
-  let pending: Promise<{ default: ComponentType<P> }> | undefined;
+export function lazyWithPreload<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  let pending: Promise<{ default: T }> | undefined;
   const loadWithRetry = async () => {
     for (let attempt = 0; ; attempt += 1) {
       try {
@@ -20,8 +20,8 @@ export function lazyWithPreload<P extends object>(load: () => Promise<{ default:
       throw error;
     }));
   }
-  function Component(props: P) {
-    return createElement(current as unknown as ComponentType<P>, props);
+  function Component(props: ComponentProps<T>) {
+    return createElement(current as unknown as ComponentType<ComponentProps<T>>, props);
   }
   return { Component, preload };
 }
