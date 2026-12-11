@@ -1,0 +1,35 @@
+import { readPreviewAsset } from './preview-assets';
+
+/** Schedule shared derivatives once per content-addressed image. */
+export async function enqueueAmbientVariants(env: Env, id: string) {
+  if (!/^[a-f0-9]{64}$/.test(id)) return;
+  await env.DB.batch(Array.from({ length: 8 }, (_, seed) =>
+    env.DB.prepare('INSERT INTO ambient_variants(asset_id,seed) VALUES(?,?) ON CONFLICT DO NOTHING').bind(id, seed),
+  ));
+}
+
+/** Process a bounded batch with leased, compare-and-set claims. */
+export async function processAmbientVariants(env: Env) {
+  const now = Date.now();
+  const rows = await env.DB.prepare("SELECT asset_id,seed,attempts FROM ambient_variants WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 3")
+    .bind(now).all<{ asset_id: string; seed: number; attempts: number }>();
+  for (const row of rows.results) {
+    const claim = await env.DB.prepare("UPDATE ambient_variants SET attempts=attempts+1,retry_at=? WHERE asset_id=? AND seed=? AND attempts=? AND state='pending' AND retry_at<=?")
+      .bind(now+300000,row.asset_id,row.seed,row.attempts,now).run();
+    if (!claim.meta.changes) continue;
+    try {
+      const url = new URL('/v2/preview-assets/'+row.asset_id,env.APP_ORIGIN);
+      url.searchParams.set('preset','ambient');
+      url.searchParams.set('seed',String(row.seed));
+      const response = await readPreviewAsset(new Request(url),env,row.asset_id);
+      const ok = response.ok && !!response.headers.get('X-Jardim-Media-Engine');
+      await response.body?.cancel();
+      if (!ok) throw Error('Ambient unavailable');
+      await env.DB.prepare("UPDATE ambient_variants SET state='complete' WHERE asset_id=? AND seed=? AND attempts=?")
+        .bind(row.asset_id,row.seed,row.attempts+1).run();
+    } catch {
+      await env.DB.prepare("UPDATE ambient_variants SET state=?,retry_at=? WHERE asset_id=? AND seed=? AND attempts=?")
+        .bind(row.attempts>=5?'failed':'pending',Date.now()+Math.min(86400000,60000*2**(row.attempts+1)),row.asset_id,row.seed,row.attempts+1).run();
+    }
+  }
+}
