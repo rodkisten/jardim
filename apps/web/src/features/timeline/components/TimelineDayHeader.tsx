@@ -16,7 +16,7 @@ export function TimelineDayHeader({
     <>
       {first &&
         (mode ? (
-          <header className="flex items-center gap-3 border-b border-border bg-background py-2">
+          <header className="feed-date-header flex items-center gap-3 border-b border-border bg-background py-2">
             <time
               dateTime={group.key}
               className="jardim-editorial text-4xl leading-none text-primary"
