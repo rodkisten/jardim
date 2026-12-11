@@ -1,6 +1,7 @@
 import { publishEntry, readPublication } from './publications';
 import { reportFailure } from './observability';
-import { persistLinkPreview, readPreviewAsset } from './preview-assets';
+import { enrichedPreview, processMediaEnrichment } from './media-enrichment';
+import { readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
 import { tmdbByImdb } from './tmdb';
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from './cloud-sync';
@@ -11,7 +12,7 @@ import { oracleUsage } from './oracle-usage';
 import { oracle } from './oracle';
 import { discovery } from './discovery';
 import { ingestInbox, listInbox, decideInbox } from './inbox';
-import { linkPreview, linkThumbnail } from './link-preview';
+import { linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
 import { alexandriaRoute } from './alexandria/route';
@@ -419,7 +420,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (previewAsset && ['GET', 'HEAD'].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
   if (path === '/v2/link-preview' && request.method === 'GET')
-    return persistLinkPreview(env, await linkPreview(url));
+    return enrichedPreview(env,url);
   if (path === '/v2/link-thumbnail' && request.method === 'GET') return linkThumbnail(url);
   if (path === '/v2/preview-diagnostics' && request.method === 'POST') {
     const body = await limitedBody(request, 1024);
@@ -760,6 +761,7 @@ export default {
       console.error('metadata.scheduled_failed');
       ctx?.waitUntil(reportFailure(env, 'metadata'));
     }
+    try { await processMediaEnrichment(env); } catch { console.warn('media.enrichment_failed'); }
     const connected = await env.DB.prepare('SELECT 1 FROM integration_tokens WHERE provider=?')
       .bind('spotify')
       .first();
