@@ -9,13 +9,30 @@ export const insightSections = [
   'discoveries',
   'constellations',
   'chronos',
+  'harmonia',
   'explorer',
 ] as const;
 export type InsightSection = (typeof insightSections)[number];
-const orderSchema = z
-  .array(z.enum(insightSections))
-  .length(insightSections.length)
-  .refine((v) => new Set(v).size === insightSections.length);
+export function migrateInsightOrder(value: unknown) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== insightSections.length - 1 ||
+    value.includes('harmonia') ||
+    new Set(value).size !== value.length ||
+    !value.every((item) => insightSections.includes(item))
+  )
+    return value;
+  const order = [...value];
+  order.splice(order.indexOf('explorer'), 0, 'harmonia');
+  return order;
+}
+const orderSchema = z.preprocess(
+  migrateInsightOrder,
+  z
+    .array(z.enum(insightSections))
+    .length(insightSections.length)
+    .refine((v) => new Set(v).size === insightSections.length),
+);
 const solarSchema = z
   .tuple([
     z.number().min(-90).max(90),
@@ -34,6 +51,7 @@ const schema = z.object({
     discoveries: z.boolean().default(true),
     constellations: z.boolean().default(true),
     chronos: z.boolean().default(true),
+    harmonia: z.boolean().default(true),
     explorer: z.boolean().default(true),
   }),
   moodHours: z.number().int().min(1).max(24).default(3),

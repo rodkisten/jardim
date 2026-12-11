@@ -2,7 +2,7 @@
 
 > O Spotify é uma fonte de dados. O Jardim é o dono da memória.
 
-**Status:** 12 widgets Garden implementados (fixtures e contratos); integração com dados reais e providers ainda proposta · 10/12/2026
+**Status:** 12 widgets Garden implementados (fixtures e contratos); Harmonia II usa o histórico local real do Insights, com atributos acústicos versionados e importação de observações autorizadas. Providers acústicos externos continuam pendentes · 11/12/2026
 
 ## 🎯 Visão
 
@@ -35,6 +35,16 @@ Timeline: agrupar sessões, repetições, notas, fotos e vídeos. Trilha sonora 
 | Autobiográfica | coescuta, notas, sessões, lugares, eras, anotações pessoais                                                                      |
 
 Mood musical não equivale ao humor do usuário. Valores de diferentes modelos não são necessariamente comparáveis. Não inventar BPM ou substituir ausentes por zero.
+
+### Harmonia II · primeira camada acústica local
+
+A seção Harmonia de Insights é incluída sem redefinir a ordem das seções existentes. O catálogo usa o identificador exato da faixa; não une gravações por semelhança de nomes. As reproduções e durações do histórico permanecem intactas. A migração v3 de `jardim-insights-local` adiciona `acousticFeatures` sem tocar nas tabelas de escutas e checkpoints. Valores de BPM previamente registrados e atributos conhecidos no registro cultural Spotify aparecem com sua procedência.
+
+Importação local: envelope JSON `{"format":"jardim-harmonia","version":1,"features":[...]}`, até 5.000 observações por lote e 4 MiB por arquivo. Cada observação contém `trackId`, `dimension`, `value`, `provider`, `method`, `observedAt` ISO e `model` opcional. O editor distribui um exemplo; substituir os valores pela medição autorizada. Identidades inexistentes não são associadas por texto. A chave inclui dimensão, provider, método e modelo; replays e observações antigas não substituem valores mais recentes. Conflitos com o mesmo instante são preservados sem sobrescrever o valor atual. Observações de diferentes fontes coexistem e a edição manual tem precedência de apresentação.
+
+A proximidade acústica utiliza no mínimo três entre oito atributos comparáveis (BPM e sete descritores normalizados); um modelo desconhecido não entra no cálculo. Por dimensão, escolhe uma observação de mesma fonte, método e versão para ambas as faixas; aplica distância relativa de BPM ou distância absoluta em escala 0–1. A média é exibida com os atributos e fontes utilizados. Tonalidade, modo e loudness são apresentados, mas não usados na pontuação. Ausência não equivale a zero, e uma pontuação não representa uma análise de áudio ou estado mental.
+
+A camada local não consulta serviços externos, não transfere notas e não analisa streams protegidos. O pipeline automático de provedores permanece condicionado à autorização e às verificações de licença/quotas.
 
 ### 🔌 Providers
 

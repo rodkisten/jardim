@@ -17,6 +17,7 @@ const labels = {
   discoveries: 'Descobertas',
   constellations: 'Constelações',
   chronos: 'Chronos',
+  harmonia: 'Harmonia',
   explorer: 'Explorer',
 };
 export function InsightSettingsPanel() {
