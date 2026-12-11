@@ -15,6 +15,8 @@ export const themeSchema = z
     mutedForeground: hex.optional(),
     border: hex.optional(),
     chart: z.array(hex).max(4).optional(),
+    intensity: z.number().int().min(0).max(35).optional(),
+    grain: z.number().int().min(0).max(12).optional(),
   })
   .strict();
 export function readTheme(source: string) {
@@ -29,12 +31,12 @@ export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
   const palette = {
     primary: theme.primary,
     'primary-foreground': theme.primaryForeground,
-    foreground: theme.foreground ?? theme.primary,
-    card: theme.card ?? 'var(--background)',
-    'card-foreground': theme.foreground ?? theme.primary,
-    muted: theme.muted ?? 'color-mix(in srgb, var(--garden-card) 85%, var(--garden-foreground))',
-    'muted-foreground': theme.mutedForeground ?? theme.foreground ?? theme.primary,
-    border: theme.border ?? 'color-mix(in srgb, var(--garden-foreground) 25%, var(--garden-card))',
+    foreground: 'var(--garden-atmosphere-ink, #f5f5f5)',
+    card: 'var(--garden-atmosphere-base, #1b1c20)',
+    'card-foreground': 'var(--garden-atmosphere-ink, #f5f5f5)',
+    muted: 'var(--garden-atmosphere-muted, #303136)',
+    'muted-foreground': 'var(--garden-atmosphere-secondary, #bdbdc4)',
+    border: 'var(--garden-atmosphere-border, #34353a)',
     ring: theme.primary,
   };
   const tokens: Record<string, string> = {};
@@ -42,6 +44,8 @@ export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
     tokens['--garden-' + key] = value;
     tokens['--' + key] = 'var(--garden-' + key + ')';
   }
+  tokens['--garden-atmosphere-intensity'] = (theme.intensity ?? 12) + '%';
+  tokens['--garden-atmosphere-grain'] = String((theme.grain ?? 4) / 100);
   tokens['--jardim-brand-readable'] = theme.primary;
   tokens['--reader-ink'] = palette.foreground;
   tokens['--reader-accent'] = theme.primary;

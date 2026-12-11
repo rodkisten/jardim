@@ -1,3 +1,35 @@
+/* Garden Atmosphere: neutral mineral surfaces, chromatic light and solid accents. */
+:root {
+  --garden-atmosphere-base: #1b1c20;
+  --garden-atmosphere-ink: #f0f0f2;
+  --garden-atmosphere-secondary: #bcbec4;
+  --garden-atmosphere-muted: #292a2f;
+  --garden-atmosphere-border: #38393e;
+}
+:root[data-theme='light'] {
+  --garden-atmosphere-base: #fafafa;
+  --garden-atmosphere-ink: #18191c;
+  --garden-atmosphere-secondary: #52545b;
+  --garden-atmosphere-muted: #eeeeef;
+  --garden-atmosphere-border: #dbdce0;
+}
+.garden-ui-card {
+  position: relative;
+  isolation: isolate;
+}
+.garden-ui-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--garden-atmosphere-grain, .04);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  .garden-ui-card::before { display: none; }
+}
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
 .garden-ui-card {
   --garden-line: var(--garden-border, var(--border));
@@ -9,6 +41,10 @@
   border: 1px solid var(--garden-line);
   border-radius: 14px;
   background: var(--garden-card, var(--card));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-primary, var(--primary)) var(--garden-atmosphere-intensity, 12%), var(--garden-card, var(--card))), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-primary, var(--primary)) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-card, var(--card))), transparent 65%),
+    var(--garden-card, var(--card));
   color: var(--garden-foreground, var(--foreground));
   font-family: var(--jardim-font-interface, system-ui, sans-serif);
   font-size: 14px;
@@ -499,7 +535,7 @@
   top: 13px;
   bottom: -5px;
   width: 1px;
-  background: var(--garden-line);
+  background: color-mix(in oklab, var(--garden-primary, var(--primary)) 28%, var(--garden-line));
 }
 @media (hover: hover) and (pointer: fine) {
   .garden-ui-card .garden-ui-day:not([aria-pressed='true']):hover,

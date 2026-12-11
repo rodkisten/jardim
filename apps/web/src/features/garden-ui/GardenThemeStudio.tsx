@@ -126,11 +126,6 @@ export function GardenThemeStudio({
               [
                 'primary',
                 'primaryForeground',
-                'card',
-                'foreground',
-                'muted',
-                'mutedForeground',
-                'border',
               ] as const
             ).map((key) => (
               <label key={key} className="flex items-center justify-between gap-2 text-xs">
@@ -142,6 +137,18 @@ export function GardenThemeStudio({
                 />
               </label>
             ))}
+          </div>
+          <div className="space-y-3">
+            <label className="block text-xs">
+              Intensidade da atmosfera · {draft.intensity ?? 12}%
+              <input className="block w-full accent-primary" type="range" min={0} max={35}
+                value={draft.intensity ?? 12} onChange={event => setDraft(old => ({ ...old, intensity: Number(event.target.value) }))} />
+            </label>
+            <label className="block text-xs">
+              Textura mineral · {draft.grain ?? 4}%
+              <input className="block w-full accent-primary" type="range" min={0} max={12}
+                value={draft.grain ?? 4} onChange={event => setDraft(old => ({ ...old, grain: Number(event.target.value) }))} />
+            </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {['#80CBA0', '#80BDF5', '#F0B478', '#E68DA8'].map((fallback, index) => (
@@ -167,12 +174,8 @@ export function GardenThemeStudio({
             {(
               [
                 ['Botão', draft.primaryForeground, draft.primary],
-                ['Texto', draft.foreground ?? defaults.foreground!, draft.card ?? defaults.card!],
-                [
-                  'Texto secundário',
-                  draft.mutedForeground ?? defaults.mutedForeground!,
-                  draft.card ?? defaults.card!,
-                ],
+                ['Texto escuro', '#f0f0f2', '#1b1c20'],
+                ['Texto claro', '#18191c', '#fafafa'],
               ] as const
             ).map(([label, fg, bg]) => {
               const ratio = contrastRatio(fg, bg);
