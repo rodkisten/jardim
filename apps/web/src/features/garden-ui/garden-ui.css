@@ -34,11 +34,13 @@
   --garden-atmosphere-muted: #eeeeef;
   --garden-atmosphere-border: #dbdce0;
 }
-.garden-ui-card {
+.garden-ui-card,
+[data-garden-atmosphere='true'] {
   position: relative;
   isolation: isolate;
 }
-.garden-ui-card::before {
+.garden-ui-card::before,
+[data-garden-atmosphere='true']::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -49,7 +51,16 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }
 @media (forced-colors: active) {
-  .garden-ui-card::before { display: none; }
+  .garden-ui-card::before,
+  [data-garden-atmosphere='true']::before { display: none; }
+}
+[data-garden-atmosphere='true'] {
+  background: var(--garden-card, var(--card));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-primary, var(--primary)) var(--garden-atmosphere-intensity, 12%), var(--garden-card, var(--card))), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-primary, var(--primary)) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-card, var(--card))), transparent 65%),
+    var(--garden-card, var(--card));
+  color: var(--garden-foreground, var(--foreground));
 }
 /* Keep UI chrome independent of the reader's prose and writing preferences. */
 .garden-ui-card {

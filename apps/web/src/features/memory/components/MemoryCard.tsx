@@ -7,7 +7,10 @@ import { timelineKind } from '../../../utils/timeline-presentation';
 import { memoryTransitionName, memoryTransitionEnabled } from '../../../utils/memory-transition';
 import { culturalLink } from '../../../utils/cultural-link';
 import { hasGardenMarkdown } from '../../../utils/markdown-engine';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { gardenMarkdownParts } from '../../../utils/markdown-engine';
+import { readTheme, themeStyle } from '../../garden-ui/theme-tokens';
+import '../../garden-ui/garden-ui.css';
 import { enqueueRoutePreload } from '../../../utils/route-preload-queue';
 import { extractLinks } from '../../../utils/link-preview';
 import { Link, useRouter } from '@tanstack/react-router';
@@ -62,9 +65,20 @@ export function MemoryCard({
   const links = extractLinks(body);
   const spotify = links.find((link) => culturalLink(link)?.provider === 'Spotify');
   const structured = !!memory.richDocument?.content?.length || hasGardenMarkdown(memory.body);
+  const atmosphere = useMemo(() => {
+    if (!timeline || compact || album || !hasGardenMarkdown(memory.body)) return undefined;
+    for (const part of gardenMarkdownParts(memory.body)) {
+      if (part.type !== 'garden') continue;
+      const result = readTheme(part.source);
+      if (result?.success) return themeStyle(result.data);
+    }
+    return undefined;
+  }, [timeline, compact, album, memory.body]);
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
     <Card
+      style={atmosphere}
+      data-garden-atmosphere={atmosphere ? 'true' : undefined}
       className={
         compact
           ? 'min-w-0 gap-0 rounded-none border-0 bg-transparent py-2 shadow-none'
