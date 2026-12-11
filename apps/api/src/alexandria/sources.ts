@@ -11,7 +11,7 @@ export const sources: readonly SourceDefinition[] = [
   { id: 'didasteia', hosts: ['didasteia.com.br'], formats: ['html', 'epub', 'pdf'] },
   { id: 'vatican', hosts: ['vatican.va'], formats: ['html', 'pdf'] },
   { id: 'wikisource', hosts: ['pt.wikisource.org'], formats: ['html'] },
-  { id: 'gutenberg', hosts: ['gutenberg.org'], formats: ['html', 'epub', 'txt'] },
+  { id: 'gutenberg', hosts: ['gutenberg.org'], formats: ['html', 'epub'] },
 ];
 
 /** Identify only explicitly registered HTTPS origins. Not a network fetch authorization. */

@@ -23,6 +23,7 @@ export async function previewEdition(url: string, manifest?: unknown, chapters?:
     documents: collection?.documents,
     unitCount: parsed.units.length,
     sample: parsed.units.slice(0, 8).map(unit => ({
+      ordinal: unit.ordinal,
       reference: unit.reference,
       body: unit.body.slice(0, 1200),
     })),

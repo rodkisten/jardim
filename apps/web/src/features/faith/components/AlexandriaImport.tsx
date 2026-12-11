@@ -11,7 +11,7 @@ type Preview = {
   contentSha256: string;
   unitCount: number;
   documents?: { url: string; unitCount: number }[];
-  sample: { reference: string; body: string }[];
+  sample: { ordinal: number; reference: string; body: string }[];
 };
 
 async function post<T>(path: string, input: unknown): Promise<T> {
@@ -39,7 +39,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   } });
   const imported = useMutation({
     mutationFn: async (input: Record<string, unknown>) => post('import', { ...input, manifest: manifest ? JSON.parse(await manifest.text()) : undefined }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['scriptorium', 'catalog'] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['scriptorium'] }),
   });
   const [showManifest, setShowManifest] = useState(false);
   const pdfInput = !chapters && (/\.pdf(?:[?#]|$)/i.test(url) || showManifest);
@@ -89,7 +89,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
       }}>
         <p className="text-sm text-muted-foreground">{preview.data.unitCount} unidades encontradas{preview.data.documents ? ' em ' + preview.data.documents.length + ' páginas' : ''}</p>
         <div className="max-h-[45dvh] overflow-auto rounded-lg border border-border p-3">
-          {preview.data.sample.map(unit => <article key={unit.reference} className="mb-3">
+          {preview.data.sample.map(unit => <article key={unit.ordinal} className="mb-3">
             <h3 className="font-semibold">{unit.reference}</h3>
             <p className="whitespace-pre-wrap break-words text-sm">{unit.body}</p>
           </article>)}
