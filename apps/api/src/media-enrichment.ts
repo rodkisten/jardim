@@ -1,0 +1,47 @@
+import { linkPreview, normalizeUrl } from './link-preview';
+import { persistLinkPreview, readPreviewAsset } from './preview-assets';
+
+export function enqueueMedia(env: Env, raw: string) {
+  const url = normalizeUrl(raw);
+  if (!url || url.protocol !== 'https:') return undefined;
+  if (url.search && !(url.hostname === 'www.youtube.com' && /^\?v=[\w-]{11}$/.test(url.search))) return undefined;
+  return env.DB.prepare('INSERT INTO media_enrichment(url) VALUES(?) ON CONFLICT DO NOTHING').bind(url.href);
+}
+
+export async function enrichedPreview(env: Env, request: URL) {
+  const url = normalizeUrl(request.searchParams.get('url') ?? '');
+  if (url) {
+    const row = await env.DB.prepare("SELECT payload FROM media_enrichment WHERE url=? AND state='complete'").bind(url.href).first<{payload:string}>();
+    if (row?.payload) return new Response(row.payload,{headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}});
+  }
+  return persistLinkPreview(env, await linkPreview(request));
+}
+
+export async function processMediaEnrichment(env: Env) {
+  const now = Date.now();
+  const rows = await env.DB.prepare("SELECT url,attempts FROM media_enrichment WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 3").bind(now).all<{url:string;attempts:number}>();
+  for (const row of rows.results) {
+    const claim = await env.DB.prepare("UPDATE media_enrichment SET retry_at=?,attempts=attempts+1 WHERE url=? AND state='pending' AND retry_at<=?").bind(now+300000,row.url,now).run();
+    if (!claim.meta.changes) continue;
+    try {
+      const request = new URL('/v2/link-preview',env.APP_ORIGIN);
+      request.searchParams.set('url',row.url);
+      const response = await persistLinkPreview(env,await linkPreview(request));
+      if (!response.ok) throw Error('Preview unavailable');
+      const data = await response.json() as {imageAsset?:string};
+      const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(data.imageAsset ?? '')?.[1];
+      if (!id) throw Error('No stored image');
+      for (const preset of ['thumbnail','ambient']) {
+        const target = new URL(data.imageAsset!,env.APP_ORIGIN);
+        target.searchParams.set('preset',preset);
+        const rendered = await readPreviewAsset(new Request(target),env,id);
+        const engine = rendered.headers.get('X-Jardim-Media-Engine');
+        await rendered.body?.cancel();
+        if (!rendered.ok || !engine) throw Error('Media transform unavailable');
+      }
+      await env.DB.prepare("UPDATE media_enrichment SET state='complete',payload=? WHERE url=? AND attempts=?").bind(JSON.stringify(data),row.url,row.attempts+1).run();
+    } catch {
+      await env.DB.prepare("UPDATE media_enrichment SET state=?,retry_at=? WHERE url=? AND attempts=?").bind(row.attempts>=5?'failed':'pending',Date.now()+Math.min(86400000,60000*2**(row.attempts+1)),row.url,row.attempts+1).run();
+    }
+  }
+}
