@@ -1,11 +1,11 @@
 import { linkPreview, normalizeUrl } from './link-preview';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 
-export function enqueueMedia(env: Env, raw: string) {
+export function enqueueMedia(env: Env, raw: string, historical = false) {
   const url = normalizeUrl(raw);
   if (!url || url.protocol !== 'https:') return undefined;
   if (url.search && !(url.hostname === 'www.youtube.com' && /^\?v=[\w-]{11}$/.test(url.search))) return undefined;
-  return env.DB.prepare('INSERT INTO media_enrichment(url) VALUES(?) ON CONFLICT DO NOTHING').bind(url.href);
+  return env.DB.prepare('INSERT INTO media_enrichment(url,retry_at) VALUES(?,?) ON CONFLICT DO NOTHING').bind(url.href, historical ? 1 : 0);
 }
 
 export async function enrichedPreview(env: Env, request: URL) {
@@ -23,7 +23,7 @@ export async function backfillMediaEnrichment(env: Env) {
     "SELECT url FROM (SELECT DISTINCT url FROM activity_records WHERE source IN ('google_my_activity','youtube_history') AND url LIKE 'https://%' AND (instr(url,'?')=0 OR url LIKE 'https://www.youtube.com/watch?v=%') UNION SELECT DISTINCT 'https://open.spotify.com/track/' || json_extract(payload,'$.trackId') FROM integration_events WHERE source='spotify' AND json_valid(payload) AND json_extract(payload,'$.trackId') IS NOT NULL) AS candidates WHERE NOT EXISTS (SELECT 1 FROM media_enrichment m WHERE m.url=candidates.url) LIMIT 40"
   ).all<{url:string}>();
   const jobs = rows.results.flatMap(({url}) => {
-    const job = enqueueMedia(env,url);
+    const job = enqueueMedia(env,url,true);
     // Record excluded URLs so they cannot starve later historical records.
     const normalized = normalizeUrl(url);
     const excluded = env.DB.prepare("INSERT INTO media_enrichment(url,state) VALUES(?,'excluded') ON CONFLICT DO NOTHING").bind(url);
@@ -37,7 +37,7 @@ export async function processMediaEnrichment(env: Env) {
   const now = Date.now();
   const rows = await env.DB.prepare("SELECT url,attempts FROM media_enrichment WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 3").bind(now).all<{url:string;attempts:number}>();
   for (const row of rows.results) {
-    const claim = await env.DB.prepare("UPDATE media_enrichment SET retry_at=?,attempts=attempts+1 WHERE url=? AND state='pending' AND retry_at<=?").bind(now+300000,row.url,now).run();
+    const claim = await env.DB.prepare("UPDATE media_enrichment SET retry_at=?,attempts=attempts+1 WHERE url=? AND state='pending' AND retry_at<=? AND attempts=?").bind(now+300000,row.url,now,row.attempts).run();
     if (!claim.meta.changes) continue;
     try {
       const request = new URL('/v2/link-preview',env.APP_ORIGIN);
