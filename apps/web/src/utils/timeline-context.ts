@@ -5,7 +5,7 @@ import {
   sources,
   validTimelineDay,
   type Period,
-  type Source,
+  memorySource,
 } from './timeline';
 import { attachmentIds } from './attachments';
 import { extractLinks } from './link-preview';
@@ -19,6 +19,10 @@ export type TimelineSearch = {
   density?: string;
   date?: string;
 };
+export function parseTimelineSources(value: unknown): string[] {
+  if (typeof value !== 'string') return [];
+  return [...new Set(value.split(',').filter((key) => Object.hasOwn(sources, key)))];
+}
 export function parseTimelineSearch(search: Record<string, unknown>): TimelineSearch {
   return {
     date: validTimelineDay(search.date),
@@ -27,10 +31,7 @@ export function parseTimelineSearch(search: Record<string, unknown>): TimelineSe
       ['all', 'day', 'week', 'month', 'year', 'anniversary'].includes(search.period)
         ? search.period
         : undefined,
-    source:
-      typeof search.source === 'string' && Object.keys(sources).includes(search.source)
-        ? search.source
-        : undefined,
+    source: parseTimelineSources(search.source).join(',') || undefined,
     q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
     media: search.media === 'attachments' || search.media === 'links' ? search.media : undefined,
     sort: search.sort === 'oldest' ? 'oldest' : undefined,
@@ -45,13 +46,14 @@ export function selectTimelineContext(
   now = new Date(),
 ) {
   const safe = parseTimelineSearch(search);
+  const selected = parseTimelineSources(safe.source);
   const result = selectMemories(memories, {
     period: (safe.period ?? 'all') as Period,
-    source: (safe.source ?? 'all') as Source | 'all',
+    source: 'all',
     anchor: safe.date ?? localDay(now, zone),
     query: safe.q ?? '',
     timeZone: zone,
-  }).filter((memory) =>
+  }).filter((memory) => !selected.length || selected.includes(memorySource(memory))).filter((memory) =>
     safe.media === 'attachments'
       ? attachmentIds(memory.body).length > 0
       : safe.media === 'links'
