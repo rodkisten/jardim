@@ -13,6 +13,7 @@ import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { SyncStatus } from '../components/SyncStatus';
 import { ReaderNavigation } from './ReaderNavigation';
 import { AppHeader } from './AppHeader';
+import { GardenBreadcrumbs } from './GardenBreadcrumbs';
 import { BottomNavigation } from './BottomNavigation';
 import { ModuleExplorer } from './ModuleExplorer';
 
@@ -110,6 +111,8 @@ export function Shell() {
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
       {!immersiveBible && !noteEditing && <AppHeader insights={preferences.modules.insights} pathname={pathname} />}
+
+      {!immersiveBible && !noteEditing && <GardenBreadcrumbs pathname={pathname} />}
 
       {noteEditing && <div className="px-4 pt-1"><ReaderNavigation pathname={pathname}/></div>}
       <main
