@@ -16,10 +16,10 @@ export function TimelineDayHeader({
     <>
       {first &&
         (mode ? (
-          <header className="feed-date-header flex items-center gap-3 border-b border-border bg-background py-2">
+          <header className="feed-date-header flex items-center gap-3 border-b border-border py-1.5">
             <time
               dateTime={group.key}
-              className="jardim-editorial text-4xl leading-none text-primary"
+              className="text-2xl font-semibold tabular-nums leading-none text-foreground"
             >
               {group.key.slice(-2)}
             </time>
