@@ -249,12 +249,13 @@ function validateDomainRules(
         received: event.url,
       };
     }
-    if (parsedUrl.username || parsedUrl.password || parsedUrl.hash) {
+    // Only recognized YouTube videos may carry query parameters; storage uses their canonical URL.
+    if (parsedUrl.username || parsedUrl.password || parsedUrl.hash || (!event.video && parsedUrl.search)) {
       return {
         ...base,
         field: 'url',
         code: 'UNSAFE_URL_PARTS',
-        reason: 'URL não pode conter credenciais ou fragmento (#hash).',
+        reason: 'URL não pode conter credenciais, fragmento (#hash) ou parâmetros privados.',
         received: sanitizePreview(event.url),
       };
     }

@@ -20,6 +20,7 @@ test('built userscript recovers after closing offline, rejects false receipts an
       URL,
       Date,
       Math,
+      performance: browser.performance,
       Set,
       Promise,
       Error,
@@ -83,6 +84,7 @@ test('built userscript recovers after closing offline, rejects false receipts an
   const reopened = open();
   await settle();
   expect(pending()).toHaveLength(2);
+  expect(received.size).toBe(2); // Invalid receipts must come from a real request.
   mode = 'online';
   reopened.retry();
   await settle();

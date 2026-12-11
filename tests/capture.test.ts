@@ -131,6 +131,17 @@ test('Google My Activity capture is idempotent and rejects unsafe metadata', asy
       { ...event, id: crypto.randomUUID(), detail: '' },
     ])
       expect((await send(invalid)).status).toBe(400);
+    expect(sqlite.prepare('SELECT count(*) AS n FROM activity_records').get()!.n).toBe(1);
+    const video = {
+      ...event,
+      id: crypto.randomUUID(),
+      product: 'YouTube',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=private',
+    };
+    expect((await send(video)).status).toBe(200);
+    expect(sqlite.prepare('SELECT url FROM activity_records WHERE id=?').get(video.id)!.url).toBe(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    );
   } finally {
     close();
   }
