@@ -34,21 +34,25 @@ def recover(evidence, candidates):
     source = [c for c in candidates if c["kind"] == "verse"]
     key = lambda item: (item["number"], item.get("part", ""))
     a, b = list(map(key, evidence)), list(map(key, source))
+    # A letter glued to a number may be the first letter of the verse text.
+    # Unsuffixed typography can disambiguate it, but only through mandatory alignment.
+    def compatible(i, j):
+        return a[i] == b[j] or (a[i][0] == b[j][0] and not a[i][1])
     n, m = len(a), len(b)
     forward = [[0]*(m+1) for _ in range(n+1)]
     backward = [[0]*(m+1) for _ in range(n+1)]
     for i in range(n):
         for j in range(m):
-            forward[i+1][j+1] = max(forward[i][j+1], forward[i+1][j], forward[i][j]+int(a[i]==b[j]))
+            forward[i+1][j+1] = max(forward[i][j+1], forward[i+1][j], forward[i][j]+int(compatible(i, j)))
     for i in range(n-1,-1,-1):
         for j in range(m-1,-1,-1):
-            backward[i][j] = max(backward[i+1][j], backward[i][j+1], backward[i+1][j+1]+int(a[i]==b[j]))
+            backward[i][j] = max(backward[i+1][j], backward[i][j+1], backward[i+1][j+1]+int(compatible(i, j)))
     optimum = forward[n][m]
     result = []
     for i in range(n):
         if any(forward[i][j]+backward[i+1][j]==optimum for j in range(m+1)):
             continue
-        options = [j for j in range(m) if a[i]==b[j] and forward[i][j]+1+backward[i+1][j+1]==optimum]
+        options = [j for j in range(m) if compatible(i, j) and forward[i][j]+1+backward[i+1][j+1]==optimum]
         if len(options)==1:
             result.append({**evidence[i], "offset":source[options[0]]["offset"]})
     return result, n-len(result)

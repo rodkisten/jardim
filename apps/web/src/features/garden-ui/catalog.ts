@@ -1,6 +1,7 @@
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  { label: 'Referência bíblica', category: 'Conteúdo', block: { type: 'bible-reference', book: 'joao', chapter: 3, verses: '16', title: 'João 3:16' } },
   {
     label: 'Dashboard',
     category: 'Dados',

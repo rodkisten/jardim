@@ -30,6 +30,9 @@ export function normalizeReader(value: Partial<ReaderPreferences> = {}): ReaderP
   };
 }
 export const readerDb = new Dexie('jardim-reader') as Dexie & {
+  positions: EntityTable<{ id: string; path: string; label: string }, 'id'>;
   preferences: EntityTable<ReaderPreferences & { id: string }, 'id'>;
 };
 readerDb.version(1).stores({ preferences: 'id' });
+
+readerDb.version(2).stores({ preferences: 'id', positions: 'id' });

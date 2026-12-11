@@ -12,7 +12,7 @@ def classify(run):
     if not text:
         return "whitespace"
     if font.startswith("TimesNewRomanPS") and abs(size - 8.04) < 0.1:
-        if re.fullmatch(r"[1-9][0-9]{0,2}[ab]?", text):
+        if re.fullmatch(r"[1-9][0-9]{0,2}[abc]?", text):
             return "verse_marker" if run["superscript"] else "small_number_candidate"
     if font.startswith("TimesNewRomanPS") and abs(size - 12) < 0.1:
         if run["flags"] & 16:

@@ -19,14 +19,15 @@ export function BibleVerse({ span, edition, selected, select, state }: {
   const bookmark = entries.find(a => a.kind === 'bookmark');
   const highlight = entries.find(a => a.kind === 'highlight');
   const disabled = state.mutation.isPending || !state.query.isSuccess;
-  return <article data-verse={span.verse} className={'scroll-mt-24 rounded-lg border p-3 '+(selected?'border-primary':'border-transparent')}>
+  const displayText = (span.sequence === 0 ? span.text.replace(new RegExp('^\\s*'+span.verse+span.part+'(?=\\s|[^0-9])'), '') : span.text).replace(/\s+/g, ' ').trim();
+  return <article data-verse={span.verse} className={'scroll-mt-24 rounded-md px-1 py-2 '+(selected?'bg-muted':'bg-transparent')}>
     <div className="flex items-start gap-2">
-      <Button variant="ghost" onClick={select} aria-label={'Selecionar versículo '+span.verse}>{span.verse}{span.part}</Button>
-      <p className={'min-w-0 flex-1 whitespace-pre-wrap break-words font-serif text-lg leading-relaxed '+(highlight?'bg-primary/10':'')}>{span.text}</p>
+      <button type="button" className="mt-1 min-w-5 text-xs tabular-nums text-muted-foreground" onClick={select} aria-label={'Selecionar versículo '+span.verse}>{span.sequence === 0 ? span.verse+span.part : '↳'}</button>
+      <p className={'min-w-0 flex-1 break-words [font:inherit] '+(highlight?({yellow:'bg-amber-400/20',green:'bg-emerald-400/20',blue:'bg-blue-400/20',pink:'bg-pink-400/20',purple:'bg-violet-400/20'}[highlight.color as 'yellow'|'green'|'blue'|'pink'|'purple'] ?? 'bg-violet-400/20'):'')}>{displayText}</p>
       <Sheet>
-        <SheetTrigger asChild><Button variant="ghost" aria-label="Ações da passagem"><MoreHorizontal className="size-4" /></Button></SheetTrigger>
+        <SheetTrigger asChild><Button variant="ghost" className="shrink-0 !p-1 opacity-60" aria-label="Ações da passagem"><MoreHorizontal className="size-4" /></Button></SheetTrigger>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <SheetHeader className="p-0"><SheetTitle>Versículo {span.verse}{span.part}</SheetTitle><SheetDescription>Marcadores, destaques e notas pessoais.</SheetDescription></SheetHeader>
+          <SheetHeader className="p-0"><SheetTitle>Versículo {span.verse}{span.part}</SheetTitle><SheetDescription>{span.status === 'verified' ? 'Referência verificada' : 'Referência candidata'} · página {span.source_page}</SheetDescription></SheetHeader>
           <Button variant="ghost" disabled={disabled} aria-pressed={!!bookmark} onClick={()=>state.mutation.mutate(bookmark?.id ?? {...range,kind:'bookmark'})}><Bookmark className="size-4" /> Marcador</Button>
           <Button variant="ghost" disabled={disabled} aria-pressed={!!highlight} onClick={()=>state.mutation.mutate(highlight?.id ?? {...range,kind:'highlight',color:'purple'})}><Highlighter className="size-4" /> Destaque</Button>
           <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(note.trim())state.mutation.mutate({...range,kind:'note',note:note.trim()},{onSuccess:()=>setNote('')});}}>
@@ -39,6 +40,6 @@ export function BibleVerse({ span, edition, selected, select, state }: {
         </SheetContent>
       </Sheet>
     </div>
-    {span.status !== 'verified' && <p className="text-xs text-muted-foreground">Referência candidata · p. {span.source_page}</p>}
+
   </article>;
 }

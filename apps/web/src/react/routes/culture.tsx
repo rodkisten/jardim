@@ -17,8 +17,9 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     }),
     component: lazyRouteComponent(() => import('../../features/faith/pages/Faith'), 'Faith'),
   });
-  const bibleSearch = (search: Record<string, unknown>): { edition?: string } => ({
+  const bibleSearch = (search: Record<string, unknown>): { edition?: string; immersive?: '1' } => ({
     edition: typeof search.edition === 'string' ? search.edition.slice(0, 128) : undefined,
+    immersive: String(search.immersive) === '1' ? '1' : undefined,
   });
   const bibleComponent = lazyRouteComponent(() => import('../../features/faith/pages/Bible'), 'Bible');
   const bible = createRoute({ getParentRoute: () => parent, path: '/fe/biblia', validateSearch: bibleSearch, component: bibleComponent });
