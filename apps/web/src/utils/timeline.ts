@@ -3,6 +3,7 @@ export type Period = 'all' | 'day' | 'week' | 'month' | 'year' | 'anniversary';
 export const sources = {
   diary: 'Diário',
   youtube: 'YouTube',
+  google: 'Google',
   spotify: 'Spotify',
   culture: 'Cultura',
   weather: 'Clima',
@@ -10,6 +11,7 @@ export const sources = {
 export type Source = keyof typeof sources;
 export function memorySource(memory: Memory): Source {
   if (memory.tags.includes('youtube')) return 'youtube';
+  if (memory.tags.includes('google')) return 'google';
   if (memory.tags.includes('spotify')) return 'spotify';
   if (memory.tags.includes('cultura')) return 'culture';
   if (memory.tags.includes('clima')) return 'weather';
