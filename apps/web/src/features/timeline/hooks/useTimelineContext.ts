@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { localDay, type Period } from '../../../utils/timeline';
 import { parseTimelineSources, selectTimelineContext } from '../../../utils/timeline-context';
 import { useMemories } from '../../../hooks/useMemories';
+import { useTimelineActivities } from './useTimelineActivities';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const periods = [
   ['all', 'Tudo'],
@@ -17,6 +18,15 @@ export function useTimelineContext() {
   const navigate = useNavigate({ from: '/timeline' });
   const period: Period = periods.find(([key]) => key === search.period)?.[0] ?? 'all';
   const source = parseTimelineSources(search.source).join(',') || 'all';
+  const activities = useTimelineActivities(source);
+  const activityRows = activities.items.map((item) => ({
+    id: 'activity:' + item.id,
+    title: item.detail,
+    body: item.detail + '\n' + item.url,
+    createdAt: item.observedAt,
+    tags: [item.source === 'youtube_history' ? 'youtube' : 'google'],
+  }));
+  const combined = [...state.memories, ...activityRows];
   const query = search.q ?? '';
   const media = search.media ?? 'all';
   const mode: 'editorial' | 'compact' | 'album' =
@@ -26,11 +36,11 @@ export function useTimelineContext() {
   const today = localDay(new Date(), zone);
   const anchor = search.date ?? today;
   const counts = new Map<string, number>();
-  for (const memory of state.memories) {
+  for (const memory of combined) {
     const day = localDay(memory.createdAt, zone);
     counts.set(day, (counts.get(day) ?? 0) + 1);
   }
-  const memories = selectTimelineContext(state.memories, search, zone);
+  const memories = selectTimelineContext(combined, search, zone);
   const months = [
     ...new Set(memories.map((memory) => localDay(memory.createdAt, zone).slice(0, 7))),
   ];
@@ -39,6 +49,7 @@ export function useTimelineContext() {
   const reset = () => void navigate({ search: { density: search.density } });
   return {
     state,
+    activities,
     search,
     period,
     source,
