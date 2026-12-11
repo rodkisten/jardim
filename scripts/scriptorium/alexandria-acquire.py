@@ -4,6 +4,7 @@ import pathlib
 import tempfile
 import urllib.parse
 import urllib.request
+import urllib.error
 import runpy
 
 MAX_BYTES = 8_000_000
@@ -21,28 +22,40 @@ def source_host(url: str) -> str:
 
 
 class SourceRedirect(urllib.request.HTTPRedirectHandler):
-    """Allow bounded redirects only within the same provider."""
-    max_redirections = 4
-    max_repeats = 2
+    """Return redirect responses without draining their bodies."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if source_host(req.full_url) != source_host(newurl):
-            raise ValueError("Redirect outside source")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        return None
 
 
 def download(url: str, destination: pathlib.Path) -> None:
-    """Download bounded PDF bytes into a private temporary directory."""
-    source_host(url)
+    """Download bounded PDF bytes with explicit same-provider redirects."""
+    provider = source_host(url)
     opener = urllib.request.build_opener(SourceRedirect())
-    request = urllib.request.Request(url, headers={"Accept": "application/pdf"})
-    with opener.open(request, timeout=30) as response:
-        if response.headers.get_content_type() != "application/pdf":
-            raise ValueError("Expected PDF")
-        data = response.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES or not data.startswith(b"%PDF-"):
-        raise ValueError("Invalid or oversized PDF")
-    destination.write_bytes(data)
+    for hop in range(5):
+        request = urllib.request.Request(url, headers={"Accept": "application/pdf"})
+        try:
+            response = opener.open(request, timeout=30)
+        except urllib.error.HTTPError as error:
+            with error:
+                if error.code not in (301, 302, 303, 307, 308):
+                    raise
+                location = error.headers.get("Location")
+                if not location or hop == 4:
+                    raise ValueError("Invalid redirect") from error
+                url = urllib.parse.urljoin(url, location)
+                if source_host(url) != provider:
+                    raise ValueError("Redirect outside source") from error
+            continue
+        with response:
+            if response.headers.get_content_type() != "application/pdf":
+                raise ValueError("Expected PDF")
+            data = response.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES or not data.startswith(b"%PDF-"):
+            raise ValueError("Invalid or oversized PDF")
+        destination.write_bytes(data)
+        return
+    raise ValueError("Redirect limit exceeded")
 
 
 def main() -> None:
