@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export function useBibleScroll(options: {
   enabled: boolean;
@@ -10,6 +10,16 @@ export function useBibleScroll(options: {
   const root = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const pending = useRef<{ chapter: string; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = pending.current;
+    if (!saved || !root.current) return;
+    const section = root.current.querySelector<HTMLElement>('[data-bible-chapter="'+saved.chapter+'"]');
+    if (section && root.current.querySelector<HTMLElement>('[data-bible-chapter]') !== section) {
+      window.scrollBy({top:section.getBoundingClientRect().top-saved.top,behavior:'instant'});
+      pending.current = null;
+    }
+  }, [options.pageCount]);
   const callbacks = useRef(options);
   useEffect(() => { callbacks.current = options; }, [options]);
   useEffect(() => {
@@ -32,7 +42,11 @@ export function useBibleScroll(options: {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) {
         if (entry.target === end) callbacks.current.onPreload();
-        else if (window.scrollY > 0) callbacks.current.onPrevious();
+        else {
+          const first = container.querySelector<HTMLElement>('[data-bible-chapter]');
+          if (first?.dataset.bibleChapter) pending.current = {chapter:first.dataset.bibleChapter,top:first.getBoundingClientRect().top};
+          callbacks.current.onPrevious();
+        }
       }
     }, { rootMargin: '800px 0px 1000px 0px' });
     observer.observe(end);
