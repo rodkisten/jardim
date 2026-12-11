@@ -17,7 +17,7 @@ export function ReaderNavigation({pathname}:{pathname:string}) {
   ] as const;
   return <Sheet open={open} onOpenChange={setOpen}>
     <SheetTrigger asChild><button type="button" aria-label="Abrir navegação principal" className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-400"><PanelLeft className="size-5"/></button></SheetTrigger>
-    <SheetContent side="left" showCloseButton={false} className="!inset-y-2 !left-2 !h-auto !w-[216px] max-w-[80vw] gap-3 overflow-y-auto rounded-2xl !border-0 !bg-neutral-900 p-3 text-neutral-200 shadow-2xl data-[state=open]:!duration-200 data-[state=closed]:!duration-150 motion-reduce:!animate-none">
+    <SheetContent side="left" showCloseButton={false} overlayClassName="!bg-black/25 backdrop-blur-[2px] duration-200 motion-reduce:animate-none" className="!inset-y-2 !left-2 !h-auto !w-[216px] max-w-[80vw] gap-3 overflow-y-auto rounded-2xl !border-0 !bg-neutral-900 p-3 text-neutral-200 shadow-2xl data-[state=open]:!duration-200 data-[state=closed]:!duration-150 motion-reduce:!animate-none">
       <SheetHeader className="flex-row items-center justify-between gap-2 p-1 text-left">
         <SheetTitle className="!font-sans text-sm font-semibold !text-neutral-100">Jardim</SheetTitle>
         <SheetDescription className="sr-only">Navegação principal</SheetDescription>
