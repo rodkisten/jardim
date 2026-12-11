@@ -15,6 +15,8 @@ import {
   MoonStar,
 } from 'lucide-react';
 import { localDay } from '../../../utils/timeline';
+import { feedStacks } from '../../../utils/feed-stacks';
+import { activityStackKey } from '../../activity/lib/stack-key';
 import { MemoryList } from '../../timeline/components/MemoryList';
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -82,7 +84,15 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     fragments,
   } = dashboard;
   const dailyIds = new Set(widgets.daily ? current.map((memory) => memory.id) : []);
-  const recent = feed.filter((memory) => !dailyIds.has(memory.id)).slice(0, 5);
+  const recent = feedStacks(
+    feed.filter(memory => !dailyIds.has(memory.id)),
+    memory => {
+      const activity = activities.get(memory.id);
+      const key = activity && activityStackKey(activity);
+      return key ? localDay(memory.createdAt, zone) + ':' + key : undefined;
+    },
+    memory => memory.createdAt,
+  ).slice(0, 5).flat();
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
