@@ -59,7 +59,7 @@ export function RichMemory({
       >
         {gardenMarkdown ? (
           preview ? (
-            <GardenTimelinePreview source={source} />
+            <GardenTimelinePreview source={source} scope={memory.id} />
           ) : (
             <GardenMarkdown source={source} scope={memory.id} />
           )
