@@ -23,7 +23,7 @@ export function BibleVerse({ span, edition, selected, select, state }: {
   return <article data-verse={span.verse} className={'scroll-mt-24 rounded-md px-1 py-2 '+(selected?'bg-muted':'bg-transparent')}>
     <div className="flex items-start gap-2">
       <button type="button" className="mt-1 min-w-5 text-xs tabular-nums text-muted-foreground" onClick={select} aria-label={'Selecionar versículo '+span.verse}>{span.sequence === 0 ? span.verse+span.part : '↳'}</button>
-      <p className={'min-w-0 flex-1 break-words [font:inherit] '+(highlight?'bg-primary/10':'')}>{displayText}</p>
+      <p className={'min-w-0 flex-1 break-words [font:inherit] '+(highlight?({yellow:'bg-amber-400/20',green:'bg-emerald-400/20',blue:'bg-blue-400/20',pink:'bg-pink-400/20',purple:'bg-violet-400/20'}[highlight.color as 'yellow'|'green'|'blue'|'pink'|'purple'] ?? 'bg-violet-400/20'):'')}>{displayText}</p>
       <Sheet>
         <SheetTrigger asChild><Button variant="ghost" className="shrink-0 !p-1 opacity-60" aria-label="Ações da passagem"><MoreHorizontal className="size-4" /></Button></SheetTrigger>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
