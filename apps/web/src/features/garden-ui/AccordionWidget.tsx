@@ -1,9 +1,25 @@
 import { Accordion } from 'radix-ui';
 import { ChevronDown } from 'lucide-react';
+import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
+import { EditableText, useGardenInline } from './inline-editing';
 import { type GardenBlock } from './schema';
 
 import { MarkdownText, Frame } from './widget-shared';
 export function AccordionWidget({ block }: { block: Extract<GardenBlock, { type: 'accordion' }> }) {
+  const editor = useGardenInline();
+  if (editor) return (
+    <Frame>
+      {block.items.map((item, i) => (
+        <div key={i} className="space-y-2 rounded-lg border border-border p-3">
+          <GardenCollectionControls path="items" items={block.items} index={i} min={0} />
+          <p><EditableText path={`items.${i}.title`} value={item.title} /></p>
+          <p className="text-muted-foreground"><EditableText path={`items.${i}.content`} value={item.content ?? ''} /></p>
+          
+        </div>
+      ))}
+      <GardenCollectionAdd path="items" items={block.items} label="Adicionar seção" create={() => ({ title: 'Nova seção', content: '' })} />
+    </Frame>
+  );
   return (
     <Frame>
       {!block.items.length && <p role="status" className="text-sm text-muted-foreground">Nenhum item neste bloco.</p>}
