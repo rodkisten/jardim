@@ -25,7 +25,9 @@ export async function backfillMediaEnrichment(env: Env) {
   const jobs = rows.results.flatMap(({url}) => {
     const job = enqueueMedia(env,url);
     // Record excluded URLs so they cannot starve later historical records.
-    return [job ?? env.DB.prepare("INSERT INTO media_enrichment(url,state) VALUES(?,'excluded') ON CONFLICT DO NOTHING").bind(url)];
+    const normalized = normalizeUrl(url);
+    const excluded = env.DB.prepare("INSERT INTO media_enrichment(url,state) VALUES(?,'excluded') ON CONFLICT DO NOTHING").bind(url);
+    return job ? (normalized?.href === url ? [job] : [job, excluded]) : [excluded];
   });
   if (jobs.length) await env.DB.batch(jobs);
 }
@@ -45,6 +47,9 @@ export async function processMediaEnrichment(env: Env) {
       const data = await response.json() as {imageAsset?:string};
       const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(data.imageAsset ?? '')?.[1];
       if (!id) throw Error('No stored image');
+      // The preview asset is content-addressed, so identical album covers share derivatives.
+      const marker = 'preview-assets/enriched/v1/' + id;
+      if (!(await env.MEDIA.head(marker))) {
       for (const preset of ['thumbnail','ambient']) {
         const target = new URL(data.imageAsset!,env.APP_ORIGIN);
         target.searchParams.set('preset',preset);
@@ -52,6 +57,8 @@ export async function processMediaEnrichment(env: Env) {
         const engine = rendered.headers.get('X-Jardim-Media-Engine');
         await rendered.body?.cancel();
         if (!rendered.ok || !engine) throw Error('Media transform unavailable');
+      }
+      await env.MEDIA.put(marker, 'complete');
       }
       await env.DB.prepare("UPDATE media_enrichment SET state='complete',payload=? WHERE url=? AND attempts=?").bind(JSON.stringify(data),row.url,row.attempts+1).run();
     } catch {
