@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
 import { BibleBookPicker } from '../components/BibleBookPicker';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
 import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
@@ -21,6 +22,7 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export function Bible() {
+  const [appearance, setAppearance] = useState(defaultAppearance);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,6 +66,7 @@ export function Bible() {
         </SheetContent>
       </Sheet>
       <Button variant="ghost" aria-label="Próximo capítulo" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}><ChevronRight className="size-5" /></Button>
+      <BibleAppearance value={appearance} onChange={setAppearance} />
     </header>
     <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
     {range && <div className="flex items-center justify-between rounded-md bg-muted px-3 py-1 text-sm"><span>Versículos {range[0]}{range[1]!==range[0] ? "–"+range[1] : ""}</span><Button variant="ghost" onClick={()=>go(biblePath(book,Number(chapter)))}>Limpar seleção</Button></div>}
@@ -71,6 +74,8 @@ export function Bible() {
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
+    <div style={{fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.serif?'Georgia, serif':'inherit'}}>
     {spans.data?.map((s,i)=><div key={s.id+':'+s.sequence}>{s.verse > (spans.data[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(spans.data[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range ? Math.min(range[0],s.verse) : s.verse; const end=range ? Math.max(range[1],s.verse) : s.verse; go(biblePath(book,Number(chapter),start===end?String(start):start+'-'+end));}}/></div> )}
+    </div>
   </section>;
 }
