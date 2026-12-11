@@ -61,6 +61,7 @@ export function MemoryList({
               : undefined
           }
           data-timeline-day={mode ? group.key : undefined}
+          data-date-snap={first ? group.key : undefined}
           className={
             'space-y-3 scroll-mt-20 ' + (virtual && first && item?.index !== 0 ? 'pt-6' : '')
           }
