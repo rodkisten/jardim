@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '../../../components/ui/button';
@@ -51,6 +52,10 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
     [anchor, matches],
   );
   const limit = search.hlimit ?? 30;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerLimit, setPickerLimit] = useState(50);
+  const pickerTracks = useMemo(() => filterHarmonia(catalog, { query: pickerQuery }), [catalog, pickerQuery]);
   const update = (patch: Partial<typeof search>) =>
     void navigate({ search: (old) => ({ ...old, ...patch, tab: 'music' as const }) });
   return (
@@ -102,6 +107,32 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         <div className="mt-3"><HarmoniaFilters /></div>
       </details>
       {search.htrack && !anchor && <p role="status" className="text-sm text-muted-foreground">A faixa selecionada não está disponível no catálogo.</p>}
+      <Sheet open={pickerOpen} onOpenChange={setPickerOpen}>
+        <SheetTrigger asChild>
+          <Button type="button" variant="outline" className="h-auto w-full justify-start whitespace-normal py-3 text-left">
+            {anchor ? anchor.title + ' · ' + anchor.artist : 'Selecionar música'}
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="h-[85dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader>
+            <SheetTitle>Selecionar música</SheetTitle>
+            <SheetDescription>Busque no seu catálogo completo.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4">
+            <input aria-label="Buscar faixa" placeholder="Música ou artista" className="w-full rounded-lg border border-border bg-background p-3 text-base" value={pickerQuery} onChange={(event) => { setPickerQuery(event.target.value); setPickerLimit(50); }} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">
+            {pickerTracks.slice(0, pickerLimit).map(track => (
+              <button key={track.id} type="button" aria-pressed={anchor?.id === track.id} className="flex min-h-12 w-full flex-col justify-center rounded-lg px-3 py-2 text-left hover:bg-muted aria-pressed:bg-muted" onClick={() => { update({ htrack: track.id }); setPickerOpen(false); }}>
+                <span className="font-medium">{track.title}</span>
+                <span className="text-xs text-muted-foreground">{track.artist} · {track.plays} escutas</span>
+              </button>
+            ))}
+            {!pickerTracks.length && <p className="p-3 text-sm text-muted-foreground">Nenhuma faixa encontrada.</p>}
+            {pickerTracks.length > pickerLimit && <Button type="button" variant="ghost" onClick={() => setPickerLimit(value => value + 50)}>Mostrar mais</Button>}
+          </div>
+        </SheetContent>
+      </Sheet>
       {invalid ? (
         <p role="alert" className="text-sm">
           O BPM mínimo deve ser menor ou igual ao máximo.
@@ -109,7 +140,7 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{matches.length} faixas encontradas</p>
-          <div className="max-h-64 space-y-1 overflow-auto rounded-lg border border-border p-2">
+          <details className="rounded-lg border border-border p-2"><summary className="cursor-pointer text-sm">Resultados filtrados</summary><div className="max-h-64 space-y-1 overflow-auto">
             {matches.slice(0, limit).map((track) => (
               <button
                 type="button"
@@ -143,6 +174,7 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
               Mostrar mais faixas
             </Button>
           )}
+          </details>
           {anchor && (
             <>
               <HarmoniaTrackProfile key={anchor.id} track={anchor} />
