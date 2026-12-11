@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
 import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
@@ -18,6 +20,7 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export function Bible() {
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [, , , slug, chapter, verses] = location.pathname.split('/');
@@ -41,9 +44,14 @@ export function Bible() {
   const chapterIndex = chapters.data?.findIndex(c=>String(c.chapter)===chapter) ?? -1;
   const previous = chapterIndex > 0 ? chapters.data?.[chapterIndex-1] : undefined;
   const next = chapterIndex >= 0 ? chapters.data?.[chapterIndex+1] : undefined;
-  return <section className="space-y-4">
-    <h1 className="jardim-editorial text-3xl">Sagrada Escritura</h1>
-    <p className="text-sm text-muted-foreground">Índice experimental. Confira as referências no original.</p>
+  return <section className="mx-auto max-w-2xl space-y-3">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background/95 py-2 backdrop-blur">
+      <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}><ChevronLeft className="size-5" /></Button>
+      <Sheet open={navigatorOpen} onOpenChange={setNavigatorOpen}>
+        <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span className="flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
+          <SheetHeader><SheetTitle>Navegar na Bíblia</SheetTitle><SheetDescription>Escolha a edição, o livro e o capítulo.</SheetDescription></SheetHeader>
+          <div className="space-y-3">
     <Select value={edition} onValueChange={value=>go(biblePath(),value)}>
       <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
       <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
@@ -52,15 +60,18 @@ export function Bible() {
       <SelectTrigger aria-label="Livro" className="w-full"><SelectValue placeholder="Escolher livro" /></SelectTrigger>
       <SelectContent>{books.data?.map(b=><SelectItem key={b.book} value={b.book}>{b.book}</SelectItem>)}</SelectContent>
     </Select>
-    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>go(biblePath(book,c.chapter))} className="rounded-lg border p-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.chapter}</Button>)}</div>}
+    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>{go(biblePath(book,c.chapter));setNavigatorOpen(false);}} className="rounded-lg border p-2 aria-pressed:bg-muted aria-pressed:text-foreground">{c.chapter}</Button>)}</div>}
+
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Button variant="ghost" aria-label="Próximo capítulo" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}><ChevronRight className="size-5" /></Button>
+    </header>
+    <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
+    {!chapter && <Button variant="outline" onClick={()=>setNavigatorOpen(true)}>Escolher livro e capítulo</Button>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
-    {chapter && <div className="flex items-center justify-between gap-2">
-      <Button variant="outline" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}>Anterior</Button>
-      <h2 className="font-semibold">{book} {chapter}</h2>
-      <Button variant="outline" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}>Próximo</Button>
-    </div>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
-    {spans.data?.map(s=><BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>go(biblePath(book,Number(chapter),String(s.verse)))}/> )}
+    {spans.data?.map((s,i)=><div key={s.id+':'+s.sequence}>{s.verse > (spans.data[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(spans.data[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>go(biblePath(book,Number(chapter),String(s.verse)))}/></div> )}
   </section>;
 }
