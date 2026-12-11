@@ -3,6 +3,8 @@ export type ReaderPreferences = {
   font: 'editorial' | 'sans' | 'literary' | 'mono';
   size: number;
   leading: number;
+  layout?: 'verses' | 'continuous';
+  navigation?: 'chapter' | 'infinite';
   paper: 'system' | 'graphite' | 'sepia' | 'ivory' | 'oled';
 };
 export const readerDefaults: ReaderPreferences = {
@@ -10,6 +12,8 @@ export const readerDefaults: ReaderPreferences = {
   size: 19,
   leading: 1.7,
   paper: 'system',
+  layout: 'verses',
+  navigation: 'chapter',
 };
 export function normalizeReader(value: Partial<ReaderPreferences> = {}): ReaderPreferences {
   return {
@@ -24,6 +28,8 @@ export function normalizeReader(value: Partial<ReaderPreferences> = {}): ReaderP
       typeof value.leading === 'number' && Number.isFinite(value.leading)
         ? Math.min(2.4, Math.max(1.2, Math.round(value.leading * 10) / 10))
         : readerDefaults.leading,
+    layout: value.layout === 'continuous' ? 'continuous' : 'verses',
+    navigation: value.navigation === 'infinite' ? 'infinite' : 'chapter',
     paper: ['system', 'graphite', 'sepia', 'ivory', 'oled'].includes(value.paper ?? '')
       ? value.paper!
       : readerDefaults.paper,
