@@ -1,9 +1,10 @@
 import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
-import { EditableText } from './inline-editing';
+import { EditableText, useGardenInline } from './inline-editing';
 import { type GardenBlock } from './schema';
 
 import { Frame } from './widget-shared';
 export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'table' }> }) {
+  const editor = useGardenInline();
   return (
     <Frame>
       <div className="garden-ui-scroll rounded-lg border border-border">
@@ -15,6 +16,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                   <EditableText path={`columns.${i}`} value={column} />
                 </th>
               ))}
+              {editor && <th scope="col">Ações</th>}
             </tr>
           </thead>
           <tbody>
@@ -23,7 +25,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                 {row.map((cell, j) => (
                   <td key={j}><EditableText path={`rows.${i}.${j}`} value={cell} /></td>
                 ))}
-                <td><GardenCollectionControls path="rows" items={block.rows} index={i} /></td>
+                {editor && <td><GardenCollectionControls path="rows" items={block.rows} index={i} /></td>}
               </tr>
             ))}
           </tbody>
