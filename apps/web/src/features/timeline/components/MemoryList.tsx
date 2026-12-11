@@ -10,6 +10,7 @@ export function MemoryList({
   loading,
   error,
   context,
+  activities,
   compact = false,
   mode,
 }: {
@@ -17,6 +18,7 @@ export function MemoryList({
   loading: boolean;
   error: string | null;
   context?: TimelineSearch;
+  activities?: ReadonlyMap<string, import('../../activity/lib/types').ActivityRecord>;
   compact?: boolean;
   mode?: 'editorial' | 'compact' | 'album';
 }) {
@@ -72,6 +74,7 @@ export function MemoryList({
             mode={mode}
             compact={compact}
             context={context}
+            activities={activities}
           />
         </section>
       ))}
