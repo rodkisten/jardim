@@ -67,6 +67,9 @@ import type { useHomeDashboard } from '../hooks/useHomeDashboard';
 export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
   const {
     state,
+    feed,
+    activities,
+    activity,
     modules,
     widgets,
     today,
@@ -79,7 +82,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     fragments,
   } = dashboard;
   const dailyIds = new Set(widgets.daily ? current.map((memory) => memory.id) : []);
-  const recent = state.memories.filter((memory) => !dailyIds.has(memory.id)).slice(0, 5);
+  const recent = feed.filter((memory) => !dailyIds.has(memory.id)).slice(0, 5);
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
@@ -139,7 +142,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
               <span
                 className="size-1 rounded-full bg-current"
                 style={{
-                  opacity: state.memories.some((m) => localDay(m.createdAt, zone) === key) ? 1 : 0,
+                  opacity: feed.some((m) => localDay(m.createdAt, zone) === key) ? 1 : 0,
                 }}
               />
             </button>
@@ -190,7 +193,8 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
             </Link>
           )}
         </div>
-        <MemoryList {...state} memories={current} />
+        <MemoryList {...state} memories={current} activities={activities} />
+        {(activity.google.hasNextPage || activity.youtube.hasNextPage) && <button type="button" className="w-full rounded-lg border border-border p-2 text-xs" disabled={activity.google.isFetchingNextPage || activity.youtube.isFetchingNextPage} onClick={()=>{if(activity.google.hasNextPage)void activity.google.fetchNextPage();if(activity.youtube.hasNextPage)void activity.youtube.fetchNextPage();}}>Carregar mais atividades</button>}
       </section>
     ),
     monthly: widgets.monthly && modules.capsules && (
@@ -211,7 +215,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     recent: widgets.recent && (state.loading || recent.length > 0) && (
       <section className="space-y-3">
         <h2 className="jardim-editorial text-2xl">Últimas memórias</h2>
-        <MemoryList {...state} memories={recent} />
+        <MemoryList {...state} memories={recent} activities={activities} />
       </section>
     ),
   };
