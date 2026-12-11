@@ -250,11 +250,18 @@ export function GardenThemeStudio({
             {storageError && <p role="alert">{storageError}</p>}
           </div>
           <section
-            className="space-y-2 rounded-xl border border-border/60 p-3"
+            className="garden-theme-preview space-y-2 rounded-2xl border border-border/40 p-3"
             aria-label="Prévia dos componentes"
           >
             <p className="text-xs font-medium text-muted-foreground">Prévia ao vivo</p>
             <GardenMarkdown source={previewSource} />
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-border px-3 text-xs"
+              onClick={() => setDraft((old) => ({ ...old, intensity: 12, grain: 4 }))}
+            >
+              Restaurar atmosfera padrão
+            </button>
           </section>
           <div className="flex flex-wrap gap-2">
             <button
