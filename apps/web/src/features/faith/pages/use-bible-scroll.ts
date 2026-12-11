@@ -10,11 +10,11 @@ export function useBibleScroll(options: {
   const root = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
-  const pending = useRef<{ chapter: string; top: number } | null>(null);
+  const pending = useRef<{ chapter: string; book: string; top: number } | null>(null);
   useLayoutEffect(() => {
     const saved = pending.current;
     if (!saved || !root.current) return;
-    const section = root.current.querySelector<HTMLElement>('[data-bible-chapter="'+saved.chapter+'"]');
+    const section = Array.from(root.current.querySelectorAll<HTMLElement>('[data-bible-chapter]')).find(section => section.dataset.bibleChapter === saved.chapter && (section.dataset.bibleBook ?? '') === saved.book);
     if (section && root.current.querySelector<HTMLElement>('[data-bible-chapter]') !== section) {
       window.scrollBy({top:section.getBoundingClientRect().top-saved.top,behavior:'instant'});
       pending.current = null;
@@ -46,7 +46,7 @@ export function useBibleScroll(options: {
         if (entry.target === end) callbacks.current.onPreload();
         else {
           const first = container.querySelector<HTMLElement>('[data-bible-chapter]');
-          if (first?.dataset.bibleChapter) pending.current = {chapter:first.dataset.bibleChapter,top:first.getBoundingClientRect().top};
+          if (first?.dataset.bibleChapter) pending.current = {chapter:first.dataset.bibleChapter,book:first.dataset.bibleBook ?? '',top:first.getBoundingClientRect().top};
           callbacks.current.onPrevious();
         }
       }
