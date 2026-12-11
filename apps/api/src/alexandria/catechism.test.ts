@@ -16,3 +16,9 @@ describe('Catechism references', () => {
     expect(applyCatechismReferences(units)).toEqual([{...units[0],reference:'§2052'},units[1]]);
   });
 });
+
+it('preserves heading hierarchy and canonical paragraph references', () => {
+  const bodies = ['PRIMEIRA PARTE', 'CAPÍTULO I', 'ARTIGO 1', '42. Texto', 'ARTIGO 2'];
+  const units = bodies.map((body, ordinal) => ({body, ordinal, reference: String(ordinal)}));
+  expect(applyCatechismReferences(units).map(unit => unit.reference)).toEqual(['PRIMEIRA PARTE', 'PRIMEIRA PARTE / CAPÍTULO I', 'PRIMEIRA PARTE / CAPÍTULO I / ARTIGO 1', '§42', 'PRIMEIRA PARTE / CAPÍTULO I / ARTIGO 2']);
+});
