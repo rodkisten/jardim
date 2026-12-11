@@ -6,7 +6,7 @@ import { hasEnhancement } from './smooth-corners/idempotency.js';
 const DEFAULTS = {
   auto: true,
   autoMinSize: 5,
-  scale: 1.715,
+  scale: 2, //1.715,
   rootFontSize: 16,
   vars: {},
 };
