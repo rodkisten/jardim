@@ -93,6 +93,7 @@ export function Shell() {
   const activeModule = moduleForPath(pathname);
   const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
   const shouldHideActions = actionsHidden && !editing && !exploring;
+  const immersiveBible = useRouterState({select: state => state.location.pathname.startsWith('/fe/biblia') && new URLSearchParams(state.location.searchStr).get('immersive') === '1'});
   const readingNote = pathname.startsWith('/memories/');
   const noteEditing = useRouterState({
     select: (state) =>
@@ -107,12 +108,12 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? 'true' : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      {!noteEditing && <AppHeader insights={preferences.modules.insights} />}
+      {!immersiveBible && !noteEditing && <AppHeader insights={preferences.modules.insights} />}
 
       <main
         className={
           'jardim-main px-4 pt-1 sm:px-8' +
-          (noteEditing ? '' : ' pb-[calc(7rem+env(safe-area-inset-bottom))]')
+          (immersiveBible ? ' pb-6' : noteEditing ? '' : ' pb-[calc(7rem+env(safe-area-inset-bottom))]')
         }
       >
         {editing && (
@@ -128,16 +129,16 @@ export function Shell() {
             <Outlet />
           </RouteMotion>
         )}
-        {!noteEditing && (
+        {!immersiveBible && !noteEditing && (
           <footer className="mt-5 border-t border-border/50 pt-2">
             <SyncStatus />
           </footer>
         )}
       </main>
 
-      {!readingNote && <BottomNavigation pathname={pathname} editing={editing} />}
-      <FloatingCreateAction visible={canShowCreateAction} />
-      {!noteEditing && (!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
+      {!immersiveBible && !readingNote && <BottomNavigation pathname={pathname} editing={editing} />}
+      <FloatingCreateAction visible={!immersiveBible && canShowCreateAction} />
+      {!immersiveBible && !noteEditing && (!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
     </div>
   );
 }
