@@ -38,8 +38,8 @@
     var(--garden-card, var(--card)) 65%,
     var(--garden-muted, var(--muted))
   );
-  border: 1px solid var(--garden-line);
-  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--garden-line) 45%, transparent);
+  border-radius: 20px;
   background: var(--garden-card, var(--card));
   background:
     radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-primary, var(--primary)) var(--garden-atmosphere-intensity, 12%), var(--garden-card, var(--card))), transparent 65%),
@@ -60,7 +60,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 12px 14px 0;
+  padding: 18px 18px 0;
   color: var(--garden-foreground, var(--foreground));
   font-weight: 600;
   font-size: 14px;
@@ -76,8 +76,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 10px;
-  padding: 14px;
+  gap: 12px;
+  padding: 18px;
 }
 .garden-ui-header + .garden-ui-content {
   padding-top: 10px;
@@ -115,9 +115,9 @@
   line-height: 1.4;
 }
 .garden-ui-card .garden-ui-inset {
-  background: var(--garden-subtle);
-  border: 1px solid var(--garden-line);
-  border-radius: 9px;
+  background: var(--garden-card, var(--card));
+  border: 1px solid color-mix(in oklab, var(--garden-line) 45%, transparent);
+  border-radius: 12px;
   padding: 10px;
   min-width: 0;
 }
@@ -194,7 +194,13 @@
   gap: 0;
 }
 .garden-ui-card .garden-ui-list > * + * {
-  border-top: 1px solid var(--garden-line);
+  border-top: 1px solid color-mix(in oklab, var(--garden-line) 45%, transparent);
+}
+.garden-ui-card .garden-ui-card {
+  background: var(--garden-card, var(--card));
+}
+.garden-ui-card .garden-ui-card::before {
+  display: none;
 }
 .garden-ui-card .garden-ui-check-row {
   min-height: 44px;
@@ -620,7 +626,9 @@
 
 .garden-ui-card .garden-ui-project-title {
   margin-block: 0;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
   color: var(--garden-foreground, var(--foreground));
 }
 
