@@ -1,3 +1,4 @@
+import { decodeSourceHtml } from './encoding';
 import { identifySource } from './sources';
 
 const MAX_BYTES = 8_000_000;
@@ -54,8 +55,7 @@ export async function acquireDocument(input: string) {
     }
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    const charset = response.headers.get('content-type')?.match(/charset\s*=\s*["']?([^;"'\s]+)/i)?.[1] ?? 'utf-8';
-    return { sourceId: source.id, url: url.href, bytes, sha256, contentType: type === 'application/pdf' ? 'application/pdf' : type === 'application/epub+zip' ? 'application/epub+zip' : 'text/html', html: type === 'application/pdf' || type === 'application/epub+zip' ? null : new TextDecoder(charset).decode(bytes) };
+    return { sourceId: source.id, url: url.href, bytes, sha256, contentType: type === 'application/pdf' ? 'application/pdf' : type === 'application/epub+zip' ? 'application/epub+zip' : 'text/html', html: type === 'application/pdf' || type === 'application/epub+zip' ? null : decodeSourceHtml(bytes, response.headers.get('content-type')) };
   }
   throw new Error('Redirect limit exceeded');
 }

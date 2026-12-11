@@ -17,6 +17,17 @@ describe('EPUB archive limits', () => {
     const archive = createEpubArchive([entry('OPS/a.xhtml', 'oração')]);
     expect(await archive.readText('OPS/a.xhtml')).toBe('oração');
   });
+  it('decodes UTF-16 BOM across stream chunks', async () => {
+    for (const bytes of [[255, 254, 65, 0], [254, 255, 0, 65]]) {
+      const archive = createEpubArchive([{ path: 'a', size: bytes.length, async open() {
+        return new ReadableStream<Uint8Array>({ start(controller) {
+          for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+          controller.close();
+        } });
+      } }]);
+      expect(await archive.readText('a')).toBe('A');
+    }
+  });
   it('rejects duplicate and traversal entries', () => {
     expect(() => createEpubArchive([entry('../a', '')])).toThrow();
     expect(() => createEpubArchive([entry('a', ''), entry('a', '')])).toThrow();
