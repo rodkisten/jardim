@@ -1,4 +1,9 @@
 import {
+  Disc3,
+  Dna,
+  MapPin,
+  ScatterChart,
+  Album,
   LayoutDashboard,
   Workflow,
   Calculator,
@@ -46,6 +51,18 @@ import {
 } from 'lucide-react';
 
 const icons: Record<string, LucideIcon> = {
+  'music-track-card': Disc3,
+  'music-stats-grid': LayoutGrid,
+  'listening-heatmap': CalendarDays,
+  'listening-history': History,
+  'music-dna': Dna,
+  'mood-scatter': ScatterChart,
+  'mood-timeline': Activity,
+  'music-relations': Network,
+  'music-location-map': MapPin,
+  'music-session-timeline': Timer,
+  'music-top-albums': Album,
+  'music-enrichment-progress': Database,
   quiz: ClipboardList,
   'study-card': BookOpen,
   dashboard: LayoutDashboard,

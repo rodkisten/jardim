@@ -66,7 +66,79 @@ const ProjectBoardWidgetModule = lazyWithPreload(async () => ({
 }));
 export const ProjectBoardWidget = ProjectBoardWidgetModule.Component;
 
+const MusicTrackCardModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicTrackCard')).MusicTrackCard,
+}));
+export const MusicTrackCard = MusicTrackCardModule.Component;
+
+const MusicStatsGridModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicStatsGrid')).MusicStatsGrid,
+}));
+export const MusicStatsGrid = MusicStatsGridModule.Component;
+
+const ListeningHeatmapModule = lazyWithPreload(async () => ({
+  default: (await import('./music/ListeningHeatmap')).ListeningHeatmap,
+}));
+export const ListeningHeatmap = ListeningHeatmapModule.Component;
+
+const ListeningHistoryModule = lazyWithPreload(async () => ({
+  default: (await import('./music/ListeningHistory')).ListeningHistory,
+}));
+export const ListeningHistory = ListeningHistoryModule.Component;
+
+const MusicDNAModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicDNA')).MusicDNA,
+}));
+export const MusicDNA = MusicDNAModule.Component;
+
+const MoodScatterModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MoodScatter')).MoodScatter,
+}));
+export const MoodScatter = MoodScatterModule.Component;
+
+const MoodTimelineModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MoodTimeline')).MoodTimeline,
+}));
+export const MoodTimeline = MoodTimelineModule.Component;
+
+const MusicRelationsModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicRelations')).MusicRelations,
+}));
+export const MusicRelations = MusicRelationsModule.Component;
+
+const MusicLocationMapModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicLocationMap')).MusicLocationMap,
+}));
+export const MusicLocationMap = MusicLocationMapModule.Component;
+
+const MusicSessionTimelineModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicSessionTimeline')).MusicSessionTimeline,
+}));
+export const MusicSessionTimeline = MusicSessionTimelineModule.Component;
+
+const MusicTopAlbumsModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicTopAlbums')).MusicTopAlbums,
+}));
+export const MusicTopAlbums = MusicTopAlbumsModule.Component;
+
+const MusicEnrichmentProgressModule = lazyWithPreload(async () => ({
+  default: (await import('./music/MusicEnrichmentProgress')).MusicEnrichmentProgress,
+}));
+export const MusicEnrichmentProgress = MusicEnrichmentProgressModule.Component;
+
 const preloaders: Partial<Record<GardenBlock['type'], () => Promise<unknown>>> = {
+  'music-track-card': MusicTrackCardModule.preload,
+  'music-stats-grid': MusicStatsGridModule.preload,
+  'listening-heatmap': ListeningHeatmapModule.preload,
+  'listening-history': ListeningHistoryModule.preload,
+  'music-dna': MusicDNAModule.preload,
+  'mood-scatter': MoodScatterModule.preload,
+  'mood-timeline': MoodTimelineModule.preload,
+  'music-relations': MusicRelationsModule.preload,
+  'music-location-map': MusicLocationMapModule.preload,
+  'music-session-timeline': MusicSessionTimelineModule.preload,
+  'music-top-albums': MusicTopAlbumsModule.preload,
+  'music-enrichment-progress': MusicEnrichmentProgressModule.preload,
   overview: OverviewWidgetModule.preload,
   terminal: TerminalWidgetModule.preload,
   dashboard: DashboardWidgetModule.preload,

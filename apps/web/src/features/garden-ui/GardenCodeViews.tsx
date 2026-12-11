@@ -24,7 +24,7 @@ function Preview({ source, save, editable }: { source: string; save: (value: str
           }}
         />
       ) : (
-        <GardenWidget source={source} />
+        <GardenWidget source={source} onChange={editable ? save : undefined} />
       )}
       {editable && <GardenInspector source={source} save={save} />}
     </div>

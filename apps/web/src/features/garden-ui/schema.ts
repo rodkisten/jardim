@@ -1,3 +1,4 @@
+import { musicSchemas } from './music/schema';
 import { z } from 'zod';
 import { OverviewPayload } from './overview/schema';
 
@@ -75,6 +76,7 @@ const project = z.object({
 });
 
 export const GardenBlock = z.discriminatedUnion('type', [
+  ...musicSchemas,
   OverviewPayload.extend(common),
   z.object({
     ...common,

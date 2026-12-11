@@ -12,6 +12,18 @@ import {
   ProjectStatusWidget,
   GalleryWidget,
   CodeWidget,
+  MusicTrackCard,
+  MusicStatsGrid,
+  ListeningHeatmap,
+  ListeningHistory,
+  MusicDNA,
+  MoodScatter,
+  MoodTimeline,
+  MusicRelations,
+  MusicLocationMap,
+  MusicSessionTimeline,
+  MusicTopAlbums,
+  MusicEnrichmentProgress,
 } from './lazy-widgets';
 import { QuizWidget } from './QuizWidget';
 import { StudyCardWidget } from './StudyCardWidget';
@@ -36,6 +48,30 @@ import { ReflectionWidget } from './ReflectionWidget';
 import { LinksWidget } from './LinksWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'music-track-card':
+      return <MusicTrackCard block={block} />;
+    case 'music-stats-grid':
+      return <MusicStatsGrid block={block} />;
+    case 'listening-heatmap':
+      return <ListeningHeatmap block={block} />;
+    case 'listening-history':
+      return <ListeningHistory block={block} />;
+    case 'music-dna':
+      return <MusicDNA block={block} />;
+    case 'mood-scatter':
+      return <MoodScatter block={block} />;
+    case 'mood-timeline':
+      return <MoodTimeline block={block} />;
+    case 'music-relations':
+      return <MusicRelations block={block} />;
+    case 'music-location-map':
+      return <MusicLocationMap block={block} />;
+    case 'music-session-timeline':
+      return <MusicSessionTimeline block={block} />;
+    case 'music-top-albums':
+      return <MusicTopAlbums block={block} />;
+    case 'music-enrichment-progress':
+      return <MusicEnrichmentProgress block={block} />;
     case 'quiz':
       return <QuizWidget key={JSON.stringify(block)} block={block} />;
     case 'study-card':

@@ -1,6 +1,12 @@
+import { musicFixtures } from './music/fixtures';
 import { GardenBlock } from './schema';
 type Template = { label: string; category: string; block: Record<string, unknown> };
 export const gardenTemplates: Template[] = [
+  ...musicFixtures.map(({ id: _id, version: _version, ...block }) => ({
+    label: block.type,
+    category: 'Música',
+    block,
+  })),
   { label: 'Quiz', category: 'Interativo', block: { type: 'quiz', title: 'Revisão', questions: [{ id: 'q1', prompt: 'Quanto é 2 + 2?', options: ['3', '4'], correctIndex: 1, explanation: '2 + 2 = 4.' }] } },
   { label: 'Card de estudo', category: 'Conteúdo', block: { type: 'study-card', title: 'Estudo', subtitle: 'Contexto', content: 'Escreva aqui.' } },
   { label: 'Referência bíblica', category: 'Conteúdo', block: { type: 'bible-reference', book: 'joao', chapter: 3, verses: '16', title: 'João 3:16' } },

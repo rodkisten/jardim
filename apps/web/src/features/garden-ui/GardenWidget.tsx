@@ -1,3 +1,5 @@
+import { GardenInlineProvider } from './inline-editing';
+import { updateGardenInlineField } from './inline-update';
 import { memo, Suspense, useMemo } from 'react';
 import { AlertCircle, ChevronDown } from 'lucide-react';
 import { Frame } from './widget-shared';
@@ -9,7 +11,7 @@ import { RenderBlock } from './GardenRenderer';
 import './garden-ui.css';
 const deferredTypes = new Set(['chart', 'diagram', 'flowchart', 'gallery', 'overview', 'dashboard', 'project-board', 'timeline', 'calendar', 'code']);
 
-export const GardenWidget = memo(function GardenWidget({ source, scope }: { source: string; scope?: string }) {
+export const GardenWidget = memo(function GardenWidget({ source, scope, onChange }: { source: string; scope?: string; onChange?: (source: string) => void }) {
   const result = useMemo(() => parseGardenBlock(source), [source]);
   if (!result.ok)
     return (
@@ -33,7 +35,18 @@ export const GardenWidget = memo(function GardenWidget({ source, scope }: { sour
       </Suspense>
     </WidgetErrorBoundary>
   );
-  return deferredTypes.has(result.block.type) ? (
+  const rendered = !onChange && deferredTypes.has(result.block.type) ? (
     <DeferredWidget key={identity} type={result.block.type}>{widget}</DeferredWidget>
   ) : widget;
+  if (!onChange) return rendered;
+  return (
+    <GardenInlineProvider update={(path, value) => {
+      const next = updateGardenInlineField(result.block, path, value);
+      if (!next) return false;
+      onChange(next);
+      return true;
+    }}>
+      {rendered}
+    </GardenInlineProvider>
+  );
 });
