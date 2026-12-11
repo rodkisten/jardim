@@ -2,9 +2,14 @@ import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectio
 import { EditableText, useGardenInline } from './inline-editing';
 import { type GardenBlock } from './schema';
 
+import { editTableColumns } from './table-columns';
 import { Frame } from './widget-shared';
 export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'table' }> }) {
   const editor = useGardenInline();
+  const changeColumns = (action: Parameters<typeof editTableColumns>[2]) => {
+    const next = editTableColumns(block.columns, block.rows, action);
+    if (next) editor?.update('$tableColumns', next);
+  };
   return (
     <Frame>
       <div className="garden-ui-scroll rounded-lg border border-border">
@@ -14,6 +19,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
               {block.columns.map((column, i) => (
                 <th scope="col" key={i}>
                   <EditableText path={`columns.${i}`} value={column} />
+                  {editor && <button type="button" aria-label={`Remover coluna ${i + 1}`} disabled={block.columns.length <= 1} onClick={() => changeColumns({ type: 'remove', index: i })}>×</button>}
                 </th>
               ))}
               {editor && <th scope="col">Ações</th>}
@@ -31,6 +37,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
           </tbody>
         </table>
       </div>
+      {editor && <button type="button" disabled={block.columns.length >= 12} onClick={() => changeColumns({ type: 'add' })}>Adicionar coluna</button>}
       <GardenCollectionAdd path="rows" items={block.rows} label="Adicionar linha" create={() => block.columns.map(() => "")} />
     </Frame>
   );

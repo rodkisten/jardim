@@ -1,7 +1,7 @@
 import { ProjectBoard } from './ProjectBoard';
 import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
 import { EditableText, useGardenInline } from './inline-editing';
-import { type GardenBlock } from './schema';
+import { projectPriorities, projectStatuses, type GardenBlock } from './schema';
 
 import { Frame } from './widget-shared';
 export function ProjectBoardWidget({
@@ -17,7 +17,14 @@ export function ProjectBoardWidget({
           <GardenCollectionControls path="items" items={block.items} index={i} min={0} />
           <p><EditableText path={`items.${i}.name`} value={item.name} /></p>
           <p className="text-muted-foreground"><EditableText path={`items.${i}.description`} value={item.description ?? ''} /></p>
-          
+          <div className="flex gap-2">
+            <select aria-label="Prioridade" value={item.priority} onChange={event => editor.update(`items.${i}.priority`, event.currentTarget.value)}>
+              {projectPriorities.map(priority => <option key={priority}>{priority}</option>)}
+            </select>
+            <select aria-label="Status" value={item.status} onChange={event => editor.update(`items.${i}.status`, event.currentTarget.value)}>
+              {projectStatuses.map(status => <option key={status}>{status}</option>)}
+            </select>
+          </div>
         </div>
       ))}
       <GardenCollectionAdd path="items" items={block.items} label="Adicionar projeto" create={() => ({ id: crypto.randomUUID(), name: 'Novo projeto', description: '', priority: 'P2' as const, status: 'aguardando' as const })} />
