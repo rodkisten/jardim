@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import {
   Memory,
+  resolveNoteTitle,
   mediaTypes,
   PullPage,
   PushReceipt,
@@ -99,6 +100,7 @@ export class GardenDB extends Dexie {
     );
     const memory = Memory.parse({
       ...input,
+      title: resolveNoteTitle(input.title, input.body, input.richDocument),
       body: input.body + attachments.map((file) => `\n\n[anexo:${file.id}]`).join(''),
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
@@ -144,7 +146,7 @@ export class GardenDB extends Dexie {
         if (!current) throw Error('Memória indisponível neste dispositivo.');
         const pending = await this.mutations.get(id);
         const version = await this.versions.get(id);
-        const memory = Memory.parse(input ? { ...current, ...input } : current);
+        const memory = Memory.parse(input ? { ...current, ...input, title: resolveNoteTitle(input.title, input.body, input.richDocument) } : current);
         if (!input && pending?.kind === 'create') {
           await this.mutations.delete(id);
           await this.memories.delete(id);

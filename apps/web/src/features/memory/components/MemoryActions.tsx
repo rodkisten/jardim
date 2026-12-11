@@ -156,7 +156,9 @@ export function MemoryActions({
                 </Button>
               </header>
               <Input
-                aria-label="Título"
+                aria-label="Título (opcional)"
+                placeholder="Automático pelo primeiro H1"
+                maxLength={160}
                 className="jardim-editorial border-0 bg-transparent px-0 text-xl shadow-none focus-visible:ring-0"
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}

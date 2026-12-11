@@ -19,7 +19,6 @@ export function DimensionNotes({
   const [filter, setFilter] = useState('');
   const save = useMutation({
     mutationFn: async () => {
-      if (!title.trim()) throw new Error('Informe um título.');
       await db.plant({ title: title.trim(), body: body.trim(), tags: [dimension, kind] });
     },
     onSuccess: () => {
@@ -54,9 +53,8 @@ export function DimensionNotes({
         </label>
         <Input
           aria-label="Título"
-          placeholder="Título"
+          placeholder="Título (opcional)"
           maxLength={140}
-          required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -67,7 +65,7 @@ export function DimensionNotes({
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
-        <Button disabled={save.isPending || !title.trim()}>
+        <Button disabled={save.isPending || !body.trim()}>
           {save.isPending ? 'Guardando…' : 'Guardar no Jardim'}
         </Button>
         {save.isError && (
