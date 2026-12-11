@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { readerDb, normalizeReader } from '../../../utils/reader-preferences';
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -22,7 +24,9 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export function Bible() {
-  const [appearance, setAppearance] = useState(defaultAppearance);
+  const savedAppearance = useLiveQuery(() => readerDb.preferences.get('bible'), []);
+  const appearance = savedAppearance ? normalizeReader(savedAppearance) : defaultAppearance;
+  const setAppearance = (value: typeof defaultAppearance) => void readerDb.preferences.put({...normalizeReader(value),id:'bible'});
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -74,7 +78,7 @@ export function Bible() {
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
-    <div style={{fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.serif?'Georgia, serif':'inherit'}}>
+    <div className="rounded-lg px-2 py-2" style={{backgroundColor:({system:undefined,graphite:'#202124',sepia:'#e8dcc3',ivory:'#faf8f2',oled:'#000'})[appearance.paper],color:({system:undefined,graphite:'#eee',sepia:'#493e2d',ivory:'#252525',oled:'#eee'})[appearance.paper],fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.font!=='sans'?'Georgia, serif':'inherit'}}>
     {spans.data?.map((s,i)=><div key={s.id+':'+s.sequence}>{s.verse > (spans.data[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(spans.data[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range ? Math.min(range[0],s.verse) : s.verse; const end=range ? Math.max(range[1],s.verse) : s.verse; go(biblePath(book,Number(chapter),start===end?String(start):start+'-'+end));}}/></div> )}
     </div>
   </section>;
