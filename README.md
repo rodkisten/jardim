@@ -39,7 +39,10 @@ Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do
 - [x] Catálogo por identificador de faixa, reutilizando escutas existentes e atributos do registro cultural, sem reimportar histórico.
 - [x] Perfil com escutas, duração conhecida, onze atributos acústicos opcionais, cobertura e procedência; filtros compartilháveis pela URL.
 - [x] Importação/exportação versionada de atributos autorizados, edição manual, migração aditiva Dexie e comparação com pelo menos três atributos da mesma fonte, método e modelo. Testes direcionados validam migração e idempotência, valores ausentes e compatibilidade de observações.
-- [ ] Enriquecimento automático por providers após confirmação de licença, cobertura, quotas e autorização; validação visual em Safari/iPhone.
+- [x] Consulta ReccoBeats opt-in pelo painel Harmonia, usando apenas IDs exatos Spotify; resposta real do endpoint confirmada com faixa pública, sem transmitir histórico, notas ou credenciais.
+- [x] Fila Dexie v4 retomável, deduplicada por faixa, prioridade por escutas, lotes de dez, exclusão mútua entre abas, cooldown persistente e três tentativas limitadas.
+- [x] Gateway autenticado, validação da origem e payload limitado; cobertura parcial e falhas explícitas, sem inventar versão de modelo.
+- [ ] Cobertura real no catálogo pessoal e smoke autenticado no Safari/iPhone; execução fora do painel, sincronização da fila entre dispositivos e providers adicionais.
 
 ### Feed privado de atividades · 05/12/2026
 

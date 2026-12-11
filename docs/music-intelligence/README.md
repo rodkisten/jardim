@@ -2,7 +2,7 @@
 
 > O Spotify é uma fonte de dados. O Jardim é o dono da memória.
 
-**Status:** 12 widgets Garden implementados (fixtures e contratos); Harmonia II usa o histórico local real do Insights, com atributos acústicos versionados e importação de observações autorizadas. Providers acústicos externos continuam pendentes · 11/12/2026
+**Status:** 12 widgets Garden implementados (fixtures e contratos); Harmonia II usa o histórico local real do Insights, com atributos acústicos versionados e importação de observações autorizadas. ReccoBeats integrado por fila local opt-in; outros providers pendentes · 11/12/2026
 
 ## 🎯 Visão
 
@@ -44,13 +44,23 @@ Importação local: envelope JSON `{"format":"jardim-harmonia","version":1,"feat
 
 A proximidade acústica utiliza no mínimo três entre oito atributos comparáveis (BPM e sete descritores normalizados); um modelo desconhecido não entra no cálculo. Por dimensão, escolhe uma observação de mesma fonte, método e versão para ambas as faixas; aplica distância relativa de BPM ou distância absoluta em escala 0–1. A média é exibida com os atributos e fontes utilizados. Tonalidade, modo e loudness são apresentados, mas não usados na pontuação. Ausência não equivale a zero, e uma pontuação não representa uma análise de áudio ou estado mental.
 
-A camada local não consulta serviços externos, não transfere notas e não analisa streams protegidos. O pipeline automático de provedores permanece condicionado à autorização e às verificações de licença/quotas.
+A camada local não transfere notas e não analisa streams protegidos.
+
+### Harmonia III · fila ReccoBeats
+
+O endpoint oficial `GET /v1/audio-features?ids=...` foi testado em 11/12/2026 com uma única faixa pública: HTTP 200, objeto `content`, identificador em `href` e onze descritores numéricos. Os [termos](https://reccobeats.com/docs/documentation/terms-of-service) permitem uso pessoal/comercial gratuito e distinguem métricas próprias de metadados Spotify; o gateway usa só métricas, não importa metadados Spotify do provedor. Os [limites](https://reccobeats.com/docs/documentation/rate-limiting) não divulgam quota numérica e orientam respeito ao Retry-After. Cobertura do catálogo pessoal ainda não medida.
+
+O fluxo em Insights → Música → Harmonia exige ativação explícita por dispositivo. O Worker, já protegido por sessão e origem, aceita somente 1–10 IDs Spotify válidos no corpo POST, consulta exclusivamente o endpoint oficial (sem redirects) com timeout e resposta limitada e normaliza atributos pelo URL exato retornado; nunca usa a posição na resposta ou o UUID ReccoBeats para adivinhar a associação. Envia IDs públicos, ordenados por frequência local de escutas, mas não envia contagens, horários, notas, álbuns, credenciais ou arquivos de áudio. A versão do modelo é desconhecida, por isso as observações não entram no cálculo de similaridade que exige versão compatível.
+
+Dexie v4 adiciona fila e estado de execução sem tocar em escutas, checkpoints ou observações. As faixas únicas são priorizadas pela quantidade de reproduções observadas. Uma concessão transacional de 45 segundos coordena abas no mesmo navegador; observações e resultado da fila são gravados na mesma transação. No mínimo cinco segundos entre lotes; falhas transitórias respeitam Retry-After e backoff exponencial de 60, 120 e 240 segundos, com limite de três tentativas por faixa. HTTP 401/403 do Jardim ou recusa não transitória do provider pausa o motor. Ausência confirmada fica como sem dados; falhas podem ser recolocadas na fila manualmente, sem ignorar cooldown. Pausar impede novos lotes, mas permite concluir o lote em voo. Ao excluir escutas, uma faixa ausente do histórico deixa de ser elegível antes do envio.
+
+O processamento retoma automaticamente enquanto a seção está montada, visível e online; não há tarefa oculta de background, cron, serviço pago nem novo segredo. A consulta real autenticada em produção depende de ativação pelo usuário; a fila não sincroniza entre dispositivos. A validação inclui mock do gateway e migração/concorrência Dexie.
 
 ### 🔌 Providers
 
 | Fonte                                             | Papel                               | Condição                                                          |
 | ------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| [ReccoBeats](https://reccobeats.com/)             | Primeiro candidato a audio features | Verificar cobertura, API, quotas, licença e armazenamento         |
+| [ReccoBeats](https://reccobeats.com/)             | Atributos acústicos via fila opt-in | API pública confirmada; cobertura pessoal pendente                |
 | [MusicBrainz](https://musicbrainz.org/)           | Identidade, ISRC, MBID, metadados   | Respeitar rate limit e licença                                    |
 | [Last.fm](https://www.last.fm/api)                | Tags e similaridade                 | Verificar termos e credenciais                                    |
 | [AcousticBrainz](https://acousticbrainz.org/data) | Dataset histórico                   | Coleta encerrada; cobertura limitada                              |

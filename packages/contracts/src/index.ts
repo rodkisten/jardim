@@ -161,3 +161,5 @@ export function validGardenInteractionKey(key: string) {
     return false;
   }
 }
+
+export * from './acoustic-enrichment';

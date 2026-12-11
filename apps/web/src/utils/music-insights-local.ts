@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
 import type { ListeningEvent } from './insights';
 import type { StoredAcousticFeature } from './harmonia-features';
+import type { AcousticQueueEntry, AcousticQueueState } from './harmonia-enrichment-types';
 
 export const listeningSchema = z.object({
   id: z.string().min(1).max(200),
@@ -60,6 +61,8 @@ class MusicDB extends Dexie {
   syncCheckpoints!: Table<MusicSyncCheckpoint, string>;
   listening!: Table<LocalListening, string>;
   acousticFeatures!: Table<StoredAcousticFeature, string>;
+  acousticQueue!: Table<AcousticQueueEntry, string>;
+  acousticQueueState!: Table<AcousticQueueState, string>;
   constructor() {
     super('jardim-insights-local');
     this.version(1).stores({ listening: 'id,trackId,localDate,occurredAt,*artistIds' });
@@ -69,6 +72,10 @@ class MusicDB extends Dexie {
     });
     this.version(3).stores({
       acousticFeatures: 'id,trackId,dimension',
+    });
+    this.version(4).stores({
+      acousticQueue: 'trackId,state,[state+priority]',
+      acousticQueueState: 'id',
     });
   }
 }
