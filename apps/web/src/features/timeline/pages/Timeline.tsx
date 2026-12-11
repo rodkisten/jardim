@@ -94,6 +94,7 @@ export function Timeline() {
         context={{ ...search, date: anchor }}
         {...state}
         memories={memories}
+        activities={new Map(activities.items.map((item) => ['activity:' + item.id, item]))}
         compact={mode === 'compact'}
         mode={mode}
       />
