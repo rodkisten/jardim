@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { readerDb, normalizeReader } from '../../../utils/reader-preferences';
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
 import { BibleBookPicker } from '../components/BibleBookPicker';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
@@ -32,6 +32,7 @@ export function Bible() {
   const navigate = useNavigate();
   const [, , , slug, chapter, verses] = location.pathname.split('/');
   const search = new URLSearchParams(location.searchStr);
+  const immersive = search.get('immersive') === '1';
   const catalog = useQuery({ queryKey: ['scriptorium','catalog'], queryFn: ({signal}) => items<Edition>('',signal) });
   const editions = (catalog.data ?? []).filter(e => e.kind === 'bible');
   const edition = search.get('edition') ?? editions[0]?.edition_id ?? '';
@@ -40,7 +41,7 @@ export function Bible() {
   const book = books.data?.find(b=>bookSlug(b.book)===slug)?.book;
   const chapters = useQuery({queryKey:['bible',edition,book,'chapters'],enabled:!!book,queryFn:({signal})=>items<Chapter>(query({book:book ?? ''}),signal)});
   const spans = useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book && !!chapter,queryFn:({signal})=>items<BibleSpan>(query({book:book ?? '',chapter:chapter ?? ''}),signal)});
-  const go = (path: string, selected = edition) => void navigate({href:path+'?'+new URLSearchParams({edition:selected})});
+  const go = (path: string, selected = edition) => void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})});
   const range = verses ? parseVerseRange(verses) : undefined;
   const annotations = useScriptoriumAnnotations(edition);
   const firstVerse = range?.[0];
@@ -70,6 +71,7 @@ export function Bible() {
         </SheetContent>
       </Sheet>
       <Button variant="ghost" aria-label="Próximo capítulo" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}><ChevronRight className="size-5" /></Button>
+      <Button variant="ghost" aria-label={immersive?'Sair do modo imersivo':'Modo imersivo'} onClick={()=>{const params=new URLSearchParams(location.searchStr);if(immersive)params.delete('immersive');else params.set('immersive','1');void navigate({href:location.pathname+'?'+params});}}>{immersive?<Minimize2 className="size-4"/>:<Maximize2 className="size-4"/>}</Button>
       <BibleAppearance value={appearance} onChange={setAppearance} />
     </header>
     <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
