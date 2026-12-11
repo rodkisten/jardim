@@ -10,6 +10,9 @@ export async function enqueueAmbientVariants(env: Env, id: string) {
 
 /** Process a bounded batch with leased, compare-and-set claims. */
 export async function processAmbientVariants(env: Env) {
+  // Include previously enriched images without resetting existing variant jobs.
+  const historical = await env.DB.prepare("SELECT DISTINCT substr(json_extract(payload,'$.imageAsset'),20) AS asset_id FROM media_enrichment WHERE state='complete' AND json_valid(payload) AND json_extract(payload,'$.imageAsset') LIKE '/v2/preview-assets/%' AND NOT EXISTS (SELECT 1 FROM ambient_variants a WHERE a.asset_id=substr(json_extract(payload,'$.imageAsset'),20)) LIMIT 20").all<{asset_id:string}>();
+  for (const row of historical.results) await enqueueAmbientVariants(env,row.asset_id);
   const now = Date.now();
   const rows = await env.DB.prepare("SELECT asset_id,seed,attempts FROM ambient_variants WHERE state='pending' AND retry_at<=? ORDER BY retry_at LIMIT 3")
     .bind(now).all<{ asset_id: string; seed: number; attempts: number }>();
