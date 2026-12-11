@@ -17,6 +17,8 @@ import { biblePath, bookSlug, parseVerseRange } from './bible-location';
 import { useBibleStream } from './use-bible-stream';
 import { useBibleScroll } from './use-bible-scroll';
 
+import './bible-reader.css';
+
 type Edition = { edition_id: string; title: string; kind: string; label: string };
 type Book = { book: string; chapters: number };
 type Chapter = { chapter: number };
@@ -24,7 +26,7 @@ type Chapter = { chapter: number };
 async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   const response = await fetch('/faith/scriptorium' + path, { signal });
   if (!response.ok) throw new Error('Scriptorium indisponível');
-  return (await response.json()).items;
+  return ((await response.json()) as { items: T[] }).items;
 }
 
 export function Bible() {
@@ -80,7 +82,7 @@ export function Bible() {
     <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
       <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}><ChevronLeft className="size-5" /></Button>
       <Sheet open={navigatorOpen} onOpenChange={setNavigatorOpen}>
-        <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span className="flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
+        <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span key={book+':'+chapter} className="bible-chapter-title flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
           <SheetHeader><SheetTitle>Navegar na Bíblia</SheetTitle><SheetDescription>Escolha a edição, o livro e o capítulo.</SheetDescription></SheetHeader>
           <div className="space-y-3">
