@@ -4,10 +4,12 @@ export function InlineGardenText({
   value,
   label,
   onSave,
+  inputMode,
 }: {
   value: string;
   label: string;
   onSave?: (value: string) => void;
+  inputMode?: 'decimal';
 }) {
   const cancelled = useRef(false);
   if (!onSave) return <>{value}</>;
@@ -15,6 +17,7 @@ export function InlineGardenText({
     <span
       role="textbox"
       aria-label={label}
+      inputMode={inputMode}
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       className="inline-block min-w-2 cursor-text rounded-sm outline-none focus:ring-1 focus:ring-ring"
@@ -22,6 +25,7 @@ export function InlineGardenText({
         cancelled.current = false;
       }}
       onKeyDown={(event) => {
+        event.stopPropagation();
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'Escape' || event.key === 'Enter') {
           event.preventDefault();
