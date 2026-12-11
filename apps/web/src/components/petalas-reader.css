@@ -37,6 +37,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.petalas-reader[data-paper='system'] {
+  --reader-bg: var(--card);
+  background: transparent;
+  border-radius: 0;
+}
 .petalas-reader[data-font='editorial'] {
   --reader-font: 'Fraunces Variable', Georgia, serif;
 }

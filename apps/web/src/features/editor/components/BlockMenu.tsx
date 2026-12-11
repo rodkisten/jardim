@@ -78,7 +78,7 @@ export function BlockMenu({
     return () => editor.view.dom.removeEventListener('keydown', key, true);
   });
   return (
-    <div className="relative min-w-0">
+    <div className="relative shrink-0">
       <Popover.Root
         open={open}
         onOpenChange={(next) => {
@@ -86,7 +86,7 @@ export function BlockMenu({
           if (!next) setDismissed(slashKey);
         }}
       >
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1">
           <Popover.Anchor asChild>
             <Button
               type="button"
@@ -102,8 +102,8 @@ export function BlockMenu({
           </Popover.Anchor>
           <BlockActions editor={editor} />
           {onPhoto && (
-            <Button type="button" size="sm" variant="ghost" onClick={onPhoto}>
-              <ImagePlus className="size-4" /> Foto aqui
+            <Button type="button" size="sm" variant="ghost" onClick={onPhoto} aria-label="Foto aqui">
+              <ImagePlus className="size-4" /> <span className="hidden sm:inline">Foto aqui</span>
             </Button>
           )}
         </div>

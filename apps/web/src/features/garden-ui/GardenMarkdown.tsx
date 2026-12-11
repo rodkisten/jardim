@@ -1,3 +1,5 @@
+import { SocialPreview } from '../editor/components/CulturalEmbedNode';
+import { parseSocialMarker } from '../../utils/social-marker';
 import { GardenCodeBlock } from './GardenCodeBlock';
 import { useMountTiming } from '../../app/observability/useMountTiming';
 import { createContext, useMemo } from 'react';
@@ -41,6 +43,10 @@ export function GardenMarkdown({ source, scope, animateTheme = false }: { source
       {parts.map((part, i) => {
         if (part.type === 'html')
           return <div key={i} dangerouslySetInnerHTML={{ __html: part.html }} />;
+        if (part.type === 'social') {
+          const marker = parseSocialMarker(part.source);
+          return marker ? <div key={i} className="not-prose my-2"><SocialPreview {...marker} /></div> : null;
+        }
         if (part.type === 'mermaid' || part.type === 'code')
           return (
             <GardenCodeBlock

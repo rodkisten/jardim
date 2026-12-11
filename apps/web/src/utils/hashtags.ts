@@ -2,6 +2,7 @@ import type { Memory } from '@rodkisten/jardim-contracts';
 export function normalizeTag(value: unknown): string | undefined {
   if (typeof value !== 'string') return;
   const tag = value.trim().replace(/^#/, '').normalize('NFC').toLocaleLowerCase('pt-BR');
+  if (/^(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(tag)) return;
   return tag.length > 0 && tag.length <= 100 && /^[\p{L}\p{N}\p{M}_-]+$/u.test(tag)
     ? tag
     : undefined;

@@ -1,3 +1,4 @@
+import { parseSocialMarker } from './social-marker';
 import { measureSync } from '../app/observability/performance';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -203,6 +204,7 @@ export function describeMarkdownMismatch(source: string, converted: string): str
 
 export type GardenMarkdownPart =
   | { type: 'html'; html: string }
+  | { type: 'social'; source: string }
   | { type: 'garden'; source: string }
   | { type: 'mermaid'; source: string }
   | { type: 'code'; source: string; language: string };
@@ -225,7 +227,8 @@ export function gardenMarkdownParts(source: string): GardenMarkdownPart[] {
 }
 
 function computeGardenParts(source: string): GardenMarkdownPart[] {
-  const tree = parser.parse(normalizeLegacyTables(source));
+  const normalized = normalizeLegacyTables(source);
+  const tree = parser.parse(normalized);
   const definitions = tree.children.filter((node) => node.type === 'definition');
   const parts: GardenMarkdownPart[] = [];
   let pending: typeof tree.children = [];
@@ -243,6 +246,14 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
       } else {
         parts.push({ type: 'code', source: node.value, language: node.lang || 'plaintext' });
       }
+    } else if (node.type === 'paragraph') {
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      const marker = start === undefined || end === undefined ? '' : normalized.slice(start, end);
+      if (parseSocialMarker(marker)) {
+        flush();
+        parts.push({ type: 'social', source: marker });
+      } else pending.push(node);
     } else if (node.type !== 'definition') pending.push(node);
   }
   flush();
