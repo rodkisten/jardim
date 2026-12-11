@@ -27,7 +27,7 @@ function ProgressiveGardenWidget({ source, scope }: { source: string; scope?: st
 
 export const GardenScope = createContext<string | undefined>(undefined);
 
-export function GardenMarkdown({ source, scope }: { source: string; scope?: string }) {
+export function GardenMarkdown({ source, scope, animateTheme = false }: { source: string; scope?: string; animateTheme?: boolean }) {
   const parts = useMemo(() => gardenMarkdownParts(source), [source]);
   const ids = new Set<string>();
   const theme = parts.flatMap((part) => {
@@ -35,7 +35,7 @@ export function GardenMarkdown({ source, scope }: { source: string; scope?: stri
     const result = readTheme(part.source);
     return result?.success ? [result.data] : [];
   })[0];
-  const style = theme ? themeStyle(theme) : undefined;
+  const style = theme ? themeStyle(theme, animateTheme) : undefined;
   return (
     <>
       {parts.map((part, i) => {

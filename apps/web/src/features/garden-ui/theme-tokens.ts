@@ -25,9 +25,10 @@ export function readTheme(source: string) {
     return undefined;
   }
 }
-export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
+export function themeStyle(theme: z.infer<typeof themeSchema>, animateTheme = false): CSSProperties {
+  const accent = animateTheme ? 'var(--garden-preview-accent)' : theme.primary;
   const palette = {
-    primary: theme.primary,
+    primary: accent,
     'primary-foreground': theme.primaryForeground,
     foreground: 'var(--garden-atmosphere-ink, #f5f5f5)',
     card: 'var(--garden-atmosphere-base, #1b1c20)',
@@ -35,19 +36,20 @@ export function themeStyle(theme: z.infer<typeof themeSchema>): CSSProperties {
     muted: 'var(--garden-atmosphere-muted, #303136)',
     'muted-foreground': 'var(--garden-atmosphere-secondary, #bdbdc4)',
     border: 'var(--garden-atmosphere-border, #34353a)',
-    ring: theme.primary,
+    ring: accent,
   };
   const tokens: Record<string, string> = {};
+  if (animateTheme) tokens['--garden-preview-accent'] = theme.primary;
   for (const [key, value] of Object.entries(palette)) {
     tokens['--garden-' + key] = value;
     tokens['--' + key] = 'var(--garden-' + key + ')';
   }
   tokens['--garden-atmosphere-intensity'] = (theme.intensity ?? 12) + '%';
   tokens['--garden-atmosphere-grain'] = String((theme.grain ?? 4) / 100);
-  tokens['--jardim-brand-readable'] = theme.primary;
+  tokens['--jardim-brand-readable'] = accent;
   tokens['--reader-ink'] = palette.foreground;
-  tokens['--reader-accent'] = theme.primary;
-  tokens['--chart-1'] = theme.primary;
+  tokens['--reader-accent'] = accent;
+  tokens['--chart-1'] = accent;
   theme.chart?.forEach((color, index) => {
     tokens['--chart-' + (index + 2)] = color;
   });

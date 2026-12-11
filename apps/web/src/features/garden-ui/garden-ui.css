@@ -1,4 +1,9 @@
 /* Garden Atmosphere: neutral mineral surfaces, chromatic light and solid accents. */
+@property --garden-preview-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888888;
+}
 @property --garden-atmosphere-intensity {
   syntax: '<percentage>';
   inherits: true;
@@ -11,13 +16,13 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .garden-theme-preview .garden-theme-scope[style] {
-    transition: --garden-atmosphere-intensity 180ms ease, --garden-atmosphere-grain 180ms ease;
+    transition: --garden-preview-accent 240ms ease, --garden-atmosphere-intensity 180ms ease, --garden-atmosphere-grain 180ms ease;
   }
   .garden-theme-preview .garden-ui-card {
     transition: color 240ms ease, border-color 240ms ease;
   }
 }
-.garden-theme-preview input[type='range'] {
+.garden-theme-studio input[type='range'] {
   min-height: 44px;
 }
 :root {

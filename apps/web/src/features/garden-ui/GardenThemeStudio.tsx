@@ -82,7 +82,7 @@ export function GardenThemeStudio({
     setOpen(false);
   }
   return (
-    <div className="border-b border-border/50 p-2 text-sm">
+    <div className="garden-theme-studio border-b border-border/50 p-2 text-sm">
       <Button
         type="button"
         variant="ghost"
@@ -254,7 +254,7 @@ export function GardenThemeStudio({
             aria-label="Prévia dos componentes"
           >
             <p className="text-xs font-medium text-muted-foreground">Prévia ao vivo</p>
-            <GardenMarkdown source={previewSource} />
+            <GardenMarkdown source={previewSource} animateTheme />
             <button
               type="button"
               className="min-h-11 rounded-lg border border-border px-3 text-xs"
