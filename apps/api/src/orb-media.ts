@@ -28,7 +28,12 @@ export async function renderOrbImage(
   object: R2ObjectBody,
   id: string,
   preset: Preset,
+  seed = 0,
 ): Promise<Response | null> {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 7 || (seed !== 0 && preset !== 'ambient')) {
+    await object.body.cancel();
+    return null;
+  }
   const { ORB_MEDIA, ORB_MEDIA_API, ORB_MEDIA_TOKEN } = env;
   const type = object.httpMetadata?.contentType ?? '';
   if (
@@ -58,7 +63,7 @@ export async function renderOrbImage(
     } else {
       await object.body.cancel();
     }
-    const variant = JSON.stringify(preset);
+    const variant = JSON.stringify(seed ? [preset, seed] : preset);
     const cacheControl = preset === 'ambient' ? 'private, max-age=300' : 'private, no-store';
     const digest = await crypto.subtle.digest(
       'SHA-256',
@@ -88,7 +93,7 @@ export async function renderOrbImage(
           Accept: 'application/vnd.orb.image',
         },
         body: JSON.stringify(
-          typeof preset === 'string' ? { key, preset } : { key, transform: preset },
+          typeof preset === 'string' ? { key, preset, ...(seed ? { seed } : {}) } : { key, transform: preset },
         ),
         redirect: 'manual',
         signal: AbortSignal.timeout(35000),
