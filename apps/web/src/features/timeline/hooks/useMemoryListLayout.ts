@@ -15,7 +15,8 @@ export function useMemoryListLayout(
   const chunks = useMemo(
     () =>
       groups.flatMap((group) => {
-        const size = mode === 'compact' ? 24 : Math.max(1, group.memories.length);
+        // Keep each day intact so activity stacks never cross virtual chunk boundaries.
+        const size = Math.max(1, group.memories.length);
         return Array.from({ length: Math.ceil(group.memories.length / size) }, (_, index) => ({
           group: { ...group, memories: group.memories.slice(index * size, (index + 1) * size) },
           full: group,
