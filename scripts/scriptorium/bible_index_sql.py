@@ -4,7 +4,7 @@ def reference_batch(owner, edition, ref):
     predicate = "owner_id=? AND edition_id=? AND book=? AND chapter=? AND verse=? AND part=?"
     lookup = "SELECT id FROM scriptorium_bible_references WHERE " + predicate + " AND status='candidate'"
     statements = [
-        {"sql": "INSERT INTO scriptorium_bible_references(owner_id,edition_id,book,chapter,verse,part,status) VALUES(?,?,?,?,?,?,'candidate') ON CONFLICT(owner_id,edition_id,book,chapter,verse,part) DO NOTHING", "params": key},
+        {"sql": "INSERT INTO scriptorium_bible_references(owner_id,edition_id,book,chapter,verse,part,status) VALUES(?,?,?,?,?,?,'candidate') ON CONFLICT(owner_id,edition_id,book,chapter,verse,part) DO UPDATE SET status='candidate' WHERE scriptorium_bible_references.status='ambiguous'", "params": key},
         {"sql": "DELETE FROM scriptorium_bible_spans WHERE owner_id=? AND reference_id IN (" + lookup + ")", "params": [owner, *key]},
     ]
     for sequence, span in enumerate(ref["spans"]):
