@@ -1,3 +1,4 @@
+import { AlexandriaCover } from './AlexandriaCover';
 import { essentialWorks, readingWishlist } from './alexandria-essential';
 
 export function AlexandriaEssentials({ disabled, onChoose, onCatalog }: {
@@ -12,11 +13,7 @@ export function AlexandriaEssentials({ disabled, onChoose, onCatalog }: {
       {essentialWorks.map(work => <button type="button" key={work.url} disabled={disabled}
         onClick={() => work.catalog ? onCatalog(work.url) : onChoose(work.url)}
         className="group overflow-hidden rounded-xl border border-border text-left disabled:opacity-50">
-        <div className="flex aspect-[3/4] flex-col justify-between border-b border-border bg-gradient-to-br from-zinc-800 via-zinc-950 to-stone-800 p-4 text-stone-100">
-          <span className="text-[10px] uppercase tracking-widest text-stone-300">{work.category}</span>
-          <div className="border-y border-stone-500/50 py-4 text-center font-serif text-lg leading-tight">{work.title}</div>
-          <span className="text-xs text-stone-300">{work.author}</span>
-        </div>
+        <AlexandriaCover work={work} />
         <span className="block p-2 text-xs">{work.catalog ? 'Explorar coleção' : 'Selecionar obra'}</span>
       </button>)}
     </div>
