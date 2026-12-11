@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Input } from '@rodkisten/girassol/react';
 
-type OutlineUnit = { id: number; reference: string; body: string };
+type OutlineUnit = { id: number; reference: string; ordinal: number };
 
 function headingDepth(reference: string) {
   const last = reference.split(' / ').at(-1) ?? '';
@@ -13,8 +14,18 @@ function headingDepth(reference: string) {
 }
 
 /** Navigate loaded units without replacing the annotated reader. */
-export function ScriptoriumOutline({ units }: { units: OutlineUnit[] }) {
+export function ScriptoriumOutline({ edition, onChoose }: { edition: string; onChoose: (ordinal: number) => void }) {
   const [filter, setFilter] = useState('');
+  const query = useQuery({
+    queryKey: ['scriptorium', 'outline', edition],
+    queryFn: async ({ signal }): Promise<OutlineUnit[]> => {
+      const response = await fetch('/faith/scriptorium/outline?' + new URLSearchParams({ edition }), { signal, credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Sumário indisponível');
+      return (await response.json()).items;
+    },
+  });
+  const units = query.data ?? [];
+  if (query.isError) return <button type="button" onClick={() => void query.refetch()}>Recarregar sumário</button>;
   const headings = units.filter(unit => headingDepth(unit.reference) >= 0);
   const canonical = units.filter(unit => /^§\d+$/.test(unit.reference));
   if (!headings.length && !canonical.length) return null;
@@ -24,16 +35,16 @@ export function ScriptoriumOutline({ units }: { units: OutlineUnit[] }) {
     <details className="rounded-xl border border-border p-3">
       <summary className="cursor-pointer text-sm font-medium">Sumário da leitura</summary>
       <div className="mt-3 space-y-2">
-        <Input aria-label="Buscar referência carregada" placeholder="Buscar capítulo ou §2052" value={filter} onChange={event => setFilter(event.target.value)} />
-        <nav aria-label="Referências carregadas" className="max-h-72 space-y-1 overflow-y-auto">
+        <Input aria-label="Buscar referência na obra" placeholder="Buscar capítulo ou §2052" value={filter} onChange={event => setFilter(event.target.value)} />
+        <nav aria-label="Referências da obra" className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map(unit => (
-            <a key={unit.id} href={'#scriptorium-unit-' + unit.id} style={{ paddingInlineStart: Math.max(0, headingDepth(unit.reference)) * 12 }} className="block rounded px-2 py-2 text-sm hover:bg-muted">
+            <button type="button" key={unit.id} onClick={() => onChoose(unit.ordinal)} style={{ paddingInlineStart: Math.max(0, headingDepth(unit.reference)) * 12 }} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-muted">
               {unit.reference.split(' / ').at(-1)}
-            </a>
+            </button>
           ))}
-          {!visible.length && <p className="text-xs text-muted-foreground">Nenhuma referência encontrada nas páginas carregadas.</p>}
+          {!visible.length && <p className="text-xs text-muted-foreground">Nenhuma referência encontrada na obra.</p>}
         </nav>
-        <p className="text-xs text-muted-foreground">O sumário acompanha as páginas carregadas no leitor.</p>
+        <p className="text-xs text-muted-foreground">Selecione uma referência para abrir a leitura naquele ponto.</p>
       </div>
     </details>
   );

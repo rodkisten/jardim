@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScriptoriumOutline } from './ScriptoriumOutline';
 import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -5,10 +6,11 @@ import { Button } from '@rodkisten/girassol/react';
 
 type ReadingUnit = { id: number; reference: string; ordinal: number; body: string };
 export function ScriptoriumReader({ edition }: { edition: string }) {
+  const [cursor, setCursor] = useState(-1);
   const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
-    queryKey: ['scriptorium', 'units', edition],
-    initialPageParam: -1,
+    queryKey: ['scriptorium', 'units', edition, cursor],
+    initialPageParam: cursor,
     queryFn: async ({ signal, pageParam }): Promise<ReadingUnit[]> => {
       const response = await fetch(
         '/faith/scriptorium/units?' +
@@ -50,7 +52,8 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
         </Button>
       )}
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
-      <ScriptoriumOutline units={units} />
+      <ScriptoriumOutline edition={edition} onChoose={ordinal => setCursor(ordinal - 1)} />
+      {cursor !== -1 && <Button variant="outline" onClick={() => setCursor(-1)}>Voltar ao início</Button>}
       {units.map((unit) => (
         <div key={unit.id} id={'scriptorium-unit-' + unit.id} className="scroll-mt-24">
           <AnnotatedUnit unit={unit} state={annotations} />

@@ -84,6 +84,14 @@ export async function scriptorium(
       },
     });
   }
+  if (path === '/faith/scriptorium/outline') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const rows = await db.prepare(
+      "SELECT id,reference,ordinal FROM scriptorium_units WHERE owner_id=? AND edition_id=? AND (reference LIKE '§%' OR reference LIKE '%PARTE%' OR reference LIKE '%SECÇÃO%' OR reference LIKE '%SEÇÃO%' OR reference LIKE '%CAPÍTULO%' OR reference LIKE '%ARTIGO%') ORDER BY ordinal LIMIT 10000"
+    ).bind(owner, edition).all();
+    return reply({ items: rows.results });
+  }
   if (path === '/faith/scriptorium/units') {
     const edition = url.searchParams.get('edition');
     const after = Number(url.searchParams.get('after') ?? '-1');
