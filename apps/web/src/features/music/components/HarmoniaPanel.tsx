@@ -43,9 +43,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
   );
   const invalid =
     search.hmin !== undefined && search.hmax !== undefined && search.hmin > search.hmax;
-  const anchor = invalid
-    ? undefined
-    : (matches.find((track) => track.id === search.htrack) ?? matches[0]);
+  const anchor = search.htrack
+    ? catalog.find((track) => track.id === search.htrack)
+    : matches[0];
   const neighbors = useMemo(
     () => (anchor ? acousticNeighbors(anchor, matches) : []),
     [anchor, matches],
@@ -97,8 +97,11 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
           </div>
         ))}
       </details>
-      <HarmoniaEnrichment rows={rows} />
-      <HarmoniaFilters />
+      <details className="rounded-lg border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Filtros acústicos</summary>
+        <div className="mt-3"><HarmoniaFilters /></div>
+      </details>
+      {search.htrack && !anchor && <p role="status" className="text-sm text-muted-foreground">A faixa selecionada não está disponível no catálogo.</p>}
       {invalid ? (
         <p role="alert" className="text-sm">
           O BPM mínimo deve ser menor ou igual ao máximo.
@@ -183,7 +186,13 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
           )}
         </>
       )}
-      <HarmoniaImport features={stored ?? []} />
+      <details className="rounded-lg border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Gerenciar dados acústicos</summary>
+        <div className="mt-3 space-y-4">
+          <HarmoniaEnrichment rows={rows} />
+          <HarmoniaImport features={stored ?? []} />
+        </div>
+      </details>
     </section>
   );
 }
