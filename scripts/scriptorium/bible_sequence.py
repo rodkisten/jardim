@@ -53,11 +53,11 @@ class Sequence:
         if kind != "verse" or not self.chapter:
             return "ambiguous"
         part = marker.get("part", "")
-        if number == self.verse and self.part == "a" and part == "b":
+        if number == self.verse and (self.part, part) in {("a", "b"), ("b", "c")}:
             self.part = part
             return "candidate"
-        if number != self.verse + 1 or part == "b":
-            if marker.get("recovery_anchor") and number > self.verse and part != "b":
+        if number != self.verse + 1 or part in {"b", "c"}:
+            if marker.get("recovery_anchor") and number > self.verse and part not in {"b", "c"}:
                 self.verse = number
                 self.part = part
             return "ambiguous"
