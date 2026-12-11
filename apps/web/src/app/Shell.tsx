@@ -93,7 +93,7 @@ export function Shell() {
   const activeModule = moduleForPath(pathname);
   const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
   const shouldHideActions = actionsHidden && !editing && !exploring;
-  const immersiveBible = useRouterState({select: state => state.location.pathname.startsWith('/fe/biblia') && new URLSearchParams(state.location.searchStr).get('immersive') === '1'});
+  const immersiveBible = useRouterState({select: state => state.location.pathname.startsWith('/fe/biblia')});
   const readingNote = pathname.startsWith('/memories/');
   const noteEditing = useRouterState({
     select: (state) =>
