@@ -51,20 +51,21 @@ export function Bible() {
   const book = books.data?.find(b=>bookSlug(b.book)===slug)?.book;
   const chapters = useQuery({queryKey:['bible',edition,book,'chapters'],enabled:!!book,queryFn:({signal})=>items<Chapter>(query({book:book ?? ''}),signal)});
   const spans = useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book && !!chapter,queryFn:({signal})=>items<BibleSpan>(query({book:book ?? '',chapter:chapter ?? ''}),signal)});
-  const go = (path: string, selected = edition) => { const target = path.split('/')[4]; if (target && !path.split('/')[5] && target !== chapter) anchor.current = {edition:selected,book,chapter:target}; void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})}); };
+  const go = (path: string, selected = edition) => { const target = path.split('/')[4]; const targetBook = books.data?.find(b=>bookSlug(b.book)===path.split('/')[3])?.book; if (target && (target !== chapter || targetBook !== book || selected !== edition)) anchor.current = {edition:selected,book:targetBook,chapter:target}; void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})}); };
   const infinite = appearance.navigation === 'infinite';
   const anchor = useRef({edition, book, chapter});
-  if (anchor.current.edition !== edition || anchor.current.book !== book || !infinite || !anchor.current.chapter) anchor.current = {edition, book, chapter};
+  if (anchor.current.edition !== edition || !infinite || !anchor.current.chapter) anchor.current = {edition, book, chapter};
   const stream = useBibleStream<BibleSpan>({
-    edition, book: book ?? '', initialChapter: Number(anchor.current.chapter),
+    edition, book: anchor.current.book ?? '', initialChapter: Number(anchor.current.chapter),
     chapters: chapters.data ?? [], enabled: infinite && !!chapter,
     load: (number, signal) => items<BibleSpan>(query({book:book ?? '',chapter:String(number)}),signal),
+    loadCursor: (cursor, signal) => items<BibleSpan>(query({book:cursor.book,chapter:String(cursor.chapter)}),signal),
   });
   const scroll = useBibleScroll({
     enabled: infinite && !!chapter && !verses,
     pageCount: stream.data?.pages.length ?? 0,
-    onChapter: number => {
-      if (String(number) !== chapter) void navigate({href:biblePath(book,number)+'?'+new URLSearchParams(location.searchStr),replace:true,resetScroll:false});
+    onChapter: (number, activeBook) => {
+      if (String(number) !== chapter || (activeBook && activeBook !== book)) void navigate({href:biblePath(activeBook ?? book,number)+'?'+new URLSearchParams(location.searchStr),replace:true,resetScroll:false});
     },
     onPrevious: () => { if (stream.hasPreviousPage && !stream.isFetching) void stream.fetchPreviousPage(); },
     onPreload: () => { if (stream.hasNextPage && !stream.isFetching) void stream.fetchNextPage(); },
