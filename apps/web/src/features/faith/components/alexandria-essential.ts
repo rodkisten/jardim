@@ -6,6 +6,13 @@ export const essentialWorks = [
   { title: 'Fratelli tutti', author: 'Francisco · 2020', category: 'Doutrina social', url: 'https://www.vatican.va/content/francesco/pt/encyclicals/documents/papa-francesco_20201003_enciclica-fratelli-tutti.html', catalog: false },
   { title: 'Encíclicas de Francisco', author: 'Francisco', category: 'Magistério', url: 'https://www.vatican.va/content/francesco/pt/encyclicals.html', catalog: true },
   { title: 'Padres da Igreja', author: 'Acervo Didasteia', category: 'Patrística', url: 'https://didasteia.com.br/', catalog: true },
+  { title: author: 'João Paulo II · 1998', category: 'Teologia', url: 'https://www.vatican.va/content/john-paul-ii/pt/encyclicals/documents/hf_jp-ii_enc_14091998_fides-et-ratio.html', catalog: false },
+  { title: 'Veritatis Splendor', author: 'João Paulo II · 1993', category: 'Teologia', url: 'https://www.vatican.va/content/john-paul-ii/pt/encyclicals/documents/hf_jp-ii_enc_06081993_veritatis-splendor.html', catalog: false },
+  { title: 'Dei Verbum', author: 'Concílio Vaticano II · 1965', category: 'Fundamentos', url: 'https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_po.html', catalog: false },
+  { title: 'Lumen Gentium', author: 'Concílio Vaticano II · 1964', category: 'Magistério', url: 'https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19641121_lumen-gentium_po.html', catalog: false },
+  { title: 'Sacrosanctum Concilium', author: 'Concílio Vaticano II · 1963', category: 'Liturgia', url: 'https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19631204_sacrosanctum-concilium_po.html', catalog: false },
+  { title: 'Gaudium et Spes', author: 'Concílio Vaticano II · 1965', category: 'Doutrina social', url: 'https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651207_gaudium-et-spes_po.html', catalog: false },
+  { title: author: 'Igreja Católica · 2005', category: 'Fundamentos', url: 'https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_po.html', catalog: false },
 ] as const;
 
 export const readingWishlist = [
