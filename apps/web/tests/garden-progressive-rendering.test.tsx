@@ -91,7 +91,7 @@ describe('progressive Garden rendering', () => {
     terminalFails = false;
     onCaughtError.mockClear();
     container = document.createElement('div');
-    document.body.append(container);
+    document.querySelector('body')!.appendChild(container);
     root = createRoot(container, { onCaughtError });
   });
 
@@ -215,7 +215,8 @@ describe('BlockMenu preload intent', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     container = document.createElement('div');
     editorDom = document.createElement('div');
-    document.body.append(container, editorDom);
+    document.querySelector('body')!.appendChild(container);
+    document.querySelector('body')!.appendChild(editorDom);
     root = createRoot(container);
     editorState.mockReturnValue({ query: 'garden · devtools · terminal', from: 1, to: 3 });
   });
