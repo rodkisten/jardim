@@ -64,6 +64,7 @@ export function TimelineMediaStack({
           <MediaArtworkCard
             key={href}
             href={href}
+            ambientIdentity={first.id + ':' + href}
             provider={culturalLink(href)?.provider}
             title={heading}
             subtitle={subtitle}
