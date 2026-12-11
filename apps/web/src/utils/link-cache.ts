@@ -2,6 +2,7 @@ import { measureAsync } from '../app/observability/performance';
 import Dexie, { type Table } from 'dexie';
 import { BoundedRequestPool, isFresh } from './request-pool';
 import { decodePreviewImage } from './preview-image';
+
 export type LinkMetadata = {
   url: string;
   title: string;
@@ -14,6 +15,7 @@ export type LinkMetadata = {
   updatedAt: number;
   version?: number;
 };
+
 class LinkCache extends Dexie {
   entries!: Table<LinkMetadata, string>;
   constructor() {
@@ -21,12 +23,55 @@ class LinkCache extends Dexie {
     this.version(1).stores({ entries: 'url,updatedAt' });
   }
 }
+
 export const linkCache = new LinkCache();
-const remotePool = new BoundedRequestPool<LinkMetadata | undefined>(4);
+
+// HTTP/2 suporta multiplexação; 8 slots evitam fila em listas longas de cards
+const remotePool = new BoundedRequestPool<LinkMetadata | undefined>(8);
 const retryAfter = new Map<string, number>();
 
-export async function loadLink(url: string, signal: AbortSignal, force = false) {
+// Cache L1 em memória (LRU simples) para resposta instantânea sem I/O de IndexedDB
+const memoryCache = new Map<string, LinkMetadata>();
+const MEMORY_CACHE_LIMIT = 300;
+
+const ASSET_PATH_RE = /^\/v2\/preview-assets\/[a-f0-9]{64}$/;
+const IMAGE_MIME_RE = /^image\/(jpeg|png|webp|avif|gif)$/;
+const CURRENT_VERSION = 10;
+
+function setMemoryCache(url: string, entry: LinkMetadata) {
+  if (memoryCache.has(url)) memoryCache.delete(url);
+  else if (memoryCache.size >= MEMORY_CACHE_LIMIT) {
+    memoryCache.delete(memoryCache.keys().next().value!);
+  }
+  memoryCache.set(url, entry);
+}
+
+function isEntryFresh(entry: LinkMetadata): boolean {
+  const ttl = entry.image || entry.imageAsset ? 86_400_000 : 300_000;
+  return entry.version === CURRENT_VERSION && isFresh(entry.updatedAt, ttl);
+}
+
+/**
+ * Permite leitura síncrona antes mesmo do useEffect rodar no componente.
+ */
+export function getCachedLinkSync(url: string): LinkMetadata | undefined {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    return memoryCache.get(parsed.href);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function loadLink(
+  url: string,
+  signal: AbortSignal,
+  force = false,
+  onRevalidated?: (fresh: LinkMetadata) => void,
+): Promise<LinkMetadata | undefined> {
   if (signal.aborted) return undefined;
+
   let key: string;
   try {
     const parsed = new URL(url);
@@ -35,7 +80,8 @@ export async function loadLink(url: string, signal: AbortSignal, force = false) 
   } catch {
     return undefined;
   }
-  const result = await refreshLink(key, force, signal);
+
+  const result = await refreshLink(key, force, signal, onRevalidated);
   return signal.aborted ? undefined : result;
 }
 
@@ -43,23 +89,68 @@ async function refreshLink(
   url: string,
   force: boolean,
   signal: AbortSignal,
+  onRevalidated?: (fresh: LinkMetadata) => void,
 ): Promise<LinkMetadata | undefined> {
-  const cached = await linkCache.entries.get(url).catch(() => undefined);
-  if (
-    cached &&
-    ((!force &&
-      cached.version === 10 &&
-      isFresh(cached.updatedAt, cached.image || cached.imageAsset ? 86400000 : 300000)) ||
-      !navigator.onLine)
-  )
+  // 1. Tenta L1 (memória) antes de bater no IndexedDB
+  let cached = memoryCache.get(url);
+  if (!cached) {
+    cached = await linkCache.entries.get(url).catch(() => undefined);
+    if (cached) setMemoryCache(url, cached);
+  }
+
+  if (cached && ((!force && isEntryFresh(cached)) || !navigator.onLine)) {
     return cached;
-  if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) return cached;
-  return remotePool.run(
+  }
+
+  if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) {
+    return cached;
+  }
+
+  const fetchTask = remotePool.run(
     url,
     (sharedSignal) => measureAsync('preview.fetch', () => fetchLink(url, cached, sharedSignal)),
     signal,
     force ? 10 : 0,
   );
+
+  // 2. Stale-While-Revalidate: se já temos dados antigos, entrega na hora
+  // e atualiza silenciosamente quando a rede terminar
+  if (cached && !force) {
+    void fetchTask.then((fresh) => {
+      if (fresh && !signal.aborted) onRevalidated?.(fresh);
+    });
+    return cached;
+  }
+
+  return fetchTask;
+}
+
+function warmAssetCache(imageAsset?: string) {
+  if (!imageAsset || typeof Image === 'undefined') return;
+  // Inicia o download das duas variantes assim que a URL chega no JSON
+  const mainImg = new Image();
+  mainImg.decoding = 'async';
+  mainImg.src = imageAsset;
+
+  const ambientImg = new Image();
+  ambientImg.decoding = 'async';
+  ambientImg.src = `${imageAsset}?preset=ambient`;
+}
+
+function persistEntryAsync(entry: LinkMetadata) {
+  void linkCache
+    .transaction('rw', linkCache.entries, async () => {
+      await linkCache.entries.put(entry);
+      const count = await linkCache.entries.count();
+      if (count > 200) {
+        const oldestKeys = await linkCache.entries
+          .orderBy('updatedAt')
+          .limit(count - 200)
+          .primaryKeys();
+        await linkCache.entries.bulkDelete(oldestKeys);
+      }
+    })
+    .catch(() => undefined);
 }
 
 async function fetchLink(
@@ -69,19 +160,23 @@ async function fetchLink(
 ): Promise<LinkMetadata | undefined> {
   const deferRetry = () => {
     if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
-    retryAfter.set(url, Date.now() + 60000);
+    retryAfter.set(url, Date.now() + 60_000);
   };
+
   try {
     const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     });
+
     if (!response.ok) {
       deferRetry();
       return cached;
     }
+
     const data = (await response.json()) as Omit<Partial<LinkMetadata>, 'image'> & {
       image?: string;
     };
+
     if (
       typeof data.title !== 'string' ||
       typeof data.description !== 'string' ||
@@ -90,57 +185,56 @@ async function fetchLink(
       deferRetry();
       return cached;
     }
-    const asset = (value: unknown) =>
-      typeof value === 'string' && /^\/v2\/preview-assets\/[a-f0-9]{64}$/.test(value)
-        ? value
-        : undefined;
-    const imageAsset = asset(data.imageAsset);
-    const iconAsset = asset(data.iconAsset);
+
+    const parseAsset = (value: unknown) =>
+      typeof value === 'string' && ASSET_PATH_RE.test(value) ? value : undefined;
+
+    const imageAsset = parseAsset(data.imageAsset);
+    const iconAsset = parseAsset(data.iconAsset);
+
+    // Dispara o download das imagens antes mesmo de terminar de processar o resto
+    warmAssetCache(imageAsset);
+
     let image = decodePreviewImage(data.image);
     if (!image && !imageAsset) {
       try {
         const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
           cache: 'no-store',
         });
         if (
           thumbnail.ok &&
-          /^image\/(jpeg|png|webp|avif|gif)$/.test(thumbnail.headers.get('content-type') ?? '')
+          IMAGE_MIME_RE.test(thumbnail.headers.get('content-type') ?? '')
         ) {
           const blob = await thumbnail.blob();
-          if (blob.size > 0 && blob.size <= 1048576) image = blob;
+          if (blob.size > 0 && blob.size <= 1_048_576) image = blob;
         }
       } catch {
         console.warn('preview.thumbnail: binary fallback failed');
       }
     }
+
     if (signal.aborted) return cached;
-    const entry = {
+
+    const entry: LinkMetadata = {
       url,
       image: image ?? cached?.image,
       imageAsset,
       iconAsset,
       icon: decodePreviewImage(data.icon) ?? cached?.icon,
-      version: 10,
+      version: CURRENT_VERSION,
       title: data.title.slice(0, 240),
       description: data.description.slice(0, 500),
       host: data.host.slice(0, 255),
       updatedAt: Date.now(),
     };
-    await linkCache
-      .transaction('rw', linkCache.entries, async () => {
-        await linkCache.entries.put(entry);
-        const count = await linkCache.entries.count();
-        if (count > 200)
-          await linkCache.entries.bulkDelete(
-            await linkCache.entries
-              .orderBy('updatedAt')
-              .limit(count - 200)
-              .primaryKeys(),
-          );
-      })
-      .catch(() => undefined);
+
+    setMemoryCache(url, entry);
     retryAfter.delete(url);
+
+    // Não bloqueia o retorno para a UI esperando o commit no IndexedDB
+    persistEntryAsync(entry);
+
     return entry;
   } catch {
     if (signal.aborted) return cached;
