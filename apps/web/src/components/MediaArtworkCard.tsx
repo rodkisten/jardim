@@ -3,6 +3,7 @@ import './timeline-presence.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { Music2, Video } from 'lucide-react';
+import { ambientSeed } from '../utils/ambient-seed';
 import { loadLink } from '../utils/link-cache';
 import { musicDB } from '../utils/music-insights-local';
 
@@ -20,12 +21,14 @@ export function MediaArtworkCard({
   subtitle,
   provider = 'Spotify',
   lookupListening = true,
+  ambientIdentity,
 }: {
   href: string;
   title?: string;
   subtitle?: string;
   provider?: string;
   lookupListening?: boolean;
+  ambientIdentity?: string;
 }) {
   const { ref, ready } = useNearViewport<HTMLAnchorElement>('900px');
   const [metadata, setMetadata] = useState<LinkMetadata>();
@@ -71,7 +74,7 @@ export function MediaArtworkCard({
       active = false;
       controller.abort();
     };
-  }, [href, lookupListening, subtitle, ready]);
+  }, [href, lookupListening, subtitle, ready, ambientIdentity]);
 
   // Gera a ObjectURL sem disparar re-render extra
   const blobUrl = useMemo(() => {
@@ -89,6 +92,7 @@ export function MediaArtworkCard({
     ? ''
     : (!assetFailed && metadata?.imageAsset) || blobUrl;
 
+  const seed = ambientSeed(ambientIdentity ?? href);
   const isMetadataLoading = !metadata && (!title || !subtitle);
   const isAmbientLoading = !backdropReady && !backdropFailed;
 
@@ -117,7 +121,7 @@ export function MediaArtworkCard({
       {/* Imagem backdrop original (?preset=ambient) */}
       {metadata?.imageAsset && !backdropFailed && (
         <img
-          src={`${metadata.imageAsset}?preset=ambient`}
+          src={`${metadata.imageAsset}?preset=ambient&seed=${seed}`}
           onLoad={() => setBackdropReady(true)}
           onError={() => setBackdropFailed(true)}
           alt=""
