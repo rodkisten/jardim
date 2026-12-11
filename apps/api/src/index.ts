@@ -33,6 +33,7 @@ import {
   searchTmdb,
 } from './integrations';
 import { weather } from './weather';
+import { acousticEnrichment } from './acoustic-enrichment';
 import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules';
 import { media } from './media';
 import { mutate, revisionPage, history } from './revisions';
@@ -555,6 +556,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : oracle(env.AI, body, env.DB);
   }
   if (path === '/v2/integrations' && request.method === 'GET') return integrationStatus(env);
+  if (path === '/v2/music/acoustic-enrichment' && request.method === 'POST') {
+    const body = await limitedBody(request, 1024);
+    return body === null
+      ? jsonError(413, 'PAYLOAD_TOO_LARGE', 'Lote acústico muito grande')
+      : acousticEnrichment(body);
+  }
   if (path === '/v2/lastfm/history' && request.method === 'GET')
     return lastfmRecentHistory(env, url);
   if (path === '/v2/spotify/history' && request.method === 'GET')

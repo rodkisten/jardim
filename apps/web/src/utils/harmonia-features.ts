@@ -1,20 +1,11 @@
 import { z } from 'zod';
 
-export const acousticDimensions = [
-  'bpm',
-  'energy',
-  'danceability',
-  'valence',
-  'acousticness',
-  'instrumentalness',
-  'liveness',
-  'speechiness',
-  'key',
-  'mode',
-  'loudness',
-] as const;
-
-export type AcousticDimension = (typeof acousticDimensions)[number];
+import {
+  acousticDimensions,
+  validAcousticValue,
+  type AcousticDimension,
+} from '@rodkisten/jardim-contracts';
+export { acousticDimensions, validAcousticValue, type AcousticDimension };
 export const acousticLabels: Record<AcousticDimension, string> = {
   bpm: 'BPM',
   energy: 'Energia',
@@ -28,22 +19,6 @@ export const acousticLabels: Record<AcousticDimension, string> = {
   mode: 'Modo (0 menor, 1 maior)',
   loudness: 'Loudness (dB)',
 };
-
-export function validAcousticValue(dimension: AcousticDimension, value: number) {
-  if (!Number.isFinite(value)) return false;
-  switch (dimension) {
-    case 'bpm':
-      return value > 0 && value <= 500;
-    case 'key':
-      return Number.isInteger(value) && value >= 0 && value <= 11;
-    case 'mode':
-      return value === 0 || value === 1;
-    case 'loudness':
-      return value >= -100 && value <= 10;
-    default:
-      return value >= 0 && value <= 1;
-  }
-}
 
 export const acousticFeatureSchema = z
   .object({

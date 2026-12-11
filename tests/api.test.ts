@@ -1,5 +1,5 @@
 import { createTestDatabase } from './helpers/d1';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import worker from '../apps/api/src/index';
 // Execute the actual migration and Worker SQL against SQLite; D1 remote smoke is separate.
 test('login, atomic idempotent push, pull, logout and login rate limit', async () => {
@@ -58,4 +58,73 @@ test('login, atomic idempotent push, pull, logout and login rate limit', async (
     ).status;
   expect(status).toBe(429);
   sqlite.close();
+});
+
+test('acoustic enrichment requires a valid session, origin and bounded ID-only body', async () => {
+  const { binding: db, sqlite } = createTestDatabase();
+  const env = {
+    DB: db,
+    JARDIM_PASSWORD: 'test-password',
+    APP_ORIGIN: 'https://jardim.migos.club',
+  } as Env;
+  const origin = env.APP_ORIGIN;
+  const route = '/v2/music/acoustic-enrichment';
+  const request = (path: string, init: RequestInit) =>
+    worker.fetch(new Request(origin + path, init), env);
+  const spotifyId = '1234567890123456789012';
+  const body = JSON.stringify({ ids: [spotifyId] });
+  const external = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(
+      Response.json({
+        content: [{ href: 'https://open.spotify.com/track/' + spotifyId, tempo: 100 }],
+      }),
+    );
+  try {
+    expect((await request(route, { method: 'POST', headers: { origin }, body })).status).toBe(401);
+    const login = await request('/auth/login', {
+      method: 'POST',
+      headers: { origin },
+      body: 'password=test-password',
+    });
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+    expect(
+      (
+        await request(route, {
+          method: 'POST',
+          headers: { cookie, origin: 'https://evil.example' },
+          body,
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(route, {
+          method: 'POST',
+          headers: { cookie, origin },
+          body: JSON.stringify({ ids: [spotifyId], note: 'private' }),
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(route, {
+          method: 'POST',
+          headers: { cookie, origin },
+          body: 'x'.repeat(1025),
+        })
+      ).status,
+    ).toBe(413);
+    expect(external).not.toHaveBeenCalled();
+    const valid = await request(route, { method: 'POST', headers: { cookie, origin }, body });
+    expect(valid.status).toBe(200);
+    expect(await valid.json()).toMatchObject({
+      status: 'ok',
+      tracks: [{ spotifyId, measurements: [{ dimension: 'bpm', value: 100 }] }],
+    });
+    expect(external).toHaveBeenCalledTimes(1);
+  } finally {
+    external.mockRestore();
+    sqlite.close();
+  }
 });

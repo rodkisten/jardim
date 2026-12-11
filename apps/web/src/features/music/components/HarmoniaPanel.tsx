@@ -13,6 +13,7 @@ import { acousticDimensions, acousticLabels } from '../../../utils/harmonia-feat
 import { acousticNeighbors } from '../../../utils/harmonia-similarity';
 import { HarmoniaFilters } from './HarmoniaFilters';
 import { HarmoniaImport } from './HarmoniaImport';
+import { HarmoniaEnrichment } from './HarmoniaEnrichment';
 import { HarmoniaTrackProfile } from './HarmoniaTrackProfile';
 
 export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
@@ -96,6 +97,7 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
           </div>
         ))}
       </details>
+      <HarmoniaEnrichment rows={rows} />
       <HarmoniaFilters />
       {invalid ? (
         <p role="alert" className="text-sm">
