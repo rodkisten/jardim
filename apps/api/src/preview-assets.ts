@@ -21,6 +21,11 @@ export async function storePreviewAsset(env: Env, bytes: Uint8Array, type: strin
 /** Only called after session authentication in the main router. */
 export async function readPreviewAsset(request: Request, env: Env, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) return new Response(null, { status: 404 });
+  const params = new URL(request.url).searchParams;
+  const rawSeed = params.get('seed');
+  if (rawSeed !== null && (params.get('preset') !== 'ambient' || !/^[0-7]$/.test(rawSeed))) {
+    return new Response(null, { status: 400 });
+  }
   if (request.method === 'GET' && !request.headers.has('Range')) {
     const source = await env.MEDIA.get(prefix + id);
     if (source) {
@@ -33,7 +38,7 @@ export async function readPreviewAsset(request: Request, env: Env, id: string) {
         requested === 'ambient'
           ? requested
           : 'preview';
-      const rendered = await renderOrbImage(env, source, 'preview/' + id, preset);
+      const rendered = await renderOrbImage(env, source, 'preview/' + id, preset, Number(rawSeed ?? 0));
       if (rendered) return rendered;
       if (preset === 'blur' || preset === 'ambient') return new Response(null, { status: 503 });
     }
