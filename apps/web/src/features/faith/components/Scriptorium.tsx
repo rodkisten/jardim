@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { AlexandriaImport } from './AlexandriaImport';
 import { ScriptoriumUpload } from './ScriptoriumUpload';
 import { ScriptoriumMemory } from './ScriptoriumMemory';
 import { ScriptoriumReader } from './ScriptoriumReader';
@@ -51,7 +52,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         <ScriptoriumMemory />
       ) : (
         <>
-          <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm text-muted-foreground">Gerenciar acervo</summary><ScriptoriumUpload bibleOnly={bibleOnly} /></details>
+          <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm text-muted-foreground">Gerenciar acervo</summary><ScriptoriumUpload bibleOnly={bibleOnly} /><AlexandriaImport bibleOnly={bibleOnly} /></details>
           <form
             className="flex gap-2"
             onSubmit={(event) => {
@@ -100,7 +101,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
           {catalog.isSuccess && !editions.length && (
             <p className="text-sm text-muted-foreground">Nenhuma obra importada.</p>
           )}
-          {sourceMode && edition && !search && <ScriptoriumReader key={edition} edition={edition} />}
+          {sourceMode && edition && !search && <ScriptoriumReader key={edition} edition={edition} title={editions.find(item => item.edition_id === edition)?.title} label={editions.find(item => item.edition_id === edition)?.label} />}
           {search && results.isPending && <p role="status">Pesquisando…</p>}
           {search && results.isError && (
             <Button variant="outline" onClick={() => void results.refetch()}>
