@@ -21,13 +21,13 @@ export function GardenSortableCollection<T extends { id: string }>({ items, path
   );
 }
 
-export function GardenSortableItem({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+export function GardenSortableItem({ id, className, children, as: Tag = 'div' }: { id: string; className?: string; children: ReactNode; as?: 'div' | 'li' }) {
   const editor = useGardenInline();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !editor });
   return (
-    <div ref={setNodeRef} className={className} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.75 : undefined, position: 'relative', zIndex: isDragging ? 1 : undefined }}>
+    <Tag ref={setNodeRef} className={className} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.75 : undefined, position: 'relative', zIndex: isDragging ? 1 : undefined }}>
       {editor && <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label="Arrastar para reordenar" className="touch-none cursor-grab rounded p-2 text-muted-foreground hover:bg-muted active:cursor-grabbing"><GripVertical size={16} /></button>}
       {children}
-    </div>
+    </Tag>
   );
 }

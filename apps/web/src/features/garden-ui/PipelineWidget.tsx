@@ -1,3 +1,4 @@
+import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
 import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
 import { EditableText } from './inline-editing';
 import type { GardenBlock } from './schema';
@@ -25,9 +26,10 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
         value={completed}
         max={block.steps.length}
       />
+      <GardenSortableCollection items={block.steps} path="steps">
       <ol className="space-y-3">
         {block.steps.map((step, index) => (
-          <li key={step.id} className="flex items-start gap-3">
+          <GardenSortableItem as="li" id={step.id} key={step.id} className="flex items-start gap-3">
             <span
               aria-hidden="true"
               className={'mt-1.5 size-2 shrink-0 rounded-full ' + statuses[step.status].color}
@@ -42,9 +44,10 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
                 {(step.durationMs / 1000).toLocaleString('pt-BR')} s
               </span>
             )}
-          </li>
+          </GardenSortableItem>
         ))}
       </ol>
+      </GardenSortableCollection>
       <GardenCollectionAdd path="steps" items={block.steps} label="Adicionar etapa" create={() => ({ id: crypto.randomUUID(), label: 'Nova etapa', status: 'pending' as const })} />
     </section>
   );
