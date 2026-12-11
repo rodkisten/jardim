@@ -1,3 +1,4 @@
+import { originalPages } from './alexandria/original-pages';
 import { bibleNavigation } from './scriptorium-bible';
 import { uploadOriginal } from './scriptorium-upload';
 import { registerEdition, importUnits } from './scriptorium-import';
@@ -65,6 +66,7 @@ export async function scriptorium(
       .all();
     return reply({ items: rows.results });
   }
+  if (path === '/faith/scriptorium/original-pages') return originalPages(url, db, bucket, owner);
   if (path === '/faith/scriptorium/original') {
     const edition = url.searchParams.get('edition');
     if (!edition) return reply({ error: 'Missing edition' }, 400);

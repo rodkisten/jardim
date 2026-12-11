@@ -1,3 +1,4 @@
+import { ScriptoriumOriginalPages } from './ScriptoriumOriginalPages';
 import { useState } from 'react';
 import { ScriptoriumOutline } from './ScriptoriumOutline';
 import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
@@ -52,6 +53,7 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
         </Button>
       )}
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
+      <ScriptoriumOriginalPages edition={edition} />
       <ScriptoriumOutline edition={edition} onChoose={ordinal => setCursor(ordinal - 1)} />
       {cursor !== -1 && <Button variant="outline" onClick={() => setCursor(-1)}>Voltar ao início</Button>}
       {units.map((unit) => (
