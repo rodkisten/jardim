@@ -454,7 +454,7 @@ async function resolveSiteIcon(
   return undefined;
 }
 
-async function loadImage(
+export async function loadImage(
   value: string,
   base: string,
   fetcher: typeof fetch,
