@@ -80,6 +80,39 @@ export const GardenBlock = z.discriminatedUnion('type', [
   OverviewPayload.extend(common),
   z.object({
     ...common,
+    type: z.literal('quiz'),
+    title,
+    questions: items(z.object({
+      id,
+      prompt: text,
+      options: items(text).min(2).max(12),
+      correctIndex: z.number().int().nonnegative(),
+      explanation: text,
+    }).refine(q => q.correctIndex < q.options.length)).min(1).refine(unique),
+  }),
+  z.object({
+    ...common,
+    type: z.literal('study-card'),
+    title,
+    subtitle: text.optional(),
+    content: text,
+    image: z.object({ url: https, alt: text, caption: text.optional() }).optional(),
+  }),
+  z.object({
+    ...common,
+    type: z.literal('bible-reference'),
+    book: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
+    chapter: z.number().int().min(1).max(150),
+    verses: z.string().regex(/^\d{1,3}(-\d{1,3})?$/).optional(),
+    edition: z.string().min(1).max(128).optional(),
+    title: text.optional(),
+  }).refine(b => {
+    if (!b.verses) return true;
+    const [start, end = start] = b.verses.split('-').map(Number);
+    return start > 0 && end >= start;
+  }),
+  z.object({
+    ...common,
     type: z.literal('dashboard'),
     title,
     metrics: items(
@@ -228,7 +261,7 @@ export const GardenBlock = z.discriminatedUnion('type', [
   z.object({
     ...common,
     type: z.literal('timeline'),
-    items: items(z.object({ date: z.iso.date(), title })),
+    items: items(z.object({ date: z.string().min(1).max(100), title, description: text.optional() })).min(1),
   }),
   z.object({ ...common, type: z.literal('music'), title, artist: text, url: https }),
   z.object({

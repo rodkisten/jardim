@@ -1,3 +1,4 @@
+import { publishEntry, readPublication } from './publications';
 import { reportFailure } from './observability';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 import { enrichCapturedPages } from './page-metadata-jobs';
@@ -13,6 +14,7 @@ import { ingestInbox, listInbox, decideInbox } from './inbox';
 import { linkPreview, linkThumbnail } from './link-preview';
 import { lectio } from './lectio';
 import { faith } from './faith';
+import { alexandriaRoute } from './alexandria/route';
 import { scriptorium } from './scriptorium';
 import { publishFaith } from './faith-publications';
 import { saintCalendar } from './saints-calendar';
@@ -84,6 +86,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return body === null
       ? json({ error: 'Publicação muito grande' }, 413)
       : publishAutomatedDiary(env, automation[1], automation[2] as 'morning' | 'evening', body);
+  }
+  const publication = path.match(/^\/v2\/publications\/([a-z0-9][a-z0-9-]{0,79})$/);
+  if (publication) {
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return json({ error: 'Publicação automática não configurada' }, 503);
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return json({ error: 'Autenticação necessária' }, 401);
+    if (request.method === 'GET') return readPublication(env, publication[1]);
+    if (request.method !== 'PUT') return json({ error: 'Método inválido' }, 405);
+    const body = await limitedBody(request, 524288);
+    return body === null
+      ? json({ error: 'Publicação muito grande' }, 413)
+      : publishEntry(env, publication[1], body);
   }
   // Same-origin writes protect the password session against cross-site form submissions.
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin)
@@ -229,6 +245,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   }
   // Jardim uses a single authenticated personal workspace.
+  if (path.startsWith('/faith/alexandria/')) {
+    return alexandriaRoute(request, env.DB, env.MEDIA, 'personal',
+      request.method === 'POST' ? await limitedBody(request, 8 * 1024 * 1024) : null);
+  }
   if (path === '/faith/scriptorium' || path.startsWith('/faith/scriptorium/'))
     return scriptorium(request, env.DB, 'personal', env.MEDIA);
   if (path === '/faith/lectio' && ['GET', 'POST'].includes(request.method))

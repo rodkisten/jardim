@@ -13,9 +13,11 @@
         line to calc(100% - var(--shape-r)) 0,
         curve to 100% var(--shape-r) with calc(100% - var(--shape-c)) 0 / 100% var(--shape-c),
         line to 100% calc(100% - var(--shape-r)),
-        curve to calc(100% - var(--shape-r)) 100% with 100% calc(100% - var(--shape-c)) / calc(100% - var(--shape-c)) 100%,
+        curve to calc(100% - var(--shape-r)) 100% with 100% calc(100% - var(--shape-c)) /
+          calc(100% - var(--shape-c)) 100%,
         line to var(--shape-r) 100%,
-        curve to 0 calc(100% - var(--shape-r)) with var(--shape-c) 100% / 0 calc(100% - var(--shape-c)),
+        curve to 0 calc(100% - var(--shape-r)) with var(--shape-c) 100% / 0
+          calc(100% - var(--shape-c)),
         close
       );
     }

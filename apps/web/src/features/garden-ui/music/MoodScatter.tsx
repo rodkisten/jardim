@@ -48,6 +48,14 @@ export function MoodScatter({ block }: { block: MusicBlockOf<'mood-scatter'> }) 
           ))}
         </svg>
         <p className="text-xs text-muted-foreground">Valência → · Energia ↑</p>
+        {editor && block.points.map((point, i) => (
+          <label key={point.id} className="block text-xs text-muted-foreground">
+            Valência: {point.label}
+            <input type="range" min={0} max={1} step={0.01} value={point.valence}
+              className="w-full accent-primary"
+              onChange={(event) => editor.update(`points.${i}.valence`, event.currentTarget.valueAsNumber)} />
+          </label>
+        ))}
       </div>
     </Frame>
   );

@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-type EditContext = { update: (path: string, value: unknown) => void };
+type EditContext = { update: (path: string, value: unknown) => boolean };
 const InlineContext = createContext<EditContext | null>(null);
 
 export function GardenInlineProvider({ update, children }: EditContext & { children: ReactNode }) {
@@ -18,6 +18,7 @@ export function EditableText({ path, value }: { path: string; value: string }) {
       aria-label={path}
       className="rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
         event.stopPropagation();
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -30,7 +31,7 @@ export function EditableText({ path, value }: { path: string; value: string }) {
       }}
       onBlur={(event) => {
         const next = event.currentTarget.textContent ?? '';
-        if (next !== value) editor.update(path, next);
+        if (next !== value && !editor.update(path, next)) event.currentTarget.textContent = value;
       }}
     >
       {value}
@@ -50,6 +51,7 @@ export function EditableNumber({ path, value }: { path: string; value: number })
       inputMode="decimal"
       className="rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
         event.stopPropagation();
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -63,8 +65,9 @@ export function EditableNumber({ path, value }: { path: string; value: number })
       onBlur={(event) => {
         const raw = (event.currentTarget.textContent ?? '').trim();
         const next = Number(raw.replace(',', '.'));
-        if (raw && Number.isFinite(next) && next !== value) editor.update(path, next);
-        else event.currentTarget.textContent = String(value);
+        if (!raw || !Number.isFinite(next) || next === value || !editor.update(path, next)) {
+          event.currentTarget.textContent = String(value);
+        }
       }}
     >
       {value}

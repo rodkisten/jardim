@@ -1,149 +1,83 @@
-import { lazy, Suspense } from 'react';
-const MusicTrackCard = lazy(() =>
-  import('./music/MusicTrackCard').then((module) => ({ default: module.MusicTrackCard })),
-);
-const MusicStatsGrid = lazy(() =>
-  import('./music/MusicStatsGrid').then((module) => ({ default: module.MusicStatsGrid })),
-);
-const ListeningHeatmap = lazy(() =>
-  import('./music/ListeningHeatmap').then((module) => ({ default: module.ListeningHeatmap })),
-);
-const ListeningHistory = lazy(() =>
-  import('./music/ListeningHistory').then((module) => ({ default: module.ListeningHistory })),
-);
-const MusicDNA = lazy(() =>
-  import('./music/MusicDNA').then((module) => ({ default: module.MusicDNA })),
-);
-const MoodScatter = lazy(() =>
-  import('./music/MoodScatter').then((module) => ({ default: module.MoodScatter })),
-);
-const MoodTimeline = lazy(() =>
-  import('./music/MoodTimeline').then((module) => ({ default: module.MoodTimeline })),
-);
-const MusicRelations = lazy(() =>
-  import('./music/MusicRelations').then((module) => ({ default: module.MusicRelations })),
-);
-const MusicLocationMap = lazy(() =>
-  import('./music/MusicLocationMap').then((module) => ({ default: module.MusicLocationMap })),
-);
-const MusicSessionTimeline = lazy(() =>
-  import('./music/MusicSessionTimeline').then((module) => ({
-    default: module.MusicSessionTimeline,
-  })),
-);
-const MusicTopAlbums = lazy(() =>
-  import('./music/MusicTopAlbums').then((module) => ({ default: module.MusicTopAlbums })),
-);
-const MusicEnrichmentProgress = lazy(() =>
-  import('./music/MusicEnrichmentProgress').then((module) => ({
-    default: module.MusicEnrichmentProgress,
-  })),
-);
-import { OverviewWidget } from './overview/OverviewWidget';
+import {
+  OverviewWidget,
+  ProjectBoardWidget,
+  DiagramWidget,
+  TerminalWidget,
+  DashboardWidget,
+  FlowchartWidget,
+  Chart,
+  Calendar,
+  TimelineWidget,
+  MusicWidget,
+  ProjectStatusWidget,
+  GalleryWidget,
+  CodeWidget,
+  MusicTrackCard,
+  MusicStatsGrid,
+  ListeningHeatmap,
+  ListeningHistory,
+  MusicDNA,
+  MoodScatter,
+  MoodTimeline,
+  MusicRelations,
+  MusicLocationMap,
+  MusicSessionTimeline,
+  MusicTopAlbums,
+  MusicEnrichmentProgress,
+} from './lazy-widgets';
+import { QuizWidget } from './QuizWidget';
+import { StudyCardWidget } from './StudyCardWidget';
+import { BibleReferenceWidget } from './BibleReferenceWidget';
 import type { GardenBlock } from './schema';
 import { SparklineWidget } from './SparklineWidget';
 import { GaugeWidget } from './GaugeWidget';
 import { SliderWidget } from './SliderWidget';
-import { TerminalWidget } from './TerminalWidget';
 import { PipelineWidget } from './PipelineWidget';
 import { FlashcardsWidget } from './FlashcardsWidget';
 import { CalculatorWidget } from './CalculatorWidget';
 import { TimerWidget } from './TimerWidget';
-import { DashboardWidget } from './DashboardWidget';
-import { FlowchartWidget } from './FlowchartWidget';
 import { Metric } from './Metric';
-import { Chart } from './Chart';
 import { Interactive } from './Interactive';
 import { Tabs } from './Tabs';
-import { Calendar } from './Calendar';
-import { CodeWidget } from './CodeWidget';
 import { CalloutWidget } from './CalloutWidget';
-import { GalleryWidget } from './GalleryWidget';
 import { TableWidget } from './TableWidget';
 import { ProgressWidget } from './ProgressWidget';
 import { AccordionWidget } from './AccordionWidget';
-import { ProjectStatusWidget } from './ProjectStatusWidget';
-import { MusicWidget } from './MusicWidget';
-import { TimelineWidget } from './TimelineWidget';
 import { GridWidget } from './GridWidget';
 import { ReflectionWidget } from './ReflectionWidget';
-import { DiagramWidget } from './DiagramWidget';
 import { LinksWidget } from './LinksWidget';
-import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
     case 'music-track-card':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicTrackCard block={block} />
-        </Suspense>
-      );
+      return <MusicTrackCard block={block} />;
     case 'music-stats-grid':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicStatsGrid block={block} />
-        </Suspense>
-      );
+      return <MusicStatsGrid block={block} />;
     case 'listening-heatmap':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <ListeningHeatmap block={block} />
-        </Suspense>
-      );
+      return <ListeningHeatmap block={block} />;
     case 'listening-history':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <ListeningHistory block={block} />
-        </Suspense>
-      );
+      return <ListeningHistory block={block} />;
     case 'music-dna':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicDNA block={block} />
-        </Suspense>
-      );
+      return <MusicDNA block={block} />;
     case 'mood-scatter':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MoodScatter block={block} />
-        </Suspense>
-      );
+      return <MoodScatter block={block} />;
     case 'mood-timeline':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MoodTimeline block={block} />
-        </Suspense>
-      );
+      return <MoodTimeline block={block} />;
     case 'music-relations':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicRelations block={block} />
-        </Suspense>
-      );
+      return <MusicRelations block={block} />;
     case 'music-location-map':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicLocationMap block={block} />
-        </Suspense>
-      );
+      return <MusicLocationMap block={block} />;
     case 'music-session-timeline':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicSessionTimeline block={block} />
-        </Suspense>
-      );
+      return <MusicSessionTimeline block={block} />;
     case 'music-top-albums':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicTopAlbums block={block} />
-        </Suspense>
-      );
+      return <MusicTopAlbums block={block} />;
     case 'music-enrichment-progress':
-      return (
-        <Suspense fallback={<p role="status">Carregando…</p>}>
-          <MusicEnrichmentProgress block={block} />
-        </Suspense>
-      );
+      return <MusicEnrichmentProgress block={block} />;
+    case 'quiz':
+      return <QuizWidget key={JSON.stringify(block)} block={block} />;
+    case 'study-card':
+      return <StudyCardWidget block={block} />;
+    case 'bible-reference':
+      return <BibleReferenceWidget block={block} />;
     case 'overview':
       return <OverviewWidget block={block} />;
     case 'project-board':

@@ -3,7 +3,7 @@ import argparse
 import json
 import os
 import pathlib
-import subprocess
+from pdf_extract import extract_text
 import tempfile
 import urllib.request
 import urllib.parse
@@ -22,7 +22,7 @@ def main():
             source.write_bytes(response.read(32 * 1024 * 1024 + 1))
         if source.stat().st_size > 32 * 1024 * 1024:
             raise ValueError("PDF too large")
-        raw = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(source), "-"], check=True, capture_output=True).stdout.decode("utf-8")
+        raw = extract_text(source)
         units = [{"reference": f"Página {i}", "ordinal": i, "sourcePage": i, "body": page.strip()} for i, page in enumerate(raw.split("\f"), 1) if page.strip()]
         if not units or any(len(unit["body"]) > 32000 for unit in units):
             raise ValueError("Invalid extracted pages")

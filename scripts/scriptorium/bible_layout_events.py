@@ -6,7 +6,7 @@ def verse_evidence(page):
     for index, run in enumerate(page["runs"]):
         if classify(run) != "verse_marker":
             continue
-        match = re.fullmatch(r"([1-9][0-9]{0,2})([ab]?)", run["text"].strip())
+        match = re.fullmatch(r"([1-9][0-9]{0,2})([abc]?)", run["text"].strip())
         if match is None:
             continue
         yield {

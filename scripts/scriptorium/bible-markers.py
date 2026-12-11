@@ -30,8 +30,14 @@ for number, word in [(1, "primeira"), (2, "segunda"), (3, "terceira")]:
 for name in ["Mateus", "Marcos", "Lucas", "João"]:
     for prefix in ["evangelho segundo", "evangelho segundo são", "evangelho de são"]:
         BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
+for name in ["Tito", "Filêmon", "Tiago", "Judas"]:
+    for prefix in ["epístola a", "epístola de", "epístola de são", "carta a", "carta de"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
+for name in ["Esdras", "Naum"]:
+    for prefix in ["livro de", "profecia de", "profeta"]:
+        BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
 CHAPTER = re.compile(r"(?m)^([1-9][0-9]{0,2})[ \t]+(?:1(?=[^\W\d_])|[^\n]{1,160}?—[ \t]*1(?=[^\W\d_]))")
-VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([ab])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
+VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([abc])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
 
 def utf16_offset(text, offset):
     return len(text[:offset].encode("utf-16-le")) // 2
@@ -45,8 +51,20 @@ def candidates(text):
         if book and value == value.upper():
             result.append({"kind": "book", "book": book,
                            "offset": utf16_offset(text, line.start())})
+    for match in re.finditer(r"(?mi)^\s*SALMO[ \t]+([1-9][0-9]{0,2})(?:[ \t]*\(([1-9][0-9]{0,2})\))?[ \t]*$", text):
+        number = int(match.group(1))
+        if number <= 150:
+            result.append({"kind": "chapter", "number": number, "offset": utf16_offset(text, match.start()), "psalm_heading": True, "alternate_number": int(match.group(2)) if match.group(2) else None})
+    for match in re.finditer(r'(?m)"[ \t]+(ESDRAS)[ \t]*$', text):
+        result.append({"kind": "book", "book": "Esdras", "offset": utf16_offset(text, match.start(1))})
+    special = set()
+    for match in re.finditer(r'(?m)^1(?=O retorno dos sionistas\s*—\s*1)', text):
+        special.add(match.start())
+        result.append({"kind": "chapter", "number": 1, "offset": utf16_offset(text, match.start()), "chapter_anchor": True})
+    for match in re.finditer(r'(?m)^NAUM[ \t]*\n(?=1\s*\n\s*Oráculo sobre Nínive)', text):
+        result.append({"kind": "chapter", "number": 1, "offset": utf16_offset(text, match.end()), "chapter_anchor": True})
     chapters = list(CHAPTER.finditer(text))
-    excluded = {m.start(1) for m in chapters}
+    excluded = special | {m.start(1) for m in chapters}
     for match in chapters:
         result.append({"kind": "chapter", "number": int(match.group(1)),
                        "offset": utf16_offset(text, match.start(1))})

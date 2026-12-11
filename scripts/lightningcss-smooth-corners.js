@@ -1,8 +1,7 @@
-
-import postcss from 'postcss'
-import { transform } from 'lightningcss'
-import { collectRadiusTokens, resolveStableTokens } from './smooth-corners/tokens.js'
-import { hasEnhancement } from './smooth-corners/idempotency.js'
+import postcss from 'postcss';
+import { transform } from 'lightningcss';
+import { collectRadiusTokens, resolveStableTokens } from './smooth-corners/tokens.js';
+import { hasEnhancement } from './smooth-corners/idempotency.js';
 
 const DEFAULTS = {
   auto: true,
@@ -10,11 +9,11 @@ const DEFAULTS = {
   scale: 1.715,
   rootFontSize: 16,
   vars: {},
-}
+};
 
-const RADIUS = /^border(?:-[a-z]+)*-radius$/i
-const LENGTH = /^(\d*\.?\d+(?:e[+-]?\d+)?)([a-z]+|%)?$/i
-const KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/i
+const RADIUS = /^border(?:-[a-z]+)*-radius$/i;
+const LENGTH = /^(\d*\.?\d+(?:e[+-]?\d+)?)([a-z]+|%)?$/i;
+const KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/i;
 
 const CORNERS = {
   'border-radius': 'corner-shape',
@@ -26,201 +25,186 @@ const CORNERS = {
   'border-start-end-radius': 'corner-start-end-shape',
   'border-end-start-radius': 'corner-end-start-shape',
   'border-end-end-radius': 'corner-end-end-shape',
-}
+};
 
-const SIZE_PROPERTIES = new Set([
-  'width',
-  'height',
-  'inline-size',
-  'block-size',
-])
+const SIZE_PROPERTIES = new Set(['width', 'height', 'inline-size', 'block-size']);
 
 /**
  * Splits radius values while preserving nested CSS functions.
  */
 function splitRadius(value) {
-  const parts = []
-  let depth = 0
-  let token = ''
-  let quote = null
+  const parts = [];
+  let depth = 0;
+  let token = '';
+  let quote = null;
 
   const flush = () => {
-    if (token.trim()) parts.push(token.trim())
-    token = ''
-  }
+    if (token.trim()) parts.push(token.trim());
+    token = '';
+  };
 
   for (let i = 0; i < value.length; i++) {
-    const char = value[i]
+    const char = value[i];
 
     if (char === '\\') {
-      token += char + (value[++i] ?? '')
-      continue
+      token += char + (value[++i] ?? '');
+      continue;
     }
 
     if (quote) {
-      token += char
-      if (char === quote) quote = null
-      continue
+      token += char;
+      if (char === quote) quote = null;
+      continue;
     }
 
     if (char === '"' || char === "'") {
-      quote = char
-      token += char
-      continue
+      quote = char;
+      token += char;
+      continue;
     }
 
-    if (char === '(') depth++
-    if (char === ')') depth--
+    if (char === '(') depth++;
+    if (char === ')') depth--;
 
     if (depth === 0 && char === '/') {
-      flush()
-      parts.push('/')
-      continue
+      flush();
+      parts.push('/');
+      continue;
     }
 
     if (depth === 0 && /\s/.test(char)) {
-      flush()
-      continue
+      flush();
+      continue;
     }
 
-    token += char
+    token += char;
   }
 
-  flush()
+  flush();
 
-  return parts
+  return parts;
 }
 
 /**
  * Resolves variables for classification, never for output.
  */
 function resolveVars(value, vars, depth = 0) {
-  if (depth >= 8) return value
+  if (depth >= 8) return value;
 
   const next = value.replace(
     /var\(\s*(--[\w-]+)\s*\)/g,
     (original, name) => vars[name] ?? original,
-  )
+  );
 
-  return next === value
-    ? value
-    : resolveVars(next, vars, depth + 1)
+  return next === value ? value : resolveVars(next, vars, depth + 1);
 }
 
 function toPixels(value, options) {
-  const match = value.match(LENGTH)
+  const match = value.match(LENGTH);
 
-  if (!match) return undefined
+  if (!match) return undefined;
 
-  const number = Number(match[1])
-  const unit = match[2]?.toLowerCase()
+  const number = Number(match[1]);
+  const unit = match[2]?.toLowerCase();
 
-  if (number === 0) return 0
-  if (unit === 'px') return number
+  if (number === 0) return 0;
+  if (unit === 'px') return number;
   if (unit === 'rem') {
-    return number * options.rootFontSize
+    return number * options.rootFontSize;
   }
 
-  return undefined
+  return undefined;
 }
 
 function isCircle(value) {
-  if (/\binfinity\b/i.test(value)) return true
+  if (/\binfinity\b/i.test(value)) return true;
 
-  return splitRadius(value).some(part => {
-    const match = part.match(LENGTH)
+  return splitRadius(value).some((part) => {
+    const match = part.match(LENGTH);
 
-    if (!match) return false
+    if (!match) return false;
 
-    const number = Number(match[1])
-    const unit = match[2]?.toLowerCase()
+    const number = Number(match[1]);
+    const unit = match[2]?.toLowerCase();
 
-    return (
-      (unit === '%' && number >= 50) ||
-      (unit === 'px' && number >= 9999)
-    )
-  })
+    return (unit === '%' && number >= 50) || (unit === 'px' && number >= 9999);
+  });
 }
 
 function radiusPixels(value, options) {
   const values = splitRadius(value)
-    .filter(part => part !== '/')
-    .map(part => toPixels(part, options))
+    .filter((part) => part !== '/')
+    .map((part) => toPixels(part, options));
 
-  if (!values.length || values.some(v => v === undefined)) {
-    return undefined
+  if (!values.length || values.some((v) => v === undefined)) {
+    return undefined;
   }
 
-  return Math.max(...values)
+  return Math.max(...values);
 }
 
 function chooseShape(value, sizes, options) {
-  const resolved = resolveVars(value, options.vars)
+  const resolved = resolveVars(value, options.vars);
 
-  if (KEYWORD.test(resolved)) return resolved
-  if (isCircle(resolved)) return 'round'
+  if (KEYWORD.test(resolved)) return resolved;
+  if (isCircle(resolved)) return 'round';
 
-  const pixels = radiusPixels(resolved, options)
+  const pixels = radiusPixels(resolved, options);
 
   if (pixels !== undefined) {
-    if (pixels < options.autoMinSize) return 'round'
+    if (pixels < options.autoMinSize) return 'round';
 
-    const pill = sizes.some(size => {
-      const resolvedSize = resolveVars(size, options.vars)
-      const dimension = toPixels(resolvedSize, options)
+    const pill = sizes.some((size) => {
+      const resolvedSize = resolveVars(size, options.vars);
+      const dimension = toPixels(resolvedSize, options);
 
-      return (
-        dimension !== undefined &&
-        pixels * options.scale * 2 > dimension
-      )
-    })
+      return dimension !== undefined && pixels * options.scale * 2 > dimension;
+    });
 
-    if (pill) return 'round'
+    if (pill) return 'round';
   }
 
-  return 'squircle'
+  return 'squircle';
 }
 
 function scalePart(part, factor) {
-  if (part === '/') return part
+  if (part === '/') return part;
 
-  const match = part.match(LENGTH)
+  const match = part.match(LENGTH);
 
   if (match) {
-    const number = Number(match[1])
-    const unit = match[2] ?? ''
+    const number = Number(match[1]);
+    const unit = match[2] ?? '';
 
-    if (number === 0) return part
-    if (!unit) return null
+    if (number === 0) return part;
+    if (!unit) return null;
 
-    return `${Math.round(number * factor * 1000) / 1000}${unit}`
+    return `${Math.round(number * factor * 1000) / 1000}${unit}`;
   }
 
   if (/^(var|calc|min|max|clamp)\(/i.test(part)) {
-    return `calc(${part} * ${factor})`
+    return `calc(${part} * ${factor})`;
   }
 
-  return null
+  return null;
 }
 
 function scaleRadius(value, factor) {
   if (KEYWORD.test(value) || isCircle(value)) {
-    return value
+    return value;
   }
 
-  const parts = splitRadius(value)
-  const scaled = parts.map(part => scalePart(part, factor))
+  const parts = splitRadius(value);
+  const scaled = parts.map((part) => scalePart(part, factor));
 
-  return scaled.some(part => part === null)
-    ? value
-    : scaled.join(' ')
+  return scaled.some((part) => part === null) ? value : scaled.join(' ');
 }
 
 /**
  * Protects existing native corner-shape feature queries.
  */
 function insideShapeSupports(rule) {
-  let parent = rule.parent
+  let parent = rule.parent;
 
   while (parent) {
     if (
@@ -228,39 +212,34 @@ function insideShapeSupports(rule) {
       parent.name === 'supports' &&
       /\bcorner-shape\b/i.test(parent.params)
     ) {
-      return true
+      return true;
     }
 
-    parent = parent.parent
+    parent = parent.parent;
   }
 
-  return false
+  return false;
 }
 
 function isKeyframe(rule) {
-  let parent = rule.parent
+  let parent = rule.parent;
 
   while (parent) {
-    if (
-      parent.type === 'atrule' &&
-      /keyframes$/i.test(parent.name)
-    ) {
-      return true
+    if (parent.type === 'atrule' && /keyframes$/i.test(parent.name)) {
+      return true;
     }
 
-    parent = parent.parent
+    parent = parent.parent;
   }
 
-  return false
+  return false;
 }
 
 /**
  * Collects direct declarations without entering nested rules.
  */
 function getDeclarations(rule) {
-  return (rule.nodes ?? []).filter(
-    node => node.type === 'decl',
-  )
+  return (rule.nodes ?? []).filter((node) => node.type === 'decl');
 }
 
 /**
@@ -268,33 +247,31 @@ function getDeclarations(rule) {
  */
 function enhanceRule(rule, options) {
   if (insideShapeSupports(rule) || isKeyframe(rule)) {
-    return
+    return;
   }
 
-  const declarations = getDeclarations(rule)
+  const declarations = getDeclarations(rule);
 
-  const explicitShape = declarations.some(
-    decl => /^corner(?:-[a-z]+)*-shape$/i.test(decl.prop),
-  )
+  const explicitShape = declarations.some((decl) => /^corner(?:-[a-z]+)*-shape$/i.test(decl.prop));
 
-  if (explicitShape || !options.auto) return
+  if (explicitShape || !options.auto) return;
 
   const sizes = declarations
-    .filter(decl => SIZE_PROPERTIES.has(decl.prop))
-    .map(decl => decl.value)
+    .filter((decl) => SIZE_PROPERTIES.has(decl.prop))
+    .map((decl) => decl.value);
 
   const enhanced = postcss.rule({
     selector: rule.selector,
-  })
+  });
 
   for (const decl of declarations) {
-    if (!RADIUS.test(decl.prop)) continue
+    if (!RADIUS.test(decl.prop)) continue;
 
-    const shapeProperty = CORNERS[decl.prop]
+    const shapeProperty = CORNERS[decl.prop];
 
-    if (!shapeProperty) continue
+    if (!shapeProperty) continue;
 
-    const shape = chooseShape(decl.value, sizes, options)
+    const shape = chooseShape(decl.value, sizes, options);
 
     enhanced.append(
       postcss.decl({
@@ -302,28 +279,26 @@ function enhanceRule(rule, options) {
         value: shape,
         important: decl.important,
       }),
-    )
+    );
 
-    if (shape !== 'squircle') continue
+    if (shape !== 'squircle') continue;
 
-    const scaled = scaleRadius(decl.value, options.scale)
+    const scaled = scaleRadius(decl.value, options.scale);
 
     if (scaled !== decl.value) {
-      enhanced.append(
-        decl.clone({ value: scaled }),
-      )
+      enhanced.append(decl.clone({ value: scaled }));
     }
   }
 
-  if (!enhanced.nodes.length || hasEnhancement(rule, enhanced)) return
+  if (!enhanced.nodes.length || hasEnhancement(rule, enhanced)) return;
 
   const supports = postcss.atRule({
     name: 'supports',
     params: '(corner-shape: squircle)',
-  })
+  });
 
-  supports.append(enhanced)
-  rule.after(supports)
+  supports.append(enhanced);
+  rule.after(supports);
 }
 
 /**
@@ -337,43 +312,39 @@ export default function smoothCorners(css, userOptions = {}) {
     ...DEFAULTS,
     ...userOptions,
     vars: { ...userOptions.vars },
-  }
+  };
 
   if (!Number.isFinite(options.scale) || options.scale <= 0) {
-    throw new TypeError('scale must be a positive number')
+    throw new TypeError('scale must be a positive number');
   }
 
-  const root = postcss.parse(css)
-  options.vars = userOptions.vars ?? resolveStableTokens(collectRadiusTokens([root]))
+  const root = postcss.parse(css);
+  options.vars = userOptions.vars ?? resolveStableTokens(collectRadiusTokens([root]));
 
   // Snapshot original rules to avoid visiting generated rules.
-  const rules = []
+  const rules = [];
 
-  root.walkRules(rule => {
-    rules.push(rule)
-  })
+  root.walkRules((rule) => {
+    rules.push(rule);
+  });
 
   for (const rule of rules) {
-    enhanceRule(rule, options)
+    enhanceRule(rule, options);
   }
 
-  return root.toString()
+  return root.toString();
 }
 
 /**
  * Compiles and minifies enhanced CSS.
  */
-export function compileSmoothCorners(
-  css,
-  options = {},
-  filename = 'styles.css',
-) {
-  const enhanced = smoothCorners(css, options)
+export function compileSmoothCorners(css, options = {}, filename = 'styles.css') {
+  const enhanced = smoothCorners(css, options);
 
   return transform({
     filename,
     code: Buffer.from(enhanced),
     minify: true,
     errorRecovery: false,
-  }).code.toString()
+  }).code.toString();
 }

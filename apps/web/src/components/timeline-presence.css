@@ -37,8 +37,14 @@
   opacity: 0;
   transition: opacity 300ms ease;
 }
-.jardim-artwork-ambient[data-loaded='true'] { opacity: 1; }
+.jardim-artwork-ambient[data-loaded='true'] {
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
-  .jardim-artwork-entry { animation: none; }
-  .jardim-artwork-ambient { transition: none; }
+  .jardim-artwork-entry {
+    animation: none;
+  }
+  .jardim-artwork-ambient {
+    transition: none;
+  }
 }

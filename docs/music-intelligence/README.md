@@ -2,7 +2,7 @@
 
 > O Spotify é uma fonte de dados. O Jardim é o dono da memória.
 
-**Status:** proposta de implementação · 10/12/2026
+**Status:** 12 widgets Garden implementados (fixtures e contratos); integração com dados reais e providers ainda proposta · 10/12/2026
 
 ## 🎯 Visão
 

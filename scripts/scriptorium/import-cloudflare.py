@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-import subprocess
+from pdf_extract import extract_text
 import tempfile
 import urllib.request
 import urllib.parse
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as directory:
     pdf.write_bytes(request(f"/r2/buckets/jardim-media/objects/{key}"))
     if hashlib.sha256(pdf.read_bytes()).hexdigest() != row["source_sha256"]:
         raise RuntimeError("Source digest mismatch")
-    raw = subprocess.check_output(["pdftotext", "-layout", "-enc", "UTF-8", str(pdf), "-"]).decode("utf-8")
+    raw = extract_text(pdf)
 pages = [(i, p.strip()) for i, p in enumerate(raw.split("\f"), 1) if p.strip()]
 if not pages or any(len(p) > 32000 for _, p in pages):
     raise RuntimeError("Invalid extracted pages")

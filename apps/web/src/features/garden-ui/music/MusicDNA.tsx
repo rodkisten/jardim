@@ -18,7 +18,7 @@ export function MusicDNA({ block }: { block: MusicBlockOf<'music-dna'> }) {
               </span>
               <span>{f.value === null ? 'Sem dados' : format(f.value * 100) + '%'}</span>
             </div>
-            {f.value !== null && f.provider ? (
+            {f.value === null ? null : f.provider ? (
               <progress
                 className="w-full accent-primary"
                 max={1}

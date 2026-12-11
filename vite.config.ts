@@ -1,4 +1,3 @@
-
 import { defineConfig, type Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
@@ -71,9 +70,7 @@ export default defineConfig({
       injectRegister: false,
 
       injectManifest: {
-        globPatterns: [
-          '**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}',
-        ],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}'],
         globIgnores: ['**/downloads/**'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },
@@ -144,18 +141,14 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      '@': fileURLToPath(
-        new URL('./apps/web/src', import.meta.url),
-      ),
+      '@': fileURLToPath(new URL('./apps/web/src', import.meta.url)),
     },
 
     dedupe: ['react', 'react-dom'],
   },
 
   build: {
-    outDir: fileURLToPath(
-      new URL('./dist/web', import.meta.url),
-    ),
+    outDir: fileURLToPath(new URL('./dist/web', import.meta.url)),
 
     emptyOutDir: true,
 

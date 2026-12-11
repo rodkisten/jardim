@@ -9,7 +9,7 @@ export function normalizeTag(value: unknown): string | undefined {
 export function hashtagParts(text: string) {
   return text
     .split(/(https?:\/\/[^\s]+|(?<![\p{L}\p{N}\p{M}_/#])#[\p{L}\p{N}\p{M}_-]+)/gu)
-    .map((value) => ({ value, tag: value.startsWith('#') ? normalizeTag(value) : undefined }));
+    .map((value) => ({ value, tag: value.startsWith('#') && !/^#\d+$/.test(value) ? normalizeTag(value) : undefined }));
 }
 export function memoryHashtags(memory: Pick<Memory, 'title' | 'body' | 'tags'>) {
   return [

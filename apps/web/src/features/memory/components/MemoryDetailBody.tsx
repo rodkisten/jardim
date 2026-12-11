@@ -41,7 +41,9 @@ export function MemoryDetailBody({
                 </PetalasReader>
               </HashtagMemories.Provider>
               <div className="petalas-extras space-y-3">
-                <SentioPanel key={memory.id} memory={memory} />
+                {!memory.tags.some((tag) => ['project-radar', 'engenharia'].includes(tag)) && (
+                  <SentioPanel key={memory.id} memory={memory} />
+                )}
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {attachmentIds(memory.body)
                     .filter((id) => !inlineMediaIds(memory.richDocument).has(id))

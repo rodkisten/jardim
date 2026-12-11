@@ -3,6 +3,10 @@ from dataclasses import dataclass
 
 SINGLE_CHAPTER = frozenset({'Abdias', 'Filêmon', '2 João', '3 João', 'Judas'})
 
+# Stable chapter limits for books without edition-dependent chapter divisions.
+CHAPTER_LIMITS = {"Gênesis":50,"Êxodo":40,"Levítico":27,"Números":36,"Deuteronômio":34,"Josué":24,"Juízes":21,"Rute":4,"1 Samuel":31,"2 Samuel":24,"1 Reis":22,"2 Reis":25,"1 Crônicas":29,"2 Crônicas":36,"Esdras":10,"Neemias":13,"Salmos":150,"Provérbios":31,"Eclesiastes":12,"Cântico dos Cânticos":8,"Mateus":28,"Marcos":16,"Lucas":24,"João":21,"Atos dos Apóstolos":28,"Romanos":16,"1 Coríntios":16,"2 Coríntios":13,"Gálatas":6,"Efésios":6,"Filipenses":4,"Colossenses":4,"1 Tessalonicenses":5,"2 Tessalonicenses":3,"1 Timóteo":6,"2 Timóteo":4,"Tito":3,"Hebreus":13,"Tiago":5,"1 Pedro":5,"2 Pedro":3,"1 João":5,"Apocalipse":22}
+CHAPTER_LIMITS.update({book: 1 for book in SINGLE_CHAPTER})
+
 @dataclass
 class Sequence:
     book: str | None = None
@@ -20,13 +24,27 @@ class Sequence:
             self.verse = 0
             self.part = ""
             return "candidate"
+        if kind == "chapter" and marker.get("psalm_heading"):
+            if self.book != "Salmos":
+                if number := marker["number"]:
+                    if number != 1:
+                        return "ambiguous"
+                self.book = "Salmos"
+                self.chapter = self.verse = 0
+                self.part = ""
         if not self.book:
             return "ambiguous"
         number = marker["number"]
         if kind == "chapter":
+            if number < 1 or number > CHAPTER_LIMITS.get(self.book, 150):
+                return "ambiguous"
             if self.book in SINGLE_CHAPTER and number == 1 and self.verse == 0:
                 return "candidate"
             if number != self.chapter + 1:
+                if marker.get("chapter_anchor") and number > self.chapter and self.book not in SINGLE_CHAPTER:
+                    self.chapter = number
+                    self.verse = 0
+                    self.part = ""
                 return "ambiguous"
             self.chapter = number
             self.verse = 0
@@ -35,10 +53,13 @@ class Sequence:
         if kind != "verse" or not self.chapter:
             return "ambiguous"
         part = marker.get("part", "")
-        if number == self.verse and self.part == "a" and part == "b":
+        if number == self.verse and (self.part, part) in {("a", "b"), ("b", "c")}:
             self.part = part
             return "candidate"
-        if number != self.verse + 1 or part == "b":
+        if number != self.verse + 1 or part in {"b", "c"}:
+            if marker.get("recovery_anchor") and number > self.verse and part not in {"b", "c"}:
+                self.verse = number
+                self.part = part
             return "ambiguous"
         self.verse = number
         self.part = part

@@ -1,4 +1,5 @@
-"""Audit original PDF against imported D1 pages without writes."""
+"""Audit original PDF; optionally persist explicitly requested candidates."""
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -8,9 +9,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 import fitz
-from bible_layout_audit import audit
+from bible_layout_audit import audit, markers
 from bible_canonical_audit import canonical_audit
 from collections import Counter
+from bible_index_export import validate_export
 
 def load(name, filename):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
@@ -19,6 +21,9 @@ def load(name, filename):
     return module
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--persist-candidates", action="store_true")
+    args = parser.parse_args()
     source = load("source_audit", "audit-bible.py")
     layout = load("pdf_layout", "pdf-layout.py")
     account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
@@ -35,8 +40,14 @@ def main():
             pages = list(source.load_pages())
             report = audit((layout.extract_page(page) for page in document), pages)
             refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages)
+            export = validate_export(refs, pages)
+            print(json.dumps({"validated_export_candidates": len(export)}))
+            if args.persist_candidates:
+                from bible_index_writer import persist
+                print(json.dumps({"persisted_candidates": persist(export, "personal", "9e8c6bed-b551-4580-90bb-501998f7ca43")}))
             keys = Counter((r["book"], r["chapter"], r["verse"], r["part"]) for r in refs)
-            print(json.dumps({"canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
+            usable = Counter(r["book"] for r in refs if r["status"] == "candidate")
+            print(json.dumps({"missing_books": [b for b in markers.BOOKS if b not in usable], "candidate_books": dict(usable), "canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
     print(json.dumps(report["counts"], indent=2))
     print("Pages with unresolved markers:", len(report["unresolved_pages"]))
     print(json.dumps(report["unresolved_pages"][:20], indent=2))
