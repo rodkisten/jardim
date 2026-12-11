@@ -141,7 +141,7 @@ export function AnnotatedUnit({
       </div>}
       <p
         ref={paragraph}
-        className="whitespace-pre-wrap break-words font-serif text-base leading-[1.8]"
+        className="whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
       >
         {boundaries.slice(0, -1).map((start, index) => {
           const end = boundaries[index + 1]!;

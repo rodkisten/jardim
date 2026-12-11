@@ -90,6 +90,12 @@ export async function scriptorium(
       },
     });
   }
+  if (path === '/faith/scriptorium/stats') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const row = await db.prepare('SELECT COUNT(*) AS total, COALESCE(MAX(ordinal), -1) AS lastOrdinal FROM scriptorium_units WHERE owner_id=? AND edition_id=?').bind(owner, edition).first();
+    return reply(row ?? { total: 0, lastOrdinal: -1 });
+  }
   if (path === '/faith/scriptorium/outline') {
     const edition = url.searchParams.get('edition');
     if (!edition) return reply({ error: 'Missing edition' }, 400);
