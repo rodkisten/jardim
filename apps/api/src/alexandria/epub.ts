@@ -3,7 +3,7 @@ import { readEpubPackage } from './epub-package';
 import { parseHtml } from './html';
 import { type ReadingUnit } from './normalize';
 
-export const EPUB_PARSER_VERSION = 'epub-v1';
+export const EPUB_PARSER_VERSION = 'epub-v2';
 
 /** Preserve spine order and assign globally stable reading ordinals. */
 export async function parseEpub(bytes: Uint8Array): Promise<ReadingUnit[]> {
