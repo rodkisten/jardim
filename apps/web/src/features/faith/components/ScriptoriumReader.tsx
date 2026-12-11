@@ -1,3 +1,4 @@
+import { ScriptoriumOutline } from './ScriptoriumOutline';
 import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@rodkisten/girassol/react';
@@ -49,8 +50,11 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
         </Button>
       )}
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
+      <ScriptoriumOutline units={units} />
       {units.map((unit) => (
-        <AnnotatedUnit key={unit.id} unit={unit} state={annotations} />
+        <div key={unit.id} id={'scriptorium-unit-' + unit.id} className="scroll-mt-24">
+          <AnnotatedUnit unit={unit} state={annotations} />
+        </div>
       ))}
       {query.hasNextPage && (
         <Button
