@@ -17,6 +17,7 @@ export function InlineGardenText({
     <span
       role="textbox"
       aria-label={label}
+      aria-multiline={false}
       inputMode={inputMode}
       contentEditable="plaintext-only"
       suppressContentEditableWarning

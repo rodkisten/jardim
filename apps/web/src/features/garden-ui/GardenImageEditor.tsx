@@ -16,7 +16,7 @@ export function GardenImageEditor({ value, onSave, children }: {
         setOpen(!open);
       }}>{children}</button>
       {open && (
-        <span role="group" aria-label="Editar imagem" className="absolute left-0 top-full z-20 grid w-64 max-w-[80vw] gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg">
+        <span onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } }} role="group" aria-label="Editar imagem" className="absolute left-0 top-full z-20 grid w-64 max-w-[80vw] gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg">
           <input aria-label="URL HTTPS da imagem" type="url" value={draft} onChange={(event) => {
             setDraft(event.target.value);
             setError(false);
