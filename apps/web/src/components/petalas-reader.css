@@ -109,3 +109,19 @@
   max-height: min(75dvh, 540px);
   overflow-y: auto;
 }
+
+@media (max-width: 639px) {
+  .petalas-reader .jardim-rich-content table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .petalas-reader .jardim-rich-content :is(th, td) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    padding: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
