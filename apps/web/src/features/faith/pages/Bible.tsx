@@ -88,7 +88,7 @@ export function Bible() {
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
           <SheetHeader><SheetTitle>Navegar na Bíblia</SheetTitle><SheetDescription>Escolha a edição, o livro e o capítulo.</SheetDescription></SheetHeader>
           <div className="space-y-3">
-    <Select value={edition} onValueChange={value=>go(biblePath(),value)}>
+    <Select value={edition} onValueChange={value=>{setNavigatorStep('book');go(biblePath(),value);}}>
       <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
       <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
     </Select>
@@ -96,7 +96,7 @@ export function Bible() {
     {navigatorStep==='book' && <BibleBookPicker books={books.data ?? []} book={book} onSelect={value=>{go(biblePath(value));setNavigatorStep('chapter');}} />}
     {navigatorStep==='chapter' && book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>{go(biblePath(book,c.chapter));setNavigatorStep('verse');}} className="rounded-lg border p-2 aria-pressed:bg-muted aria-pressed:text-foreground">{c.chapter}</Button>)}</div>}
 
-    {navigatorStep==='verse' && chapter && <div className="space-y-3"><Button variant="outline" onClick={()=>setNavigatorOpen(false)}>Ler capítulo inteiro</Button><div className="grid grid-cols-6 gap-2">{[...new Set((spans.data??[]).map(s=>s.verse))].map(v=><Button key={v} variant="outline" onClick={()=>{go(biblePath(book,Number(chapter),String(v)));setNavigatorOpen(false);}}>{v}</Button>)}</div>{spans.isFetching&&<p className="text-sm">Carregando versículos…</p>}</div>}
+    {navigatorStep==='verse' && chapter && <div className="space-y-3"><Button variant="outline" onClick={()=>{go(biblePath(book,Number(chapter)));setNavigatorOpen(false);}}>Ler capítulo inteiro</Button><div className="grid grid-cols-6 gap-2">{[...new Set((spans.data??[]).map(s=>s.verse))].map(v=><Button key={v} variant="outline" onClick={()=>{go(biblePath(book,Number(chapter),String(v)));setNavigatorOpen(false);}}>{v}</Button>)}</div>{spans.isFetching&&<p className="text-sm">Carregando versículos…</p>}{spans.isSuccess&&!spans.data.length&&<p className="text-sm text-muted-foreground">Nenhum versículo indexado neste capítulo.</p>}</div>}
           </div>
         </SheetContent>
       </Sheet>
@@ -107,7 +107,7 @@ export function Bible() {
     <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
     {range && <BibleSelection edition={edition} key={location.pathname} spans={(spans.data ?? []).filter(s=>s.verse>=range[0] && s.verse<=range[1])} label={book+' '+chapter+':'+range[0]+(range[1]!==range[0]?'–'+range[1]:'')} clear={()=>go(biblePath(book,Number(chapter)))} />}
     {!chapter && lastPosition && /^\/fe\/biblia\/[a-z0-9-]+\/[0-9]+(?:\/[0-9-]+)?$/.test(lastPosition.path) && <Button variant="outline" onClick={()=>go(lastPosition.path)}>Continuar lendo · {lastPosition.label}</Button>}
-    {!chapter && <Button variant="outline" onClick={()=>setNavigatorOpen(true)}>Escolher livro e capítulo</Button>}
+    {!chapter && <Button variant="outline" onClick={()=>{setNavigatorStep(book?'chapter':'book');setNavigatorOpen(true);}}>Escolher livro e capítulo</Button>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
