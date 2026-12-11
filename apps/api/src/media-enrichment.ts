@@ -1,3 +1,4 @@
+import { enqueueAmbientVariants, processAmbientVariants } from './ambient-variants';
 import { linkPreview, normalizeUrl } from './link-preview';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 
@@ -47,6 +48,7 @@ export async function processMediaEnrichment(env: Env) {
       const data = await response.json() as {imageAsset?:string};
       const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(data.imageAsset ?? '')?.[1];
       if (!id) throw Error('No stored image');
+      await enqueueAmbientVariants(env,id);
       // The preview asset is content-addressed, so identical album covers share derivatives.
       const marker = 'preview-assets/enriched/v1/' + id;
       if (!(await env.MEDIA.head(marker))) {
@@ -65,4 +67,5 @@ export async function processMediaEnrichment(env: Env) {
       await env.DB.prepare("UPDATE media_enrichment SET state=?,retry_at=? WHERE url=? AND attempts=?").bind(row.attempts>=5?'failed':'pending',Date.now()+Math.min(86400000,60000*2**(row.attempts+1)),row.url,row.attempts+1).run();
     }
   }
+  await processAmbientVariants(env);
 }
