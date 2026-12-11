@@ -1,3 +1,4 @@
+import { archiveCollectionPages } from './archive-pages';
 import { acquireCollection } from './collection';
 import { parseDocument, readingDigest } from './preview';
 import { importUnits, registerEdition } from '../scriptorium-import';
@@ -66,6 +67,7 @@ export async function importHtmlEdition(
   if (!stored || stored.customMetadata?.parserVersion !== parsed.parserVersion || stored.customMetadata?.contentSha256 !== contentSha256) {
     throw new Error('Stored edition differs from reviewed text');
   }
+  if (collection) await archiveCollectionPages(bucket, owner, collection.originals);
   const edition = await registerEdition(db, owner, {
     title: input.title,
     label: input.label,

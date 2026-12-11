@@ -27,11 +27,14 @@ export async function acquireCollection(catalog: string, chapters: unknown) {
   const urls = validateChapterUrls(catalog, chapters);
   const units: ReadingUnit[] = [];
   const documents: { url: string; sha256: string; unitCount: number }[] = [];
+  const originals: Awaited<ReturnType<typeof acquireDocument>>[] = [];
   let totalBytes = 0;
   for (const url of urls) {
     const original = await acquireDocument(url);
     totalBytes += original.bytes.length;
     if (totalBytes > 24_000_000 || original.html === null) throw new Error('Invalid collection content');
+    if (documents.some(document => document.url === original.url)) throw new Error('Duplicate chapter URL');
+    originals.push(original);
     const parsed = await parseSourceHtml(original.url, original.html);
     documents.push({ url: original.url, sha256: original.sha256, unitCount: parsed.units.length });
     for (const unit of parsed.units) {
@@ -42,5 +45,5 @@ export async function acquireCollection(catalog: string, chapters: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify({ catalog, documents }));
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  return { url: catalog, sourceId: identifySource(catalog)!.id, bytes, sha256, contentType: 'application/json', units, parserVersion: COLLECTION_VERSION, documents };
+  return { url: catalog, sourceId: identifySource(catalog)!.id, bytes, sha256, contentType: 'application/json', units, parserVersion: COLLECTION_VERSION, documents, originals };
 }
