@@ -250,7 +250,8 @@ function validateDomainRules(
       };
     }
     // Only recognized YouTube videos may carry query parameters; storage uses their canonical URL.
-    if (parsedUrl.username || parsedUrl.password || parsedUrl.hash || (!event.video && parsedUrl.search)) {
+    const hasPrivateQuery = !event.video && parsedUrl.search;
+    if (parsedUrl.username || parsedUrl.password || parsedUrl.hash || hasPrivateQuery) {
       return {
         ...base,
         field: 'url',
