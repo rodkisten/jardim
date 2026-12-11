@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
+import { GardenImageEditor } from './GardenImageEditor';
 import { InlineGardenText } from './InlineGardenText';
 import { parseDashboardNumber } from './dashboard-number';
 
@@ -82,16 +83,5 @@ export function EditableImage({
   const editor = useGardenInline();
   const image = <img src={value} alt="" loading="lazy" className={className} />;
   if (!editor) return image;
-  return (
-    <button
-      type="button"
-      aria-label="Substituir imagem"
-      onClick={() => {
-        const next = window.prompt('URL HTTPS da imagem', value);
-        if (next && next !== value) editor.update(path, next);
-      }}
-    >
-      {image}
-    </button>
-  );
+  return <GardenImageEditor value={value} onSave={(next) => editor.update(path, next)}>{image}</GardenImageEditor>;
 }
