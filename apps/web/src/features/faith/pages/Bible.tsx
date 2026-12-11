@@ -54,10 +54,19 @@ export function Bible() {
   const go = (path: string, selected = edition) => { const target = path.split('/')[4]; const targetBook = books.data?.find(b=>bookSlug(b.book)===path.split('/')[3])?.book; if (target && (target !== chapter || targetBook !== book || selected !== edition)) anchor.current = {edition:selected,book:targetBook,chapter:target}; void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})}); };
   const infinite = appearance.navigation === 'infinite';
   const anchor = useRef({edition, book, chapter});
-  if (anchor.current.edition !== edition || !infinite || !anchor.current.chapter) anchor.current = {edition, book, chapter};
+  if (anchor.current.edition !== edition || !infinite || !anchor.current.chapter || !anchor.current.book) anchor.current = {edition, book, chapter};
+  const sequence = useQuery({
+    queryKey: ['bible', edition, 'sequence'],
+    enabled: infinite && !!edition,
+    queryFn: ({signal}) => items<{book:string;chapter:number}>(query({sequence:'1'}),signal),
+    staleTime: 300_000,
+  });
+  const adjacent = sequence.data && [...sequence.data].sort((a,b) =>
+    canonicalBookOrder.findIndex(name=>bookSlug(name)===bookSlug(a.book)) -
+    canonicalBookOrder.findIndex(name=>bookSlug(name)===bookSlug(b.book)) || a.chapter-b.chapter);
   const stream = useBibleStream<BibleSpan>({
     edition, book: anchor.current.book ?? '', initialChapter: Number(anchor.current.chapter),
-    chapters: chapters.data ?? [], enabled: infinite && !!chapter,
+    chapters: chapters.data ?? [], adjacent, enabled: infinite && !!chapter,
     load: (number, signal) => items<BibleSpan>(query({book:book ?? '',chapter:String(number)}),signal),
     loadCursor: (cursor, signal) => items<BibleSpan>(query({book:cursor.book,chapter:String(cursor.chapter)}),signal),
   });
