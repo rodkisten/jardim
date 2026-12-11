@@ -37,7 +37,7 @@ for name in ["Esdras", "Naum"]:
     for prefix in ["livro de", "profecia de", "profeta"]:
         BOOK_LOOKUP[normalize(f"{prefix} {name}")] = name
 CHAPTER = re.compile(r"(?m)^([1-9][0-9]{0,2})[ \t]+(?:1(?=[^\W\d_])|[^\n]{1,160}?—[ \t]*1(?=[^\W\d_]))")
-VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([ab])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
+VERSE = re.compile(r"(?<!\d)([1-9][0-9]{0,2})([abc])?(?=[^\W\d_]|[ \t]*\n[ \t]+[^\W\d_]|[ \t]+[^\W\d_])")
 
 def utf16_offset(text, offset):
     return len(text[:offset].encode("utf-16-le")) // 2
