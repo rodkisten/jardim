@@ -101,7 +101,10 @@ export async function renderOrbImage(
     const expectedType = 'image/' + (typeof preset === 'string' ? 'webp' : preset.format);
     if (result.headers.get('Content-Type')?.split(';')[0] === expectedType) {
       const cache = result.headers.get('X-Orb-Media-Cache');
-      return new Response(result.body, {
+      const bytes = await result.arrayBuffer();
+      if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) return null;
+      await ORB_MEDIA.put(cacheKey, bytes, { httpMetadata: { contentType: expectedType } });
+      return new Response(bytes, {
         headers: {
           'Content-Type': expectedType,
           'Cache-Control': cacheControl,
