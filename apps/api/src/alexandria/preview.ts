@@ -5,7 +5,7 @@ import { parseSourceHtml } from './adapters';
 
 import { parseEpub, EPUB_PARSER_VERSION } from './epub';
 
-export const PARSER_VERSION = 'html-v1';
+export const PARSER_VERSION = 'html-v2';
 
 /** Preview bounded plain text, never executable source markup. */
 export async function previewEdition(url: string, manifest?: unknown) {

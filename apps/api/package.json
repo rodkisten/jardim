@@ -8,6 +8,7 @@
     "@rodkisten/jardim-database": "workspace:*",
     "@rodkisten/jardim-capture": "workspace:*",
     "@rodkisten/jardim-cards": "workspace:*",
+    "entities": "7.0.1",
     "agents": "0.34.0",
     "ai": "^7.0.0",
     "@ai-sdk/provider": "^4.0.0"

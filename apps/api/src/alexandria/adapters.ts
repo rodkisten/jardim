@@ -15,6 +15,9 @@ export async function parseSourceHtml(url: string, html: string) {
     throw new Error('Unsupported HTML source');
   }
   if (html.length > 8_000_000) throw new Error('HTML exceeds import limit');
+  if (source.id === 'vatican' && /\/(?:index(?:_[a-z]+)?|prima-pagina[^/]*)\.html?$/i.test(new URL(url).pathname)) {
+    throw new Error('Catalog page: select a document or chapter instead');
+  }
   for (const root of roots[source.id] ?? []) {
     const units = await parseHtml(html, root);
     if (units.length) return { sourceId: source.id, root, units };

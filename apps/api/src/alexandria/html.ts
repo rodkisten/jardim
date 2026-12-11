@@ -1,3 +1,4 @@
+import { decodeHTML } from 'entities';
 import { normalizeBlocks, type SourceBlock } from './normalize';
 
 const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre';
@@ -17,7 +18,7 @@ export async function parseHtml(html: string, root = 'body') {
         active.push(block);
         element.onEndTag(() => {
           active.pop();
-          const text = block.text.trim();
+          const text = decodeHTML(block.text).replace(/\u00a0/g, ' ').trim();
           if (!text || active.length) return;
           if (/^h[1-6]$/.test(block.tag)) {
             heading = text;
