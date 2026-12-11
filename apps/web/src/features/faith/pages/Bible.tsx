@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { biblePath, bookSlug, parseVerseRange } from './bible-location';
 
+import { parseBibleReference } from './bible-reference';
 import { useBibleStream } from './use-bible-stream';
 import { useBibleScroll } from './use-bible-scroll';
 
@@ -33,6 +34,8 @@ export function Bible() {
   const savedAppearance = useLiveQuery(() => readerDb.preferences.get('bible'), []);
   const appearance = savedAppearance ? normalizeReader(savedAppearance) : defaultAppearance;
   const setAppearance = (value: typeof defaultAppearance) => void readerDb.preferences.put({...normalizeReader(value),id:'bible'});
+  const [referenceInput,setReferenceInput] = useState('');
+  const [referenceError,setReferenceError] = useState(false);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [navigatorStep, setNavigatorStep] = useState<'book'|'chapter'|'verse'>('book');
   const location = useLocation();
@@ -88,6 +91,8 @@ export function Bible() {
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
           <SheetHeader><SheetTitle>Navegar na Bíblia</SheetTitle><SheetDescription>Escolha a edição, o livro e o capítulo.</SheetDescription></SheetHeader>
           <div className="space-y-3">
+    <form className="flex gap-2" onSubmit={event=>{event.preventDefault();const path=parseBibleReference(referenceInput,(books.data??[]).map(b=>b.book));setReferenceError(!path);if(path){go(path);setNavigatorOpen(false);setReferenceInput('');}}}><input className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-base" aria-label="Referência bíblica" placeholder="Jo 3:16" value={referenceInput} onChange={event=>{setReferenceInput(event.target.value);setReferenceError(false);}}/><Button type="submit">Ir</Button></form>
+    {referenceError&&<p role="alert" className="text-xs text-muted-foreground">Referência não reconhecida. Ex.: Romanos 8 ou Gn 1:1-5.</p>}
     <Select value={edition} onValueChange={value=>{setNavigatorStep('book');go(biblePath(),value);}}>
       <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
       <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
