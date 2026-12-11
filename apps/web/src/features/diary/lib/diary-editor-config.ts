@@ -17,6 +17,7 @@ import Typography from '@tiptap/extension-typography';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { CulturalEmbedNode } from '../../editor/components/CulturalEmbedNode';
+import { ScriptureNode } from '../../editor/components/ScriptureNode';
 import { MediaNode } from '../../media/components/MediaNode';
 import type { Draft } from '../../../utils/draft';
 import { normalizeSocialBlocks } from './normalize-social-blocks';
@@ -26,6 +27,7 @@ export function createDiaryExtensions() {
     TableKit.configure({ table: { resizable: false } }),
     MediaNode,
     CulturalEmbedNode,
+    ScriptureNode,
     Markdown,
     GardenCodeViews,
     Highlight,
