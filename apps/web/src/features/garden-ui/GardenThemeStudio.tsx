@@ -103,13 +103,13 @@ export function GardenThemeStudio({
                 aria-pressed={draft.primary === preset.primary && draft.card === preset.card}
                 className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 aria-pressed:ring-2 aria-pressed:ring-primary"
                 onClick={() =>
-                  setDraft({
-                    ...defaults,
+                  setDraft((old) => ({
+                    ...old,
                     primary: preset.primary,
                     card: preset.card,
                     foreground: defaults.foreground,
                     border: defaults.border,
-                  })
+                  }))
                 }
               >
                 <span
