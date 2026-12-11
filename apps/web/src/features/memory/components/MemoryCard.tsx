@@ -65,8 +65,8 @@ export function MemoryCard({
   const spotify = links.find((link) => culturalLink(link)?.provider === 'Spotify');
   const structured = !!memory.richDocument?.content?.length || hasGardenMarkdown(memory.body);
   const atmosphere = useMemo(
-    () => timelineAtmosphere(memory.body, timeline && !compact && !album),
-    [timeline, compact, album, memory.body],
+    () => timelineAtmosphere(memory.body, !compact && !album),
+    [compact, album, memory.body],
   );
   const excerpt = body.replace(/https?:\/\/[^\s<>]+/g, '').trim();
   return (
@@ -89,7 +89,7 @@ export function MemoryCard({
           showPreview={showPreview}
           togglePreview={() => setShowPreview((old) => !old)}
         />
-        <h3
+        {memory.title && <h3
           className={
             compact
               ? 'break-words text-sm font-medium'
@@ -115,7 +115,7 @@ export function MemoryCard({
             </span>}
             <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
           </Link>
-        </h3>
+        </h3>}
         <MemoryCardBody
           {...{
             memory,
@@ -129,6 +129,17 @@ export function MemoryCard({
             showPreview,
           }}
         />
+        {!memory.title && (
+          <Link
+            ref={titleRef}
+            to="/memories/$id"
+            params={{ id: memory.id }}
+            search={{ context }}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+          >
+            Abrir nota <ArrowUpRight className="size-3" />
+          </Link>
+        )}
         <MemoryCardFooter
           memory={memory}
           context={context}

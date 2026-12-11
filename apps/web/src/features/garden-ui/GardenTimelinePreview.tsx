@@ -18,24 +18,25 @@ export function GardenTimelinePreview({ source, scope }: { source: string; scope
   });
   const intro = parts.find((part) => part.type === 'html');
   return (
-    <div className="space-y-2 font-sans text-sm">
+    <div className="garden-feed-preview space-y-2 font-sans text-sm">
       {intro?.type === 'html' && (
-        <div className="line-clamp-3" dangerouslySetInnerHTML={{ __html: intro.html }} />
+        <div className="garden-feed-intro line-clamp-3" dangerouslySetInnerHTML={{ __html: intro.html }} />
       )}
       {widgets.length > 0 && (
         <div
-          className="not-prose garden-theme-scope relative max-h-56 overflow-hidden rounded-lg"
+          className="not-prose garden-theme-scope relative max-h-80 overflow-hidden rounded-[20px]"
           style={theme ? themeStyle(theme) : undefined}
         >
           <div inert>
             <GardenWidget source={widgets[0]!} scope={scope} />
           </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        {widgets.length} blocos Garden UI · abra para interagir
-      </p>
+      {widgets.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {widgets.length === 1 ? '1 bloco interativo' : `${widgets.length} blocos interativos`}
+        </p>
+      )}
     </div>
   );
 }
