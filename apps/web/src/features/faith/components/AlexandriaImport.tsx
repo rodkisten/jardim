@@ -1,3 +1,4 @@
+import { AlexandriaEssentials } from './AlexandriaEssentials';
 import { AlexandriaCatalog } from './AlexandriaCatalog';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +32,7 @@ async function post<T>(path: string, input: unknown): Promise<T> {
 export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   const client = useQueryClient();
   const [url, setUrl] = useState('');
+  const [catalogUrl, setCatalogUrl] = useState('');
   const [chapters, setChapters] = useState<string[] | undefined>();
   const [manifest, setManifest] = useState<File | null>(null);
   const preview = useMutation({ mutationFn: async (value: string) => {
@@ -48,7 +50,8 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   return (
     <details className="rounded-2xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">Alexandria · Importar por URL</summary>
-      <AlexandriaCatalog onChoose={value => { setUrl(value); setManifest(null); setShowManifest(false); setChapters(undefined); preview.reset(); imported.reset(); }} onCollection={(catalog, selected) => { setUrl(catalog); setChapters(selected); setManifest(null); preview.reset(); imported.reset(); }} disabled={busy} />
+      {!bibleOnly && <AlexandriaEssentials disabled={busy} onCatalog={setCatalogUrl} onChoose={value => { setUrl(value); setManifest(null); setShowManifest(false); setChapters(undefined); preview.reset(); imported.reset(); }} />}
+      <AlexandriaCatalog key={catalogUrl} initialUrl={catalogUrl} onChoose={value => { setUrl(value); setManifest(null); setShowManifest(false); setChapters(undefined); preview.reset(); imported.reset(); }} onCollection={(catalog, selected) => { setUrl(catalog); setChapters(selected); setManifest(null); preview.reset(); imported.reset(); }} disabled={busy} />
       <form className="mt-4 space-y-3" onSubmit={event => {
         event.preventDefault();
         imported.reset();
