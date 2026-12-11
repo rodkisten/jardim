@@ -32,6 +32,14 @@ import {
 } from '../../../utils/music-insights-local';
 export function MusicInsights() {
   const settings = useInsightSettings();
+  const [section, setSection] = useState<'overview' | 'library' | 'discoveries' | 'harmonia' | 'settings'>('overview');
+  const groups = {
+    overview: ['helios', 'chronos', 'constellations'],
+    library: ['explorer'],
+    discoveries: ['discoveries', 'sophia'],
+    harmonia: ['harmonia'],
+    settings: ['metadata', 'atlas', 'atmosphere'],
+  };
   const editing = useLayoutEditing();
   const rawRows = useLiveQuery(
     () => musicDB.listening.orderBy('occurredAt').reverse().toArray(),
@@ -123,6 +131,12 @@ export function MusicInsights() {
           Escutas registradas neste dispositivo. Sem envio ao servidor.
         </p>
       </div>
+      <nav aria-label="Seções musicais" className="flex gap-1 overflow-x-auto rounded-xl bg-muted/40 p-1">
+        {([{ id: 'overview', label: 'Visão geral' }, { id: 'library', label: 'Biblioteca' }, { id: 'discoveries', label: 'Descobertas' }, { id: 'harmonia', label: 'Harmonia' }, { id: 'settings', label: 'Ajustes' }] as const).map(item => (
+          <button key={item.id} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)} className="shrink-0 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm">{item.label}</button>
+        ))}
+      </nav>
+      <div hidden={section !== 'settings'} className="space-y-3">
       <MusicProviderCenter busy={busy} sync={syncRecent} />
       <form
         className="space-y-2"
@@ -260,7 +274,10 @@ export function MusicInsights() {
             </label>
           </>
         )}
-        <LayoutEditToggle />
+      </div>
+      </div>
+      <div className="space-y-2">
+        <div hidden={section !== 'settings'}><LayoutEditToggle /></div>
         <LayoutSortable
           order={settings.order.filter((id) => settings.sections[id])}
           onChange={(next) => {
@@ -279,7 +296,8 @@ export function MusicInsights() {
           {settings.order
             .filter((id) => settings.sections[id])
             .map((id) => (
-              <LayoutItem key={id} id={id} label={id} enabled={editing}>
+              <div key={id} hidden={!groups[section].includes(id)}>
+              <LayoutItem id={id} label={id} enabled={editing && section === 'settings'}>
                 {
                   {
                     metadata: (
@@ -309,9 +327,11 @@ export function MusicInsights() {
                   }[id]
                 }
               </LayoutItem>
+              </div>
             ))}
         </LayoutSortable>
       </div>
+      <div hidden={section !== 'settings'} className="space-y-3">
       <details>
         <summary className="text-sm">Histórico local</summary>
         {(rows ?? []).slice(0, settings.historyLimit).map((row) => (
@@ -351,6 +371,7 @@ export function MusicInsights() {
       >
         Exportar histórico
       </Button>
+      </div>
     </section>
   );
 }
