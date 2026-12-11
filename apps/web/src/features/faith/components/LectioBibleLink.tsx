@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { LectioBiblePreview } from './LectioBiblePreview';
 import { Link } from '@tanstack/react-router';
 import { BookOpen } from 'lucide-react';
 
@@ -15,5 +17,7 @@ export function lectioBiblePaths(label: string): string[] {
 }
 export function LectioBibleLink({label}:{label:string}) {
   const paths = lectioBiblePaths(label);
-  return <div className="mt-2 flex flex-wrap gap-2">{(paths.length?paths:['/fe/biblia']).map(path=><Link key={path} to={path} className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm"><BookOpen className="size-4"/>{path.split('/').length===6?'Versículos '+path.split('/').at(-1):paths.length?'Conferir capítulo':'Consultar Bíblia'}</Link>)}</div>;
+  const [expanded,setExpanded]=useState(false);
+  const exact=paths.filter(path=>path.split('/').length===6);
+  return <div className="mt-2 space-y-2"><div className="flex flex-wrap gap-2">{(paths.length?paths:['/fe/biblia']).map(path=><Link key={path} to={path} className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm"><BookOpen className="size-4"/>{path.split('/').length===6?'Versículos '+path.split('/').at(-1):paths.length?'Conferir capítulo':'Consultar Bíblia'}</Link>)}</div>{exact.length>0&&<button type="button" className="text-sm underline" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Fechar comparação':'Ler na Bíblia de Jerusalém'}</button>}{expanded&&exact.map(path=><LectioBiblePreview key={path} path={path}/>)}</div>;
 }
