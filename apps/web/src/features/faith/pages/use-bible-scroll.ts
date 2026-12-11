@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export function useBibleScroll(options: {
   enabled: boolean;
-  onChapter: (chapter: number) => void;
+  onChapter: (chapter: number, book?: string) => void;
   onPrevious: () => void;
   onPreload: () => void;
   pageCount: number;
@@ -27,15 +27,17 @@ export function useBibleScroll(options: {
     const container = root.current;
     const end = sentinel.current;
     let frame = 0;
-    let active = 0;
+    let active = '';
     const update = () => {
       frame = 0;
       const sections = Array.from(container.querySelectorAll<HTMLElement>('[data-bible-chapter]'));
       const visible = sections.findLast(section => section.getBoundingClientRect().top <= 120);
-      const chapter = Number((visible ?? sections[0])?.dataset.bibleChapter);
-      if (chapter && chapter !== active) {
-        active = chapter;
-        callbacks.current.onChapter(chapter);
+      const current = (visible ?? sections[0])?.dataset;
+      const chapter = Number(current?.bibleChapter);
+      const key = `${current?.bibleBook ?? ''}:${chapter}`;
+      if (chapter && key !== active) {
+        active = key;
+        callbacks.current.onChapter(chapter, current?.bibleBook);
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
