@@ -66,7 +66,7 @@
   text-underline-offset: 3px;
 }
 .garden-ui-card .garden-ui-kpi {
-  color: var(--garden-primary, var(--primary));
+  color: var(--foreground);
   font-size: clamp(24px, 5vw, 30px);
   line-height: 1.15;
   font-weight: 600;
@@ -90,6 +90,7 @@
   background: var(--garden-muted, var(--muted));
 }
 .garden-ui-card [data-slot='progress-indicator'] {
+  background: var(--garden-success, #4a9271);
   border-radius: inherit;
   transition: transform 220ms ease;
 }
@@ -179,9 +180,9 @@
   background: var(--background);
 }
 .garden-ui-card .garden-ui-checkbox[data-state='checked'] {
-  background: var(--garden-primary, var(--primary));
-  color: var(--garden-primary-foreground, var(--primary-foreground));
-  border-color: var(--garden-primary, var(--primary));
+  background: var(--garden-success, #4a9271);
+  color: #10251a;
+  border-color: var(--garden-success, #4a9271);
 }
 .garden-ui-card .garden-ui-field {
   display: flex;
@@ -555,4 +556,8 @@
   margin-block: 0;
   font-size: 14px;
   color: var(--garden-foreground, var(--foreground));
+}
+
+:root:not([data-theme='light']) .garden-ui-card {
+  --garden-success: #8bcfa9;
 }

@@ -1,4 +1,11 @@
-import { useEffect } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { readerDb, normalizeReader } from '../../../utils/reader-preferences';
+import { useEffect, useRef, useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
+import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
+import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
+import { BibleSelection } from '../components/BibleSelection';
+import { BibleBookPicker } from '../components/BibleBookPicker';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
 import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
@@ -7,6 +14,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { biblePath, bookSlug, parseVerseRange } from './bible-location';
 
+import { useBibleStream } from './use-bible-stream';
+import { useBibleScroll } from './use-bible-scroll';
+
+import './bible-reader.css';
+
 type Edition = { edition_id: string; title: string; kind: string; label: string };
 type Book = { book: string; chapters: number };
 type Chapter = { chapter: number };
@@ -14,14 +26,19 @@ type Chapter = { chapter: number };
 async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   const response = await fetch('/faith/scriptorium' + path, { signal });
   if (!response.ok) throw new Error('Scriptorium indisponível');
-  return (await response.json()).items;
+  return ((await response.json()) as { items: T[] }).items;
 }
 
 export function Bible() {
+  const savedAppearance = useLiveQuery(() => readerDb.preferences.get('bible'), []);
+  const appearance = savedAppearance ? normalizeReader(savedAppearance) : defaultAppearance;
+  const setAppearance = (value: typeof defaultAppearance) => void readerDb.preferences.put({...normalizeReader(value),id:'bible'});
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [, , , slug, chapter, verses] = location.pathname.split('/');
   const search = new URLSearchParams(location.searchStr);
+  const immersive = search.get('immersive') === '1';
   const catalog = useQuery({ queryKey: ['scriptorium','catalog'], queryFn: ({signal}) => items<Edition>('',signal) });
   const editions = (catalog.data ?? []).filter(e => e.kind === 'bible');
   const edition = search.get('edition') ?? editions[0]?.edition_id ?? '';
@@ -30,37 +47,76 @@ export function Bible() {
   const book = books.data?.find(b=>bookSlug(b.book)===slug)?.book;
   const chapters = useQuery({queryKey:['bible',edition,book,'chapters'],enabled:!!book,queryFn:({signal})=>items<Chapter>(query({book:book ?? ''}),signal)});
   const spans = useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book && !!chapter,queryFn:({signal})=>items<BibleSpan>(query({book:book ?? '',chapter:chapter ?? ''}),signal)});
-  const go = (path: string, selected = edition) => void navigate({href:path+'?'+new URLSearchParams({edition:selected})});
+  const go = (path: string, selected = edition) => { const target = path.split('/')[4]; if (target && !path.split('/')[5] && target !== chapter) anchor.current = {edition:selected,book,chapter:target}; void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})}); };
+  const infinite = appearance.navigation === 'infinite';
+  const anchor = useRef({edition, book, chapter});
+  if (anchor.current.edition !== edition || anchor.current.book !== book || !infinite || !anchor.current.chapter) anchor.current = {edition, book, chapter};
+  const stream = useBibleStream<BibleSpan>({
+    edition, book: book ?? '', initialChapter: Number(anchor.current.chapter),
+    chapters: chapters.data ?? [], enabled: infinite && !!chapter,
+    load: (number, signal) => items<BibleSpan>(query({book:book ?? '',chapter:String(number)}),signal),
+  });
+  const scroll = useBibleScroll({
+    enabled: infinite && !!chapter && !verses,
+    pageCount: stream.data?.pages.length ?? 0,
+    onChapter: number => {
+      if (String(number) !== chapter) void navigate({href:biblePath(book,number)+'?'+new URLSearchParams(location.searchStr),replace:true,resetScroll:false});
+    },
+    onPreload: () => { if (stream.hasNextPage && !stream.isFetchingNextPage) void stream.fetchNextPage(); },
+  });
   const range = verses ? parseVerseRange(verses) : undefined;
   const annotations = useScriptoriumAnnotations(edition);
   const firstVerse = range?.[0];
   const loaded = spans.isSuccess;
+  const lastPosition = useLiveQuery(() => readerDb.positions.get(edition), [edition]);
+  useEffect(() => {
+    if (edition && book && chapter && loaded && spans.data?.length) void readerDb.positions.put({id:edition,path:location.pathname,label:book+' '+chapter+(verses?':'+verses:'')}).catch(()=>undefined);
+  }, [edition, book, chapter, verses, loaded, spans.data, location.pathname]);
   useEffect(() => {
     if (loaded && firstVerse) document.querySelector('[data-verse="'+firstVerse+'"]')?.scrollIntoView({block:'start'});
   }, [loaded, firstVerse, chapter, book, edition]);
   const chapterIndex = chapters.data?.findIndex(c=>String(c.chapter)===chapter) ?? -1;
   const previous = chapterIndex > 0 ? chapters.data?.[chapterIndex-1] : undefined;
   const next = chapterIndex >= 0 ? chapters.data?.[chapterIndex+1] : undefined;
-  return <section className="space-y-4">
-    <h1 className="jardim-editorial text-3xl">Sagrada Escritura</h1>
-    <p className="text-sm text-muted-foreground">Índice experimental. Confira as referências no original.</p>
+  return <section className="mx-auto max-w-2xl space-y-3">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
+      <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}><ChevronLeft className="size-5" /></Button>
+      <Sheet open={navigatorOpen} onOpenChange={setNavigatorOpen}>
+        <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span key={book+':'+chapter} className="bible-chapter-title flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
+          <SheetHeader><SheetTitle>Navegar na Bíblia</SheetTitle><SheetDescription>Escolha a edição, o livro e o capítulo.</SheetDescription></SheetHeader>
+          <div className="space-y-3">
     <Select value={edition} onValueChange={value=>go(biblePath(),value)}>
       <SelectTrigger aria-label="Edição" className="w-full"><SelectValue placeholder="Escolher edição" /></SelectTrigger>
       <SelectContent>{editions.map(e=><SelectItem key={e.edition_id} value={e.edition_id}>{e.title} · {e.label}</SelectItem>)}</SelectContent>
     </Select>
-    <Select value={book ?? ''} onValueChange={value=>go(biblePath(value))}>
-      <SelectTrigger aria-label="Livro" className="w-full"><SelectValue placeholder="Escolher livro" /></SelectTrigger>
-      <SelectContent>{books.data?.map(b=><SelectItem key={b.book} value={b.book}>{b.book}</SelectItem>)}</SelectContent>
-    </Select>
-    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>go(biblePath(book,c.chapter))} className="rounded-lg border p-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.chapter}</Button>)}</div>}
+    <BibleBookPicker books={books.data ?? []} book={book} onSelect={value=>go(biblePath(value))} />
+    {book && <div className="grid grid-cols-6 gap-2">{chapters.data?.map(c=><Button variant="outline" type="button" key={c.chapter} aria-pressed={String(c.chapter)===chapter} onClick={()=>{go(biblePath(book,c.chapter));setNavigatorOpen(false);}} className="rounded-lg border p-2 aria-pressed:bg-muted aria-pressed:text-foreground">{c.chapter}</Button>)}</div>}
+
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Button variant="ghost" aria-label="Próximo capítulo" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}><ChevronRight className="size-5" /></Button>
+      <Button variant="ghost" aria-label={immersive?'Sair do modo imersivo':'Modo imersivo'} onClick={()=>{const params=new URLSearchParams(location.searchStr);if(immersive)params.delete('immersive');else params.set('immersive','1');void navigate({href:location.pathname+'?'+params});}}>{immersive?<Minimize2 className="size-4"/>:<Maximize2 className="size-4"/>}</Button>
+      <BibleAppearance value={appearance} onChange={setAppearance} />
+    </header>
+    <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
+    {range && <BibleSelection edition={edition} key={location.pathname} spans={(spans.data ?? []).filter(s=>s.verse>=range[0] && s.verse<=range[1])} label={book+' '+chapter+':'+range[0]+(range[1]!==range[0]?'–'+range[1]:'')} clear={()=>go(biblePath(book,Number(chapter)))} />}
+    {!chapter && lastPosition && /^\/fe\/biblia\/[a-z0-9-]+\/[0-9]+(?:\/[0-9-]+)?$/.test(lastPosition.path) && <Button variant="outline" onClick={()=>go(lastPosition.path)}>Continuar lendo · {lastPosition.label}</Button>}
+    {!chapter && <Button variant="outline" onClick={()=>setNavigatorOpen(true)}>Escolher livro e capítulo</Button>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
-    {chapter && <div className="flex items-center justify-between gap-2">
-      <Button variant="outline" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}>Anterior</Button>
-      <h2 className="font-semibold">{book} {chapter}</h2>
-      <Button variant="outline" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}>Próximo</Button>
-    </div>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
-    {spans.data?.map(s=><BibleVerse key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>go(biblePath(book,Number(chapter),String(s.verse)))}/> )}
+    <div className="rounded-lg px-2 py-2" style={{backgroundColor:({system:undefined,graphite:'#202124',sepia:'#e8dcc3',ivory:'#faf8f2',oled:'#000'})[appearance.paper],color:({system:undefined,graphite:'#eee',sepia:'#493e2d',ivory:'#252525',oled:'#eee'})[appearance.paper],fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.font!=='sans'?'Georgia, serif':'inherit'}}>
+    <div ref={scroll.root}>
+    {(infinite ? stream.data?.pages ?? [] : [{chapter:Number(chapter),spans:spans.data ?? []}]).map(page=><section key={page.chapter} data-bible-chapter={page.chapter}>
+      {infinite && <h2 className="my-5 text-center text-sm font-medium opacity-70">{book} {page.chapter}</h2>}
+    {page.spans.map((s,i)=><div className={appearance.layout==='continuous'?'contents':undefined} key={s.id+':'+s.sequence}>{s.verse > (page.spans[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(page.spans[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse continuous={appearance.layout==='continuous'} key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={String(page.chapter)===chapter && !!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range && String(page.chapter)===chapter ? Math.min(range[0],s.verse) : s.verse; const end=range && String(page.chapter)===chapter ? Math.max(range[1],s.verse) : s.verse; go(biblePath(book,page.chapter,start===end?String(start):start+'-'+end));}}/></div> )}
+    </section>)}
+    {infinite && <div ref={scroll.sentinel} className="h-4" />}
+    {infinite && stream.isFetchingNextPage && <p className="text-center text-xs opacity-70">Carregando próximo capítulo…</p>}
+    {infinite && stream.isError && <Button variant="outline" onClick={()=>void stream.refetch()}>Tentar novamente</Button>}
+    </div>
+    </div>
   </section>;
 }

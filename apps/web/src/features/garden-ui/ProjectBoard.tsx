@@ -36,8 +36,10 @@ export function ProjectBoard({ items }: { items: Project[] }) {
   const filtered = filterProjects(items, query, priority, status);
 
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="garden-ui-project-grid">
+    <div className="min-w-0 space-y-2">
+      <details className="rounded-md border border-border/60 p-2">
+        <summary className="cursor-pointer text-xs font-medium">Filtros de projetos</summary>
+        <div className="garden-ui-project-grid mt-2">
         <label className="garden-ui-field garden-ui-project-search">
           <span className="text-xs font-medium">Pesquisar projetos</span>
           <Input
@@ -74,7 +76,8 @@ export function ProjectBoard({ items }: { items: Project[] }) {
             ))}
           </select>
         </label>
-      </div>
+        </div>
+      </details>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span role="status" className="text-xs text-muted-foreground">
           {filtered.length} de {items.length} itens
@@ -96,7 +99,7 @@ export function ProjectBoard({ items }: { items: Project[] }) {
       </div>
       <div className="garden-ui-project-grid">
         {filtered.map((item) => (
-          <article key={item.id} className="garden-ui-inset space-y-2">
+          <article key={item.id} className="min-w-0 space-y-1 rounded-lg border border-border/60 p-2.5">
             <div className="flex flex-wrap items-center gap-1">
               <Badge
                 variant="outline"
@@ -125,8 +128,8 @@ export function ProjectBoard({ items }: { items: Project[] }) {
                 {item.status}
               </Badge>
             </div>
-            <h3 className="garden-ui-project-title break-words font-semibold">{item.name}</h3>
-            <p className="break-words text-sm text-muted-foreground">{item.description}</p>
+            <h3 className="break-words text-sm font-semibold leading-snug">{item.name}</h3>
+            <p className="break-words text-xs leading-relaxed text-muted-foreground">{item.description}</p>
             {item.details && (
               <details className="rounded-md border border-border p-2">
                 <summary className="cursor-pointer font-medium">

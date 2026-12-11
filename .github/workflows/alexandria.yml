@@ -1,0 +1,46 @@
+name: '🏛️ Alexandria · PDF validation'
+on:
+  pull_request:
+    paths:
+      - 'scripts/scriptorium/**'
+      - '.github/workflows/alexandria.yml'
+  workflow_dispatch:
+    inputs:
+      pdf_url:
+        description: 'Authorized PDF URL (optional extraction)'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: alexandria-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Validate Python sources
+        run: python -m compileall -q scripts/scriptorium
+      - name: Run extraction tests
+        run: python -m unittest discover -s scripts/scriptorium -p 'test_*.py' -v
+      - name: Verify extractor CLI
+        run: python scripts/scriptorium/alexandria-acquire.py --help
+      - name: Acquire authorized PDF for review
+        if: github.event_name == 'workflow_dispatch' && inputs.pdf_url != ''
+        env:
+          PDF_URL: ${{ inputs.pdf_url }}
+        run: python scripts/scriptorium/alexandria-acquire.py "$PDF_URL" "$RUNNER_TEMP/alexandria.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.pdf_url != ''
+        with:
+          name: alexandria-review-manifest
+          path: ${{ runner.temp }}/alexandria.json
+          retention-days: 1
+          if-no-files-found: error

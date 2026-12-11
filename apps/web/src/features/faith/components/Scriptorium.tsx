@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { AlexandriaImport } from './AlexandriaImport';
 import { ScriptoriumUpload } from './ScriptoriumUpload';
 import { ScriptoriumMemory } from './ScriptoriumMemory';
 import { ScriptoriumReader } from './ScriptoriumReader';
@@ -15,6 +16,7 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   return (await response.json()).items;
 }
 export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
+  const [sourceMode, setSourceMode] = useState(false);
   const [memory, setMemory] = useState(false);
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
@@ -44,13 +46,13 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
       </header>
       {bibleOnly && <Link to="/fe/biblia" className="block rounded-lg border border-border p-3">Navegar por livros e capítulos</Link>}
       <Button variant="outline" aria-pressed={memory} onClick={() => setMemory(!memory)}>
-        {memory ? 'Voltar à biblioteca' : 'Memoria'}
+        {memory ? 'Voltar à biblioteca' : 'Memória'}
       </Button>
       {memory ? (
         <ScriptoriumMemory />
       ) : (
         <>
-          <ScriptoriumUpload bibleOnly={bibleOnly} />
+          <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm text-muted-foreground">Gerenciar acervo</summary><ScriptoriumUpload bibleOnly={bibleOnly} /><AlexandriaImport bibleOnly={bibleOnly} /></details>
           <form
             className="flex gap-2"
             onSubmit={(event) => {
@@ -75,12 +77,17 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
             </Button>
           )}
           <div className="grid gap-2">
-            {editions.map((item) => (
+            {editions.map((item) => item.kind === 'bible' ? (
+              <div key={item.edition_id} className="rounded-xl border border-border bg-card p-3">
+                <Link to="/fe/biblia" search={{edition:item.edition_id}} className="flex items-center gap-3 py-2"><BookOpen className="size-5" /><span className="min-w-0"><span className="block font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.label} · Ler por capítulos</span></span></Link>
+                <Button variant="ghost" onClick={()=>{setEdition(item.edition_id);setSourceMode(!(sourceMode && edition===item.edition_id));}}>{sourceMode && edition===item.edition_id?'Fechar fonte':'Consultar páginas originais'}</Button>
+              </div>
+            ) : (
               <button
                 type="button"
                 key={item.edition_id}
                 aria-pressed={edition === item.edition_id}
-                onClick={() => setEdition(edition === item.edition_id ? '' : item.edition_id)}
+                onClick={() => {setSourceMode(true);setEdition(edition === item.edition_id ? '' : item.edition_id);}}
                 className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left aria-pressed:border-primary"
               >
                 <BookOpen className="size-6 shrink-0" />
@@ -94,7 +101,7 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
           {catalog.isSuccess && !editions.length && (
             <p className="text-sm text-muted-foreground">Nenhuma obra importada.</p>
           )}
-          {edition && !search && <ScriptoriumReader key={edition} edition={edition} />}
+          {sourceMode && edition && !search && <ScriptoriumReader key={edition} edition={edition} title={editions.find(item => item.edition_id === edition)?.title} label={editions.find(item => item.edition_id === edition)?.label} />}
           {search && results.isPending && <p role="status">Pesquisando…</p>}
           {search && results.isError && (
             <Button variant="outline" onClick={() => void results.refetch()}>

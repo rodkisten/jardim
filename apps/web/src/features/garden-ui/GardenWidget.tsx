@@ -27,7 +27,7 @@ export const GardenWidget = memo(function GardenWidget({ source, scope }: { sour
     );
   const identity = JSON.stringify([scope, result.block.id, result.block.type]);
   const widget = (
-    <WidgetErrorBoundary key={identity}>
+    <WidgetErrorBoundary key={identity} resetKey={source}>
       <Suspense fallback={<WidgetSkeleton type={result.block.type} />}>
         <RenderBlock block={result.block} scope={scope} />
       </Suspense>

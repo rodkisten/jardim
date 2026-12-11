@@ -46,6 +46,8 @@ import {
 } from 'lucide-react';
 
 const icons: Record<string, LucideIcon> = {
+  quiz: ClipboardList,
+  'study-card': BookOpen,
   dashboard: LayoutDashboard,
   flowchart: Workflow,
   calculator: Calculator,

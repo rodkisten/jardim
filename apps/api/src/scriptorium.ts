@@ -1,3 +1,4 @@
+import { originalPages } from './alexandria/original-pages';
 import { bibleNavigation } from './scriptorium-bible';
 import { uploadOriginal } from './scriptorium-upload';
 import { registerEdition, importUnits } from './scriptorium-import';
@@ -65,6 +66,7 @@ export async function scriptorium(
       .all();
     return reply({ items: rows.results });
   }
+  if (path === '/faith/scriptorium/original-pages') return originalPages(url, db, bucket, owner);
   if (path === '/faith/scriptorium/original') {
     const edition = url.searchParams.get('edition');
     if (!edition) return reply({ error: 'Missing edition' }, 400);
@@ -75,14 +77,32 @@ export async function scriptorium(
     if (!row) return reply({ error: 'Not found' }, 404);
     const original = await bucket.get(row.source_key);
     if (!original) return reply({ error: 'Original missing' }, 404);
+    const type = original.httpMetadata?.contentType ?? 'application/pdf';
+    const pdf = type === 'application/pdf';
+    const extension = type === 'application/json' ? 'json' : type === 'application/epub+zip' ? 'epub' : type === 'text/html' ? 'html' : 'bin';
     return new Response(original.body, {
       headers: {
-        'Content-Type': 'application/pdf',
+        'Content-Type': pdf ? 'application/pdf' : 'application/octet-stream',
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
-        'Content-Disposition': 'inline; filename="original.pdf"',
+        'Content-Disposition': pdf ? 'inline; filename="original.pdf"' : 'attachment; filename="original.' + extension + '"',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
+  }
+  if (path === '/faith/scriptorium/stats') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const row = await db.prepare('SELECT COUNT(*) AS total, COALESCE(MAX(ordinal), -1) AS lastOrdinal FROM scriptorium_units WHERE owner_id=? AND edition_id=?').bind(owner, edition).first();
+    return reply(row ?? { total: 0, lastOrdinal: -1 });
+  }
+  if (path === '/faith/scriptorium/outline') {
+    const edition = url.searchParams.get('edition');
+    if (!edition) return reply({ error: 'Missing edition' }, 400);
+    const rows = await db.prepare(
+      "SELECT id,reference,ordinal FROM scriptorium_units WHERE owner_id=? AND edition_id=? AND (reference LIKE '§%' OR reference LIKE '%PARTE%' OR reference LIKE '%SECÇÃO%' OR reference LIKE '%SEÇÃO%' OR reference LIKE '%CAPÍTULO%' OR reference LIKE '%ARTIGO%') ORDER BY ordinal LIMIT 10000"
+    ).bind(owner, edition).all();
+    return reply({ items: rows.results });
   }
   if (path === '/faith/scriptorium/units') {
     const edition = url.searchParams.get('edition');
