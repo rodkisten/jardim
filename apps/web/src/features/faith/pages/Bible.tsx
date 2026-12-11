@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { readerDb, normalizeReader } from '../../../utils/reader-preferences';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
@@ -13,6 +13,9 @@ import { Button } from '@rodkisten/girassol/react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { biblePath, bookSlug, parseVerseRange } from './bible-location';
+
+import { useBibleStream } from './use-bible-stream';
+import { useBibleScroll } from './use-bible-scroll';
 
 type Edition = { edition_id: string; title: string; kind: string; label: string };
 type Book = { book: string; chapters: number };
@@ -42,7 +45,23 @@ export function Bible() {
   const book = books.data?.find(b=>bookSlug(b.book)===slug)?.book;
   const chapters = useQuery({queryKey:['bible',edition,book,'chapters'],enabled:!!book,queryFn:({signal})=>items<Chapter>(query({book:book ?? ''}),signal)});
   const spans = useQuery({queryKey:['bible',edition,book,chapter],enabled:!!book && !!chapter,queryFn:({signal})=>items<BibleSpan>(query({book:book ?? '',chapter:chapter ?? ''}),signal)});
-  const go = (path: string, selected = edition) => void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})});
+  const go = (path: string, selected = edition) => { const target = path.split('/')[4]; if (target && !path.split('/')[5] && target !== chapter) anchor.current = {edition:selected,book,chapter:target}; void navigate({href:path+'?'+new URLSearchParams({edition:selected,...(immersive?{immersive:'1'}:{})})}); };
+  const infinite = appearance.navigation === 'infinite';
+  const anchor = useRef({edition, book, chapter});
+  if (anchor.current.edition !== edition || anchor.current.book !== book || !infinite || !anchor.current.chapter) anchor.current = {edition, book, chapter};
+  const stream = useBibleStream<BibleSpan>({
+    edition, book: book ?? '', initialChapter: Number(anchor.current.chapter),
+    chapters: chapters.data ?? [], enabled: infinite && !!chapter,
+    load: (number, signal) => items<BibleSpan>(query({book:book ?? '',chapter:String(number)}),signal),
+  });
+  const scroll = useBibleScroll({
+    enabled: infinite && !!chapter && !verses,
+    pageCount: stream.data?.pages.length ?? 0,
+    onChapter: number => {
+      if (String(number) !== chapter) void navigate({href:biblePath(book,number)+'?'+new URLSearchParams(location.searchStr),replace:true,resetScroll:false});
+    },
+    onPreload: () => { if (stream.hasNextPage && !stream.isFetchingNextPage) void stream.fetchNextPage(); },
+  });
   const range = verses ? parseVerseRange(verses) : undefined;
   const annotations = useScriptoriumAnnotations(edition);
   const firstVerse = range?.[0];
@@ -58,7 +77,7 @@ export function Bible() {
   const previous = chapterIndex > 0 ? chapters.data?.[chapterIndex-1] : undefined;
   const next = chapterIndex >= 0 ? chapters.data?.[chapterIndex+1] : undefined;
   return <section className="mx-auto max-w-2xl space-y-3">
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background/95 py-2 backdrop-blur">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
       <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}><ChevronLeft className="size-5" /></Button>
       <Sheet open={navigatorOpen} onOpenChange={setNavigatorOpen}>
         <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span className="flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
@@ -87,7 +106,15 @@ export function Bible() {
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
     {spans.isSuccess && !spans.data.length && <p>Capítulo ainda não indexado.</p>}
     <div className="rounded-lg px-2 py-2" style={{backgroundColor:({system:undefined,graphite:'#202124',sepia:'#e8dcc3',ivory:'#faf8f2',oled:'#000'})[appearance.paper],color:({system:undefined,graphite:'#eee',sepia:'#493e2d',ivory:'#252525',oled:'#eee'})[appearance.paper],fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.font!=='sans'?'Georgia, serif':'inherit'}}>
-    {spans.data?.map((s,i)=><div className={appearance.layout==='continuous'?'contents':undefined} key={s.id+':'+s.sequence}>{s.verse > (spans.data[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(spans.data[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse continuous={appearance.layout==='continuous'} key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={!!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range ? Math.min(range[0],s.verse) : s.verse; const end=range ? Math.max(range[1],s.verse) : s.verse; go(biblePath(book,Number(chapter),start===end?String(start):start+'-'+end));}}/></div> )}
+    <div ref={scroll.root}>
+    {(infinite ? stream.data?.pages ?? [] : [{chapter:Number(chapter),spans:spans.data ?? []}]).map(page=><section key={page.chapter} data-bible-chapter={page.chapter}>
+      {infinite && <h2 className="my-5 text-center text-sm font-medium opacity-70">{book} {page.chapter}</h2>}
+    {page.spans.map((s,i)=><div className={appearance.layout==='continuous'?'contents':undefined} key={s.id+':'+s.sequence}>{s.verse > (page.spans[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(page.spans[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse continuous={appearance.layout==='continuous'} key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={String(page.chapter)===chapter && !!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range && String(page.chapter)===chapter ? Math.min(range[0],s.verse) : s.verse; const end=range && String(page.chapter)===chapter ? Math.max(range[1],s.verse) : s.verse; go(biblePath(book,page.chapter,start===end?String(start):start+'-'+end));}}/></div> )}
+    </section>)}
+    {infinite && <div ref={scroll.sentinel} className="h-4" />}
+    {infinite && stream.isFetchingNextPage && <p className="text-center text-xs opacity-70">Carregando próximo capítulo…</p>}
+    {infinite && stream.isError && <Button variant="outline" onClick={()=>void stream.refetch()}>Tentar novamente</Button>}
+    </div>
     </div>
   </section>;
 }
