@@ -1,3 +1,4 @@
+import { enqueueMedia } from './media-enrichment';
 import { z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 import { youtubeVideo } from '@rodkisten/jardim-capture';
@@ -449,6 +450,11 @@ export async function ingest(request: Request, env: Env, text: string) {
   }
 
   await env.DB.batch(statements);
+  try {
+    const urls = new Set(events.filter(event => event.source === 'google_my_activity' || event.source === 'youtube_history').map(event => event.video?.url ?? event.url));
+    const jobs = [...urls].flatMap(url => { const job = enqueueMedia(env,url); return job ? [job] : []; });
+    if (jobs.length) await env.DB.batch(jobs);
+  } catch { console.warn('media.enqueue_capture_failed'); }
 
   const acknowledged: string[] = [];
   const logStatements: D1PreparedStatement[] = [];
