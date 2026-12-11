@@ -1,3 +1,5 @@
+import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
+import { EditableText } from './inline-editing';
 import { useState } from 'react';
 import { Checkbox, Slider } from 'radix-ui';
 import { Check, Minus, Plus } from 'lucide-react';
@@ -38,8 +40,8 @@ export function Interactive({
           value={block.items.length ? (100 * count) / block.items.length : 0}
         />
         <div className="garden-ui-list">
-          {block.items.map((item) => (
-            <label key={item.id} className="garden-ui-check-row">
+          {block.items.map((item, index) => (
+            <div key={item.id} className="garden-ui-check-row">
               <Checkbox.Root
                 className="garden-ui-checkbox"
                 checked={checked(item)}
@@ -51,10 +53,12 @@ export function Interactive({
                 </Checkbox.Indicator>
               </Checkbox.Root>
               <span className={checked(item) ? 'line-through text-muted-foreground' : ''}>
-                {item.label}
+                <EditableText path={`items.${index}.label`} value={item.label} />
               </span>
-            </label>
+              <GardenCollectionControls path="items" items={block.items} index={index} />
+            </div>
           ))}
+          <GardenCollectionAdd path="items" items={block.items} label="Adicionar tarefa" create={() => ({ id: crypto.randomUUID(), label: 'Nova tarefa', checked: false })} />
         </div>
         <SyncStatus error={state.error} status={state.syncState} />
       </Frame>

@@ -1,3 +1,5 @@
+import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
+import { EditableText } from './inline-editing';
 import type { GardenBlock } from './schema';
 
 const statuses = {
@@ -24,16 +26,17 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
         max={block.steps.length}
       />
       <ol className="space-y-3">
-        {block.steps.map((step) => (
+        {block.steps.map((step, index) => (
           <li key={step.id} className="flex items-start gap-3">
             <span
               aria-hidden="true"
               className={'mt-1.5 size-2 shrink-0 rounded-full ' + statuses[step.status].color}
             />
             <div className="min-w-0 flex-1">
-              <p className="break-words text-sm font-medium">{step.label}</p>
+              <p className="break-words text-sm font-medium"><EditableText path={`steps.${index}.label`} value={step.label} /></p>
               <p className="text-xs text-muted-foreground">{statuses[step.status].label}</p>
             </div>
+            <GardenCollectionControls path="steps" items={block.steps} index={index} min={1} />
             {step.durationMs !== undefined && (
               <span className="text-xs tabular-nums text-muted-foreground">
                 {(step.durationMs / 1000).toLocaleString('pt-BR')} s
@@ -42,6 +45,7 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
           </li>
         ))}
       </ol>
+      <GardenCollectionAdd path="steps" items={block.steps} label="Adicionar etapa" create={() => ({ id: crypto.randomUUID(), label: 'Nova etapa', status: 'pending' as const })} />
     </section>
   );
 }

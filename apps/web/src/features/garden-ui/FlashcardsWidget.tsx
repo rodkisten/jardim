@@ -1,3 +1,5 @@
+import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
+import { EditableText, useGardenInline } from './inline-editing';
 import { useState } from 'react';
 import type { GardenBlock } from './schema';
 
@@ -8,7 +10,21 @@ export function FlashcardsWidget({
 }) {
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const editor = useGardenInline();
   const card = block.cards[index];
+  if (editor) return (
+    <section className="space-y-3 rounded-xl border border-border p-3">
+      <EditableText path="title" value={block.title} />
+      {block.cards.map((item, i) => (
+        <div key={item.id} className="space-y-2 rounded-lg border border-border p-3">
+          <GardenCollectionControls path="cards" items={block.cards} index={i} min={1} />
+          <p><EditableText path={`cards.${i}.question`} value={item.question} /></p>
+          <p className="text-muted-foreground"><EditableText path={`cards.${i}.answer`} value={item.answer} /></p>
+        </div>
+      ))}
+      <GardenCollectionAdd path="cards" items={block.cards} label="Adicionar cartão" create={() => ({ id: crypto.randomUUID(), question: 'Nova pergunta', answer: 'Resposta' })} />
+    </section>
+  );
   function move(offset: number) {
     setIndex((current) => Math.max(0, Math.min(block.cards.length - 1, current + offset)));
     setRevealed(false);
