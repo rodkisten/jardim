@@ -1,3 +1,4 @@
+import { enqueueMedia } from './media-enrichment';
 import { readPreferences } from './preferences';
 import { z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
@@ -409,6 +410,11 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
     count++;
   }
   if (statements.length) await env.DB.batch(statements);
+  try {
+    const ids = new Set(data.items.flatMap(event => event.track.id ? [event.track.id] : []));
+    const jobs = [...ids].flatMap(id => { const job = enqueueMedia(env,'https://open.spotify.com/track/'+id); return job ? [job] : []; });
+    if (jobs.length) await env.DB.batch(jobs);
+  } catch { console.warn('media.enqueue_spotify_failed'); }
   return Response.json({
     processed: count,
     coverage: 'Até 50 músicas recentes; não é histórico completo nem histórico de podcasts.',
