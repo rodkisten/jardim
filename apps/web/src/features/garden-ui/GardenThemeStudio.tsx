@@ -6,6 +6,7 @@ import { GardenMarkdown, readTheme, themeSchema } from './GardenMarkdown';
 import type { z } from 'zod';
 import { Button } from '../../components/ui/button';
 import { Palette } from 'lucide-react';
+import { AtmosphereSwatch } from './AtmosphereSwatch';
 import { useMemo } from 'react';
 const previewBlocks = [
   { version: 1, id: 'preview-progress', type: 'progress', title: 'Progresso', value: 75, max: 100 },
@@ -95,13 +96,13 @@ export function GardenThemeStudio({
       </Button>
       {open && (
         <div className="space-y-3 p-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {presets.map((preset) => (
               <button
                 key={preset.name}
                 type="button"
-                aria-pressed={draft.primary === preset.primary && draft.card === preset.card}
-                className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 aria-pressed:ring-2 aria-pressed:ring-primary"
+                aria-pressed={draft.primary === preset.primary}
+                className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-border p-2 text-xs aria-pressed:ring-2 aria-pressed:ring-primary"
                 onClick={() =>
                   setDraft((old) => ({
                     ...old,
@@ -112,11 +113,7 @@ export function GardenThemeStudio({
                   }))
                 }
               >
-                <span
-                  aria-hidden="true"
-                  className="size-4 rounded-full border border-border"
-                  style={{ backgroundColor: preset.primary }}
-                />
+                <AtmosphereSwatch theme={{ ...draft, primary: preset.primary }} />
                 {preset.name}
               </button>
             ))}
