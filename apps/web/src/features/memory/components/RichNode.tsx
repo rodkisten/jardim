@@ -1,4 +1,5 @@
 import { useContext, type ReactNode } from 'react';
+import { ScriptureInline } from '../../garden-ui/ScriptureInline';
 import { GardenScope } from '../../garden-ui/GardenMarkdown';
 import { GardenWidget } from '../../garden-ui/GardenWidget';
 import { HashtagText } from '../../../components/Hashtag';
@@ -85,6 +86,10 @@ export function RichNode({
         }
       }
       return value;
+    }
+    case 'jardimScripture': {
+      const label = String(attrs(node).label ?? '');
+      return preview ? label : <ScriptureInline label={label} />;
     }
     case 'jardimMedia': {
       const id = attrs(node).id;
