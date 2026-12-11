@@ -9,6 +9,7 @@ type Preview = {
   parserVersion: string;
   contentSha256: string;
   unitCount: number;
+  documents?: { url: string; unitCount: number }[];
   sample: { reference: string; body: string }[];
 };
 
@@ -29,10 +30,11 @@ async function post<T>(path: string, input: unknown): Promise<T> {
 export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   const client = useQueryClient();
   const [url, setUrl] = useState('');
+  const [chapters, setChapters] = useState<string[] | undefined>();
   const [manifest, setManifest] = useState<File | null>(null);
   const preview = useMutation({ mutationFn: async (value: string) => {
     if (manifest && manifest.size > 7 * 1024 * 1024) throw new Error('Manifesto excede 7 MiB.');
-    return post<Preview>('preview', { url: value, manifest: manifest ? JSON.parse(await manifest.text()) : undefined });
+    return post<Preview>('preview', { url: value, chapters, manifest: manifest ? JSON.parse(await manifest.text()) : undefined });
   } });
   const imported = useMutation({
     mutationFn: async (input: Record<string, unknown>) => post('import', { ...input, manifest: manifest ? JSON.parse(await manifest.text()) : undefined }),
@@ -42,7 +44,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
   return (
     <details className="rounded-2xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">Alexandria · Importar por URL</summary>
-      <AlexandriaCatalog onChoose={value => { setUrl(value); preview.reset(); imported.reset(); }} disabled={busy} />
+      <AlexandriaCatalog onChoose={value => { setUrl(value); setChapters(undefined); preview.reset(); imported.reset(); }} onCollection={(catalog, selected) => { setUrl(catalog); setChapters(selected); setManifest(null); preview.reset(); imported.reset(); }} disabled={busy} />
       <form className="mt-4 space-y-3" onSubmit={event => {
         event.preventDefault();
         imported.reset();
@@ -51,17 +53,19 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
         <label className="block text-sm">URL da obra
           <Input type="url" required value={url} disabled={busy} onChange={event => {
             setUrl(event.target.value);
+            setChapters(undefined);
             preview.reset();
             imported.reset();
           }} />
         </label>
-        <label className="block text-sm">Manifesto Poppler (PDF, opcional)
+        {chapters && <p className="text-sm">{chapters.length} páginas selecionadas para uma única obra. <Button type="button" disabled={busy} onClick={() => { setChapters(undefined); preview.reset(); imported.reset(); }}>Limpar seleção</Button></p>}
+        {!chapters && <label className="block text-sm">Manifesto Poppler (PDF, opcional)
           <input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
             setManifest(event.target.files?.[0] ?? null);
             preview.reset();
             imported.reset();
           }} />
-        </label>
+        </label>}
         <Button type="submit" disabled={busy || !url.trim()}>Pré-visualizar</Button>
       </form>
       {preview.data && <form className="mt-4 space-y-3" onSubmit={event => {
@@ -70,13 +74,13 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
         const data = preview.data;
         if (!data || busy) return;
         imported.mutate({
-          url: data.url, expectedSha256: data.sha256, parserVersion: data.parserVersion, contentSha256: data.contentSha256,
+          url: data.url, chapters, expectedSha256: data.sha256, parserVersion: data.parserVersion, contentSha256: data.contentSha256,
           title: fields.get('title'), label: fields.get('label'),
           kind: bibleOnly ? 'bible' : fields.get('kind'),
           permission: { basis: fields.get('basis'), evidence: fields.get('evidence') },
         });
       }}>
-        <p className="text-sm text-muted-foreground">{preview.data.unitCount} unidades encontradas</p>
+        <p className="text-sm text-muted-foreground">{preview.data.unitCount} unidades encontradas{preview.data.documents ? ' em ' + preview.data.documents.length + ' páginas' : ''}</p>
         <div className="max-h-64 overflow-auto rounded-lg border border-border p-3">
           {preview.data.sample.map(unit => <article key={unit.reference} className="mb-3">
             <h3 className="font-semibold">{unit.reference}</h3>
