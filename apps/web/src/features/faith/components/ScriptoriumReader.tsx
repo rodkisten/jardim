@@ -31,7 +31,7 @@ export function ScriptoriumReader({ edition }: { edition: string }) {
     return <Button onClick={() => void query.refetch()}>Tentar novamente</Button>;
   const units = query.data?.pages.flat() ?? [];
   return (
-    <section aria-label="Leitor" className="space-y-5">
+    <section aria-label="Leitor" className="mx-auto max-w-prose space-y-3 pb-28">
       {!units.length && (
         <div className="space-y-3">
           <p className="text-muted-foreground">

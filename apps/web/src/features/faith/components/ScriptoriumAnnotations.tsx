@@ -67,6 +67,7 @@ export function AnnotatedUnit({
 }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
   const [color, setColor] = useState('purple');
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const entries = (state.query.data ?? []).filter((item) => item.unit_id === unit.id);
@@ -103,10 +104,12 @@ export function AnnotatedUnit({
     .sort((a, b) => a - b);
   const disabled = state.mutation.isPending || !state.query.isSuccess;
   return (
-    <article className="space-y-2">
+    <article className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-muted-foreground">{unit.reference}</h3>
-        <div className="flex gap-1">
+        <h3 className="text-[11px] font-medium text-muted-foreground">{unit.reference}{bookmark ? " · Marcado" : ""}</h3>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" aria-label="Ferramentas de anotação" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}><Highlighter className="size-4" /></Button>
+          {toolsOpen && <>
           <Button
             variant="ghost"
             disabled={disabled}
@@ -131,11 +134,12 @@ export function AnnotatedUnit({
           <Button variant="ghost" aria-label="Adicionar nota" onClick={() => setEditing(!editing)}>
             <NotebookPen className="size-4" />
           </Button>
+          </>}
         </div>
       </div>
       <p
         ref={paragraph}
-        className="whitespace-pre-wrap break-words font-serif text-lg leading-relaxed"
+        className="whitespace-pre-wrap break-words font-serif text-base leading-[1.8]"
       >
         {boundaries.slice(0, -1).map((start, index) => {
           const end = boundaries[index + 1]!;
@@ -150,7 +154,7 @@ export function AnnotatedUnit({
           );
         })}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      {toolsOpen && <div className="flex flex-wrap items-center gap-2">
         {Object.keys(tones).map((tone) => (
           <button
             key={tone}
@@ -175,7 +179,7 @@ export function AnnotatedUnit({
             <Trash2 className="size-3" />
           </Button>
         ))}
-      </div>
+      </div>}
       {entries
         .filter((item) => item.kind === 'note')
         .map((item) => (
