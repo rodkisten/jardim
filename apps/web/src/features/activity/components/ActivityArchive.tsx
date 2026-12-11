@@ -121,7 +121,7 @@ export function ActivityArchive({
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
           {[...days].map(([day,records])=><section key={day} data-date-snap={day} className="space-y-3">
-            <h3 className="border-b border-border pb-2 text-sm font-medium capitalize text-muted-foreground">{day==='unknown'?'Data desconhecida':new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'))}</h3>
+            <h3 className="feed-date-header border-b border-border py-2 text-sm font-medium capitalize text-muted-foreground">{day==='unknown'?'Data desconhecida':new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'))}</h3>
             {feedStacks(records, activityStackKey, (item) => item.observedAt).map((stack) => (
             <TimelineMotion
               key={stack[0]!.id}
