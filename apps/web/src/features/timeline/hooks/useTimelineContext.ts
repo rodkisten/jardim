@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { localDay, type Period } from '../../../utils/timeline';
 import { parseTimelineSources, selectTimelineContext } from '../../../utils/timeline-context';
 import { useMemories } from '../../../hooks/useMemories';
+import { activityMemory } from '../../activity/lib/activity-memory';
 import { useTimelineActivities } from './useTimelineActivities';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const periods = [
@@ -19,13 +20,7 @@ export function useTimelineContext() {
   const period: Period = periods.find(([key]) => key === search.period)?.[0] ?? 'all';
   const source = parseTimelineSources(search.source).join(',') || 'all';
   const activities = useTimelineActivities(source);
-  const activityRows = activities.items.map((item) => ({
-    id: 'activity:' + item.id,
-    title: item.detail,
-    body: item.detail + '\n' + item.url,
-    createdAt: item.observedAt,
-    tags: [item.source === 'youtube_history' ? 'youtube' : 'google'],
-  }));
+  const activityRows = activities.items.map(activityMemory);
   const combined = [...state.memories, ...activityRows];
   const query = search.q ?? '';
   const media = search.media ?? 'all';
