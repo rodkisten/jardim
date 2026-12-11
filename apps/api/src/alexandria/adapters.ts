@@ -1,3 +1,4 @@
+import { applyCatechismReferences } from './catechism';
 import { parseHtml } from './html';
 import { identifySource } from './sources';
 
@@ -20,7 +21,10 @@ export async function parseSourceHtml(url: string, html: string) {
   }
   for (const root of roots[source.id] ?? []) {
     const units = await parseHtml(html, root);
-    if (units.length) return { sourceId: source.id, root, units };
+    if (units.length) {
+      const catechism = source.id === 'vatican' && /\/archive\/cathechism_po\//i.test(new URL(url).pathname);
+      return { sourceId: source.id, root, units: catechism ? applyCatechismReferences(units) : units };
+    }
   }
   throw new Error('No readable content found for source');
 }

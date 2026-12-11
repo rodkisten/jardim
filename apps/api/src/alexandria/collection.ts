@@ -3,7 +3,7 @@ import { identifySource } from './sources';
 import { parseSourceHtml } from './adapters';
 import type { ReadingUnit } from './normalize';
 
-export const COLLECTION_VERSION = 'html-collection-v1';
+export const COLLECTION_VERSION = 'html-collection-v2';
 
 export function validateChapterUrls(catalog: string, chapters: unknown): string[] {
   const source = identifySource(catalog);
@@ -35,7 +35,7 @@ export async function acquireCollection(catalog: string, chapters: unknown) {
     const parsed = await parseSourceHtml(original.url, original.html);
     documents.push({ url: original.url, sha256: original.sha256, unitCount: parsed.units.length });
     for (const unit of parsed.units) {
-      units.push({ ...unit, ordinal: units.length, reference: (documents.length + ' · ' + unit.reference).slice(0, 256) });
+      units.push({ ...unit, ordinal: units.length, reference: /^§\d+$/.test(unit.reference) ? unit.reference : (documents.length + ' · ' + unit.reference).slice(0, 256) });
       if (units.length > 50_000) throw new Error('Collection exceeds unit limit');
     }
   }
