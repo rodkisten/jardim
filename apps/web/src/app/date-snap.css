@@ -1,0 +1,3 @@
+html[data-date-snap='true'] { scroll-snap-type: y proximity; scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
+html[data-date-snap='true'] [data-date-snap] { scroll-snap-align: start; scroll-snap-stop: normal; scroll-margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { html[data-date-snap='true'] { scroll-snap-type: none; } }
