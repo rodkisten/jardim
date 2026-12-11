@@ -25,6 +25,15 @@ export function ActivityArchive({
   const filters = useSearch({ from: '/activity' });
   const [draft, setDraft] = useState(filters.q || '');
   useEffect(() => setDraft(filters.q || ''), [filters.q]);
+  const dayFormat = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'});
+  const days = new Map<string, ActivityRecord[]>();
+  for (const item of items) {
+    const date = new Date(item.observedAt);
+    const key = Number.isNaN(date.getTime()) ? 'unknown' : dayFormat.format(date);
+    const group = days.get(key) ?? [];
+    group.push(item);
+    days.set(key,group);
+  }
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -111,14 +120,16 @@ export function ActivityArchive({
         </div>
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
-          {feedStacks(items, activityStackKey, (item) => item.observedAt).map((stack) => (
+          {[...days].map(([day,records])=><section key={day} data-date-snap={day} className="space-y-3">
+            <h3 className="border-b border-border pb-2 text-sm font-medium capitalize text-muted-foreground">{day==='unknown'?'Data desconhecida':new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'))}</h3>
+            {feedStacks(records, activityStackKey, (item) => item.observedAt).map((stack) => (
             <TimelineMotion
               key={stack[0]!.id}
               className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
             >
               <ActivityStack items={stack} />
             </TimelineMotion>
-          ))}
+          ))}</section>)}
         </div>
       )}
       {archive.hasNextPage && (
