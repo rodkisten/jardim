@@ -1,4 +1,5 @@
 import { db as garden } from '../../../utils/db';
+import { LectioBibleLink } from './LectioBibleLink';
 import { LectioStudy } from './LectioStudy';
 import { useEffect, useState } from 'react';
 import { Button } from '@rodkisten/girassol/react';
@@ -127,6 +128,7 @@ export function Lectio({
               <p className="mt-3 whitespace-pre-wrap font-serif text-lg leading-relaxed">
                 {p.content}
               </p>
+              <LectioBibleLink label={p.label} />
             </details>
           ))
         ) : (
