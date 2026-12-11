@@ -4,7 +4,7 @@ import { readTheme, themeStyle } from './GardenMarkdown';
 import { GardenWidget } from './GardenWidget';
 import { parseGardenBlock } from './schema';
 
-export function GardenTimelinePreview({ source }: { source: string }) {
+export function GardenTimelinePreview({ source, scope }: { source: string; scope?: string }) {
   const parts = useMemo(() => gardenMarkdownParts(source), [source]);
   const theme = parts.flatMap((part) => {
     if (part.type !== 'garden') return [];
@@ -28,7 +28,7 @@ export function GardenTimelinePreview({ source }: { source: string }) {
           style={theme ? themeStyle(theme) : undefined}
         >
           <div inert>
-            <GardenWidget source={widgets[0]!} />
+            <GardenWidget source={widgets[0]!} scope={scope} />
           </div>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />
         </div>

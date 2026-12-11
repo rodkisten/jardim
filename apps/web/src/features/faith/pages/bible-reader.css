@@ -1,0 +1,14 @@
+.bible-chapter-title {
+  animation: bible-chapter-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+  text-wrap: balance;
+}
+@keyframes bible-chapter-enter {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bible-chapter-title { animation: none; }
+}
+[data-bible-chapter] {
+  scroll-margin-block-start: 6rem;
+}

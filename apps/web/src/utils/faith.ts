@@ -92,7 +92,7 @@ export const today = () =>
     day: '2-digit',
   }).format(new Date());
 
-export function readings(items: unknown): { label: string; content: string }[] {
+export function readings(items: unknown): { label: string; content: string; reference?: string }[] {
   if (!items || typeof items !== 'object') return [];
   return Object.entries(items).flatMap(([label, value]) => {
     const values = Array.isArray(value) ? value : [value];
@@ -103,6 +103,7 @@ export function readings(items: unknown): { label: string; content: string }[] {
         const entry = item as Entry;
         return {
           label: text(entry.titulo) || text(entry.referencia) || label,
+          reference: text(entry.referencia) || undefined,
           content: text(entry.texto) || text(entry.conteudo),
         };
       })

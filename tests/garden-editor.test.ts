@@ -5,7 +5,7 @@ import {
   createGardenBlock,
   normalizeBlockQuery,
 } from '../apps/web/src/features/garden-ui/catalog';
-import { parseGardenBlock } from '../apps/web/src/features/garden-ui/schema';
+import { GardenBlock, parseGardenBlock } from '../apps/web/src/features/garden-ui/schema';
 import {
   gardenMarkdownParts,
   formatMarkdown,
@@ -16,7 +16,11 @@ const fence = (value: unknown) =>
   '\x60\x60\x60garden\n' + JSON.stringify(value, null, 2) + '\n\x60\x60\x60';
 describe('Garden editor preservation', () => {
   it('covers every catalog type with unique valid blocks', () => {
-    expect(new Set(gardenTemplates.map((t) => t.block.type)).size).toBe(32);
+    const types = gardenTemplates.map((template) => template.block.type);
+    expect(new Set(types).size).toBe(types.length);
+    expect(new Set(types)).toEqual(
+      new Set(GardenBlock.options.map((schema) => schema.shape.type.value)),
+    );
     for (const template of gardenTemplates) {
       const first = createGardenBlock(template),
         second = createGardenBlock(template);

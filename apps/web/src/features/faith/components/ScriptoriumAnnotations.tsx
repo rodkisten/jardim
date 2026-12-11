@@ -26,10 +26,11 @@ export function useScriptoriumAnnotations(edition: string) {
   const key = ['scriptorium', 'annotations', edition];
   const query = useQuery({
     queryKey: key,
+    enabled: Boolean(edition),
     queryFn: async ({ signal }): Promise<Annotation[]> => {
       const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), { signal });
       if (!response.ok) throw Error('Anotações indisponíveis');
-      return (await response.json()).items;
+      return ((await response.json()) as { items: Annotation[] }).items;
     },
   });
   const mutation = useMutation({
@@ -60,16 +61,19 @@ const tones: Record<string, string> = {
 export function AnnotatedUnit({
   unit,
   state,
+  immersive = false,
 }: {
   unit: { id: number; reference: string; body: string };
+  immersive?: boolean;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
   const [color, setColor] = useState('purple');
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const entries = (state.query.data ?? []).filter((item) => item.unit_id === unit.id);
-  const bookmark = entries.find((item) => item.kind === 'bookmark');
+  const bookmark = entries.find((item) => item.kind === 'bookmark' && item.start_offset === null && item.end_offset === null);
   const highlights = entries.filter((item) => item.kind === 'highlight');
   function mark() {
     const selection = window.getSelection();
@@ -102,10 +106,12 @@ export function AnnotatedUnit({
     .sort((a, b) => a - b);
   const disabled = state.mutation.isPending || !state.query.isSuccess;
   return (
-    <article className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-muted-foreground">{unit.reference}</h3>
-        <div className="flex gap-1">
+    <article className="space-y-1">
+      {!immersive && <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[11px] font-medium text-muted-foreground">{unit.reference}{bookmark ? " · Marcado" : ""}</h3>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" aria-label="Ferramentas de anotação" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}><Highlighter className="size-4" /></Button>
+          {toolsOpen && <>
           <Button
             variant="ghost"
             disabled={disabled}
@@ -130,11 +136,12 @@ export function AnnotatedUnit({
           <Button variant="ghost" aria-label="Adicionar nota" onClick={() => setEditing(!editing)}>
             <NotebookPen className="size-4" />
           </Button>
+          </>}
         </div>
-      </div>
+      </div>}
       <p
         ref={paragraph}
-        className="whitespace-pre-wrap break-words font-serif text-lg leading-relaxed"
+        className="whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
       >
         {boundaries.slice(0, -1).map((start, index) => {
           const end = boundaries[index + 1]!;
@@ -149,7 +156,7 @@ export function AnnotatedUnit({
           );
         })}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      {!immersive && toolsOpen && <div className="flex flex-wrap items-center gap-2">
         {Object.keys(tones).map((tone) => (
           <button
             key={tone}
@@ -174,7 +181,7 @@ export function AnnotatedUnit({
             <Trash2 className="size-3" />
           </Button>
         ))}
-      </div>
+      </div>}
       {entries
         .filter((item) => item.kind === 'note')
         .map((item) => (
@@ -190,7 +197,7 @@ export function AnnotatedUnit({
             </Button>
           </div>
         ))}
-      {editing && (
+      {!immersive && editing && (
         <form
           className="space-y-2"
           onSubmit={(event) => {

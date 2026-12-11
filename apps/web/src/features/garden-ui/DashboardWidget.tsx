@@ -1,6 +1,7 @@
 import type { GardenBlock } from './schema';
 
 import { InlineGardenText } from './InlineGardenText';
+import { parseDashboardNumber } from './dashboard-number';
 
 type Dashboard = Extract<GardenBlock, { type: 'dashboard' }>;
 
@@ -45,13 +46,8 @@ export function DashboardWidget({
                 onSave={
                   onChange &&
                   ((value) => {
-                    const normalized = value.trim().replace(/\./g, '').replace(',', '.');
-                    if (
-                      /^[+-]?\d+(?:\.\d+)?$/.test(normalized) &&
-                      Number.isFinite(Number(normalized))
-                    ) {
-                      updateMetric(metric.id, { value: Number(normalized) });
-                    }
+                    const parsed = parseDashboardNumber(value);
+                    if (parsed !== null) updateMetric(metric.id, { value: parsed });
                   })
                 }
               />

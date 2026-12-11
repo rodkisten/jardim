@@ -1,3 +1,5 @@
+import { QuizWidget } from './QuizWidget';
+import { StudyCardWidget } from './StudyCardWidget';
 import { BibleReferenceWidget } from './BibleReferenceWidget';
 import { OverviewWidget } from './overview/OverviewWidget';
 import type { GardenBlock } from './schema';
@@ -32,6 +34,10 @@ import { LinksWidget } from './LinksWidget';
 import { ProjectBoardWidget } from './ProjectBoardWidget';
 export function RenderBlock({ block, scope }: { block: GardenBlock; scope?: string }) {
   switch (block.type) {
+    case 'quiz':
+      return <QuizWidget key={JSON.stringify(block)} block={block} />;
+    case 'study-card':
+      return <StudyCardWidget block={block} />;
     case 'bible-reference':
       return <BibleReferenceWidget block={block} />;
     case 'overview':

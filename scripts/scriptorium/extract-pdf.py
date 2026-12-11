@@ -3,16 +3,13 @@ import argparse
 import hashlib
 import json
 import pathlib
-import subprocess
+from pdf_extract import extract_text
 import os
 
 def extract(source: pathlib.Path, destination: pathlib.Path) -> None:
     """Preserve physical page boundaries and original extracted text."""
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    raw = subprocess.run(
-        ["pdftotext", "-layout", "-enc", "UTF-8", str(source), "-"],
-        check=True, capture_output=True,
-    ).stdout.decode("utf-8")
+    raw = extract_text(source)
     pages = raw.split("\f")
     if pages[-1] == "":
         pages.pop()
