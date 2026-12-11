@@ -11,6 +11,7 @@ import { useScrollActions } from '../hooks/useScrollActions';
 import { RouteMotion } from '../react/RouteMotion';
 import { LayoutEditToggle } from '../components/LayoutEditToggle';
 import { SyncStatus } from '../components/SyncStatus';
+import { ReaderNavigation } from './ReaderNavigation';
 import { AppHeader } from './AppHeader';
 import { BottomNavigation } from './BottomNavigation';
 import { ModuleExplorer } from './ModuleExplorer';
@@ -108,8 +109,9 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? 'true' : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      {!immersiveBible && !noteEditing && <AppHeader insights={preferences.modules.insights} />}
+      {!immersiveBible && !noteEditing && <AppHeader insights={preferences.modules.insights} pathname={pathname} />}
 
+      {noteEditing && <div className="px-4 pt-1"><ReaderNavigation pathname={pathname}/></div>}
       <main
         className={
           'jardim-main px-4 pt-1 sm:px-8' +
@@ -136,9 +138,9 @@ export function Shell() {
         )}
       </main>
 
-      {!immersiveBible && !readingNote && <BottomNavigation pathname={pathname} editing={editing} />}
+      {pathname === '/' && <BottomNavigation pathname={pathname} editing={editing} />}
       <FloatingCreateAction visible={!immersiveBible && canShowCreateAction} />
-      {!immersiveBible && !noteEditing && (!readingNote || exploring) && <ModuleExplorer exploring={exploring} />}
+      {pathname === '/' && <ModuleExplorer exploring={exploring} />}
     </div>
   );
 }
