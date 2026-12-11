@@ -1,10 +1,19 @@
 import './ui/surface-shapes.css';
 import './timeline-presence.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { Music2, Video } from 'lucide-react';
 import { loadLink } from '../utils/link-cache';
 import { musicDB } from '../utils/music-insights-local';
+
+const SPOTIFY_TRACK_RE = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/;
+
+type LinkMetadata = {
+  title: string;
+  image?: Blob;
+  imageAsset?: string;
+};
+
 export function MediaArtworkCard({
   href,
   title,
@@ -18,54 +27,75 @@ export function MediaArtworkCard({
   provider?: string;
   lookupListening?: boolean;
 }) {
-  const { ref, ready } = useNearViewport<HTMLAnchorElement>('640px');
-  const [metadata, setMetadata] = useState<{ title: string; image?: Blob; imageAsset?: string }>();
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>('900px');
+  const [metadata, setMetadata] = useState<LinkMetadata>();
   const [listening, setListening] = useState<{ artist: string; album?: string }>();
+  const [backdropFailed, setBackdropFailed] = useState(false);
+  const [backdropReady, setBackdropReady] = useState(false);
+  const [assetFailed, setAssetFailed] = useState(false);
+  const [imageHidden, setImageHidden] = useState(false);
+
+  // Dispara busca no IndexedDB e cache/rede em paralelo
   useEffect(() => {
     if (!ready) return;
+
     let active = true;
+    const controller = new AbortController();
+
+    setMetadata(undefined);
     setListening(undefined);
-    const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href)?.[1];
-    if (id && lookupListening && !subtitle)
+    setBackdropFailed(false);
+    setBackdropReady(false);
+    setAssetFailed(false);
+    setImageHidden(false);
+
+    const trackId = SPOTIFY_TRACK_RE.exec(href)?.[1];
+    if (trackId && lookupListening && !subtitle) {
       void musicDB.listening
         .where('trackId')
-        .equals('spotify:track:' + id)
+        .equals(`spotify:track:${trackId}`)
         .first()
         .then((row) => {
           if (active) setListening(row);
         })
         .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [href, lookupListening, subtitle, ready]);
-  const [image, setImage] = useState('');
-  const [backdropFailed, setBackdropFailed] = useState(false);
-  const [backdropReady, setBackdropReady] = useState(false);
-  useEffect(() => {
-    if (!ready) return;
-    const controller = new AbortController();
-    setMetadata(undefined);
+    }
+
     void loadLink(href, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setMetadata(value);
       })
       .catch(() => {});
-    return () => controller.abort();
-  }, [href, ready]);
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [href, lookupListening, subtitle, ready]);
+
+  // Gera a ObjectURL sem disparar re-render extra
+  const blobUrl = useMemo(() => {
+    if (!metadata?.image) return '';
+    return URL.createObjectURL(metadata.image);
+  }, [metadata?.image]);
+
   useEffect(() => {
-    setImage('');
-    setBackdropFailed(false);
-    setBackdropReady(false);
-    if (metadata?.imageAsset) {
-      setImage(metadata.imageAsset);
-      return;
-    }
-    if (!metadata?.image) return;
-    const url = URL.createObjectURL(metadata.image);
-    setImage(url);
-    return () => URL.revokeObjectURL(url);
-  }, [metadata]);
+    return () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [blobUrl]);
+
+  const image = imageHidden
+    ? ''
+    : (!assetFailed && metadata?.imageAsset) || blobUrl;
+
+  const isMetadataLoading = !metadata && (!title || !subtitle);
+  const isAmbientLoading = !backdropReady && !backdropFailed;
+
+  const resolvedTitle = title || metadata?.title;
+  const resolvedSubtitle =
+    subtitle || [listening?.artist, listening?.album].filter(Boolean).join(' · ');
+
   return (
     <a
       ref={ref}
@@ -76,51 +106,95 @@ export function MediaArtworkCard({
       className="jardim-artwork-entry relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle [--squircle-radius:22px] p-4 text-white focus-visible:outline focus-visible:outline-primary"
       style={{ backgroundColor: '#252525' }}
     >
+      {/* Skeleton pulsando no fundo enquanto o ambient não carrega */}
+      {isAmbientLoading && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 animate-pulse bg-white/[0.04] backdrop-blur-md"
+        />
+      )}
+
+      {/* Imagem backdrop original (?preset=ambient) */}
       {metadata?.imageAsset && !backdropFailed && (
         <img
-          src={metadata.imageAsset + '?preset=ambient'}
+          src={`${metadata.imageAsset}?preset=ambient`}
           onLoad={() => setBackdropReady(true)}
           onError={() => setBackdropFailed(true)}
           alt=""
           loading="eager"
           decoding="async"
           data-loaded={backdropReady}
-          className="jardim-artwork-ambient pointer-events-none absolute inset-0 -z-10 size-full object-cover"
+          className={`jardim-artwork-ambient pointer-events-none absolute inset-0 -z-10 size-full object-cover transition-opacity duration-300 ${
+            backdropReady ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       )}
+
       <span className="pointer-events-none absolute inset-0 -z-10 bg-black/25" />
-      <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle [--squircle-radius:12px] bg-black/30 shadow-lg">
+
+      {/* Capa com skeleton sutil enquanto a imagem não aparece */}
+      <span
+        className={`relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle [--squircle-radius:12px] bg-black/30 shadow-lg ${
+          !image && isMetadataLoading ? 'animate-pulse bg-white/[0.06]' : ''
+        }`}
+      >
         {provider === 'Spotify' ? (
           <Music2 aria-hidden="true" className="size-6 text-white/70" />
         ) : (
           <Video aria-hidden="true" className="size-6 text-white/70" />
         )}
+
         {image && (
           <img
             src={image}
             alt=""
             loading="eager"
-            fetchPriority="low"
+            fetchPriority="high"
             decoding="async"
             className="absolute inset-0 size-full object-cover"
             onError={() => {
-              if (metadata?.imageAsset === image && metadata.image) {
-                setMetadata({ ...metadata, imageAsset: undefined });
-              } else setImage('');
+              if (!assetFailed && metadata?.imageAsset) {
+                setAssetFailed(true);
+              } else {
+                setImageHidden(true);
+              }
             }}
           />
         )}
       </span>
-      <span className="min-w-0 space-y-1">
+
+      {/* Textos com skeleton quase transparente durante o fetch */}
+      <span className="min-w-0 flex-1 space-y-1.5">
         <span className="block text-xs font-medium text-white/70">{provider}</span>
-        <span className="block break-words text-base font-semibold">
-          {title || metadata?.title || 'Abrir mídia'}
-        </span>
-        {(subtitle || listening) && (
-          <span className="block break-words text-sm text-white/90">
-            {subtitle || [listening?.artist, listening?.album].filter(Boolean).join(' · ')}
+
+        {resolvedTitle ? (
+          <span className="block break-words text-base font-semibold">
+            {resolvedTitle}
+          </span>
+        ) : isMetadataLoading ? (
+          <span
+            aria-hidden="true"
+            className="block h-5 w-3/4 animate-pulse rounded-md bg-white/[0.07]"
+          />
+        ) : (
+          <span className="block break-words text-base font-semibold">
+            Abrir mídia
           </span>
         )}
+
+        {resolvedSubtitle ? (
+          <span className="block break-words text-sm text-white/90">
+            {resolvedSubtitle}
+          </span>
+        ) : (
+          isMetadataLoading && (
+            <span
+              aria-hidden="true"
+              className="block h-4 w-1/2 animate-pulse rounded-md bg-white/[0.05]"
+            />
+          )
+        )}
+
         <span className="block text-xs text-white/80">Abrir no {provider} ↗</span>
       </span>
     </a>
