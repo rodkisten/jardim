@@ -3,7 +3,7 @@ import { identifySource } from './sources';
 import { parseSourceHtml } from './adapters';
 import type { ReadingUnit } from './normalize';
 
-export const COLLECTION_VERSION = 'html-collection-v6';
+export const COLLECTION_VERSION = 'html-collection-v7';
 
 export function validateChapterUrls(catalog: string, chapters: unknown): string[] {
   const source = identifySource(catalog);

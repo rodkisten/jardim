@@ -1,11 +1,11 @@
-import { z } from '@rodkisten/jardim-contracts';
+import { resolveNoteTitle, z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 
 const Publication = z
   .object({
     section: z.enum(['fides-et-ratio', 'sacra-scriptura', 'bibliotheca']),
     key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
-    title: z.string().trim().min(1).max(160),
+    title: z.string().trim().max(160).default(''),
     markdown: z.string().trim().min(1).max(100000),
     tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
   })
@@ -20,7 +20,7 @@ export async function publishFaith(env: Env, raw: string) {
   }
   const parsed = Publication.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Publicação inválida' }, { status: 400 });
-  const entry = parsed.data;
+  const entry = { ...parsed.data, title: resolveNoteTitle(parsed.data.title, parsed.data.markdown) };
   const digest = await hash('jardim:faith:v1:' + entry.section + ':' + entry.key);
   const id = [
     digest.slice(0, 8),

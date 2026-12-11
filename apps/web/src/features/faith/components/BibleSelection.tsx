@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { Copy, Share2, X, Bookmark, Highlighter, BookOpen } from 'lucide-react';
 import { useScriptoriumAnnotations } from './ScriptoriumAnnotations';
+import { bibleDisplayText } from './bible-display-text';
 import type { BibleSpan } from './BibleVerse';
 
 export function BibleSelection({ spans, label, clear, edition }: { spans: BibleSpan[]; label: string; clear: () => void; edition: string }) {
@@ -10,7 +11,7 @@ export function BibleSelection({ spans, label, clear, edition }: { spans: BibleS
   const [busy, setBusy] = useState(false);
   const [color, setColor] = useState('purple');
   const [feedback, setFeedback] = useState('');
-  const passage = label + '\n' + spans.map(s => (s.sequence === 0 ? s.verse+s.part+' ' : '') + (s.sequence === 0 ? s.text.replace(new RegExp('^\\s*'+s.verse+s.part+'(?=\\s|[^0-9])'), '') : s.text).replace(/\s+/g,' ').trim()).join('\n');
+  const passage = label + '\n' + spans.map((s, i) => (s.sequence === 0 ? (i ? '\n' : '') + s.verse+s.part+' ' : ' ') + bibleDisplayText(s)).join('');
   async function save(kind: 'bookmark' | 'highlight' | 'note') {
     setBusy(true);
     let saved = 0;

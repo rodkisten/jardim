@@ -1,4 +1,5 @@
 export { z } from 'zod';
+export { resolveNoteTitle } from './note-title';
 import { z } from 'zod';
 // Restrict rich text to JSON-compatible values. HTML is never accepted on the wire.
 const RichValue: z.ZodType<unknown> = z.lazy(() =>
@@ -25,7 +26,7 @@ export type RichDocument = z.infer<typeof RichDocument>;
 export const Memory = z
   .object({
     id: z.uuid(),
-    title: z.string().trim().min(1).max(160),
+    title: z.string().trim().max(160).default(''),
     body: z
       .string()
       .trim()

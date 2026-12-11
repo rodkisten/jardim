@@ -6,6 +6,10 @@ SINGLE_CHAPTER = frozenset({'Abdias', 'Filêmon', '2 João', '3 João', 'Judas'}
 # Stable chapter limits for books without edition-dependent chapter divisions.
 CHAPTER_LIMITS = {"Gênesis":50,"Êxodo":40,"Levítico":27,"Números":36,"Deuteronômio":34,"Josué":24,"Juízes":21,"Rute":4,"1 Samuel":31,"2 Samuel":24,"1 Reis":22,"2 Reis":25,"1 Crônicas":29,"2 Crônicas":36,"Esdras":10,"Neemias":13,"Salmos":150,"Provérbios":31,"Eclesiastes":12,"Cântico dos Cânticos":8,"Mateus":28,"Marcos":16,"Lucas":24,"João":21,"Atos dos Apóstolos":28,"Romanos":16,"1 Coríntios":16,"2 Coríntios":13,"Gálatas":6,"Efésios":6,"Filipenses":4,"Colossenses":4,"1 Tessalonicenses":5,"2 Tessalonicenses":3,"1 Timóteo":6,"2 Timóteo":4,"Tito":3,"Hebreus":13,"Tiago":5,"1 Pedro":5,"2 Pedro":3,"1 João":5,"Apocalipse":22}
 CHAPTER_LIMITS.update({book: 1 for book in SINGLE_CHAPTER})
+CHAPTER_LIMITS.update({'Isaías': 66, 'Jeremias': 52, 'Ezequiel': 48, 'Naum': 3, 'Habacuc': 3})
+
+# Initially guard the chapter with a reported indexing defect.
+VERSE_LIMITS = {('Isaías', 57): 21}
 
 @dataclass
 class Sequence:
@@ -51,6 +55,8 @@ class Sequence:
             self.part = ""
             return "candidate"
         if kind != "verse" or not self.chapter:
+            return "ambiguous"
+        if number > VERSE_LIMITS.get((self.book, self.chapter), 176):
             return "ambiguous"
         part = marker.get("part", "")
         if number == self.verse and (self.part, part) in {("a", "b"), ("b", "c")}:

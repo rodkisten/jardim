@@ -12,3 +12,8 @@
 [data-bible-chapter] {
   scroll-margin-block-start: 6rem;
 }
+
+.bible-stream { overflow-anchor: auto; }
+.bible-stream > section { overflow-anchor: auto; }
+.bible-stream > div { overflow-anchor: none; }
+.bible-chapter-title { animation-duration: 280ms; animation-timing-function: cubic-bezier(.16,1,.3,1); }

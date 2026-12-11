@@ -24,6 +24,7 @@ export function useBibleStream<T>(options: {
         staleTime: 300_000,
       }),
     }),
+    getPreviousPageParam: first => [...chapters].reverse().find(c => c.chapter < first.chapter)?.chapter,
     getNextPageParam: last => chapters.find(c => c.chapter > last.chapter)?.chapter,
     staleTime: 300_000,
   });

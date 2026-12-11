@@ -1,4 +1,4 @@
-import { MutationReceipt, Snapshot, z } from '@rodkisten/jardim-contracts';
+import { MutationReceipt, Snapshot, resolveNoteTitle, z } from '@rodkisten/jardim-contracts';
 import { hash } from './auth';
 import { mutate } from './revisions';
 
@@ -7,7 +7,7 @@ const Entry = z
     operationId: z.uuid(),
     createdAt: z.iso.datetime(),
     baseRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    title: z.string().trim().min(1).max(160),
+    title: z.string().trim().max(160).default(''),
     markdown: z.string().trim().min(1).max(100000),
     tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   })
@@ -59,7 +59,7 @@ export async function publishEntry(env: Env, key: string, raw: string) {
       kind: entry.baseRevision === 0 ? 'create' : 'edit',
       memory: {
         id,
-        title: entry.title,
+        title: resolveNoteTitle(entry.title, entry.markdown),
         body: entry.markdown,
         tags: entry.tags,
         createdAt: entry.createdAt,
