@@ -38,8 +38,8 @@ export function BibleAppearance({ value, onChange }: { value: ReadingAppearance;
         <Segments label="Tipografia" options={ [['editorial','Serifada'],['sans','Sem serifa']] as const } value={value.font} change={font=>onChange({...value,font})}/>
         <Segments label="Espaçamento" options={ [[1.4,'Compacto'],[1.7,'Normal'],[1.9,'Amplo']] as const } value={value.leading} change={leading=>onChange({...value,leading})}/>
         <fieldset className="space-y-2"><legend className="text-xs font-medium text-muted-foreground">Papel</legend><div className="grid grid-cols-5 gap-2">{papers.map(([key,label,bg,fg])=><button key={key} type="button" aria-pressed={value.paper===key} onClick={()=>onChange({...value,paper:key})} className="grid justify-items-center gap-1 text-[10px]"><span className="grid aspect-square w-full place-items-center rounded-xl border border-border font-serif text-xl transition-all" style={{background:bg,color:fg,outline:value.paper===key?'2px solid var(--foreground)':'none',outlineOffset:2}}>Aa</span>{label}</button>)}</div></fieldset>
-        <Segments label="Diagramação" options={ [['verses','Versículos'],['continuous','Texto corrido']] as const } value={value.layout} change={layout=>onChange({...value,layout})}/>
-        <Segments label="Navegação" options={ [['chapter','Por capítulo'],['infinite','Infinita']] as const } value={value.navigation} change={navigation=>onChange({...value,navigation})}/>
+        <Segments label="Diagramação" options={ [['verses','Versículos'],['continuous','Texto corrido']] as const } value={value.layout ?? "verses"} change={layout=>onChange({...value,layout})}/>
+        <Segments label="Navegação" options={ [['chapter','Por capítulo'],['infinite','Infinita']] as const } value={value.navigation ?? "chapter"} change={navigation=>onChange({...value,navigation})}/>
         <Button variant="ghost" className="w-full text-xs text-muted-foreground" onClick={()=>onChange(defaultAppearance)}>Restaurar padrão</Button>
       </div>
     </SheetContent>
