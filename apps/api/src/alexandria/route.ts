@@ -36,7 +36,10 @@ export async function alexandriaRoute(
     }
     const result = await importHtmlEdition(db, bucket, owner, input);
     return reply(result, 201);
-  } catch {
-    return reply({ error: 'Import failed; verify source and edition metadata' }, 422);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    const safe = /^(Unsupported source|Redirect outside source|Invalid redirect|Invalid source response \(HTTP \d{3}; [\w/+.-]+\)|Source exceeds byte limit|Redirect limit exceeded|No readable content found for source|Expected HTML catalog|Unsupported HTML source|HTML exceeds import limit)$/.test(message);
+    console.warn('Alexandria operation failed', error instanceof Error ? error.name : 'Unknown');
+    return reply({ error: safe ? message : 'Import failed; verify source and edition metadata' }, 422);
   }
 }

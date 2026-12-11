@@ -19,7 +19,10 @@ async function post<T>(path: string, input: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!response.ok) throw new Error('Não foi possível concluir a operação (' + response.status + ').');
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Não foi possível concluir a operação (' + response.status + ').');
+  }
   return response.json();
 }
 

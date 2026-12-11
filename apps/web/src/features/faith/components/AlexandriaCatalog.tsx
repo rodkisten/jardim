@@ -14,7 +14,10 @@ export function AlexandriaCatalog({ onChoose, disabled }: { onChoose: (url: stri
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: value }),
       });
-      if (!response.ok) throw new Error('Não foi possível consultar o catálogo.');
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(typeof result?.error === 'string' ? result.error : 'Não foi possível consultar o catálogo.');
+      }
       return response.json();
     },
   });
