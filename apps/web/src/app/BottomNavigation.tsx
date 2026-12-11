@@ -10,6 +10,8 @@ import { reorderSurface, useSurfaceLayout } from '../hooks/useSurfaceLayout';
 interface BottomNavigationProps {
   pathname: string;
   editing: boolean;
+  rail?: boolean;
+  onNavigate?: () => void;
 }
 
 interface NavStyleVars extends CSSProperties {
@@ -42,7 +44,7 @@ function isRouteActive(pathname: string, targetPath: string): boolean {
   return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
 }
 
-export function BottomNavigation({ pathname, editing }: BottomNavigationProps) {
+export function BottomNavigation({ pathname, editing, rail = false, onNavigate }: BottomNavigationProps) {
   const { modules } = useModules();
   const order = useSurfaceLayout('navigation');
 
@@ -71,6 +73,7 @@ export function BottomNavigation({ pathname, editing }: BottomNavigationProps) {
     }
   }
 
+  if (rail) return <nav aria-label="Navegação principal" className="grid gap-1">{visibleItems.map(({to,label,icon:Icon})=><Link key={to} to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted" activeProps={{className:'bg-muted font-semibold'}} activeOptions={{exact:to==='/'}}><Icon className="size-5"/>{label}</Link>)}</nav>;
   return (
     <LayoutSortable order={visibleItems.map((item) => item.to)} onChange={handleReorder}>
       <nav
