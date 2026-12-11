@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTr
 import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
 import { BibleSelection } from '../components/BibleSelection';
-import { BibleBookPicker } from '../components/BibleBookPicker';
+import { BibleBookPicker, canonicalBookOrder } from '../components/BibleBookPicker';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
 import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select';
@@ -83,9 +83,17 @@ export function Bible() {
   const chapterIndex = chapters.data?.findIndex(c=>String(c.chapter)===chapter) ?? -1;
   const previous = chapterIndex > 0 ? chapters.data?.[chapterIndex-1] : undefined;
   const next = chapterIndex >= 0 ? chapters.data?.[chapterIndex+1] : undefined;
+  const orderedBooks = canonicalBookOrder.map(name=>books.data?.find(item=>bookSlug(item.book)===bookSlug(name))?.book).filter((name):name is string=>!!name);
+  const bookIndex = book ? orderedBooks.indexOf(book) : -1;
+  const previousBook = bookIndex>0 ? orderedBooks[bookIndex-1] : undefined;
+  const nextBook = bookIndex>=0 ? orderedBooks[bookIndex+1] : undefined;
+  const previousBookChapters = useQuery({queryKey:['bible',edition,previousBook,'chapters'],enabled:!!previousBook&&!previous&&!!chapter,queryFn:({signal})=>items<Chapter>(query({book:previousBook??''}),signal)});
+  const nextBookChapters = useQuery({queryKey:['bible',edition,nextBook,'chapters'],enabled:!!nextBook&&!next&&!!chapter,queryFn:({signal})=>items<Chapter>(query({book:nextBook??''}),signal)});
+  const previousPath = previous ? biblePath(book,previous.chapter) : previousBook && previousBookChapters.data?.length ? biblePath(previousBook,previousBookChapters.data.at(-1)?.chapter) : undefined;
+  const nextPath = next ? biblePath(book,next.chapter) : nextBook && nextBookChapters.data?.length ? biblePath(nextBook,nextBookChapters.data[0].chapter) : undefined;
   return <section className="mx-auto max-w-2xl space-y-3">
     <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
-      <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previous} onClick={()=>previous && go(biblePath(book,previous.chapter))}><ChevronLeft className="size-5" /></Button>
+      <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previousPath} onClick={()=>previousPath && go(previousPath)}><ChevronLeft className="size-5" /></Button>
       <Sheet open={navigatorOpen} onOpenChange={open=>{setNavigatorOpen(open);if(open)setNavigatorStep(book?'chapter':'book');}}>
         <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span key={book+':'+chapter} className="bible-chapter-title flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4">
@@ -105,7 +113,7 @@ export function Bible() {
           </div>
         </SheetContent>
       </Sheet>
-      <Button variant="ghost" aria-label="Próximo capítulo" disabled={!next} onClick={()=>next && go(biblePath(book,next.chapter))}><ChevronRight className="size-5" /></Button>
+      <Button variant="ghost" aria-label="Próximo capítulo" disabled={!nextPath} onClick={()=>nextPath && go(nextPath)}><ChevronRight className="size-5" /></Button>
       <Button variant="ghost" aria-label={immersive?'Sair do modo imersivo':'Modo imersivo'} onClick={()=>{const params=new URLSearchParams(location.searchStr);if(immersive)params.delete('immersive');else params.set('immersive','1');void navigate({href:location.pathname+'?'+params});}}>{immersive?<Minimize2 className="size-4"/>:<Maximize2 className="size-4"/>}</Button>
       <BibleAppearance value={appearance} onChange={setAppearance} />
     </header>
