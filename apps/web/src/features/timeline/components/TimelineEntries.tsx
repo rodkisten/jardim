@@ -1,3 +1,4 @@
+import { ActivityEntry } from '../../activity/components/ActivityEntry';
 import { TimelineMotion } from '../../../components/TimelineMotion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -63,11 +64,13 @@ export function TimelineEntries({
   mode,
   compact,
   context,
+  activities,
 }: {
   memories: Memory[];
   mode: Mode;
   compact: boolean;
   context?: TimelineSearch;
+  activities?: ReadonlyMap<string, import('../../activity/lib/types').ActivityRecord>;
 }) {
   const listening = useLiveQuery(async () => {
     const ids = [
@@ -159,7 +162,9 @@ export function TimelineEntries({
             style={{ '--timeline-index': Math.min(index, 5) } as CSSProperties}
             className={entryClass(memory, mode)}
           >
-            {memory.id.startsWith('activity:') ? (
+            {activities?.has(memory.id) ? (
+              <ActivityEntry item={activities.get(memory.id)!} />
+            ) : memory.id.startsWith('activity:') ? (
               <article className="space-y-2 rounded-xl border border-border bg-card p-3">
                 <div className="text-xs text-muted-foreground">
                   {memory.tags.includes('youtube') ? 'YouTube' : 'Google'}
