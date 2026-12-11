@@ -1,6 +1,7 @@
 import type { GardenBlock } from './schema';
 
 import { EditableText, EditableNumber } from './inline-editing';
+import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
 
 type Dashboard = Extract<GardenBlock, { type: 'dashboard' }>;
 
@@ -16,6 +17,7 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
             key={metric.id}
             className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
           >
+            <GardenCollectionControls path="metrics" items={block.metrics} index={index} min={1} />
             <p className="break-words text-xs text-muted-foreground">
               <EditableText path={`metrics.${index}.title`} value={metric.title} />
             </p>
@@ -32,6 +34,7 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
           </div>
         ))}
       </div>
+      <GardenCollectionAdd path="metrics" items={block.metrics} max={12} label="Adicionar métrica" create={() => ({ id: crypto.randomUUID(), title: 'Nova métrica', value: 0 })} />
     </section>
   );
 }
