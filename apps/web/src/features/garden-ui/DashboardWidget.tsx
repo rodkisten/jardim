@@ -1,3 +1,4 @@
+import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
 import type { GardenBlock } from './schema';
 
 import { EditableText, EditableNumber } from './inline-editing';
@@ -11,10 +12,12 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
       <h3 className="text-sm font-medium">
         <EditableText path="title" value={block.title} />
       </h3>
+      <GardenSortableCollection items={block.metrics} path="metrics">
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
         {block.metrics.map((metric, index) => (
-          <div
+          <GardenSortableItem
             key={metric.id}
+            id={metric.id}
             className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
           >
             <GardenCollectionControls path="metrics" items={block.metrics} index={index} min={1} />
@@ -31,9 +34,10 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
                 {metric.change.toLocaleString('pt-BR')}%
               </p>
             )}
-          </div>
+          </GardenSortableItem>
         ))}
       </div>
+      </GardenSortableCollection>
       <GardenCollectionAdd path="metrics" items={block.metrics} max={12} label="Adicionar métrica" create={() => ({ id: crypto.randomUUID(), title: 'Nova métrica', value: 0 })} />
     </section>
   );
