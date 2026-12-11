@@ -30,7 +30,7 @@ export function useScriptoriumAnnotations(edition: string) {
     queryFn: async ({ signal }): Promise<Annotation[]> => {
       const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), { signal });
       if (!response.ok) throw Error('Anotações indisponíveis');
-      return (await response.json()).items;
+      return ((await response.json()) as { items: Annotation[] }).items;
     },
   });
   const mutation = useMutation({
