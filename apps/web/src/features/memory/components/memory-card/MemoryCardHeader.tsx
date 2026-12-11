@@ -5,10 +5,11 @@ import { memorySource, sources } from '../../../../utils/timeline';
 import { timelineKind } from '../../../../utils/timeline-presentation';
 import { memoryTransitionEnabled } from '../../../../utils/memory-transition';
 import { Link } from '@tanstack/react-router';
-import { BookOpen, Music2, Video, CloudSun, Image, MoreHorizontal, FileChartColumn } from 'lucide-react';
+import { BookOpen, Music2, Video, CloudSun, Image, MoreHorizontal, FileChartColumn, Search } from 'lucide-react';
 const icons = {
   diary: BookOpen,
   youtube: Video,
+  google: Search,
   spotify: Music2,
   culture: Image,
   weather: CloudSun,
