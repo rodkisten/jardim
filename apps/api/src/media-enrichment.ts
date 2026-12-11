@@ -1,5 +1,5 @@
 import { enqueueAmbientVariants, processAmbientVariants } from './ambient-variants';
-import { linkPreview, normalizeUrl } from './link-preview';
+import { linkPreview, loadImage, normalizeUrl } from './link-preview';
 import { persistLinkPreview, readPreviewAsset } from './preview-assets';
 
 export function enqueueMedia(env: Env, raw: string, historical = false) {
@@ -47,7 +47,8 @@ export async function processMediaEnrichment(env: Env) {
     try {
       const request = new URL('/v2/link-preview',env.APP_ORIGIN);
       request.searchParams.set('url',row.url);
-      const response = await persistLinkPreview(env,await linkPreview(request));
+      const direct = await spotifyArtworkPreview(env, row.url);
+      const response = await persistLinkPreview(env,direct ?? await linkPreview(request));
       if (!response.ok) throw Error('Preview unavailable');
       const data = await response.json() as {imageAsset?:string};
       const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(data.imageAsset ?? '')?.[1];
@@ -73,4 +74,18 @@ export async function processMediaEnrichment(env: Env) {
     }));
   }
   await processAmbientVariants(env);
+}
+
+/** Prefer trusted Spotify CDN artwork, retaining ordinary preview fallback. */
+async function spotifyArtworkPreview(env: Env, url: string) {
+  const id = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(url)?.[1];
+  if (!id) return undefined;
+  const event = await env.DB.prepare("SELECT payload FROM integration_events WHERE source='spotify' AND json_valid(payload) AND json_extract(payload,'$.trackId')=? AND json_type(payload,'$.album.images')='array' ORDER BY received_at DESC LIMIT 1").bind(id).first<{payload:string}>();
+  if (!event) return undefined;
+  const data = JSON.parse(event.payload) as {title?:string; artists?:{name:string}[]; album?:{images?:{url:string}[]}};
+  const artwork = data.album?.images?.find(item => /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]+$/i.test(item.url));
+  if (!artwork) return undefined;
+  const image = await loadImage(artwork.url,url,fetch);
+  if (!image) return undefined;
+  return Response.json({title:data.title,description:data.artists?.map(a=>a.name).join(', '),host:'open.spotify.com',image});
 }
