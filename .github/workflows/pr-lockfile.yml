@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: read
 concurrency:
   group: jardim-pr-lockfile-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -30,7 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@rodkisten'
       - name: Resolve and verify lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
           pnpm install --frozen-lockfile --ignore-scripts
