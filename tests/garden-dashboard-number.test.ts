@@ -8,4 +8,8 @@ it('parses pt-BR dashboard values and rejects malformed grouping', () => {
   expect(parseDashboardNumber('1.2')).toBeNull();
   expect(parseDashboardNumber('')).toBeNull();
   expect(parseDashboardNumber('Infinity')).toBeNull();
+  expect(parseDashboardNumber('1.234.567,89012')).toBe(1234567.89012);
+  expect(parseDashboardNumber('12.34,56')).toBeNull();
+  expect(parseDashboardNumber('1e3')).toBeNull();
+  expect(parseDashboardNumber('  +12,5  ')).toBe(12.5);
 });

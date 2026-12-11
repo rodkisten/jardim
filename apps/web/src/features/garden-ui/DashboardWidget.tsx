@@ -1,61 +1,27 @@
 import type { GardenBlock } from './schema';
 
-import { InlineGardenText } from './InlineGardenText';
-import { parseDashboardNumber } from './dashboard-number';
+import { EditableText, EditableNumber } from './inline-editing';
 
 type Dashboard = Extract<GardenBlock, { type: 'dashboard' }>;
 
-export function DashboardWidget({
-  block,
-  onChange,
-}: {
-  block: Dashboard;
-  onChange?: (block: Dashboard) => void;
-}) {
-  const updateMetric = (id: string, patch: Partial<Dashboard['metrics'][number]>) =>
-    onChange?.({
-      ...block,
-      metrics: block.metrics.map((metric) => (metric.id === id ? { ...metric, ...patch } : metric)),
-    });
+export function DashboardWidget({ block }: { block: Dashboard }) {
   return (
     <section className="space-y-3 rounded-xl border border-border p-3">
       <h3 className="text-sm font-medium">
-        <InlineGardenText
-          value={block.title}
-          label="Título do painel"
-          onSave={onChange && ((title) => onChange({ ...block, title }))}
-        />
+        <EditableText path="title" value={block.title} />
       </h3>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        {block.metrics.map((metric) => (
+        {block.metrics.map((metric, index) => (
           <div
             key={metric.id}
             className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-3"
           >
             <p className="break-words text-xs text-muted-foreground">
-              <InlineGardenText
-                value={metric.title}
-                label="Título da métrica"
-                onSave={onChange && ((title) => updateMetric(metric.id, { title }))}
-              />
+              <EditableText path={`metrics.${index}.title`} value={metric.title} />
             </p>
             <p className="break-all text-xl font-semibold tabular-nums">
-              <InlineGardenText
-                value={metric.value.toLocaleString('pt-BR')}
-                label="Valor da métrica"
-                onSave={
-                  onChange &&
-                  ((value) => {
-                    const parsed = parseDashboardNumber(value);
-                    if (parsed !== null) updateMetric(metric.id, { value: parsed });
-                  })
-                }
-              />
-              <InlineGardenText
-                value={metric.unit ?? ''}
-                label="Unidade da métrica"
-                onSave={onChange && ((unit) => updateMetric(metric.id, { unit }))}
-              />
+              <EditableNumber path={`metrics.${index}.value`} value={metric.value} />
+              <EditableText path={`metrics.${index}.unit`} value={metric.unit ?? ''} />
             </p>
             {metric.change !== undefined && (
               <p className="text-xs tabular-nums text-muted-foreground">
