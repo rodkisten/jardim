@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { localDay, sources, type Period, type Source } from '../../../utils/timeline';
-import { selectTimelineContext } from '../../../utils/timeline-context';
+import { localDay, type Period } from '../../../utils/timeline';
+import { parseTimelineSources, selectTimelineContext } from '../../../utils/timeline-context';
 import { useMemories } from '../../../hooks/useMemories';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const periods = [
@@ -16,9 +16,7 @@ export function useTimelineContext() {
   const search = useSearch({ from: '/timeline' });
   const navigate = useNavigate({ from: '/timeline' });
   const period: Period = periods.find(([key]) => key === search.period)?.[0] ?? 'all';
-  const source = Object.keys(sources).includes(search.source ?? '')
-    ? (search.source as Source)
-    : 'all';
+  const source = parseTimelineSources(search.source).join(',') || 'all';
   const query = search.q ?? '';
   const media = search.media ?? 'all';
   const mode: 'editorial' | 'compact' | 'album' =
