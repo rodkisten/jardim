@@ -3,17 +3,30 @@ import { GardenInspector } from './GardenInspector';
 import { Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import { createRoot } from 'react-dom/client';
+import { DashboardWidget } from './DashboardWidget';
+import { parseGardenBlock } from './schema';
 import { GardenWidget } from './GardenWidget';
 import { StudyInlineEditor } from './StudyInlineEditor';
 import { readTheme } from './GardenMarkdown';
 
 function Preview({ source, save, editable }: { source: string; save: (value: string) => void; editable: boolean }) {
   if (readTheme(source)?.success) return null;
+  const parsed = parseGardenBlock(source);
   return (
     <div className="not-prose space-y-2 font-sans">
-      {editable && <StudyInlineEditor source={source} save={save} />}
-      <GardenWidget source={source} />
-      <GardenInspector source={source} save={save} />
+      {editable && <StudyInlineEditor key={source} source={source} save={save} />}
+      {editable && parsed.ok && parsed.block.type === 'dashboard' ? (
+        <DashboardWidget
+          block={parsed.block}
+          onChange={(block) => {
+            const next = JSON.stringify(block, null, 2);
+            if (parseGardenBlock(next).ok) save(next);
+          }}
+        />
+      ) : (
+        <GardenWidget source={source} />
+      )}
+      {editable && <GardenInspector source={source} save={save} />}
     </div>
   );
 }
@@ -36,7 +49,6 @@ export const GardenCodeViews = Extension.create({
               const render = () =>
                 root.render(
                   <Preview
-                    key={current.textContent}
                     source={current.textContent}
                     editable={view.editable}
                     save={(value) => {
