@@ -26,6 +26,7 @@ export function useScriptoriumAnnotations(edition: string) {
   const key = ['scriptorium', 'annotations', edition];
   const query = useQuery({
     queryKey: key,
+    enabled: Boolean(edition),
     queryFn: async ({ signal }): Promise<Annotation[]> => {
       const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), { signal });
       if (!response.ok) throw Error('Anotações indisponíveis');
@@ -69,7 +70,7 @@ export function AnnotatedUnit({
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const entries = (state.query.data ?? []).filter((item) => item.unit_id === unit.id);
-  const bookmark = entries.find((item) => item.kind === 'bookmark');
+  const bookmark = entries.find((item) => item.kind === 'bookmark' && item.start_offset === null && item.end_offset === null);
   const highlights = entries.filter((item) => item.kind === 'highlight');
   function mark() {
     const selection = window.getSelection();
