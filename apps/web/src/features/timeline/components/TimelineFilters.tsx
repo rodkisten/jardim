@@ -51,22 +51,24 @@ export function TimelineFilters({
             ))}
           </select>
         </label>
-        <label className="text-xs text-muted-foreground">
-          Origem
-          <select
-            className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground"
-            value={source}
-            onChange={(event) => update({ source: event.target.value })}
-          >
-            <option value="all">Todas</option>
-            {Object.entries(sources).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs text-muted-foreground">
+        <fieldset className="col-span-2 space-y-2">
+          <legend className="text-xs text-muted-foreground">Origens</legend>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={source === 'all'} onClick={() => update({ source: undefined })} className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+              Todas
+            </button>
+            {Object.entries(sources).map(([key, label]) => {
+              const selected = source === 'all' ? [] : source.split(',');
+              const active = selected.includes(key);
+              return (
+                <button key={key} type="button" aria-pressed={active} onClick={() => update({ source: (active ? selected.filter((item) => item !== key) : [...selected, key]).join(',') || undefined })} className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+ <label className="text-xs text-muted-foreground">
           Conteúdo
           <select
             className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground"
