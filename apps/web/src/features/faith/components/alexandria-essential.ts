@@ -16,8 +16,8 @@ export const essentialWorks = [
 ] as const;
 
 export const readingWishlist = [
-  'Bíblia de Jerusalém', 'Compêndio do Catecismo', 'Catecismo Romano', 'Código de Direito Canônico',
-  'Fides et Ratio', 'Didaquê', 'Carta aos Coríntios (Clemente)', 'Cartas de Inácio de Antioquia',
+  'Bíblia de Jerusalém', 'Catecismo Romano', 'Código de Direito Canônico',
+  'Didaquê', 'Carta aos Coríntios (Clemente)', 'Cartas de Inácio de Antioquia',
   'Carta aos Filipenses (Policarpo)', 'Apologias (Justino)', 'Contra as Heresias (Irineu)',
   'Confissões (Agostinho)', 'História Eclesiástica (Eusébio)', 'Suma Teológica',
   'Imitação de Cristo', 'Castelo Interior', 'Noite Escura', 'Exercícios Espirituais',
