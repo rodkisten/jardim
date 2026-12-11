@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '../../../components/ui/sheet';
 import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { BibleAppearance, defaultAppearance } from '../components/BibleAppearance';
+import { BibleSelection } from '../components/BibleSelection';
 import { BibleBookPicker } from '../components/BibleBookPicker';
 import { BibleVerse, type BibleSpan } from '../components/BibleVerse';
 import { useScriptoriumAnnotations } from '../components/ScriptoriumAnnotations';
@@ -75,7 +76,7 @@ export function Bible() {
       <BibleAppearance value={appearance} onChange={setAppearance} />
     </header>
     <p className="text-xs text-muted-foreground">Índice experimental · podem faltar versículos. Confira o original.</p>
-    {range && <div className="flex items-center justify-between rounded-md bg-muted px-3 py-1 text-sm"><span>Versículos {range[0]}{range[1]!==range[0] ? "–"+range[1] : ""}</span><Button variant="ghost" onClick={()=>go(biblePath(book,Number(chapter)))}>Limpar seleção</Button></div>}
+    {range && <BibleSelection key={location.pathname} spans={(spans.data ?? []).filter(s=>s.verse>=range[0] && s.verse<=range[1])} label={book+' '+chapter+':'+range[0]+(range[1]!==range[0]?'–'+range[1]:'')} clear={()=>go(biblePath(book,Number(chapter)))} />}
     {!chapter && <Button variant="outline" onClick={()=>setNavigatorOpen(true)}>Escolher livro e capítulo</Button>}
     {(catalog.isError || books.isError || chapters.isError || spans.isError) && <p role="alert">Não foi possível carregar o índice.</p>}
     {books.isSuccess && !books.data.length && <p>Índice ainda não disponível para esta edição.</p>}
