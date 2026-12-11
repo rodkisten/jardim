@@ -4,8 +4,8 @@ import { Button, Input } from '@rodkisten/girassol/react';
 
 type Candidate = { url: string; title: string; format: string };
 
-export function AlexandriaCatalog({ onChoose, onCollection, disabled }: { onChoose: (url: string) => void; onCollection: (catalog: string, chapters: string[]) => void; disabled: boolean }) {
-  const [url, setUrl] = useState('');
+export function AlexandriaCatalog({ onChoose, onCollection, disabled, initialUrl = '' }: { initialUrl?: string; onChoose: (url: string) => void; onCollection: (catalog: string, chapters: string[]) => void; disabled: boolean }) {
+  const [url, setUrl] = useState(initialUrl);
   const [selected, setSelected] = useState<string[]>([]);
   const [filter, setFilter] = useState('');
   const discovery = useMutation({
@@ -24,7 +24,7 @@ export function AlexandriaCatalog({ onChoose, onCollection, disabled }: { onChoo
   });
   const items = discovery.data?.items.filter(item => (item.title + ' ' + item.url).toLowerCase().includes(filter.toLowerCase())) ?? [];
   return (
-    <details className="mt-3 rounded-xl border border-border p-3">
+    <details open={initialUrl ? true : undefined} className="mt-3 rounded-xl border border-border p-3">
       <summary className="cursor-pointer text-sm font-semibold">Explorar catálogo de obras</summary>
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); setSelected([]); discovery.mutate(url.trim()); }}>
         <Input type="url" required value={url} placeholder="URL do catálogo" onChange={event => setUrl(event.target.value)} />
