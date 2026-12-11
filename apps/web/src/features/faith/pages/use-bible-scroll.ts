@@ -3,10 +3,12 @@ import { useEffect, useRef } from 'react';
 export function useBibleScroll(options: {
   enabled: boolean;
   onChapter: (chapter: number) => void;
+  onPrevious: () => void;
   onPreload: () => void;
   pageCount: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const callbacks = useRef(options);
   useEffect(() => { callbacks.current = options; }, [options]);
@@ -28,9 +30,13 @@ export function useBibleScroll(options: {
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) callbacks.current.onPreload();
-    }, { rootMargin: '0px 0px 1000px 0px' });
+      for (const entry of entries) if (entry.isIntersecting) {
+        if (entry.target === end) callbacks.current.onPreload();
+        else if (window.scrollY > 0) callbacks.current.onPrevious();
+      }
+    }, { rootMargin: '800px 0px 1000px 0px' });
     observer.observe(end);
+    if (top.current) observer.observe(top.current);
     window.addEventListener('scroll', schedule, { passive: true, capture: true });
     window.addEventListener('resize', schedule);
     schedule();
@@ -41,5 +47,5 @@ export function useBibleScroll(options: {
       cancelAnimationFrame(frame);
     };
   }, [options.enabled, options.pageCount]);
-  return { root, sentinel };
+  return { root, sentinel, top };
 }
