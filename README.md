@@ -27,6 +27,13 @@
 
 Para experimentar, publique o kitchen sink como Markdown (modo Markdown/Split do editor), mantendo os fences `garden` e IDs. Abra a memória completa para interagir; a timeline mostra uma indicação compacta. A prévia não grava respostas na memória. O JSON original permanece no documento, enquanto os valores dos controles são mantidos separadamente no Dexie. Ative a sincronização de cards em Configurações → Privacidade → Jardim Cloud; o envio manual ou automático usa a fila existente. Valores grandes demais permanecem locais e conflitos exigem escolha explícita.
 
+### Clorofila III · ordenação visual de coleções (11/12/2026)
+
+- [x] Reordenação por arraste, teclado ou botões de movimentação em dashboard, pipeline, flashcards, checklist, projetos, grid, abas, accordion, links, galeria, timeline e linhas de tabela.
+- [x] Movimentação de colunas com atualização atômica dos cabeçalhos e células; IDs existentes e formato dos documentos preservados.
+- [x] Testes de contrato das 12 coleções, limites e integridade das tabelas; typecheck, build e testes executados no Orb.
+- [ ] Smoke de arraste no Safari/iPhone, incluindo foco e rolagem durante a edição.
+
 ### Feed privado de atividades · 05/12/2026
 
 - [x] Cards com identidade do conteúdo, destino original, previews Open Graph/oEmbed e thumbnails reaproveitando o serviço de links e o cache Dexie existentes.
