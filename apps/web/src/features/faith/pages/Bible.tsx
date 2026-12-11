@@ -102,7 +102,7 @@ export function Bible() {
   const previousPath = previous ? biblePath(book,previous.chapter) : previousBook && previousBookChapters.data?.length ? biblePath(previousBook,previousBookChapters.data.at(-1)?.chapter) : undefined;
   const nextPath = next ? biblePath(book,next.chapter) : nextBook && nextBookChapters.data?.length ? biblePath(nextBook,nextBookChapters.data[0].chapter) : undefined;
   return <section className="mx-auto max-w-2xl space-y-3">
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
+    <header className="bible-reader-header sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background py-2">
       <Button variant="ghost" aria-label="Capítulo anterior" disabled={!previousPath} onClick={()=>previousPath && go(previousPath)}><ChevronLeft className="size-5" /></Button>
       <Sheet open={navigatorOpen} onOpenChange={open=>{setNavigatorOpen(open);if(open)setNavigatorStep(book?'chapter':'book');}}>
         <SheetTrigger asChild><button type="button" className="min-w-0 flex-1 text-center"><span key={book+':'+chapter} className="bible-chapter-title flex items-center justify-center gap-1 font-semibold">{book ? book+' '+(chapter ?? '') : 'Sagrada Escritura'}<ChevronDown className="size-4" /></span><span className="block truncate text-xs text-muted-foreground">{editions.find(e=>e.edition_id===edition)?.title ?? 'Escolher edição'}</span></button></SheetTrigger>
@@ -137,8 +137,9 @@ export function Bible() {
     <div className="rounded-lg px-2 py-2" style={{backgroundColor:({system:undefined,graphite:'#202124',sepia:'#e8dcc3',ivory:'#faf8f2',oled:'#000'})[appearance.paper],color:({system:undefined,graphite:'#eee',sepia:'#493e2d',ivory:'#252525',oled:'#eee'})[appearance.paper],fontSize:appearance.size,lineHeight:appearance.leading,fontFamily:appearance.font!=='sans'?'Georgia, serif':'inherit'}}>
     <div ref={scroll.root} className="bible-stream">
     {infinite && <div ref={scroll.top} className="h-px" />}
-    {(infinite ? stream.data?.pages ?? [] : [{book:book ?? '',chapter:Number(chapter),spans:spans.data ?? []}]).map(page=><section key={page.book+':'+page.chapter} data-bible-book={page.book} data-bible-chapter={page.chapter}>
-      {infinite && <h2 className="my-5 text-center text-sm font-medium opacity-70">{page.book} {page.chapter}</h2>}
+    {(infinite ? stream.data?.pages ?? [] : [{book:book ?? '',chapter:Number(chapter),spans:spans.data ?? []}]).map((page,index,pages)=><section key={page.book+':'+page.chapter} data-bible-book={page.book} data-bible-chapter={page.chapter}>
+      {infinite && (index===0 || pages[index-1]?.book!==page.book) && <div className="bible-book-divider"><span aria-hidden="true">✦</span><small>Sagrada Escritura</small><h2>{page.book}</h2></div>}
+      {infinite && <h3 className="bible-chapter-divider">Capítulo {page.chapter}</h3>}
     {page.spans.map((s,i)=><div className={appearance.layout==='continuous'?'contents':undefined} key={s.id+':'+s.sequence}>{s.verse > (page.spans[i-1]?.verse ?? 0)+1 && <p className="my-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Versículos {(page.spans[i-1]?.verse ?? 0)+1}–{s.verse-1} ainda não indexados.</p>}<BibleVerse continuous={appearance.layout==='continuous'} key={s.id+':'+s.sequence} span={s} edition={edition} state={annotations} selected={page.book===book && String(page.chapter)===chapter && !!range && s.verse>=range[0] && s.verse<=range[1]} select={()=>{const start=range && page.book===book && String(page.chapter)===chapter ? Math.min(range[0],s.verse) : s.verse; const end=range && page.book===book && String(page.chapter)===chapter ? Math.max(range[1],s.verse) : s.verse; go(biblePath(page.book,page.chapter,start===end?String(start):start+'-'+end));}}/></div> )}
     </section>)}
     {infinite && <div ref={scroll.sentinel} className="h-4" />}
