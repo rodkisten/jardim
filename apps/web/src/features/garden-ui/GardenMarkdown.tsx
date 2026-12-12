@@ -3,7 +3,7 @@ import { SocialPreview } from "../editor/components/CulturalEmbedNode";
 import { parseSocialMarker } from "../../utils/social-marker";
 import { GardenCodeBlock } from "./GardenCodeBlock";
 import { useMountTiming } from "../../app/observability/useMountTiming";
-import { createContext, useMemo } from "react";
+import { createContext, useMemo, type CSSProperties } from "react";
 import { readTheme, themeStyle } from "./theme-tokens";
 export { readTheme, themeSchema, themeStyle } from "./theme-tokens";
 import { gardenMarkdownParts } from "../../utils/markdown-engine";
@@ -63,7 +63,11 @@ export function GardenMarkdown({
     <>
       {parts.map((part, i) => {
         if (part.type === "html")
-          return <ScriptureHtml key={i} html={part.html} />;
+          return (
+            <div key={i} className="jardim-editorial-text" style={theme ? { color: "inherit", "--editorial-accent": theme.primary } as CSSProperties : undefined}>
+              <ScriptureHtml html={part.html} />
+            </div>
+          );
         if (part.type === "social") {
           const marker = parseSocialMarker(part.source);
           return marker ? (
