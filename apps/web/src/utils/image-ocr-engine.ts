@@ -1,3 +1,4 @@
+import { preprocessOcrPixels } from "./image-ocr-preprocess";
 import { createWorker, OEM, type Worker } from "tesseract.js";
 async function rasterize(blob: Blob): Promise<Blob> {
   // Decode browser-supported formats (including AVIF/WebP) and bound the OCR raster.
@@ -20,6 +21,10 @@ async function rasterize(blob: Blob): Promise<Blob> {
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    preprocessOcrPixels(pixels.data);
+    context.putImageData(pixels, 0, 0);
+
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((value) =>
         value ? resolve(value) : reject(Error("Imagem inválida.")),
