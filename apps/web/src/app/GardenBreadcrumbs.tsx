@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useSearch } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
@@ -33,9 +34,20 @@ function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
 }
 
 function FaithBreadcrumbs() {
-  const { view, date } = useSearch({ from: '/faith' });
+  const { view, date, work } = useSearch({ from: '/faith' });
+  const selected = (view === 'library' || view === 'scripture') && work;
+  const catalog = useQuery({
+    queryKey: ['scriptorium', 'catalog'],
+    enabled: Boolean(selected),
+    queryFn: async ({ signal }): Promise<{ edition_id: string; title: string }[]> => {
+      const response = await fetch('/faith/scriptorium', { signal, credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Biblioteca indisponível');
+      return (await response.json()).items;
+    },
+  });
+  const title = selected ? catalog.data?.find((item) => item.edition_id === work)?.title : undefined;
   const destination = faithDestinations({ type: '' }).find((item) => item.id === view);
-  return <BreadcrumbTrail label={destination?.title ?? 'Santuário'} faithDate={date} faithChild={Boolean(destination)} />;
+  return <BreadcrumbTrail label={title ?? destination?.title ?? 'Santuário'} faithSection={title ? destination?.title : undefined} faithView={view} faithDate={date} faithChild={Boolean(destination)} />;
 }
 
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
@@ -80,10 +92,12 @@ function BreadcrumbModuleMenu() {
   );
 }
 
-function BreadcrumbTrail({ label, memory = false, context, faithChild = false, faithDate }: {
+function BreadcrumbTrail({ label, memory = false, context, faithChild = false, faithDate, faithSection, faithView }: {
   label?: string;
   faithChild?: boolean;
   faithDate?: string;
+  faithSection?: string;
+  faithView?: string;
   memory?: boolean;
   context?: import('../utils/timeline-context').TimelineSearch;
 }) {
@@ -102,6 +116,12 @@ function BreadcrumbTrail({ label, memory = false, context, faithChild = false, f
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
             <Link to="/faith" search={{ date: faithDate }} className="transition-colors hover:text-foreground">Santuário</Link>
+          </li>
+        )}
+        {faithSection && (
+          <li className="flex min-w-0 shrink-0 items-center gap-2">
+            <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
+            <Link to="/faith" search={{ view: faithView, date: faithDate }} className="max-w-24 truncate transition-colors hover:text-foreground sm:max-w-none">{faithSection}</Link>
           </li>
         )}
         {memory && (
