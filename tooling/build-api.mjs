@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { copyFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { builtinModules } from "node:module";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 await import("./build-capture.mjs");
 await import("./build-pwa.mjs");
@@ -16,7 +17,7 @@ await build({
   format: "esm",
   platform: "browser",
   // These runtime modules are supplied by Workers with nodejs_compat.
-  external: ["node:*", "cloudflare:*"],
+  external: [...builtinModules, "node:*", "cloudflare:*"],
   target: "es2022",
   plugins: [
     {

@@ -1008,7 +1008,7 @@ export function createWorker(
     async scheduled(
       _controller: ScheduledController,
       env: Env,
-      __ctx?: ExecutionContext,
+      _ctx?: ExecutionContext,
     ) {
       try {
         await enrichCapturedPages(env);
@@ -1043,7 +1043,7 @@ export function createWorker(
         throw new Error("Scheduled Spotify sync failed");
       }
     },
-    async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+    async fetch(request: Request, env: Env, _ctx?: ExecutionContext) {
       const requestId = crypto.randomUUID();
       const url = new URL(request.url);
       let response: Response;
@@ -1076,7 +1076,11 @@ export function createWorker(
         );
       }
       if (response.status >= 500 && !reportedFailure) {
-        reportFailure("response", new Error("Worker returned HTTP 5xx"), requestId);
+        reportFailure(
+          "response",
+          new Error("Worker returned HTTP 5xx"),
+          requestId,
+        );
       }
       const result = new Response(response.body, response);
       // Renew only authenticated HTML navigations, never failed requests or logout.

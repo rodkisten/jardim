@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { createWorker } from "../apps/api/src/index";
 import {
   createEventFilter,
   createFailureReporter,
@@ -10,7 +11,9 @@ const dsn = "https://test-key@errors.migos.club/2";
 const requestId = "12345678-1234-1234-1234-123456789abc";
 
 it("uses only the configured Rustrak project and disables optional telemetry", () => {
-  expect(sentryOptions({ RUSTRAK_DSN: dsn, APP_RELEASE: "a".repeat(40) })).toMatchObject({
+  expect(
+    sentryOptions({ RUSTRAK_DSN: dsn, APP_RELEASE: "a".repeat(40) }),
+  ).toMatchObject({
     dsn,
     enabled: true,
     release: "a".repeat(40),
@@ -39,7 +42,9 @@ it("captures caught failures and attaches only a valid request ID", () => {
     tags: { source: "request", request_id: requestId },
   });
   report("session", error, "private");
-  expect(capture).toHaveBeenLastCalledWith(error, { tags: { source: "session" } });
+  expect(capture).toHaveBeenLastCalledWith(error, {
+    tags: { source: "session" },
+  });
 });
 
 it("keeps safe stack locations but discards private event data", () => {
@@ -64,7 +69,12 @@ it("keeps safe stack locations but discards private event data", () => {
   });
   expect(event).toMatchObject({
     release: "a".repeat(40),
-    tags: { runtime: "cloudflare-worker", service: "jardim-api", source: "request", request_id: requestId },
+    tags: {
+      runtime: "cloudflare-worker",
+      service: "jardim-api",
+      source: "request",
+      request_id: requestId,
+    },
     exception: {
       values: [{
         type: "TypeError",
@@ -99,4 +109,30 @@ it("isolates SDK capture failures", () => {
   } finally {
     warn.mockRestore();
   }
+});
+
+it("reports a caught request exception once and preserves the 500 response", async () => {
+  const failure = new Error("database unavailable");
+  const report = vi.fn();
+  const worker = createWorker(report);
+  const env = {
+    APP_ORIGIN: "https://jardim.migos.club",
+    JARDIM_PASSWORD: "test",
+    DB: { prepare: () => { throw failure; } },
+  } as unknown as Env;
+  const response = await worker.fetch(
+    new Request(env.APP_ORIGIN + "/auth/login", {
+      method: "POST",
+      headers: { origin: env.APP_ORIGIN },
+      body: "password=test",
+    }),
+    env,
+  );
+  expect(response.status).toBe(500);
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenCalledWith(
+    "request",
+    failure,
+    response.headers.get("X-Request-ID"),
+  );
 });

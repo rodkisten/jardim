@@ -25,7 +25,7 @@ type Capture = (
   context: { tags: Record<string, string> },
 ) => unknown;
 
-const requestIdPattern = /^[a-f0-9-]{36}$/i;
+const requestIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const releasePattern = /^[a-f0-9]{40}$/i;
 
 export function rustrakDsn(value?: string) {
@@ -117,8 +117,10 @@ export function createEventFilter(now = Date.now) {
       timestamp: event.timestamp,
       platform: "javascript",
       level: "error",
-      environment: event.environment,
-      release: releasePattern.test(event.release ?? "") ? event.release : undefined,
+      environment: "production",
+      release: releasePattern.test(event.release ?? "")
+        ? event.release
+        : undefined,
       exception: exception ? { values: exception } : undefined,
       message: exception?.length ? undefined : "Worker failure: " + source,
       fingerprint: exception?.some((value) => value.stacktrace.frames?.length)
