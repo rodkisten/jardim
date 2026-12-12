@@ -1,0 +1,97 @@
+import { liveQuery } from "dexie";
+import { db } from "./db";
+import {
+  imageOcrIndex,
+  processOcrJob,
+  reconcileOcrJobs,
+  type OcrMemory,
+  type OcrSource,
+} from "./image-ocr-index";
+
+const isImage = (type: string) =>
+  /^image\/(?:jpeg|png|webp|avif|gif|bmp|tiff|heic|heif)$/i.test(
+    type.split(";")[0],
+  );
+
+async function source(id: string): Promise<OcrSource> {
+  const local = await db.attachments.get(id);
+  if (local) return isImage(local.blob.type) ? local.blob : "unsupported";
+  if (!navigator.onLine) return null;
+  // Only fetch private, immutable attachments already referenced by a synced memory.
+  const url = "/v2/media/" + encodeURIComponent(id);
+  const options = {
+    credentials: "same-origin" as const,
+    cache: "no-store" as const,
+  };
+  const head = await fetch(url, {
+    ...options,
+    method: "HEAD",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!head.ok) return null;
+  if (!isImage(head.headers.get("Content-Type") ?? "")) return "unsupported";
+  const response = await fetch(url, {
+    ...options,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) return null;
+  const image = await response.blob();
+  if (!isImage(image.type) || !image.size || image.size > 12 * 1024 * 1024)
+    throw Error("Anexo OCR inválido.");
+  return image;
+}
+
+export function startImageOcr() {
+  let current: OcrMemory[] | undefined;
+  let dirty = false;
+  let running = false;
+  let stopped = false;
+  let lastReconciled = 0;
+
+  async function tick() {
+    if (
+      stopped ||
+      running ||
+      !current ||
+      document.visibilityState !== "visible"
+    )
+      return;
+    running = true;
+    try {
+      if (dirty || Date.now() - lastReconciled > 60000) {
+        dirty = false;
+        await reconcileOcrJobs(imageOcrIndex, current);
+        lastReconciled = Date.now();
+      }
+      if (stopped || document.visibilityState !== "visible") return;
+      await processOcrJob(imageOcrIndex, source, async (image) => {
+        const { recognizeImage } = await import("./image-ocr-engine");
+        return recognizeImage(image);
+      });
+    } catch {
+      // The diary remains usable even if IndexedDB or OCR initialization is unavailable.
+      dirty = true;
+    } finally {
+      running = false;
+    }
+  }
+
+  const subscription = liveQuery(() => db.memories.toArray()).subscribe({
+    next(memories) {
+      current = memories;
+      dirty = true;
+      void tick();
+    },
+  });
+  const wake = () => void tick();
+  const interval = setInterval(wake, 15000);
+  window.addEventListener("online", wake);
+  document.addEventListener("visibilitychange", wake);
+  return () => {
+    stopped = true;
+    subscription.unsubscribe();
+    clearInterval(interval);
+    window.removeEventListener("online", wake);
+    document.removeEventListener("visibilitychange", wake);
+  };
+}

@@ -81,6 +81,12 @@ test('period navigation clamps month ends and leap years without timezone-hour a
   expect(movePeriod('2026-01-01', 'week', -1)).toBe('2025-12-25');
   expect(movePeriod('2026-03-08', 'day', 1)).toBe('2026-03-09');
 });
+test('search includes private indexed OCR text without modifying memory content', () => {
+  const imageText = new Map([['segunda', 'São Paulo\nDocumento 2026']]);
+  expect(selectMemories(all, { ...options('all'), query: 'sao paulo documento', imageText }).map((item) => item.id)).toEqual(['segunda']);
+  expect(selectMemories(all, { ...options('all'), query: 'Documento 2026', imageText, source: 'spotify' })).toEqual([]);
+  expect(all[0].body).toBe('Uma memória');
+});
 test('grouping uses local days and source labels and preserves descending instants', () => {
   const sorted = selectMemories(all, options('all'));
   const groups = groupMemories(sorted, 'America/Sao_Paulo', 'day');

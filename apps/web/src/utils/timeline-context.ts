@@ -44,6 +44,7 @@ export function selectTimelineContext(
   search: TimelineSearch,
   zone: string,
   now = new Date(),
+  imageText?: ReadonlyMap<string, string>,
 ) {
   const safe = parseTimelineSearch(search);
   const selected = parseTimelineSources(safe.source);
@@ -53,6 +54,7 @@ export function selectTimelineContext(
     anchor: safe.date ?? localDay(now, zone),
     query: safe.q ?? '',
     timeZone: zone,
+    imageText,
   }).filter((memory) => !selected.length || selected.includes(memorySource(memory))).filter((memory) =>
     safe.media === 'attachments'
       ? attachmentIds(memory.body).length > 0

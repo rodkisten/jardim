@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { modules, useModules } from '../../../hooks/useModules';
 import { useMemories } from '../../../hooks/useMemories';
+import { useImageOcr } from '../../../utils/use-image-ocr';
 import { normalize, commandScore } from '../lib/scoring';
 import type { CommandPreference } from '../lib/storage';
 
@@ -15,6 +16,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const preferences = useModules();
   const navigate = useNavigate();
   const { memories } = useMemories();
+  const { text: imageText } = useImageOcr(memories);
   const term = normalize(query.trim());
   const destinations = [
     ...shortcuts,
@@ -31,7 +33,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const results = term
     ? memories
         .filter((memory) =>
-          normalize(memory.title + ' ' + memory.body + ' ' + memory.tags.join(' ')).includes(term),
+          normalize(memory.title + ' ' + memory.body + ' ' + memory.tags.join(' ') + ' ' + (imageText.get(memory.id) ?? '')).includes(term),
         )
         .slice(0, 8)
     : [];

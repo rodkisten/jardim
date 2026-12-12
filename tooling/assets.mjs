@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const assets = {};
 for (const path of await readdir(root + 'dist/web', { recursive: true })) {
-  if (!extname(path)) continue;
+  // Large, versioned OCR assets are uploaded separately by Wrangler static assets.
+  if (path.startsWith('ocr/') || !extname(path)) continue;
   const type = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',

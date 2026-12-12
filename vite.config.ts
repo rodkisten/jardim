@@ -6,6 +6,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
 import { collectRadiusTokens, resolveStableTokens } from './scripts/smooth-corners/tokens.js';
 import { compileSmoothCorners } from './scripts/lightningcss-smooth-corners.js';
+import { ocrAssets } from './tooling/ocr-assets';
 
 function lightningSmoothCornersPlugin(): Plugin {
   return {
@@ -59,6 +60,7 @@ export default defineConfig({
 
   plugins: [
     tailwindcss(),
+    ocrAssets(),
 
     lightningSmoothCornersPlugin(),
 
@@ -70,7 +72,7 @@ export default defineConfig({
       injectRegister: false,
 
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}', 'ocr/v7/*.traineddata.gz'],
         globIgnores: ['**/downloads/**'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },

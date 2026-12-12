@@ -4,11 +4,13 @@ import worker from '../apps/api/src/index';
 // Execute the actual migration and Worker SQL against SQLite; D1 remote smoke is separate.
 test('login, atomic idempotent push, pull, logout and login rate limit', async () => {
   const { binding: db, sqlite } = createTestDatabase();
+  const ocrAssets = vi.fn(async () => new Response('test model'));
   const env = {
     DB: db,
     JARDIM_PASSWORD: 'test-password',
     APP_ORIGIN: 'https://jardim.migos.club',
-  } as Env;
+    OCR_ASSETS: { fetch: ocrAssets },
+  } as unknown as Env;
   const origin = env.APP_ORIGIN;
   const request = (path: string, init: RequestInit = {}) =>
     worker.fetch(new Request(origin + path, init), env);
@@ -45,6 +47,11 @@ test('login, atomic idempotent push, pull, logout and login rate limit', async (
   }
   const empty = await request('/v1/sync/pull?cursor=1', { headers: { cookie } });
   expect(await empty.json()).toEqual({ memories: [], cursor: 1, hasMore: false });
+  expect((await request('/ocr/v7/por.traineddata.gz')).status).toBe(401);
+  expect(ocrAssets).not.toHaveBeenCalled();
+  const model = await request('/ocr/v7/por.traineddata.gz', { headers: { cookie } });
+  expect(await model.text()).toBe('test model');
+  expect(ocrAssets).toHaveBeenCalledTimes(1);
   const asset = await request('/assets/private.js');
   expect(await asset.text()).toContain('Sua senha');
   expect(

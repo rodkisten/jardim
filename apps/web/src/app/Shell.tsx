@@ -1,4 +1,5 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { startImageOcr } from '../utils/image-ocr-runtime';
 import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 
@@ -80,6 +81,7 @@ function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
 
 export function Shell() {
   useCloudAutoSync();
+  useEffect(() => startImageOcr(), []);
 
   const preferences = useModules();
   const editing = useLayoutEditing();
