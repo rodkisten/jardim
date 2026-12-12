@@ -6,6 +6,7 @@ import { ScriptoriumAnnotationPanel } from './ScriptoriumAnnotationPanel';
 import { ScriptoriumOutline } from './ScriptoriumOutline';
 import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import { Button } from '@rodkisten/girassol/react';
 
 type ReadingUnit = { id: number; reference: string; ordinal: number; body: string };
@@ -70,6 +71,15 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
           <Button variant="ghost" aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>{fullscreen ? 'Sair da tela inteira' : 'Tela inteira'}</Button>
         </div>
         {!immersive && <Button variant="ghost" aria-expanded={showAnnotations} onClick={() => setShowAnnotations(!showAnnotations)}>Anotações ({annotations.query.data?.length ?? 0})</Button>}
+        {!immersive && <div role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          {annotations.syncStatus === 'syncing' ? <RefreshCw className="size-3 animate-spin motion-reduce:animate-none" /> :
+            annotations.syncStatus === 'offline' || annotations.syncStatus === 'error' ? <CloudOff className="size-3" /> : <Cloud className="size-3" />}
+          {!annotations.hasScope ? 'Sessão indisponível' :
+            annotations.syncStatus === 'syncing' ? 'Sincronizando anotações…' :
+            annotations.syncStatus === 'offline' ? 'Offline · salvo neste dispositivo' :
+            annotations.syncStatus === 'error' || annotations.pending ? 'Sincronização pendente' : 'Anotações sincronizadas'}
+          {annotations.hasScope && annotations.pending > 0 && <span> · {annotations.pending}</span>}
+        </div>}
         {stats.data && <div className="space-y-1"><progress className="h-1 w-full" max={100} value={percent} aria-label="Posição na obra" /><p className="text-xs text-muted-foreground">{percent}% · posição {position + 1} de {stats.data.total}</p></div>}
         <p className="text-xs text-muted-foreground">{units.length} unidades carregadas</p>
       </header>
