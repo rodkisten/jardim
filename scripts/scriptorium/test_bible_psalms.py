@@ -17,3 +17,15 @@ class PsalmTests(unittest.TestCase):
 
     def test_invalid(self):
         self.assertFalse(any(e.get("psalm_heading") for e in markers.candidates("SALMO 151")))
+
+    def test_split_heading(self):
+        events = markers.candidates("SALMO\n114\n(113)\n1Texto")
+        chapter = next(e for e in events if e.get("psalm_heading"))
+        self.assertEqual((chapter["number"], chapter["alternate_number"]), (114, 113))
+
+    def test_title_separator(self):
+        events = markers.candidates("SALMO 15 (14) — Título\n1Texto")
+        self.assertEqual(next(e for e in events if e.get("psalm_heading"))["number"], 15)
+
+    def test_prose_is_not_heading(self):
+        self.assertFalse(any(e.get("psalm_heading") for e in markers.candidates("Salmo 15 foi citado.")))
