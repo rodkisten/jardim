@@ -1,15 +1,6 @@
 import * as Sentry from "@sentry/react";
 
-type Operation =
-  | "garden.parse"
-  | "dexie.query"
-  | "memory.open"
-  | "timeline.render"
-  | "garden.mount"
-  | "media.load"
-  | "preview.fetch"
-  | "route.preload"
-  | "editor.input";
+type Operation = `${string}.${string}` | (string & {});
 
 let count = 0;
 let windowStart = 0;
