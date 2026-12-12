@@ -418,3 +418,36 @@ async function exchange(db: GardenDB, fetcher: typeof fetch) {
     more = data.hasMore;
   }
 }
+
+
+/** Drain only the authenticated scope; retain unacknowledged operations on failure. */
+export async function synchronizeAnnotations(
+  db: GardenDB, owner: string, edition: string, fetcher: typeof fetch = fetch,
+) {
+  if (!owner || !edition) throw Error('Annotation scope required');
+  if (!navigator.locks) throw Error('Annotation synchronization requires Web Locks');
+  return navigator.locks.request('jardim-annotations:' + JSON.stringify([owner, edition]), async () => {
+    const operations = await db.annotationOutbox.where('[owner+edition]').equals([owner, edition]).toArray();
+    // Creation precedes deletion for the same immutable annotation ID, even within one millisecond.
+    operations.sort((a, b) => a.createdAt - b.createdAt || (a.kind === b.kind ? 0 : a.kind === 'create' ? -1 : 1));
+    for (const operation of operations) {
+      const endpoint = '/faith/scriptorium/annotations';
+      const annotation = operation.kind === 'create' ? operation.annotation : null;
+      const response = await fetcher(annotation ? endpoint : endpoint + '?' + new URLSearchParams({ id: operation.annotationId }), annotation ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: annotation.id, unitId: annotation.unit_id, kind: annotation.kind,
+          color: annotation.color, note: annotation.note,
+          start: annotation.start_offset, end: annotation.end_offset,
+        }),
+      } : { method: 'DELETE' });
+      if (!response.ok) throw Error('Annotation synchronization failed: ' + response.status);
+      const receipt = await response.json();
+      if (annotation ? receipt.id !== annotation.id : receipt.ok !== true) {
+        throw Error('Invalid annotation receipt');
+      }
+      await db.annotationOutbox.delete(operation.operationId);
+    }
+  });
+}
