@@ -1,3 +1,4 @@
+import { auditCatechism } from './catechism-integrity';
 import { acquireCollection } from './collection';
 import { parsePdfManifest } from './pdf-manifest';
 import { PDF_PARSER_VERSION } from './pdf-text';
@@ -22,6 +23,9 @@ export async function previewEdition(url: string, manifest?: unknown, chapters?:
     contentSha256: await readingDigest(parsed.units),
     documents: collection?.documents,
     unitCount: parsed.units.length,
+    catechismIntegrity: /\/cathechism_po\//i.test(new URL(original.url).pathname)
+      ? auditCatechism(parsed.units)
+      : undefined,
     sample: parsed.units.slice(0, 8).map(unit => ({
       ordinal: unit.ordinal,
       reference: unit.reference,
