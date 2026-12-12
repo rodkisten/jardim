@@ -51,10 +51,25 @@ def candidates(text):
         if book and value == value.upper():
             result.append({"kind": "book", "book": book,
                            "offset": utf16_offset(text, line.start())})
-    for match in re.finditer(r"(?mi)^[ \t]*SALMO[ \t\n]+([1-9][0-9]{0,2})(?:[ \t\n]*\(([1-9][0-9]{0,2})\))?[ \t]*(?=$|[—–:][ \t]*[^\n]+$)", text):
+    # The edition has canonical ranges and alternative ranges/suffixes, sometimes
+    # wrapped across lines. Keep the first (canonical) numbering separate.
+    psalm = r"(?mi)^[ \t]*SALMO[ \t\r\n]+([1-9][0-9]{0,2})(?:[ \t]*[-–][ \t]*([1-9][0-9]{0,2}))?(?:[ \t\r\n]*\(([1-9][0-9]{0,2})(?:[ \t]*[-–][ \t\r\n]*([1-9][0-9]{0,2})|[ \t]+([AB]))?\))?[ \t]*(?=$|[—–:][ \t]*[^\n]+$)"
+    psalm_ranges = []
+    for match in re.finditer(psalm, text):
         number = int(match.group(1))
-        if number <= 150:
-            result.append({"kind": "chapter", "number": number, "offset": utf16_offset(text, match.start()), "psalm_heading": True, "alternate_number": int(match.group(2)) if match.group(2) else None})
+        end = int(match.group(2)) if match.group(2) else None
+        if number <= 150 and (end is None or number < end <= 150):
+            marker = {"kind": "chapter", "number": number, "offset": utf16_offset(text, match.start()),
+                      "psalm_heading": True, "chapter_anchor": True,
+                      "alternate_number": int(match.group(3)) if match.group(3) else None}
+            if end is not None:
+                marker["combined_psalm_end"] = end
+            if match.group(4):
+                marker["alternate_end"] = int(match.group(4))
+            if match.group(5):
+                marker["alternate_suffix"] = match.group(5).upper()
+            result.append(marker)
+            psalm_ranges.append(match.span())
     for match in re.finditer(r'(?m)"[ \t]+(ESDRAS)[ \t]*$', text):
         result.append({"kind": "book", "book": "Esdras", "offset": utf16_offset(text, match.start(1))})
     special = set()
@@ -68,10 +83,16 @@ def candidates(text):
     for match in chapters:
         result.append({"kind": "chapter", "number": int(match.group(1)),
                        "offset": utf16_offset(text, match.start(1))})
+    # A chapter and superscript verse one can be flattened into one token.
+    # Keep both interpretations in a single source slot; layout alignment decides.
+    fused = {m.start(): int(m.group(1)) for m in re.finditer(r"(?m)^([1-9][0-9]?)1(?=[^\W\d_])", text)}
     for match in VERSE.finditer(text):
-        if match.start() in excluded:
+        if match.start() in excluded or any(start <= match.start() < end for start, end in psalm_ranges):
             continue
-        result.append({"kind": "verse", "number": int(match.group(1)),
-                       "part": match.group(2) or "",
-                       "offset": utf16_offset(text, match.start())})
+        marker = {"kind": "verse", "number": int(match.group(1)),
+                  "part": match.group(2) or "",
+                  "offset": utf16_offset(text, match.start())}
+        if match.start() in fused:
+            marker["fused_chapter_candidate"] = fused[match.start()]
+        result.append(marker)
     return sorted(result, key=lambda item: item["offset"])

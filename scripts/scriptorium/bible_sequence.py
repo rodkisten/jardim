@@ -49,6 +49,16 @@ class Sequence:
                 self.book = "Salmos"
                 self.chapter = self.verse = 0
                 self.part = ""
+        if kind == "chapter" and marker.get("combined_psalm_end"):
+            # This edition does not identify the split within the combined text.
+            # Quarantine it until another explicit canonical heading reopens context.
+            if self.book == "Salmos":
+                if marker["number"] < self.chapter:
+                    return self.reject("backward_chapter")
+                self.chapter = self.verse = 0
+                self.part = ""
+                return self.reject("combined_psalm")
+            return self.reject("psalm_boundary")
         if not self.book:
             return self.reject("missing_book")
         number = marker["number"]
@@ -70,6 +80,8 @@ class Sequence:
             return "candidate"
         if kind != "verse" or not self.chapter:
             return self.reject("unresolved_alignment" if kind == "barrier" else "missing_chapter")
+        if "fused_chapter" in marker and marker["fused_chapter"] != self.chapter:
+            return self.reject("unconfirmed_fused_chapter")
         if number > VERSE_LIMITS.get((self.book, self.chapter), 176):
             return self.reject("verse_limit")
         part = marker.get("part", "")

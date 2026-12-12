@@ -1,5 +1,5 @@
 """Build canonical candidates using aligned verse evidence only."""
-from bible_sequence import validate_pages
+from bible_sequence import SINGLE_CHAPTER, validate_pages
 from bible_spans import build_spans
 from bible_layout_audit import has_source_text, markers
 from bible_layout_events import verse_evidence
@@ -43,26 +43,65 @@ def canonical_audit(layout_pages, source_pages, *, review=None):
             candidates = markers.candidates(sources[ordinal]["body"])
             evidence = list(verse_evidence(page))
             matches, unresolved = recover(evidence, candidates)
+            boundaries = [c for c in candidates if c["kind"] in ("book", "chapter")]
+            def followed_by_two(first, second):
+                return (first["number"] == 1 and second is not None
+                        and second["number"] == 2 and not second.get("part")
+                        and not any(first["offset"] < b["offset"] <= second["offset"] for b in boundaries))
+
+            # A fused token must align to superscript verse one and be followed by
+            # independently aligned verse two. Never use an isolated digit as a chapter.
+            confirmed = []
+            fused_boundaries = []
+            for index, match in enumerate(matches):
+                if "fused_chapter" in match:
+                    following = matches[index + 1] if index + 1 < len(matches) else None
+                    if not followed_by_two(match, following):
+                        unresolved += 1
+                        continue
+                    fused_boundaries.append({"kind": "chapter", "number": match["fused_chapter"],
+                                             "offset": match["source_offset"], "chapter_anchor": True})
+                confirmed.append(match)
+            matches = confirmed
+            boundaries.extend(fused_boundaries)
+            boundaries.extend(recover_chapters(page, sources[ordinal]["body"], matches, boundaries))
+            boundaries.sort(key=lambda marker: marker["offset"])
             for left, right in zip(matches, matches[1:]):
                 if right["number"] == left["number"] + 1 and not right.get("part"):
                     left["recovery_anchor"] = True
-            boundaries = [c for c in candidates if c["kind"] in ("book", "chapter")]
-            boundaries.extend(recover_chapters(page, sources[ordinal]["body"], matches, boundaries))
+
             # A chapter boundary must precede a structurally aligned verse one.
             accepted = []
-            for boundary in boundaries:
-                if boundary["kind"] == "book" or boundary.get("psalm_heading") or boundary.get("chapter_anchor"):
+            for index, boundary in enumerate(boundaries):
+                if boundary["kind"] == "book":
+                    accepted.append(boundary)
+                    # Some book openings omit the printed chapter one (e.g. Luke).
+                    # Infer it only directly after the book heading and before a
+                    # consecutive aligned verse pair, with no explicit boundary.
+                    if boundary["book"] not in SINGLE_CHAPTER:
+                        following = [m for m in matches if m["offset"] >= boundary["offset"]][:2]
+                        next_boundary = boundaries[index + 1]["offset"] if index + 1 < len(boundaries) else float("inf")
+                        first_source = next((c for c in candidates if c["kind"] == "verse"
+                                             and c["offset"] >= boundary["offset"]), None)
+                        if (len(following) == 2 and following[1]["offset"] < next_boundary
+                                and following[0]["offset"] - boundary["offset"] <= 256
+                                and first_source and first_source["offset"] == following[0]["offset"]
+                                and followed_by_two(*following)):
+                            accepted.append({"kind": "chapter", "number": 1,
+                                             "offset": following[0]["offset"], "chapter_anchor": True})
+                    continue
+                if boundary.get("psalm_heading") or boundary.get("chapter_anchor"):
                     accepted.append(boundary)
                     continue
                 following = next((m for m in matches if m["offset"] >= boundary["offset"]), None)
                 if following and following["number"] == 1:
                     subsequent = next((m for m in matches if m["offset"] > following["offset"]), None)
-                    intervening = any(following["offset"] < b["offset"] < subsequent["offset"] for b in boundaries) if subsequent else True
-                    accepted.append({**boundary, "chapter_anchor": bool(subsequent and subsequent["number"] == 2 and not intervening)})
+                    accepted.append({**boundary, "chapter_anchor": followed_by_two(following, subsequent)})
             # Preserve aligned markers but bound spans at unresolved candidates and page edges.
             if unresolved:
                 accepted.append({"kind": "barrier", "number": 0, "offset": 0})
-                accepted.extend({"kind": "barrier", "number": 0, "offset": c["offset"]} for c in candidates if c["kind"] == "verse" and c["offset"] not in {m["offset"] for m in matches})
+                matched_offsets = {m.get("source_offset", m["offset"]) for m in matches}
+                accepted.extend({"kind": "barrier", "number": 0, "offset": c["offset"]} for c in candidates if c["kind"] == "verse" and c["offset"] not in matched_offsets)
                 accepted.append({"kind": "barrier", "number": 0, "offset": len(sources[ordinal]["body"].encode("utf-16-le")) // 2})
             yield ordinal, sorted(accepted + matches, key=lambda m: (m["offset"], {"book":0,"chapter":1,"barrier":2,"verse":3}.get(m["kind"],4)))
         while next_source is not None:

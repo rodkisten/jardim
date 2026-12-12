@@ -36,8 +36,12 @@ def recover(evidence, candidates):
     a, b = list(map(key, evidence)), list(map(key, source))
     # A letter glued to a number may be the first letter of the verse text.
     # Unsuffixed typography can disambiguate it, but only through mandatory alignment.
+    def fused_match(i, j):
+        return ("fused_chapter_candidate" in source[j] and a[i][0] == 1
+                and (not a[i][1] or a[i][1] == b[j][1]))
+
     def compatible(i, j):
-        return a[i] == b[j] or (a[i][0] == b[j][0] and not a[i][1])
+        return a[i] == b[j] or (a[i][0] == b[j][0] and not a[i][1]) or fused_match(i, j)
     n, m = len(a), len(b)
     forward = [[0]*(m+1) for _ in range(n+1)]
     backward = [[0]*(m+1) for _ in range(n+1)]
@@ -54,5 +58,11 @@ def recover(evidence, candidates):
             continue
         options = [j for j in range(m) if compatible(i, j) and forward[i][j]+1+backward[i+1][j+1]==optimum]
         if len(options)==1:
-            result.append({**evidence[i], "offset":source[options[0]]["offset"]})
+            j = options[0]
+            marker = {**evidence[i], "offset": source[j]["offset"]}
+            if fused_match(i, j):
+                prefix = source[j]["fused_chapter_candidate"]
+                marker.update(fused_chapter=prefix, source_offset=source[j]["offset"],
+                              offset=source[j]["offset"] + len(str(prefix)))
+            result.append(marker)
     return result, n-len(result)
