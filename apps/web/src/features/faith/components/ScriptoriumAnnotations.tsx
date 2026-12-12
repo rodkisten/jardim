@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ScriptureInline } from "../../garden-ui/ScriptureInline";
+import { scanScriptureReferences } from "../pages/scripture-scanner";
 import {
   displayReference,
   editorialBlocks,
@@ -249,6 +251,10 @@ export function AnnotatedUnit({
         : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }],
     [editorial, unit.body],
   );
+  const scriptureRanges = useMemo(
+    () => scanScriptureReferences(unit.body),
+    [unit.body],
+  );
   const markerRanges = useMemo(
     () =>
       editorial
@@ -293,6 +299,7 @@ export function AnnotatedUnit({
       0,
       unit.body.length,
       ...markerRanges.flatMap((marker) => [marker.start, marker.end]),
+      ...scriptureRanges.flatMap((reference) => [reference.start, reference.end]),
       ...highlights.flatMap((item) => [
         item.start_offset ?? 0,
         item.end_offset ?? unit.body.length,
@@ -387,6 +394,9 @@ export function AnnotatedUnit({
                     (item.start_offset ?? 0) <= start &&
                     (item.end_offset ?? unit.body.length) >= end,
                 );
+                const scripture = scriptureRanges.find(
+                  (reference) => reference.start === start && reference.end === end,
+                );
                 const marker = markerRanges.find(
                   (item) => item.start <= start && item.end >= end,
                 );
@@ -438,7 +448,11 @@ export function AnnotatedUnit({
                       footnote && onFootnote ? "scriptorium-footnote-link" : "",
                     ].join(" ")}
                   >
-                    {unit.body.slice(start, end)}
+                    {scripture && !footnote ? (
+                      <ScriptureInline label={scripture.label} />
+                    ) : (
+                      unit.body.slice(start, end)
+                    )}
                   </span>
                 );
               })}
