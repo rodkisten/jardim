@@ -72,16 +72,14 @@ export function AnnotatedUnit({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
+  const [selected, setSelected] = useState<{ start: number; end: number } | null>(null);
   const entries = (state.query.data ?? []).filter((item) => item.unit_id === unit.id);
   const bookmark = entries.find((item) => item.kind === 'bookmark' && item.start_offset === null && item.end_offset === null);
   const highlights = entries.filter((item) => item.kind === 'highlight');
-  function mark() {
+  function captureSelection() {
     const selection = window.getSelection();
     const element = paragraph.current;
-    if (!selection || !element || !selection.rangeCount || selection.isCollapsed) {
-      state.mutation.mutate({ unitId: unit.id, kind: 'highlight', color });
-      return;
-    }
+    if (!selection || !element || !selection.rangeCount || selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
     if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) return;
     const prefix = range.cloneRange();
@@ -89,8 +87,16 @@ export function AnnotatedUnit({
     prefix.setEnd(range.startContainer, range.startOffset);
     const start = prefix.toString().length;
     const end = start + range.toString().length;
-    if (end > start)
-      state.mutation.mutate({ unitId: unit.id, kind: 'highlight', color, start, end });
+    if (end > start && end <= unit.body.length) {
+      setSelected({ start, end });
+      setToolsOpen(true);
+    }
+  }
+  function mark() {
+    if (!selected) return;
+    state.mutation.mutate({ unitId: unit.id, kind: 'highlight', color, ...selected }, {
+      onSuccess: () => setSelected(null),
+    });
   }
   const boundaries = [
     ...new Set([
@@ -125,8 +131,8 @@ export function AnnotatedUnit({
           </Button>
           <Button
             variant="ghost"
-            disabled={disabled}
-            aria-label="Destacar unidade"
+            disabled={disabled || !selected}
+            aria-label="Destacar trecho selecionado"
             aria-pressed={highlights.length > 0}
             onPointerDown={(event) => event.preventDefault()}
             onClick={mark}
@@ -141,6 +147,9 @@ export function AnnotatedUnit({
       </div>}
       <p
         ref={paragraph}
+        onPointerUp={captureSelection}
+        onKeyUp={captureSelection}
+        onTouchEnd={captureSelection}
         className="whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
       >
         {boundaries.slice(0, -1).map((start, index) => {
@@ -156,6 +165,7 @@ export function AnnotatedUnit({
           );
         })}
       </p>
+      {!immersive && selected && <div className="flex items-center gap-2 rounded-lg border border-border p-2"><p className="min-w-0 flex-1 truncate text-xs">{unit.body.slice(selected.start, selected.end)}</p><Button variant="ghost" disabled={disabled} onClick={mark}>Destacar</Button><Button variant="ghost" onClick={() => setSelected(null)}>Cancelar</Button></div>}
       {!immersive && toolsOpen && <div className="flex flex-wrap items-center gap-2">
         {Object.keys(tones).map((tone) => (
           <button
