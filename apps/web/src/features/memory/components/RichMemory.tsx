@@ -50,9 +50,10 @@ export function RichMemory({
   const gardenMarkdown = useMemo(
     () =>
       hasGardenMarkdown(memory.body) ||
+      (!memory.richDocument && memory.tags.includes('automatizado')) ||
       (!memory.richDocument &&
         gardenMarkdownParts(memory.body).some((part) => part.type !== 'html')),
-    [memory.richDocument, memory.body],
+    [memory.richDocument, memory.body, memory.tags],
   );
   const safeHtml = useMemo(
     () => (oracleMarkdown ? renderMarkdown(source) : ''),
