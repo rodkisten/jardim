@@ -45,6 +45,7 @@ import {
 } from "./capsules";
 import { media } from "./media";
 import { readImageOcr, searchImageOcr } from "./image-ocr";
+import { searchUnified } from "./unified-search";
 import { enqueueImageOcr, imageOcrStatus } from "./image-ocr-queue";
 import { mutate, revisionPage, history } from "./revisions";
 import { ingest, devices } from "./capture";
@@ -693,6 +694,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
       path,
       method: request.method,
     });
+  if (path === "/v2/search" && request.method === "GET")
+    return searchUnified(env, url);
   if (path === "/v2/ocr/search" && request.method === "GET")
     return searchImageOcr(env, url);
   const ocrImage = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})$/i);
