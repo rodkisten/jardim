@@ -13,6 +13,7 @@ def audit(layout_pages, source_pages):
     sources = {page["ordinal"]: page for page in source_pages}
     counts = Counter()
     failures = []
+    missing_pages = []
     for page in layout_pages:
         ordinal = page["page"]
         evidence = list(verse_evidence(page))
@@ -20,6 +21,7 @@ def audit(layout_pages, source_pages):
         counts["markers"] += len(evidence)
         if ordinal not in sources:
             counts["missing_pages"] += 1
+            missing_pages.append({"page": ordinal, "markers": len(evidence)})
             counts["unresolved"] += len(evidence)
             continue
         matches, unresolved = recover(evidence, markers.candidates(sources[ordinal]["body"]))
@@ -27,4 +29,4 @@ def audit(layout_pages, source_pages):
         counts["unresolved"] += unresolved
         if unresolved:
             failures.append({"page": ordinal, "markers": len(evidence), "unresolved": unresolved})
-    return {"counts": dict(counts), "unresolved_pages": failures}
+    return {"counts": dict(counts), "unresolved_pages": failures, "missing_pages": missing_pages}
