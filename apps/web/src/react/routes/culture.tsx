@@ -1,21 +1,10 @@
+import { validateFaithSearch } from './faith-search';
 import { createRoute, lazyRouteComponent, type AnyRootRoute } from '@tanstack/react-router';
 export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   const faith = createRoute({
     getParentRoute: () => parent,
     path: '/faith',
-    validateSearch: (
-      search: Record<string, unknown>,
-    ): { view?: string; date?: string; reading?: number; work?: string } => ({
-      work: typeof search.work === 'string' ? search.work.slice(0, 128) : undefined,
-      view: typeof search.view === 'string' ? search.view : undefined,
-      date: typeof search.date === 'string' ? search.date : undefined,
-      reading:
-        typeof search.reading === 'number' &&
-        Number.isInteger(search.reading) &&
-        search.reading >= 0
-          ? search.reading
-          : undefined,
-    }),
+    validateSearch: validateFaithSearch,
     component: lazyRouteComponent(() => import('../../features/faith/pages/Faith'), 'Faith'),
   });
   const bibleSearch = (search: Record<string, unknown>): { edition?: string; immersive?: '1' } => ({
