@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft } from "lucide-react";
 import { useFaithPage } from "../hooks/useFaithPage";
@@ -7,6 +8,9 @@ import { FaithPanels } from "../components/FaithPanels";
 export function Faith() {
   const state = useFaithPage();
   const { view, open, query, rosary } = state;
+  const work = useSearch({ from: "/faith", select: (search) => search.work });
+  const readingBook = view === "library" && Boolean(work);
+  if (readingBook) return <FaithPanels state={state} />;
   const destinations = faithDestinations(rosary);
   return (
     <section className="mx-auto min-w-0 max-w-2xl space-y-6 pb-8">

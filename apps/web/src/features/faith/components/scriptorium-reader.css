@@ -1,0 +1,43 @@
+/* The visual layout is derived from immutable source offsets. */
+.scriptorium-prose {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  font-size: inherit;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.scriptorium-block {
+  display: block;
+  margin-block: 0 0.85em;
+}
+.scriptorium-block:last-child {
+  margin-block-end: 0;
+}
+.scriptorium-heading {
+  font-size: 1.15em;
+  font-weight: 650;
+  line-height: 1.35;
+  margin-block: 1.2em 0.7em;
+  text-wrap: balance;
+}
+.scriptorium-note {
+  font-size: 0.82em;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  margin-block-end: 0.5em;
+}
+.scriptorium-rule {
+  border-block-start: 1px solid var(--border);
+  width: 30%;
+  margin-inline: auto;
+  margin-block: 1.2rem;
+  font-size: 0;
+  line-height: 0;
+}
+
+.scriptorium-argument {
+  font-size: 0.85em;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+}

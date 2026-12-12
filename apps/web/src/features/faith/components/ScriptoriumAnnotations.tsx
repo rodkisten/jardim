@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { displayReference, editorialBlocks } from "./scriptorium-editorial";
 import {
   AnnotationSelectionMenu,
   annotationTones as tones,
@@ -217,12 +218,15 @@ export function AnnotatedUnit({
   unit,
   state,
   immersive = false,
+  editorial = false,
 }: {
   unit: { id: number; ordinal?: number; reference: string; body: string };
   immersive?: boolean;
+  editorial?: boolean;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
-  const paragraph = useRef<HTMLParagraphElement>(null);
+  const paragraph = useRef<HTMLDivElement>(null);
+  const blocks = useMemo(() => editorial ? editorialBlocks(unit.body) : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }], [editorial, unit.body]);
   const [color, setColor] = useState("purple");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -303,7 +307,7 @@ export function AnnotatedUnit({
       {!immersive && (
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-medium text-muted-foreground">
-            {unit.reference}
+            {editorial ? displayReference(unit.reference) : unit.reference}
             {bookmark ? " · Marcado" : ""}
           </h3>
           <div className="flex items-center gap-1">
@@ -361,30 +365,34 @@ export function AnnotatedUnit({
           </div>
         </div>
       )}
-      <p
+      <div
         ref={paragraph}
         onPointerUp={captureSelection}
         onKeyUp={captureSelection}
         onTouchEnd={captureSelection}
-        className="whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
+        className={editorial ? "scriptorium-prose" : "whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"}
       >
-        {boundaries.slice(0, -1).map((start, index) => {
-          const end = boundaries[index + 1]!;
-          const active = highlights.find(
-            (item) =>
-              (item.start_offset ?? 0) <= start &&
-              (item.end_offset ?? unit.body.length) >= end,
-          );
+        {blocks.map((block) => {
+          const offsets = [block.start, ...boundaries.filter((offset) => offset > block.start && offset < block.end), block.end];
           return (
-            <span
-              key={start}
-              className={active ? tones[active.color ?? "purple"] : undefined}
-            >
-              {unit.body.slice(start, end)}
+            <span key={block.start} className={editorial ? "scriptorium-block scriptorium-" + block.kind : undefined}>
+              {offsets.slice(0, -1).map((start, index) => {
+                const end = offsets[index + 1]!;
+                const active = highlights.find(
+                  (item) =>
+                    (item.start_offset ?? 0) <= start &&
+                    (item.end_offset ?? unit.body.length) >= end,
+                );
+                return (
+                  <span key={start} className={active ? tones[active.color ?? "purple"] : undefined}>
+                    {unit.body.slice(start, end)}
+                  </span>
+                );
+              })}
             </span>
           );
         })}
-      </p>
+      </div>
       {!immersive && selected && !editing && (
         <AnnotationSelectionMenu
           quote={unit.body.slice(selected.start, selected.end)}

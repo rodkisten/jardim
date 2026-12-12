@@ -120,6 +120,12 @@ export function Shell() {
   const immersiveBible = useRouterState({
     select: (state) => state.location.pathname.startsWith("/fe/biblia"),
   });
+  const readingBook = useRouterState({
+    select: (state) => {
+      const search = new URLSearchParams(state.location.searchStr);
+      return state.location.pathname === "/faith" && search.get("view") === "library" && Boolean(search.get("work"));
+    },
+  });
   const readingNote = pathname.startsWith("/memories/");
   const noteEditing = useRouterState({
     select: (state) =>
@@ -137,14 +143,14 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? "true" : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      {!immersiveBible && !noteEditing && (
+      {!immersiveBible && !readingBook && !noteEditing && (
         <AppHeader
           insights={preferences.modules.insights}
           pathname={pathname}
         />
       )}
 
-      {!immersiveBible && !noteEditing && (
+      {!immersiveBible && !readingBook && !noteEditing && (
         <GardenBreadcrumbs pathname={pathname} />
       )}
 
@@ -156,7 +162,7 @@ export function Shell() {
       <main
         className={
           "jardim-main px-4 pt-1 sm:px-8" +
-          (immersiveBible
+          (immersiveBible || readingBook
             ? " pb-6"
             : noteEditing
               ? ""
@@ -176,7 +182,7 @@ export function Shell() {
             <Outlet />
           </RouteMotion>
         )}
-        {!immersiveBible && !noteEditing && (
+        {!immersiveBible && !readingBook && !noteEditing && (
           <footer className="mt-5 border-t border-border/50 pt-2">
             <SyncStatus />
           </footer>
@@ -186,7 +192,7 @@ export function Shell() {
       {pathname === "/" && (
         <BottomNavigation pathname={pathname} editing={editing} />
       )}
-      <FloatingCreateAction visible={!immersiveBible && canShowCreateAction} />
+      <FloatingCreateAction visible={!immersiveBible && !readingBook && canShowCreateAction} />
       {pathname === "/" && <ModuleExplorer exploring={exploring} />}
     </div>
   );
