@@ -5,7 +5,8 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     path: '/faith',
     validateSearch: (
       search: Record<string, unknown>,
-    ): { view?: string; date?: string; reading?: number } => ({
+    ): { view?: string; date?: string; reading?: number; work?: string } => ({
+      work: typeof search.work === 'string' ? search.work.slice(0, 128) : undefined,
       view: typeof search.view === 'string' ? search.view : undefined,
       date: typeof search.date === 'string' ? search.date : undefined,
       reading:
