@@ -84,7 +84,7 @@ export function useFaithPage() {
   function open(id: string) {
     setImmersive(false);
     void navigate({
-      search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined }),
+      search: (old) => ({ ...old, view: id === 'home' ? undefined : id, reading: undefined, work: undefined }),
     });
   }
   return {
