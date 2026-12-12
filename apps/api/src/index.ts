@@ -17,7 +17,7 @@ import { lectio } from './lectio';
 import { faith } from './faith';
 import { alexandriaRoute } from './alexandria/route';
 import { scriptorium } from './scriptorium';
-import { publishFaith } from './faith-publications';
+import { publishFaith, readFaith } from './faith-publications';
 import { saintCalendar } from './saints-calendar';
 import { saintImage } from './saints-image';
 import { preferences } from './preferences';
@@ -253,6 +253,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
           maxBytes: 8192,
         })
       : ingestInbox(request, env, text);
+  }
+
+  const faithPublication = path.match(/^\/v2\/faith\/publications\/(fides-et-ratio|sacra-scriptura|bibliotheca)\/([a-z0-9][a-z0-9-]{0,79})$/);
+  if (faithPublication) {
+    const serviceKey = (env as Env & { JARDIM_AUTOMATION_TOKEN?: string }).JARDIM_AUTOMATION_TOKEN;
+    if (!serviceKey) return jsonError(503, 'AUTOMATION_NOT_CONFIGURED', 'Publicação automática não configurada');
+    const supplied = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+    if (!supplied || !(await equalSecret(supplied, serviceKey)))
+      return jsonError(401, 'UNAUTHORIZED', 'Autenticação necessária');
+    if (request.method !== 'GET') return jsonError(405, 'METHOD_NOT_ALLOWED', 'Método inválido', { allowed: ['GET'] });
+    return readFaith(env, faithPublication[1], faithPublication[2]);
   }
 
   if (
