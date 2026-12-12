@@ -77,7 +77,14 @@ export function useScriptoriumAnnotations(edition: string) {
       requested = false;
       setSyncStatus('syncing');
       try {
-        await synchronizeAnnotations(db, owner, edition, fetch, async () => {
+        const scopedFetch: typeof fetch = async (input, init) => {
+          const response = await fetch(input, init);
+          if (response.status === 401 || response.status === 403) {
+            await client.invalidateQueries({ queryKey: ['scriptorium', 'annotation-owner'] });
+          }
+          return response;
+        };
+        await synchronizeAnnotations(db, owner, edition, scopedFetch, async () => {
         if (!active) return;
         const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
           headers: { 'X-Annotation-Owner': owner },
