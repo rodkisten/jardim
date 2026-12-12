@@ -66,6 +66,8 @@ export function useScriptoriumAnnotations(edition: string) {
   }, [owner, edition, client]);
   useEffect(() => {
     if (!owner || !edition) return;
+    setPending(0);
+    setSyncStatus('idle');
     let active = true;
     let running = false;
     let requested = false;
@@ -78,6 +80,7 @@ export function useScriptoriumAnnotations(edition: string) {
       setSyncStatus('syncing');
       try {
         const scopedFetch: typeof fetch = async (input, init) => {
+          if (!active) throw Error('Annotation scope closed');
           const response = await fetch(input, init);
           if (response.status === 401 || response.status === 403) {
             await client.invalidateQueries({ queryKey: ['scriptorium', 'annotation-owner'] });
@@ -86,13 +89,9 @@ export function useScriptoriumAnnotations(edition: string) {
         };
         await synchronizeAnnotations(db, owner, edition, scopedFetch, async () => {
         if (!active) return;
-        const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
+        const response = await scopedFetch(endpoint + '?' + new URLSearchParams({ edition }), {
           headers: { 'X-Annotation-Owner': owner },
         });
-        if (response.status === 401 || response.status === 403) {
-          await client.invalidateQueries({ queryKey: ['scriptorium', 'annotation-owner'] });
-          throw Error('Annotation session changed');
-        }
         if (!response.ok) throw Error('Annotation refresh failed');
         if (!active) return;
         const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
