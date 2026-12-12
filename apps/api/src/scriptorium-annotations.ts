@@ -8,6 +8,11 @@ export async function annotations(
   const reply = (data: unknown, status = 200) =>
     Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
   if (!owner) return reply({ error: 'Unauthorized' }, 401);
+  const expectedOwner = request.headers.get('X-Annotation-Owner');
+  if (expectedOwner !== null && expectedOwner !== owner)
+    return reply({ error: 'Annotation session changed' }, 403);
+  if (request.method === 'GET' && url.searchParams.get('scope') === '1')
+    return reply({ owner });
   if (request.method === 'GET') {
     const edition = url.searchParams.get('edition');
     const rows = await db
