@@ -22,6 +22,9 @@ type Annotation = {
 };
 type Draft = {
   unitId: number;
+  ordinal?: number;
+  reference?: string;
+  body?: string;
   kind: 'bookmark' | 'highlight' | 'note';
   color?: string;
   note?: string;
@@ -110,6 +113,7 @@ export function useScriptoriumAnnotations(edition: string) {
       else await db.createAnnotation({
         owner, edition, unit_id: value.unitId, kind: value.kind,
         color: value.color ?? null, note: value.note ?? null,
+        ordinal: value.ordinal, reference: value.reference, body: value.body,
         start_offset: value.start ?? null, end_offset: value.end ?? null,
       });
     },
@@ -122,7 +126,7 @@ export function AnnotatedUnit({
   state,
   immersive = false,
 }: {
-  unit: { id: number; reference: string; body: string };
+  unit: { id: number; ordinal?: number; reference: string; body: string };
   immersive?: boolean;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
@@ -153,7 +157,7 @@ export function AnnotatedUnit({
   }
   function mark() {
     if (!selected) return;
-    state.mutation.mutate({ unitId: unit.id, kind: 'highlight', color, ...selected }, {
+    state.mutation.mutate({ unitId: unit.id, ordinal: unit.ordinal, reference: unit.reference, body: unit.body, kind: 'highlight', color, ...selected }, {
       onSuccess: () => setSelected(null),
     });
   }
@@ -169,7 +173,7 @@ export function AnnotatedUnit({
   ]
     .filter((value) => value >= 0 && value <= unit.body.length)
     .sort((a, b) => a - b);
-  const disabled = state.mutation.isPending || !state.query.isSuccess;
+  const disabled = !state.hasScope || state.mutation.isPending || !state.query.isSuccess;
   return (
     <article className="space-y-1">
       {!immersive && <div className="flex items-center justify-between gap-2">
@@ -183,7 +187,7 @@ export function AnnotatedUnit({
             aria-label="Marcador"
             aria-pressed={Boolean(bookmark)}
             onClick={() =>
-              state.mutation.mutate(bookmark?.id ?? { unitId: unit.id, kind: 'bookmark' })
+              state.mutation.mutate(bookmark?.id ?? { unitId: unit.id, ordinal: unit.ordinal, reference: unit.reference, body: unit.body, kind: 'bookmark' })
             }
           >
             <Bookmark className="size-4" fill={bookmark ? 'currentColor' : 'none'} />
@@ -290,7 +294,7 @@ export function AnnotatedUnit({
             event.preventDefault();
             if (note.trim())
               state.mutation.mutate(
-                { unitId: unit.id, kind: 'note', note: note.trim(), ...(selected ?? {}) },
+                { unitId: unit.id, ordinal: unit.ordinal, reference: unit.reference, body: unit.body, kind: 'note', note: note.trim(), ...(selected ?? {}) },
                 {
                   onSuccess: () => {
                     setNote('');
