@@ -124,3 +124,20 @@ test('clock rollback cannot send deletion before creation', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+test('duplicate snapshot identities cannot modify the cache', async () => {
+  const db = database();
+  const annotation = await db.createAnnotation(draft);
+  await db.annotationOutbox.clear();
+  const duplicate = { ...annotation, color: 'green' };
+  await expect(db.reconcileAnnotations(draft.owner, draft.edition, [duplicate, duplicate])).rejects.toThrow('Duplicate');
+  expect(await db.listAnnotations(draft.owner, draft.edition)).toEqual([annotation]);
+});
+test('capped snapshots cannot erase omitted annotations', async () => {
+  const db = database();
+  const annotation = await db.createAnnotation(draft);
+  await db.annotationOutbox.clear();
+  const remote = Array.from({ length: 500 }, () => ({ ...annotation, id: crypto.randomUUID() }));
+  await db.reconcileAnnotations(draft.owner, draft.edition, remote);
+  expect(await db.listAnnotations(draft.owner, draft.edition)).toHaveLength(501);
+});
