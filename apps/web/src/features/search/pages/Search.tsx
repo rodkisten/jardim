@@ -3,6 +3,7 @@ import { SemanticSearch } from "../../../components/SemanticSearch";
 import { Search } from "lucide-react";
 import { Input } from "@rodkisten/girassol/react";
 import { MemoryList } from "../../../features/timeline/components/MemoryList";
+import { ImageSearchResults } from '../components/ImageSearchResults';
 import { useSearchPage } from "../hooks/useSearchPage";
 export function SearchMemories() {
   const {
@@ -43,7 +44,7 @@ export function SearchMemories() {
       </div>
       {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
         <div role="status" className="text-xs text-muted-foreground">
-          OCR local · {ocr.complete} imagens processadas
+          OCR · {ocr.complete} imagens processadas
           {ocr.pending > 0 && ` · ${ocr.pending} anexos pendentes`}
           {ocr.failed > 0 && (
             <button
@@ -103,6 +104,7 @@ export function SearchMemories() {
           }))}
         />
       )}
+      {!view && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} />}
       <MemoryList {...state} memories={memories} />
     </div>
   );
