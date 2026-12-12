@@ -1,5 +1,7 @@
 """Import reviewed, openly licensed Portuguese patristic editions."""
 import argparse
+import gzip
+import io
 import importlib.util
 import json
 import pathlib
@@ -20,6 +22,25 @@ BOOKS = [
     ("trindade", "V/a-trindade", "A Trindade", "A Trindade — Santo Agostinho · Português", 238, "f88b69d6ea15e7bdfa7726f192b3828e3fe4cdb43dd69029e21a46d724d7da30"),
     ("cidade", "V/a-cidade-de-deus", "A Cidade de Deus", "A Cidade de Deus — Santo Agostinho · Português", 677, "7b4b3955565f6f151131f6dd1e172fdea78f93f744f0f770948bb42000aea436"),
 ]
+
+# Reviewed original HTML snapshots, uploaded privately because the source rejects CI downloads.
+# Each snapshot is verified byte-for-byte before parsing and archived with its original URL.
+SNAPSHOTS = {
+    "cirilo": ("7aab7b6e3229ae70ee7b445bde0094545bb0fa8b7446bd74ffe1f9484357a3bc", 4),
+    "mistagogicas": ("16a4ad9ee61f070e741ecde25dfe24fff9c5b012270e15e6130cb70751bd124c", 1),
+    "trindade": ("1fd035a20a15a19e56066cb3ba58457d066e587c481b8632f3d9e3b577226cb8", 6),
+    "cidade": ("1c67cac117651d2e989a807f5669842b8182febd0e159c62b1aa21d3a6105c67", 15),
+}
+
+def reviewed_snapshot(cloud, slug):
+    digest, chunks = SNAPSHOTS[slug]
+    prefix = f"/r2/buckets/{base.BUCKET}/objects/scriptorium/reviewed/didasteia/{digest}.html.gz"
+    packed = b"".join(cloud.request(prefix if chunks == 1 else f"{prefix}.{n}") for n in range(chunks))
+    with gzip.GzipFile(fileobj=io.BytesIO(packed)) as archive:
+        raw = archive.read(5_000_001)
+    if len(raw) > 5_000_000 or base.sha(raw) != digest:
+        raise ValueError("Reviewed snapshot hash mismatch")
+    return raw
 
 def clean(element):
     return " ".join(element.text_content().split())
@@ -72,7 +93,7 @@ def main():
     parser.add_argument("--review", action="store_true")
     args = parser.parse_args()
     if args.apply and (args.review or args.local_dir):
-        raise ValueError("Production requires pinned remote content")
+        raise ValueError("Production requires pinned reviewed content")
     cloud = base.Cloud() if args.apply else None
     owner = None
     if cloud:
@@ -85,7 +106,7 @@ def main():
         slug, path, _, title, count, _ = book
         url = f"{ORIGIN}/textos/{path}"
         try:
-            raw = (args.local_dir / (slug + ".html")).read_bytes() if args.local_dir else subprocess.run(["curl", "--fail", "--silent", "--show-error", "--max-time", "60", "--max-filesize", "5000000", "--proto", "=https", url], check=True, capture_output=True).stdout
+            raw = reviewed_snapshot(cloud, slug) if cloud else (args.local_dir / (slug + ".html")).read_bytes() if args.local_dir else subprocess.run(["curl", "--fail", "--silent", "--show-error", "--max-time", "60", "--max-filesize", "5000000", "--proto", "=https", url], check=True, capture_output=True).stdout
             units, digest = parse_source(raw, book, args.review)
             if cloud:
                 metadata = {"id":slug, "title":title, "language":"pt", "label":"Didasteia · português · CC BY 4.0", "catalogUrl":url, "permissionBasis":"CC-BY-4.0", "licenseUrl":LICENSE, "attribution":"Didasteia — " + url, "evidence":url + " | licença no próprio texto; tradução da fonte; revisão não acadêmica", "parserVersion":"didasteia-html-v1", "contentType":"text/html; charset=utf-8", "batchSize":12}
