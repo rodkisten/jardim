@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { AnnotationSelectionMenu, annotationTones as tones } from './AnnotationSelectionMenu';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { Bookmark, Highlighter, NotebookPen, Trash2 } from 'lucide-react';
@@ -51,13 +52,6 @@ export function useScriptoriumAnnotations(edition: string) {
   });
   return { query, mutation };
 }
-const tones: Record<string, string> = {
-  yellow: 'bg-amber-400/15',
-  green: 'bg-emerald-400/15',
-  blue: 'bg-blue-400/15',
-  pink: 'bg-pink-400/15',
-  purple: 'bg-violet-400/15',
-};
 export function AnnotatedUnit({
   unit,
   state,
@@ -165,7 +159,17 @@ export function AnnotatedUnit({
           );
         })}
       </p>
-      {!immersive && selected && <div className="flex items-center gap-2 rounded-lg border border-border p-2"><p className="min-w-0 flex-1 truncate text-xs">{unit.body.slice(selected.start, selected.end)}</p><Button variant="ghost" disabled={disabled} onClick={mark}>Destacar</Button><Button variant="ghost" onClick={() => setSelected(null)}>Cancelar</Button></div>}
+      {!immersive && selected && !editing && (
+        <AnnotationSelectionMenu
+          quote={unit.body.slice(selected.start, selected.end)}
+          color={color}
+          disabled={disabled}
+          onColor={setColor}
+          onHighlight={mark}
+          onNote={() => setEditing(true)}
+          onCancel={() => setSelected(null)}
+        />
+      )}
       {!immersive && toolsOpen && <div className="flex flex-wrap items-center gap-2">
         {Object.keys(tones).map((tone) => (
           <button
@@ -196,7 +200,14 @@ export function AnnotatedUnit({
         .filter((item) => item.kind === 'note')
         .map((item) => (
           <div key={item.id} className="flex items-start gap-2 rounded-lg bg-muted p-3">
-            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{item.note}</p>
+            <div className="min-w-0 flex-1 space-y-1">
+              {item.start_offset !== null && item.end_offset !== null && (
+                <blockquote className="border-l-2 border-border pl-2 text-xs text-muted-foreground">
+                  {unit.body.slice(item.start_offset, item.end_offset)}
+                </blockquote>
+              )}
+              <p className="whitespace-pre-wrap break-words text-sm">{item.note}</p>
+            </div>
             <Button
               variant="ghost"
               disabled={disabled}
@@ -214,10 +225,11 @@ export function AnnotatedUnit({
             event.preventDefault();
             if (note.trim())
               state.mutation.mutate(
-                { unitId: unit.id, kind: 'note', note: note.trim() },
+                { unitId: unit.id, kind: 'note', note: note.trim(), ...(selected ?? {}) },
                 {
                   onSuccess: () => {
                     setNote('');
+                    setSelected(null);
                     setEditing(false);
                   },
                 },
