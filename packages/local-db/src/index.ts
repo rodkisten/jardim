@@ -18,7 +18,33 @@ async function detachedBlob(blob: Blob): Promise<Blob> {
     throw new Error('Arquivo incompleto: selecione o original novamente.');
   return new Blob([bytes], { type: blob.type });
 }
+export type LocalAnnotation = {
+  key: string;
+  owner: string;
+  edition: string;
+  id: string;
+  unit_id: number;
+  kind: 'highlight' | 'bookmark' | 'note';
+  color: string | null;
+  note: string | null;
+  start_offset: number | null;
+  end_offset: number | null;
+  ordinal?: number;
+  reference?: string;
+  body?: string;
+};
+
+export type AnnotationOperation = {
+  operationId: string;
+  owner: string;
+  edition: string;
+  annotationId: string;
+  createdAt: number;
+} & ({ kind: 'create'; annotation: LocalAnnotation } | { kind: 'delete' });
+
 export class GardenDB extends Dexie {
+  annotationCache!: EntityTable<LocalAnnotation, 'key'>;
+  annotationOutbox!: EntityTable<AnnotationOperation, 'operationId'>;
   publications!: EntityTable<{ key: string; memory: Memory }, 'key'>;
   memories!: EntityTable<Memory, 'id'>;
   outbox!: EntityTable<Operation, 'operationId'>;
@@ -53,6 +79,10 @@ export class GardenDB extends Dexie {
     this.version(5).stores({ publications: 'key' });
     // Retain existing optimized upload receipts and index originals for resumable R2 transfer.
     this.version(6).stores({ attachments: 'id,uploaded,originalUploaded' });
+    this.version(7).stores({
+      annotationCache: 'key,[owner+edition],owner',
+      annotationOutbox: 'operationId,[owner+edition],owner,createdAt',
+    });
   }
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
