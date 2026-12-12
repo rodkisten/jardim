@@ -1,6 +1,7 @@
 import { Link, useSearch } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { moduleForPath, useModules } from '../hooks/useModules';
 import { useMemories } from '../hooks/useMemories';
 
 const labels = {
@@ -36,6 +37,11 @@ export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
 }
 
 function BreadcrumbModuleMenu() {
+  const preferences = useModules();
+  const visible = (Object.keys(labels) as (keyof typeof labels)[]).filter((to) => {
+    const module = moduleForPath(to);
+    return !module || preferences.modules[module.id];
+  });
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -51,9 +57,9 @@ function BreadcrumbModuleMenu() {
         <DropdownMenu.Content
           align="start"
           sideOffset={6}
-          className="z-50 max-h-[60dvh] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg"
+          className="z-50 max-h-[60dvh] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 duration-150 motion-reduce:animate-none"
         >
-          {(Object.keys(labels) as (keyof typeof labels)[]).map((to) => (
+          {visible.map((to) => (
             <DropdownMenu.Item key={to} asChild>
               <Link to={to} className="block rounded-md px-3 py-2 text-sm outline-none transition-colors focus:bg-muted">
                 {labels[to]}
@@ -77,7 +83,7 @@ function BreadcrumbTrail({ label, memory = false, context }: {
     <nav aria-label="Localização no Jardim" className="min-w-0 px-4 py-2 sm:px-8">
       <ol className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <li className="shrink-0">
-          <Link to="/" className="flex items-center gap-1.5 rounded-sm transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-ring">
+          <Link to="/" className="flex items-center gap-1.5 rounded-sm transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-ring">
             <Flower2 aria-hidden="true" className="size-3.5" />
             <span className="hidden sm:inline">Jardim</span>
           </Link>
