@@ -548,6 +548,7 @@ export async function synchronizeAnnotations(
   owner: string,
   edition: string,
   fetcher: typeof fetch = fetch,
+  pull?: () => Promise<void>,
 ) {
   if (!owner || !edition) throw Error("Annotation scope required");
   if (!navigator.locks)
@@ -562,8 +563,7 @@ export async function synchronizeAnnotations(
       // Creation precedes deletion for the same immutable annotation ID, even within one millisecond.
       operations.sort(
         (a, b) =>
-          a.createdAt - b.createdAt ||
-          (a.kind === b.kind ? 0 : a.kind === "create" ? -1 : 1),
+          (a.kind === b.kind ? a.createdAt - b.createdAt : a.kind === "create" ? -1 : 1),
       );
       for (const operation of operations) {
         const endpoint = "/faith/scriptorium/annotations";
@@ -605,6 +605,7 @@ export async function synchronizeAnnotations(
         }
         await db.annotationOutbox.delete(operation.operationId);
       }
+      await pull?.();
     },
   );
 }
