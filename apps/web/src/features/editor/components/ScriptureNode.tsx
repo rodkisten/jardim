@@ -1,14 +1,12 @@
-import { Node, InputRule, nodePasteRule } from '@tiptap/core';
+import { Node, InputRule, PasteRule } from '@tiptap/core';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { ScriptureInline } from '../../garden-ui/ScriptureInline';
-import { parseScriptureReference } from '../../faith/pages/scripture-reference';
+import { scanScriptureReferences } from '../../faith/pages/scripture-scanner';
 
 function ScriptureView({ node }: NodeViewProps) {
   return <NodeViewWrapper as="span" contentEditable={false}><ScriptureInline label={String(node.attrs.label ?? '')} /></NodeViewWrapper>;
 }
 
-// Convert explicit verse references only after a terminating space.
-const pattern = String.raw`(?<![\p{L}\d])([1-3]?\s*[\p{L}]+(?:\s+[\p{L}]+){0,3}\s+\d{1,3}\s*[:,]\s*\d{1,3}(?:[-–]\d{1,3})?)`;
 
 export const ScriptureNode = Node.create({
   name: 'jardimScripture',
@@ -36,12 +34,9 @@ export const ScriptureNode = Node.create({
         find: /[^\n]+ $/u,
         handler: ({ state, range, match }) => {
           const text = match[0].slice(0, -1);
-          // Try suffixes, so surrounding prose is never consumed.
-          const candidates = [0, ...Array.from(text.matchAll(/\s+/g), (m) => m.index! + m[0].length)];
-          for (const offset of candidates) {
-            const label = text.slice(offset);
-            if (!parseScriptureReference(label)?.verses) continue;
-            const from = range.from + offset;
+          for (const { start, end, label } of scanScriptureReferences(text)) {
+            if (end !== text.length) continue;
+            const from = range.from + start;
             const to = range.to;
             if (state.doc.resolve(from).parent.type.spec.code) return null;
             if (state.schema.marks.code && state.doc.rangeHasMark(from, to, state.schema.marks.code)) return null;
@@ -56,10 +51,16 @@ export const ScriptureNode = Node.create({
     ];
   },
   addPasteRules() {
-    return [nodePasteRule({
-      find: new RegExp(pattern + '(?![\\p{L}\\d:-])', 'gu'),
-      type: this.type,
-      getAttributes: (match) => parseScriptureReference(match[1] ?? '') ? { label: match[1] } : false,
+    return [new PasteRule({
+      find: (text) => scanScriptureReferences(text).map(({ start, label }) => ({
+        index: start, text: label, data: { label },
+      })),
+      handler: ({ state, range, match }) => {
+        if (state.doc.resolve(range.from).parent.type.spec.code) return null;
+        if (state.schema.marks.code && state.doc.rangeHasMark(range.from, range.to, state.schema.marks.code)) return null;
+        if (state.schema.marks.link && state.doc.rangeHasMark(range.from, range.to, state.schema.marks.link)) return null;
+        state.tr.replaceWith(range.from, range.to, this.type.create({ label: match[0] }));
+      },
     })];
   },
   addNodeView() {
