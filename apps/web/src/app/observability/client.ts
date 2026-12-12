@@ -88,11 +88,7 @@ export function captureError(error: unknown, source: ErrorSource) {
             type: name,
             value: message,
             stacktrace: {
-              frames: frames.map((frame) => ({
-                ...frame,
-                filename: window.location.origin + frame.filename,
-                in_app: true,
-              })),
+              frames,
             },
           },
         ],
