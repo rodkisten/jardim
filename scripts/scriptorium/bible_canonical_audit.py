@@ -4,6 +4,7 @@ from bible_spans import build_spans
 from bible_layout_audit import has_source_text, markers
 from bible_layout_events import verse_evidence
 from bible_alignment import recover
+from bible_chapter_evidence import recover_chapters
 
 def source_gap(reason):
     return {"kind": "source_gap", "offset": 0, "number": 0, "gap_reason": reason}
@@ -46,6 +47,7 @@ def canonical_audit(layout_pages, source_pages, *, review=None):
                 if right["number"] == left["number"] + 1 and not right.get("part"):
                     left["recovery_anchor"] = True
             boundaries = [c for c in candidates if c["kind"] in ("book", "chapter")]
+            boundaries.extend(recover_chapters(page, sources[ordinal]["body"], matches, boundaries))
             # A chapter boundary must precede a structurally aligned verse one.
             accepted = []
             for boundary in boundaries:
