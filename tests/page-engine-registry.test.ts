@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { BlockInstance } from "@rodkisten/jardim-contracts/page-engine";
 import { createBlockRegistry } from "../apps/web/src/features/page-engine/registry";
 import { pageBlockRegistry } from "../apps/web/src/features/page-engine/builtin-registry";
 
@@ -23,7 +23,7 @@ describe("Block registry", () => {
     expect(pageBlockRegistry.resolve(input)).toEqual({ status: "invalid-props", block: input });
   });
   it("rejects duplicate definitions and lists the latest version", () => {
-    const definition = { type: "test.block", version: 1, label: "Test", insertable: true, props: z.object({}) };
+    const definition = { type: "test.block", version: 1, label: "Test", insertable: true, props: BlockInstance };
     expect(() => createBlockRegistry([definition, definition])).toThrow();
     const registry = createBlockRegistry([definition, { ...definition, version: 2 }]);
     expect(registry.list().map((item) => item.version)).toEqual([2]);
