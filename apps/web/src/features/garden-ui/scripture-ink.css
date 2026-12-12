@@ -1,0 +1,33 @@
+.scripture-ink {
+  color: var(--editorial-accent, var(--jardim-brand-readable, currentColor));
+  text-decoration: none;
+}
+.scripture-stroke {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 7px;
+  pointer-events: none;
+  opacity: .65;
+  transition: opacity 180ms ease;
+}
+.scripture-ink:hover .scripture-stroke,
+.scripture-ink:focus-visible .scripture-stroke { opacity: 1; }
+.scripture-stroke path { display: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.scripture-stroke .stroke-pencil { display: block; }
+[data-scripture-stroke]:not([data-scripture-stroke="pencil"]) .stroke-pencil { display: none; }
+[data-scripture-stroke="brush"] .stroke-brush,
+[data-scripture-stroke="highlight"] .stroke-highlight { display: block; fill: currentColor; stroke: none; }
+[data-scripture-stroke="hand"] .stroke-hand,
+[data-scripture-stroke="double"] .stroke-double { display: block; }
+@media (prefers-reduced-motion: reduce) { .scripture-stroke { transition: none; } }
+.jardim-editorial-text { font-family: "Inter Variable", system-ui, sans-serif; }
+.jardim-editorial-text :where(h1,h2,h3) { font-family: "Fraunces Variable", Georgia, serif; color: var(--editorial-accent, var(--foreground)); }
+.jardim-editorial-text h1 { font-weight: 650; }
+.jardim-editorial-text h2 { font-weight: 600; }
+.jardim-editorial-text h3 { font-weight: 500; }
+.jardim-editorial-text :where(h4,h5,h6) { font-family: "Inter Variable", system-ui, sans-serif; font-weight: 600; }
+.jardim-editorial-text :where(a, li::marker) { color: var(--editorial-accent, var(--jardim-brand-readable)); }
+.jardim-editorial-text mark { background: color-mix(in srgb, var(--editorial-accent, var(--primary)) 22%, transparent); color: inherit; }
+.jardim-editorial-text blockquote { font-family: "Fraunces Variable", Georgia, serif; font-style: italic; background: transparent; border: 0; border-inline-start: 2px solid var(--editorial-accent, var(--primary)); border-radius: 0; }
