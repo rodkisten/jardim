@@ -113,6 +113,9 @@ describe("RichDocument compatibility", () => {
       richDocumentToPage(legacy([distinct, node]), metadata).blocks[1].id,
     ).toBe(page.blocks[0].id);
   });
+});
+
+describe("RichDocument export safeguards", () => {
   it("preserves absent and empty content separately", () => {
     for (const doc of [
       { type: "doc" as const },
