@@ -2,7 +2,7 @@ import { useContext, type ReactNode } from 'react';
 import { ScriptureInline } from '../../garden-ui/ScriptureInline';
 import { GardenScope } from '../../garden-ui/GardenMarkdown';
 import { GardenWidget } from '../../garden-ui/GardenWidget';
-import { HashtagText } from '../../../components/Hashtag';
+import { ScriptureText } from '../../garden-ui/ScriptureText';
 import { mediaWidth } from '../../../utils/markdown-media';
 import { culturalLink } from '../../../utils/cultural-link';
 import { SpotifyTimelineRow } from '../../../components/SpotifyTimelineRow';
@@ -47,7 +47,7 @@ export function RichNode({
         typeof value === 'string' &&
         !nodes(node.marks).some((mark) => mark.type === 'code' || mark.type === 'link')
       )
-        value = <HashtagText text={value} />;
+        value = <ScriptureText text={value} />;
       for (const mark of nodes(node.marks)) {
         switch (mark.type) {
           case 'bold':
