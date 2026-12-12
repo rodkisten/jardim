@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { routeMotionProfile } from "./motion-profile";
 
 interface RouteMotionProps {
@@ -18,11 +18,16 @@ function isViewTransitionActive(): boolean {
 
 function getRouteMotionTokens(element: HTMLElement) {
   const styles = getComputedStyle(element);
+  const parsedDistance = Number.parseFloat(
+    styles.getPropertyValue("--j-route-distance"),
+  );
+  const parsedDuration = Number.parseFloat(
+    styles.getPropertyValue("--j-route-duration"),
+  );
+
   return {
-    distance:
-      Number.parseFloat(styles.getPropertyValue("--j-route-distance")) || 8,
-    duration:
-      Number.parseFloat(styles.getPropertyValue("--j-route-duration")) || 250,
+    distance: Number.isFinite(parsedDistance) ? parsedDistance : 8,
+    duration: Number.isFinite(parsedDuration) ? parsedDuration : 250,
     easing:
       styles.getPropertyValue("--j-motion-ease").trim() ||
       "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -35,7 +40,7 @@ export function RouteMotion({ pathname, children }: RouteMotionProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const prevPathnameRef = useRef(pathname);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prevPathnameRef.current === pathname) return;
     prevPathnameRef.current = pathname;
 
@@ -50,7 +55,7 @@ export function RouteMotion({ pathname, children }: RouteMotionProps) {
     const animation = element.animate(
       [
         { opacity: 0.65, translate: `0 ${distance}px` },
-        { opacity: 1, translate: "none" },
+        { opacity: 1, translate: "0 0" },
       ],
       { duration, easing },
     );
