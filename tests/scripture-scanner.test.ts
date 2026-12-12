@@ -17,6 +17,11 @@ describe('scripture scanner', () => {
     expect(scanScriptureReferences('Hora 12:30; Jo 3:18-16')).toEqual([]);
   });
 
+  it('recognizes standalone chapters without truncating invalid verses', () => {
+    expect(scanScriptureReferences('Leia Romanos 8 e Mt 5.').map((match) => match.label)).toEqual(['Romanos 8', 'Mt 5']);
+    expect(scanScriptureReferences('Jo 3:18-16')).toEqual([]);
+  });
+
   it('does not infer psalm numbering', () => {
     expect(scanScriptureReferences('Sl 23,1')).toEqual([]);
   });
