@@ -1,4 +1,4 @@
-"""Explicit production import of reviewed public-domain Gutenberg editions."""
+"""Explicit production import of reviewed public-domain Gutenberg and CCEL editions."""
 import argparse
 import hashlib
 import json
@@ -10,6 +10,7 @@ import urllib.request
 import uuid
 
 from gutenberg_text import MAX_BYTES, parse_text
+from ccel_text import parse_ccel
 
 DATABASE = "83d55918-db72-4dd4-8f5d-08d15df2c009"
 BUCKET = "jardim-media"
@@ -31,12 +32,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def download(book):
-    url = f"https://www.gutenberg.org/cache/epub/{book['id']}/pg{book['id']}.txt"
+    url = book.get("sourceUrl") or f"https://www.gutenberg.org/cache/epub/{book['id']}/pg{book['id']}.txt"
     opener = urllib.request.build_opener(NoRedirect())
     req = urllib.request.Request(url, headers={"Accept": "text/plain", "User-Agent": "Jardim-Alexandria/1.0"})
     with opener.open(req, timeout=60) as response:
         if response.headers.get_content_type() != "text/plain":
-            raise ValueError("Unexpected Gutenberg content type")
+            raise ValueError("Unexpected source content type")
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("Source exceeds byte limit")
@@ -93,11 +94,13 @@ def check_units(cloud, owner, edition, units):
 def publish(cloud, owner, book, url, raw, units):
     digest = sha(raw)
     source = f"scriptorium/{owner}/{digest}"
-    catalog = f"https://www.gutenberg.org/ebooks/{book['id']}"
+    catalog = book.get("catalogUrl") or f"https://www.gutenberg.org/ebooks/{book['id']}"
     provenance = {"version": 1, "sourceUrl": url, "catalogUrl": catalog,
         "sourceSha256": digest, "permissionBasis": "public-domain",
-        "permissionEvidence": book["evidence"], "parserVersion": "gutenberg-text-v1",
+        "permissionEvidence": book["evidence"], "parserVersion": "ccel-text-v1" if book.get("sourceKind") == "ccel" else "gutenberg-text-v1",
         "language": book["language"], "unitCount": len(units), "unitsSha256": sha(encoded(units))}
+    if book.get("selection"):
+        provenance["selection"] = book["selection"]
     existing = cloud.select(
         "SELECT e.id,e.source_sha256,w.title FROM scriptorium_editions e JOIN scriptorium_works w ON w.id=e.work_id AND w.owner_id=e.owner_id WHERE e.owner_id=? AND (e.source_sha256=? OR w.title=?)",
         [owner, digest, book["title"]],
@@ -145,7 +148,7 @@ def main():
     for book in books:
         try:
             url, raw = download(book)
-            units = parse_text(raw, book)
+            units = parse_ccel(raw, book) if book.get("sourceKind") == "ccel" else parse_text(raw, book)
             if cloud:
                 publish(cloud, owner, book, url, raw, units)
             else:

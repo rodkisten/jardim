@@ -23,5 +23,36 @@
     "language": "en",
     "evidence": "Alexander Roberts (1826–1901), James Donaldson (1831–1915), Frederick Crombie (1827–1889), Edinburgh T. & T. Clark 1870; Gutenberg 77576 public domain in USA; Brazil Lei 9.610/1998 arts. 41–42.",
     "minChars": 500000
+  },
+  {
+    "id": "ccel-anf01-irenaeus",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/anf01.",
+    "title": "Contra as Heresias — Santo Irineu de Lyon",
+    "label": "Roberts & Rambaut · ANF vol. 1 · 1885 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "ANF01. The Apostolic Fathers with Justin Martyr and Irenaeus",
+    "selection": "irenaeus-five-books",
+    "minChars": 800000,
+    "evidence": "CCEL text header Rights: Public Domain; historical Roberts (1826–1901) and Rambaut (1822–1893) translation; ANF 1885. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
+  },
+  {
+    "id": "ccel-npnf210",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf210/cache/npnf210.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf210.pdf",
+    "title": "Santo Ambrósio — Obras e cartas selecionadas",
+    "label": "De Romestin & Duckworth · NPNF II, vol. 10 · 1896 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF2-10. Ambrose: Selected Works and Letters",
+    "minChars": 1000000,
+    "required": [
+      "On the Duties of the Clergy",
+      "On the Holy Spirit",
+      "De Mysteriis",
+      "Exposition of the Christian Faith"
+    ],
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF second series vol. 10 (1896), trans. H. de Romestin, E. de Romestin, H.T.F. Duckworth. CCEL personal use https://www.ccel.org/about/copyright.html; preserved historical edition."
   }
 ]

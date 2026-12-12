@@ -23,6 +23,11 @@ def parse_text(raw: bytes, edition: dict) -> list[dict]:
     book_headings = re.findall(r"^BOOK ([IVX]+)\s*$", body, re.MULTILINE)
     if edition.get("requiredBooks") and book_headings != BOOKS:
         raise ValueError("Expected all thirteen books in order")
+    return split_units(body)
+
+
+def split_units(body: str, header_pattern=None) -> list[dict]:
+    """Segment the complete text while preserving non-whitespace coverage."""
     units = []
     section = "Front matter"
     part = 1
@@ -43,7 +48,7 @@ def parse_text(raw: bytes, edition: dict) -> list[dict]:
         paragraph = paragraph.strip()
         if not paragraph:
             continue
-        if re.fullmatch(r"(?:BOOK|CHAPTER) [IVXLCDM0-9]+[.]?|(?i:Introduction|Appendix|Notes)", paragraph):
+        if (header_pattern or (lambda value: re.fullmatch(r"(?:BOOK|CHAPTER) [IVXLCDM0-9]+[.]?|(?i:Introduction|Appendix|Notes)", value)))(paragraph):
             flush()
             section, part = paragraph, 1
         # Page-sized pieces are safe for D1 and keep every character of long paragraphs.

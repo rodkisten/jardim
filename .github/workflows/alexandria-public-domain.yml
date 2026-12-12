@@ -25,6 +25,8 @@ jobs:
           python-version: "3.12"
       - name: Test source boundaries
         run: python -m unittest discover -s scripts/scriptorium -p 'test_gutenberg_text.py' -v
+      - name: Test CCEL source boundaries
+        run: python -m unittest discover -s scripts/scriptorium -p 'test_ccel_text.py' -v
       - name: Review or import verified editions
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
