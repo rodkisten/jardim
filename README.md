@@ -7,6 +7,11 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Hiedra · fundação do Page Engine
+
+- Contratos versionados de páginas e blocos, identidade por página e adapters reversíveis para RichDocument e Garden UI.
+- Fundação interna isolada da interface; sem migração de dados, persistência nova ou deploy nesta etapa. Veja [Operação Hiedra](docs/operacao-hiedra.md).
+
 ### Memória Visual · OCR local de anexos
 
 - OCR automático de imagens anexadas a memórias publicadas, inclusive anexos históricos e recebidos por sincronização. O navegador reconhece texto em português e inglês com Tesseract 7; os modelos são servidos pelo próprio Jardim, sem encaminhar imagens ou transcrições a terceiros.
