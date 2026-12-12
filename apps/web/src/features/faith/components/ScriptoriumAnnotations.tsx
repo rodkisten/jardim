@@ -68,6 +68,7 @@ export function useScriptoriumAnnotations(edition: string) {
     if (!owner || !edition) return;
     setPending(0);
     setSyncStatus('idle');
+    const controller = new AbortController();
     let active = true;
     let running = false;
     let requested = false;
@@ -81,7 +82,7 @@ export function useScriptoriumAnnotations(edition: string) {
       try {
         const scopedFetch: typeof fetch = async (input, init) => {
           if (!active) throw Error('Annotation scope closed');
-          const response = await fetch(input, init);
+          const response = await fetch(input, { ...init, signal: controller.signal });
           if (response.status === 401 || response.status === 403) {
             await client.invalidateQueries({ queryKey: ['scriptorium', 'annotation-owner'] });
           }
@@ -120,6 +121,7 @@ export function useScriptoriumAnnotations(edition: string) {
     window.addEventListener('online', refresh);
     return () => {
       active = false;
+      controller.abort();
       subscription.unsubscribe();
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', offline);
