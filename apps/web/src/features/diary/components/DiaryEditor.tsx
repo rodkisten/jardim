@@ -115,6 +115,8 @@ export function DiaryEditor({
         return true;
       },
       attributes: {
+        spellcheck: "true",
+        lang: "pt-BR",
         class:
           "jardim-rich-content prose max-w-none min-h-32 px-3 py-4 text-base outline-none break-words",
         "aria-label": "Conteúdo da memória",
