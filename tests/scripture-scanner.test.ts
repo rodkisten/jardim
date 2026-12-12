@@ -22,7 +22,8 @@ describe('scripture scanner', () => {
     expect(scanScriptureReferences('Jo 3:18-16')).toEqual([]);
   });
 
-  it('does not infer psalm numbering', () => {
-    expect(scanScriptureReferences('Sl 23,1')).toEqual([]);
+  it('uses primary psalm numbering without implicit conversion', () => {
+    expect(scanScriptureReferences('Sl 23,1').map((match) => match.label)).toEqual(['Sl 23,1']);
+    expect(scanScriptureReferences('Sl 151')).toEqual([]);
   });
 });
