@@ -37,7 +37,10 @@ export async function annotations(
   } catch {
     return reply({ error: 'Invalid body' }, 400);
   }
-  const { unitId, kind, color, note, start, end } = input;
+  const { unitId, kind, color, note, start, end, clientId } = input;
+  if (clientId !== undefined && (typeof clientId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))) {
+    return reply({ error: 'Invalid client id' }, 400);
+  }
   if (
     typeof unitId !== 'number' ||
     !Number.isSafeInteger(unitId) ||
@@ -65,12 +68,16 @@ export async function annotations(
       end > unit.body.length)
   )
     return reply({ error: 'Invalid range' }, 400);
-  const id = crypto.randomUUID();
+  const id = typeof clientId === 'string' ? clientId : crypto.randomUUID();
   await db
     .prepare(
-      'INSERT INTO scriptorium_annotations(id,owner_id,unit_id,kind,color,note,start_offset,end_offset) VALUES(?,?,?,?,?,?,?,?)',
+      'INSERT INTO scriptorium_annotations(id,owner_id,unit_id,kind,color,note,start_offset,end_offset) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',
     )
     .bind(id, owner, unitId, kind, color ?? null, note ?? null, start ?? null, end ?? null)
     .run();
+  const saved = await db.prepare('SELECT id FROM scriptorium_annotations WHERE id=? AND owner_id=? AND unit_id=? AND kind=? AND color IS ? AND note IS ? AND start_offset IS ? AND end_offset IS ?')
+    .bind(id, owner, unitId, kind, color ?? null, note ?? null, start ?? null, end ?? null)
+    .first();
+  if (!saved) return reply({ error: 'Annotation id conflict' }, 409);
   return reply({ id }, 201);
 }
