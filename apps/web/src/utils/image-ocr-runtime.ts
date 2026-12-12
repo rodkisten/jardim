@@ -47,6 +47,7 @@ async function source(id: string): Promise<OcrSource> {
 
 export function startImageOcr() {
   let current: OcrMemory[] | undefined;
+  let localImageIds: string[] = [];
   let dirty = false;
   let running = false;
   let stopped = false;
@@ -64,14 +65,19 @@ export function startImageOcr() {
     try {
       if (dirty || Date.now() - lastReconciled > 60000) {
         dirty = false;
-        await reconcileOcrJobs(imageOcrIndex, current);
+        await reconcileOcrJobs(imageOcrIndex, current, localImageIds);
         lastReconciled = Date.now();
       }
       if (stopped || document.visibilityState !== "visible") return;
-      await processOcrJob(imageOcrIndex, source, async (image) => {
-        const { recognizeImage } = await import("./image-ocr-engine");
-        return recognizeImage(image);
-      });
+      const processed = await processOcrJob(
+        imageOcrIndex,
+        source,
+        async (image) => {
+          const { recognizeImage } = await import("./image-ocr-engine");
+          return recognizeImage(image);
+        },
+      );
+      if (processed && !stopped) setTimeout(() => void tick(), 250);
     } catch {
       // The diary remains usable even if IndexedDB or OCR initialization is unavailable.
       dirty = true;
@@ -80,9 +86,21 @@ export function startImageOcr() {
     }
   }
 
-  const subscription = liveQuery(() => db.memories.toArray()).subscribe({
-    next(memories) {
-      current = memories;
+  const subscription = liveQuery(async () => {
+    const [memories, attachments] = await Promise.all([
+      db.memories.toArray(),
+      db.attachments.toArray(),
+    ]);
+    return {
+      memories,
+      localImageIds: attachments
+        .filter((attachment) => isImage(attachment.blob.type))
+        .map((attachment) => attachment.id),
+    };
+  }).subscribe({
+    next(snapshot) {
+      current = snapshot.memories;
+      localImageIds = snapshot.localImageIds;
       dirty = true;
       void tick();
     },

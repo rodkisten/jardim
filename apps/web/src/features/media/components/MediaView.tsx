@@ -1,5 +1,6 @@
-import { moveBlockTo } from '../../../utils/block-operations';
-import { DropdownMenu } from 'radix-ui';
+import { ImageOcrPanel } from "../../../components/ImageOcrPanel";
+import { moveBlockTo } from "../../../utils/block-operations";
+import { DropdownMenu } from "radix-ui";
 import {
   MoreHorizontal,
   Trash2,
@@ -7,11 +8,11 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-} from 'lucide-react';
-import { mediaWidth, resizeMediaWidth } from '../../../utils/markdown-media';
-import { useContext, useEffect, useRef, useState } from 'react';
-import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import { MediaContext, MediaReplaceContext } from '../lib/media-context';
+} from "lucide-react";
+import { mediaWidth, resizeMediaWidth } from "../../../utils/markdown-media";
+import { useContext, useEffect, useRef, useState } from "react";
+import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { MediaContext, MediaReplaceContext } from "../lib/media-context";
 export function MediaView({
   node,
   deleteNode,
@@ -24,17 +25,18 @@ export function MediaView({
     attachment = attachments.find((a) => a.id === node.attrs.id);
   const replaceMedia = useContext(MediaReplaceContext);
   const replaceInput = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState("");
   const [original, setOriginal] = useState(false);
   const [broken, setBroken] = useState(false);
   useEffect(() => {
     setOriginal(false);
     setBroken(false);
   }, [attachment?.blob]);
-  const previewBlob = original && attachment?.original ? attachment.original : attachment?.blob;
+  const previewBlob =
+    original && attachment?.original ? attachment.original : attachment?.blob;
   useEffect(() => {
     if (!previewBlob) {
-      setUrl('');
+      setUrl("");
       return;
     }
     const next = URL.createObjectURL(previewBlob);
@@ -43,7 +45,7 @@ export function MediaView({
   }, [previewBlob]);
   const move = (direction: number) => {
     const pos = getPos();
-    if (typeof pos !== 'number') return;
+    if (typeof pos !== "number") return;
     editor.state.doc.forEach((_node, offset, index) => {
       if (offset === pos) moveBlockTo(editor, index, index + direction);
     });
@@ -54,18 +56,25 @@ export function MediaView({
   const [resizing, setResizing] = useState<number | null>(null);
   const resizeStart = useRef<{ x: number; width: number } | null>(null);
   const alignment =
-    node.attrs.align === 'left' ? 'mr-auto' : node.attrs.align === 'right' ? 'ml-auto' : 'mx-auto';
+    node.attrs.align === "left"
+      ? "mr-auto"
+      : node.attrs.align === "right"
+        ? "ml-auto"
+        : "mx-auto";
   const percent = mediaWidth(node.attrs.widthPercent);
   const width =
     resizing !== null || percent !== undefined
-      ? 'max-w-full'
-      : node.attrs.size === 'small'
-        ? 'max-w-48'
-        : node.attrs.size === 'medium'
-          ? 'max-w-sm'
-          : 'max-w-full';
+      ? "max-w-full"
+      : node.attrs.size === "small"
+        ? "max-w-48"
+        : node.attrs.size === "medium"
+          ? "max-w-sm"
+          : "max-w-full";
   return (
-    <NodeViewWrapper className="my-3 min-w-0 max-w-full" contentEditable={false}>
+    <NodeViewWrapper
+      className="my-3 min-w-0 max-w-full"
+      contentEditable={false}
+    >
       <input
         ref={replaceInput}
         type="file"
@@ -73,7 +82,7 @@ export function MediaView({
         hidden
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = '';
+          event.currentTarget.value = "";
           if (file && attachment?.id) void replaceMedia?.(attachment.id, file);
         }}
       />
@@ -81,15 +90,19 @@ export function MediaView({
         ref={resizeRoot}
         className={
           alignment +
-          ' ' +
+          " " +
           width +
-          ' relative rounded-lg ' +
-          (selected ? 'ring-1 ring-primary/50' : '')
+          " relative rounded-lg " +
+          (selected ? "ring-1 ring-primary/50" : "")
         }
         style={{
           width:
-            resizing !== null ? resizing + '%' : percent !== undefined ? percent + '%' : undefined,
-          maxWidth: '100%',
+            resizing !== null
+              ? resizing + "%"
+              : percent !== undefined
+                ? percent + "%"
+                : undefined,
+          maxWidth: "100%",
         }}
       >
         <div className="mb-1 flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground">
@@ -108,7 +121,7 @@ export function MediaView({
             </span>
           )}
           <span className="min-w-0 flex-1 truncate">
-            {attachment?.name ?? 'Anexo indisponível'}
+            {attachment?.name ?? "Anexo indisponível"}
           </span>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -132,13 +145,17 @@ export function MediaView({
                   value={node.attrs.align}
                   onValueChange={(align) => updateAttributes({ align })}
                 >
-                  {(['left', 'center', 'right'] as const).map((align) => (
+                  {(["left", "center", "right"] as const).map((align) => (
                     <DropdownMenu.RadioItem
                       key={align}
                       value={align}
                       className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary"
                     >
-                      {align === 'left' ? 'Esquerda' : align === 'right' ? 'Direita' : 'Centro'}
+                      {align === "left"
+                        ? "Esquerda"
+                        : align === "right"
+                          ? "Direita"
+                          : "Centro"}
                     </DropdownMenu.RadioItem>
                   ))}
                 </DropdownMenu.RadioGroup>
@@ -148,15 +165,21 @@ export function MediaView({
                 </DropdownMenu.Label>
                 <DropdownMenu.RadioGroup
                   value={node.attrs.size}
-                  onValueChange={(size) => updateAttributes({ size, widthPercent: null })}
+                  onValueChange={(size) =>
+                    updateAttributes({ size, widthPercent: null })
+                  }
                 >
-                  {(['small', 'medium', 'full'] as const).map((size) => (
+                  {(["small", "medium", "full"] as const).map((size) => (
                     <DropdownMenu.RadioItem
                       key={size}
                       value={size}
                       className="rounded px-3 py-2 outline-none focus:bg-muted data-[state=checked]:text-primary"
                     >
-                      {size === 'small' ? 'Pequeno' : size === 'medium' ? 'Médio' : 'Grande'}
+                      {size === "small"
+                        ? "Pequeno"
+                        : size === "medium"
+                          ? "Médio"
+                          : "Grande"}
                     </DropdownMenu.RadioItem>
                   ))}
                 </DropdownMenu.RadioGroup>
@@ -173,7 +196,7 @@ export function MediaView({
                 >
                   Mover para baixo
                 </DropdownMenu.Item>
-                {replaceMedia && attachment?.blob.type.startsWith('image/') && (
+                {replaceMedia && attachment?.blob.type.startsWith("image/") && (
                   <DropdownMenu.Item
                     onSelect={() => replaceInput.current?.click()}
                     className="rounded px-3 py-2 outline-none focus:bg-muted"
@@ -185,8 +208,10 @@ export function MediaView({
                   disabled={!attachment}
                   onSelect={() => {
                     if (!attachment) return;
-                    const url = URL.createObjectURL(attachment.original ?? attachment.blob);
-                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(
+                      attachment.original ?? attachment.blob,
+                    );
+                    const link = document.createElement("a");
                     link.href = url;
                     link.download = attachment.originalName ?? attachment.name;
                     link.click();
@@ -199,7 +224,7 @@ export function MediaView({
                 <DropdownMenu.Item
                   onSelect={() => {
                     const pos = getPos();
-                    if (typeof pos === 'number')
+                    if (typeof pos === "number")
                       editor
                         .chain()
                         .focus()
@@ -228,9 +253,9 @@ export function MediaView({
           >
             {(
               [
-                { align: 'left', Icon: AlignLeft, label: 'Esquerda' },
-                { align: 'center', Icon: AlignCenter, label: 'Centro' },
-                { align: 'right', Icon: AlignRight, label: 'Direita' },
+                { align: "left", Icon: AlignLeft, label: "Esquerda" },
+                { align: "center", Icon: AlignCenter, label: "Centro" },
+                { align: "right", Icon: AlignRight, label: "Direita" },
               ] as const
             ).map(({ align, Icon, label }) => (
               <button
@@ -258,7 +283,9 @@ export function MediaView({
             <button
               type="button"
               className="rounded-md px-2 py-2 hover:bg-muted"
-              onClick={() => updateAttributes({ size: 'full', widthPercent: null })}
+              onClick={() =>
+                updateAttributes({ size: "full", widthPercent: null })
+              }
             >
               100%
             </button>
@@ -266,7 +293,7 @@ export function MediaView({
         )}
         {url &&
           attachment &&
-          (attachment.blob.type.startsWith('image/') ? (
+          (attachment.blob.type.startsWith("image/") ? (
             broken ? (
               <p role="status" className="p-3 text-xs text-muted-foreground">
                 Prévia indisponível. O arquivo foi preservado.
@@ -282,12 +309,12 @@ export function MediaView({
                 className="w-full rounded-lg object-contain"
               />
             )
-          ) : attachment.blob.type.startsWith('video/') ? (
+          ) : attachment.blob.type.startsWith("video/") ? (
             <video src={url} controls playsInline className="w-full" />
           ) : (
             <audio src={url} controls className="w-full" />
           ))}
-        {selected && attachment?.blob.type.startsWith('image/') && (
+        {selected && attachment?.blob.type.startsWith("image/") && (
           <button
             type="button"
             aria-label="Redimensionar imagem"
@@ -322,10 +349,15 @@ export function MediaView({
             onPointerUp={(event) => {
               const start = resizeStart.current;
               if (!start) return;
-              const available = resizeRoot.current?.parentElement?.clientWidth ?? start.width;
+              const available =
+                resizeRoot.current?.parentElement?.clientWidth ?? start.width;
               updateAttributes({
-                size: 'full',
-                widthPercent: resizeMediaWidth(start.width, event.clientX - start.x, available),
+                size: "full",
+                widthPercent: resizeMediaWidth(
+                  start.width,
+                  event.clientX - start.x,
+                  available,
+                ),
               });
               resizeStart.current = null;
               setResizing(null);
@@ -337,20 +369,22 @@ export function MediaView({
         <div
           hidden={!selected}
           className="items-center justify-center gap-1 font-sans text-xs text-muted-foreground"
-          style={{ display: selected ? 'flex' : 'none' }}
+          style={{ display: selected ? "flex" : "none" }}
           role="group"
           aria-label="Largura da mídia"
         >
-          {(['small', 'medium', 'full'] as const).map((size, index) => (
+          {(["small", "medium", "full"] as const).map((size, index) => (
             <button
               key={size}
               type="button"
-              aria-label={['Largura pequena', 'Largura média', 'Largura total'][index]}
+              aria-label={
+                ["Largura pequena", "Largura média", "Largura total"][index]
+              }
               aria-pressed={percent === undefined && node.attrs.size === size}
               onClick={() => updateAttributes({ size, widthPercent: null })}
               className="rounded px-3 py-2 aria-pressed:bg-muted aria-pressed:text-primary"
             >
-              {['P', 'M', 'G'][index]}
+              {["P", "M", "G"][index]}
             </button>
           ))}
         </div>
@@ -366,19 +400,35 @@ export function MediaView({
               value={
                 resizing ??
                 percent ??
-                (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)
+                (node.attrs.size === "small"
+                  ? 35
+                  : node.attrs.size === "medium"
+                    ? 65
+                    : 100)
               }
               onChange={(event) =>
-                updateAttributes({ size: 'full', widthPercent: Number(event.target.value) })
+                updateAttributes({
+                  size: "full",
+                  widthPercent: Number(event.target.value),
+                })
               }
               className="min-w-0 flex-1 accent-primary"
             />
             <span className="tabular-nums">
               {resizing ??
                 percent ??
-                (node.attrs.size === 'small' ? 35 : node.attrs.size === 'medium' ? 65 : 100)}
+                (node.attrs.size === "small"
+                  ? 35
+                  : node.attrs.size === "medium"
+                    ? 65
+                    : 100)}
               %
             </span>
+          </div>
+        )}
+        {attachment?.id && attachment.blob.type.startsWith("image/") && (
+          <div className="mt-2 font-sans">
+            <ImageOcrPanel id={attachment.id} />
           </div>
         )}
         <input
@@ -387,9 +437,11 @@ export function MediaView({
           onBlur={() => setEditingCaption(false)}
           aria-label="Legenda da mídia"
           placeholder="Adicionar legenda…"
-          value={node.attrs.caption ?? ''}
+          value={node.attrs.caption ?? ""}
           maxLength={500}
-          onChange={(event) => updateAttributes({ caption: event.target.value })}
+          onChange={(event) =>
+            updateAttributes({ caption: event.target.value })
+          }
           className="mt-1 w-full bg-transparent px-2 py-2 text-center font-sans text-base text-muted-foreground outline-none focus:bg-muted/30"
         />
       </div>

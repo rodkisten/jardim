@@ -76,8 +76,9 @@ export const normalizeOcrText = (value: string) =>
 export async function reconcileOcrJobs(
   index: ImageOcrIndex,
   memories: OcrMemory[],
+  localImageIds: string[] = [],
 ) {
-  const ids = new Set(memories.flatMap(imageReferences));
+  const ids = new Set([...memories.flatMap(imageReferences), ...localImageIds]);
   await index.transaction("rw", index.jobs, async () => {
     const existing = new Set(await index.jobs.toCollection().primaryKeys());
     // Only current memory references are searchable; remove orphaned derived text.
