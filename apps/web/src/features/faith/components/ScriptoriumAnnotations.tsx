@@ -69,7 +69,8 @@ export function useScriptoriumAnnotations(edition: string) {
       if (!navigator.onLine) { setSyncStatus('offline'); return; }
       setSyncStatus('syncing');
       try {
-        await synchronizeAnnotations(db, owner, edition);
+        await synchronizeAnnotations(db, owner, edition, fetch, async () => {
+        if (!active) return;
         const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
           headers: { 'X-Annotation-Owner': owner },
         });
@@ -78,8 +79,9 @@ export function useScriptoriumAnnotations(edition: string) {
         const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
         if (active) {
           await db.reconcileAnnotations(owner, edition, data.items);
-          if (active) setSyncStatus('idle');
-        }
+          }
+        });
+        if (active) setSyncStatus('idle');
       } catch (error) {
         if (active) setSyncStatus('error');
         console.warn('Annotation sync deferred', error);
