@@ -22,7 +22,7 @@ export function InlineGardenText({
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       data-placeholder="Editar…"
-      className="inline-block min-h-[1em] min-w-2 cursor-text rounded-sm outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] focus:ring-1 focus:ring-ring"
+      className="inline-block min-h-[1em] max-w-full min-w-2 cursor-text rounded-sm outline-none [overflow-wrap:anywhere] focus:empty:before:text-muted-foreground focus:empty:before:content-[attr(data-placeholder)] focus:ring-1 focus:ring-ring"
       onFocus={() => {
         cancelled.current = false;
       }}

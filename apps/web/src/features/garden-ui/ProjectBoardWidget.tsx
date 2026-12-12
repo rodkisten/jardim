@@ -25,7 +25,7 @@ export function ProjectBoardWidget({
             <GardenSortableItem
               key={item.id}
               id={item.id}
-              className="space-y-2 rounded-lg border border-border p-3"
+              className="min-w-0 space-y-2 rounded-lg border border-border p-3"
             >
               <GardenCollectionControls
                 path="items"
@@ -42,9 +42,10 @@ export function ProjectBoardWidget({
                   value={item.description ?? ""}
                 />
               </p>
-              <div className="flex gap-2">
+              <div className="flex min-w-0 flex-wrap gap-2">
                 <select
                   aria-label="Prioridade"
+                  className="min-w-0 max-w-full"
                   value={item.priority}
                   onChange={(event) =>
                     editor.update(
@@ -59,6 +60,7 @@ export function ProjectBoardWidget({
                 </select>
                 <select
                   aria-label="Status"
+                  className="min-w-0 max-w-full"
                   value={item.status}
                   onChange={(event) =>
                     editor.update(

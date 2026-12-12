@@ -69,6 +69,7 @@ export function MediaPreview({
       <VoicePlayer
         id={attachment.id ?? attachment.name + attachment.lastModified}
         url={url}
+        blob={blob}
       />
     );
   return null;

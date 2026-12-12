@@ -15,6 +15,7 @@ import { db } from "../utils/db";
 
 type Media = {
   url: string;
+  blob?: Blob;
   fallbackUrl?: string;
   type: string;
   name: string;
@@ -87,6 +88,7 @@ export function Attachment({ id }: { id: string }) {
           const isImage = local.blob.type.startsWith("image/");
           setMedia({
             url: objectUrl,
+            blob: local.blob,
             fallbackUrl: objectUrl,
             displayUrl:
               isImage && online && local.uploaded
@@ -244,7 +246,7 @@ export function Attachment({ id }: { id: string }) {
       ) : media.type.startsWith("video/") ? (
         <VideoPlayer id={id} url={media.url} />
       ) : media.type.startsWith("audio/") ? (
-        <VoicePlayer id={id} url={media.url} />
+        <VoicePlayer id={id} url={media.url} blob={media.blob} />
       ) : null}
       {isImage && <ImageOcrPanel id={id} />}
       <figcaption>

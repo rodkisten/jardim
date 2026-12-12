@@ -11,7 +11,7 @@ export function createGardenCodeView(
 ): NodeView {
   const dom = document.createElement("div");
   dom.className =
-    "not-prose garden-theme-scope min-w-0 rounded-lg border border-border";
+    "not-prose garden-theme-scope w-full min-w-0 max-w-full rounded-lg border border-border";
   const toolbar = document.createElement("div");
   const preview = document.createElement("div");
   toolbar.contentEditable = "false";

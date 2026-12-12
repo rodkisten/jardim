@@ -227,3 +227,19 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
+
+/* Constrain NodeViews without hiding document content or intentional table scrolling. */
+.jardim-rich-content {
+  overflow-wrap: anywhere;
+}
+.jardim-rich-content > :where(div, figure, section),
+.jardim-rich-content :where(.node-view-wrapper, [data-node-view-wrapper]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.jardim-rich-content :where(img, video, audio, iframe) {
+  max-inline-size: 100%;
+}
+.jardim-rich-content :where(a, button, [contenteditable]) {
+  overflow-wrap: anywhere;
+}

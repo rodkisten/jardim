@@ -26,7 +26,7 @@ export function LinksWidget({
             <GardenSortableItem
               key={collectionItemId(item, i)}
               id={collectionItemId(item, i)}
-              className="space-y-2 rounded-lg border border-border p-3"
+              className="min-w-0 max-w-full space-y-2 rounded-lg border border-border p-3"
             >
               <GardenCollectionControls
                 path="items"
@@ -37,7 +37,7 @@ export function LinksWidget({
               <p>
                 <EditableText path={`items.${i}.label`} value={item.label} />
               </p>
-              <p className="text-muted-foreground">
+              <p className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
                 <EditableText path={`items.${i}.url`} value={item.url ?? ""} />
               </p>
             </GardenSortableItem>

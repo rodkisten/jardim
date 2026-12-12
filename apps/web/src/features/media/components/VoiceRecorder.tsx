@@ -2,6 +2,7 @@ import { DisplayDate } from "../../../components/DisplayDate";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
+import { voiceConstraints, voiceMimeType } from "../../../utils/voice-recording";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 
 import {
@@ -36,7 +37,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   >("idle");
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
-  const [quality, setQuality] = useState(128000);
+  const [quality, setQuality] = useState(192000);
   const [recovered, setRecovered] = useState<
     Awaited<ReturnType<typeof listVoiceDrafts>>
   >([]);
@@ -92,17 +93,15 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     setUpdateBlocker("voice-recording", true);
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: voiceConstraints });
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
         setUpdateBlocker("voice-recording", false);
         return;
       }
-      const mimeType = [
-        "audio/mp4",
-        "audio/webm;codecs=opus",
-        "audio/webm",
-      ].find((t) => MediaRecorder.isTypeSupported(t));
+      const mimeType = voiceMimeType((type) =>
+        MediaRecorder.isTypeSupported(type),
+      );
       const recorder = new MediaRecorder(stream, {
         ...(mimeType ? { mimeType } : {}),
         audioBitsPerSecond: quality,
@@ -268,8 +267,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <Mic className="size-4" /> Gravar áudio
         </Button>
         <select
-          aria-label="Qualidade solicitada"
-          className="rounded border border-border bg-background p-1 text-xs"
+          aria-label="Bitrate solicitado (o navegador pode negociar outro valor)"
+          className="min-w-0 max-w-full rounded border border-border bg-background px-2 py-1 text-base"
           value={quality}
           onChange={(e) => setQuality(Number(e.target.value))}
         >

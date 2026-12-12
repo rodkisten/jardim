@@ -99,7 +99,7 @@ function EditableSortableItem({
       {...attributes}
       {...listeners}
       aria-label="Arrastar para reordenar"
-      className="inline-flex size-8 shrink-0 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+      className="inline-flex size-7 shrink-0 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
     >
       <GripVertical size={16} aria-hidden="true" />
     </button>
@@ -108,7 +108,6 @@ function EditableSortableItem({
     <Tag
       ref={setNodeRef}
       className={className}
-
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -127,11 +126,18 @@ function EditableSortableItem({
             </div>
           </td>
         </>
+      ) : actions ? (
+        <>
+          <div className="flex min-w-0 items-center justify-end gap-1">
+            {handle}
+            {actions}
+          </div>
+          {children}
+        </>
       ) : (
         <>
           {handle}
           {children}
-          {actions}
         </>
       )}
     </Tag>

@@ -18,7 +18,7 @@ function Preview({
 }) {
   if (readTheme(source)?.success) return null;
   return (
-    <div className="not-prose space-y-2 font-sans">
+    <div className="not-prose w-full min-w-0 max-w-full space-y-2 font-sans">
       {editable && (
         <StudyInlineEditor key={source} source={source} save={save} />
       )}
@@ -40,6 +40,7 @@ export const GardenCodeViews = Extension.create({
               if (node.attrs.language !== "garden") {
                 return createGardenCodeView(node, view, getPos);
               }
+              dom.className = "not-prose w-full min-w-0 max-w-full";
               dom.contentEditable = "false";
               const root = createRoot(dom);
               let current = node;

@@ -1,3 +1,4 @@
+import { VoicePlayer } from "../../../components/VoicePlayer";
 import { ImageOcrPanel } from "../../../components/ImageOcrPanel";
 import { moveBlockTo } from "../../../utils/block-operations";
 import { DropdownMenu } from "radix-ui";
@@ -72,7 +73,7 @@ export function MediaView({
           : "max-w-full";
   return (
     <NodeViewWrapper
-      className="my-3 min-w-0 max-w-full"
+      className="not-prose my-3 w-full min-w-0 max-w-full"
       contentEditable={false}
     >
       <input
@@ -311,9 +312,13 @@ export function MediaView({
             )
           ) : attachment.blob.type.startsWith("video/") ? (
             <video src={url} controls playsInline className="w-full" />
-          ) : (
-            <audio src={url} controls className="w-full" />
-          ))}
+          ) : attachment.blob.type.startsWith("audio/") ? (
+            <VoicePlayer
+              id={attachment.id ?? attachment.name + attachment.lastModified}
+              url={url}
+              blob={previewBlob}
+            />
+          ) : null)}
         {selected && attachment?.blob.type.startsWith("image/") && (
           <button
             type="button"

@@ -86,7 +86,9 @@ export function DiaryEditorPanels({
       )}
       <div
         className={
-          immersive ? "mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6" : ""
+          immersive
+            ? "mx-auto w-full min-w-0 max-w-3xl flex-1 px-2 sm:px-6"
+            : "w-full min-w-0 max-w-full"
         }
       >
         {markdown !== null && (
@@ -114,14 +116,14 @@ export function DiaryEditorPanels({
         )}
         {markdown === null && (
           <div
-            className="min-w-0"
+            className="w-full min-w-0 max-w-full"
             style={theme ? themeStyle(theme) : undefined}
           >
             <EditorContent
               className={
                 immersive
-                  ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none"
-                  : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"
+                  ? "w-full min-w-0 max-w-full [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none"
+                  : "w-full min-w-0 max-w-full [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"
               }
               editor={editor}
             />

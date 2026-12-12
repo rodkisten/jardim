@@ -18,11 +18,11 @@ export function GardenLinks({ links }: { links: Links }) {
           asChild
           variant="outline"
           size="sm"
-          className="garden-ui-touch whitespace-normal"
+          className="garden-ui-touch h-auto min-w-0 max-w-full whitespace-normal text-left"
         >
           <a href={link.url} target="_blank" rel="noopener noreferrer">
-            {link.label}{" "}
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{link.label}</span>
+            <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
           </a>
         </Button>
       ))}
