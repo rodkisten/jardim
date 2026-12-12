@@ -226,7 +226,13 @@ export function AnnotatedUnit({
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
   const paragraph = useRef<HTMLDivElement>(null);
-  const blocks = useMemo(() => editorial ? editorialBlocks(unit.body) : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }], [editorial, unit.body]);
+  const blocks = useMemo(
+    () =>
+      editorial
+        ? editorialBlocks(unit.body)
+        : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }],
+    [editorial, unit.body],
+  );
   const [color, setColor] = useState("purple");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -370,12 +376,29 @@ export function AnnotatedUnit({
         onPointerUp={captureSelection}
         onKeyUp={captureSelection}
         onTouchEnd={captureSelection}
-        className={editorial ? "scriptorium-prose" : "whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"}
+        className={
+          editorial
+            ? "scriptorium-prose"
+            : "whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
+        }
       >
         {blocks.map((block) => {
-          const offsets = [block.start, ...boundaries.filter((offset) => offset > block.start && offset < block.end), block.end];
+          const offsets = [
+            block.start,
+            ...boundaries.filter(
+              (offset) => offset > block.start && offset < block.end,
+            ),
+            block.end,
+          ];
           return (
-            <span key={block.start} className={editorial ? "scriptorium-block scriptorium-" + block.kind : undefined}>
+            <span
+              key={block.start}
+              className={
+                editorial
+                  ? "scriptorium-block scriptorium-" + block.kind
+                  : undefined
+              }
+            >
               {offsets.slice(0, -1).map((start, index) => {
                 const end = offsets[index + 1]!;
                 const active = highlights.find(
@@ -384,7 +407,12 @@ export function AnnotatedUnit({
                     (item.end_offset ?? unit.body.length) >= end,
                 );
                 return (
-                  <span key={start} className={active ? tones[active.color ?? "purple"] : undefined}>
+                  <span
+                    key={start}
+                    className={
+                      active ? tones[active.color ?? "purple"] : undefined
+                    }
+                  >
                     {unit.body.slice(start, end)}
                   </span>
                 );

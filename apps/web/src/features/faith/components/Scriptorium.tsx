@@ -63,8 +63,29 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
   const selected = editions.find((item) => item.edition_id === edition);
   if (sourceMode && !bibleOnly && !memory && !search) {
     if (catalog.isPending) return <p role="status">Abrindo biblioteca…</p>;
-    if (selected) return <ScriptoriumReader key={edition} edition={edition} title={selected.title} label={selected.label} onBack={() => setEdition("")} />;
-    return <div className="space-y-3"><Button variant="ghost" onClick={() => setEdition("")}>Voltar ao acervo</Button><p role="status">Não foi possível abrir esta edição.</p>{catalog.isError && <Button variant="outline" onClick={() => void catalog.refetch()}>Tentar novamente</Button>}</div>;
+    if (selected)
+      return (
+        <ScriptoriumReader
+          key={edition}
+          edition={edition}
+          title={selected.title}
+          label={selected.label}
+          onBack={() => setEdition("")}
+        />
+      );
+    return (
+      <div className="space-y-3">
+        <Button variant="ghost" onClick={() => setEdition("")}>
+          Voltar ao acervo
+        </Button>
+        <p role="status">Não foi possível abrir esta edição.</p>
+        {catalog.isError && (
+          <Button variant="outline" onClick={() => void catalog.refetch()}>
+            Tentar novamente
+          </Button>
+        )}
+      </div>
+    );
   }
   return (
     <section className="min-w-0 space-y-5">
@@ -169,10 +190,19 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
                   }}
                   className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 text-left transition-colors hover:bg-muted/40"
                 >
-                  <span aria-hidden="true" className="grid h-[76px] w-[54px] shrink-0 place-items-center rounded-[4px] border border-white/15 bg-linear-to-br from-stone-700 to-zinc-900 text-stone-200 shadow-sm"><BookOpen className="size-5" /></span>
+                  <span
+                    aria-hidden="true"
+                    className="grid h-[76px] w-[54px] shrink-0 place-items-center rounded-[4px] border border-white/15 bg-linear-to-br from-stone-700 to-zinc-900 text-stone-200 shadow-sm"
+                  >
+                    <BookOpen className="size-5" />
+                  </span>
                   <span className="min-w-0 flex-1 space-y-1">
-                    <span className="block text-sm font-semibold leading-snug">{item.title}</span>
-                    <span className="block line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.label}</span>
+                    <span className="block text-sm font-semibold leading-snug">
+                      {item.title}
+                    </span>
+                    <span className="block line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {item.label}
+                    </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </button>

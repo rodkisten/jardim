@@ -123,7 +123,11 @@ export function Shell() {
   const readingBook = useRouterState({
     select: (state) => {
       const search = new URLSearchParams(state.location.searchStr);
-      return state.location.pathname === "/faith" && search.get("view") === "library" && Boolean(search.get("work"));
+      return (
+        state.location.pathname === "/faith" &&
+        search.get("view") === "library" &&
+        Boolean(search.get("work"))
+      );
     },
   });
   const readingNote = pathname.startsWith("/memories/");
@@ -192,7 +196,9 @@ export function Shell() {
       {pathname === "/" && (
         <BottomNavigation pathname={pathname} editing={editing} />
       )}
-      <FloatingCreateAction visible={!immersiveBible && !readingBook && canShowCreateAction} />
+      <FloatingCreateAction
+        visible={!immersiveBible && !readingBook && canShowCreateAction}
+      />
       {pathname === "/" && <ModuleExplorer exploring={exploring} />}
     </div>
   );

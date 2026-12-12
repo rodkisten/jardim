@@ -7,7 +7,8 @@ export type EditorialBlock = {
 /** Partition the exact source string; annotation offsets must never change. */
 export function editorialBlocks(body: string): EditorialBlock[] {
   const blocks: EditorialBlock[] = [];
-  const boundary = /(?:^[ \t]*[_=*\-]{8,}[ \t]*(?=\r?$)|\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/gm;
+  const boundary =
+    /(?:^[ \t]*[_=*\-]{8,}[ \t]*(?=\r?$)|\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/gm;
   let start = 0;
   const add = (end: number, kind?: EditorialBlock["kind"]) => {
     if (end <= start) return;
@@ -16,10 +17,13 @@ export function editorialBlocks(body: string): EditorialBlock[] {
       kind ??
       (/^\[\d+\]/.test(value)
         ? "note"
-        : /^(?:(?:BOOK|CHAPTER|LECTURE|HOMILY|ORATION)\s+[\w-]+\.|(?:Introduction|Preface|Contents|Argument)\.?$)/i.test(value) &&
-            value.length < 180
+        : /^(?:(?:BOOK|CHAPTER|LECTURE|HOMILY|ORATION)\s+[\w-]+\.|(?:Introduction|Preface|Contents|Argument)\.?$)/i.test(
+              value,
+            ) && value.length < 180
           ? "heading"
-          : value.length > 60 && /[A-Z]{3}/.test(value) && value === value.toUpperCase()
+          : value.length > 60 &&
+              /[A-Z]{3}/.test(value) &&
+              value === value.toUpperCase()
             ? "argument"
             : "paragraph");
     blocks.push({ start, end, kind: type });
