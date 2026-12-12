@@ -11,16 +11,18 @@ export async function hydrateCloudOcr(id: string): Promise<boolean> {
     await response.body?.cancel();
     return false;
   }
-  const result = await response.json() as { state?: unknown; text?: unknown };
+  const result = await response.json() as { state?: unknown; text?: unknown; engine?: unknown };
   if (result.state !== 'complete' || typeof result.text !== 'string' || result.text.length > 32000)
     return false;
   const text = result.text;
   return imageOcrIndex.transaction('rw', imageOcrIndex.jobs, async () => {
     const current = await imageOcrIndex.jobs.get(id);
     if (!current) return false;
+    if (current.origin === 'cloud' && current.text === text && current.engine === result.engine && current.state === 'complete') return true;
     await imageOcrIndex.jobs.put({
       ...current, state: 'complete', text, nextAt: 0, lease: undefined,
-      error: undefined, attempts: 0,
+      error: undefined, attempts: 0, origin: 'cloud',
+      engine: typeof result.engine === 'string' ? result.engine : undefined,
     });
     return true;
   });

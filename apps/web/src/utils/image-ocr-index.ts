@@ -7,6 +7,8 @@ export type OcrJob = {
   attempts: number;
   nextAt: number;
   text?: string;
+  origin?: 'cloud' | 'local';
+  engine?: string;
   error?: string;
   lease?: string;
 };
@@ -139,6 +141,8 @@ export async function processOcrJob(
         ...job,
         state: "complete",
         text: (await recognize(image)).trim().slice(0, 32000),
+        origin: 'local',
+        engine: 'tesseract',
         nextAt: 0,
       };
     }
