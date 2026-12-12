@@ -15,7 +15,7 @@ export const essentialWorks = [
   { title: 'Compêndio do Catecismo', author: 'Igreja Católica · 2005', category: 'Fundamentos', url: 'https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_po.html', catalog: false },
 ] as const;
 
-export const readingWishlist = [
+const desiredWorks = [
   'Bíblia de Jerusalém', 'Compêndio do Catecismo', 'Catecismo Romano', 'Código de Direito Canônico',
   'Fides et Ratio', 'Didaquê', 'Carta aos Coríntios (Clemente)', 'Cartas de Inácio de Antioquia',
   'Carta aos Filipenses (Policarpo)', 'Apologias (Justino)', 'Contra as Heresias (Irineu)',
@@ -23,3 +23,7 @@ export const readingWishlist = [
   'Imitação de Cristo', 'Castelo Interior', 'Noite Escura', 'Exercícios Espirituais',
   'Combate Espiritual', 'Denzinger-Hünermann', 'Missal Romano', 'Liturgia das Horas',
 ] as const;
+
+const availableTitles = new Set<string>(essentialWorks.map(({ title }) => title));
+
+export const readingWishlist = desiredWorks.filter((title) => !availableTitles.has(title));
