@@ -4,6 +4,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { localDay, selectMemories } from "../../../utils/timeline";
 import { useMemories } from "../../../hooks/useMemories";
 import { useImageOcr } from "../../../utils/use-image-ocr";
+import { useCloudOcrSearch } from '../../../utils/use-cloud-ocr-search';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function useSearchPage() {
   const preferences = useModules();
@@ -16,7 +17,8 @@ export function useSearchPage() {
       search: (old) => ({ ...old, q: q || undefined }),
       replace: true,
     });
-  const matching = selectMemories(state.memories, {
+  const cloudMatches = useCloudOcrSearch(state.memories, query);
+  const localMatching = selectMemories(state.memories, {
     period: "all",
     source: "all",
     anchor: localDay(new Date(), zone),
@@ -24,6 +26,8 @@ export function useSearchPage() {
     timeZone: zone,
     imageText: ocr.text,
   });
+  const localIds = new Set(localMatching.map(memory => memory.id));
+  const matching = [...localMatching, ...state.memories.filter(memory => cloudMatches.has(memory.id) && !localIds.has(memory.id))];
   const memories = matching.filter(
     (memory) => !tag || matchesHashtag(memory, tag),
   );
@@ -38,5 +42,6 @@ export function useSearchPage() {
     matching,
     memories,
     ocr,
+    cloudMatches,
   };
 }

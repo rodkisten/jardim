@@ -6,7 +6,7 @@ export const profile = "pt-v1";
 export function ocrSearchExpression(value: string): string {
   return (value.normalize("NFC").match(/[\p{L}\p{N}\p{M}]+/gu) ?? [])
     .slice(0, 16)
-    .map((token) => '"' + token + '"')
+    .map((token) => '"' + token + '"*')
     .join(" AND ");
 }
 
@@ -16,7 +16,7 @@ export async function searchImageOcr(env: Env, url: URL) {
   );
   if (!query) return Response.json({ results: [] });
   const rows = await env.DB.prepare(
-    "SELECT ref.media_id AS mediaId, result.raw_text AS text, result.engine FROM image_ocr_search JOIN image_ocr_results result ON result.id=image_ocr_search.result_id JOIN image_ocr_jobs job ON job.result_id=result.id JOIN image_ocr_refs ref ON ref.sha256=job.sha256 AND ref.profile=job.profile WHERE image_ocr_search MATCH ? AND job.profile=? ORDER BY rank, ref.media_id LIMIT 50",
+    "SELECT ref.media_id AS mediaId, snippet(image_ocr_search, 1, '', '', '…', 24) AS snippet, result.engine, bm25(image_ocr_search) AS score FROM image_ocr_search JOIN image_ocr_results result ON result.id=image_ocr_search.result_id JOIN image_ocr_jobs job ON job.result_id=result.id JOIN image_ocr_refs ref ON ref.sha256=job.sha256 AND ref.profile=job.profile WHERE image_ocr_search MATCH ? AND job.profile=? ORDER BY score, ref.media_id LIMIT 50",
   )
     .bind(query, profile)
     .all();

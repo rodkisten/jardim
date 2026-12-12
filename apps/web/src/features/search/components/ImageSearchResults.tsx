@@ -3,12 +3,12 @@ import { ScanText } from 'lucide-react';
 import { imageOcrMatch } from '../../../utils/image-ocr-match';
 import type { OcrJob, OcrMemory } from '../../../utils/image-ocr-index';
 
-type Props = { memories: (OcrMemory & { title?: string })[]; jobs: OcrJob[]; query: string };
+type Props = { memories: (OcrMemory & { title?: string })[]; jobs: OcrJob[]; query: string; cloudMatches: Map<string, { mediaId: string; snippet: string }> }; 
 
-export function ImageSearchResults({ memories, jobs, query }: Props) {
+export function ImageSearchResults({ memories, jobs, query, cloudMatches }: Props) {
   if (!query.trim()) return null;
   const matches = memories.flatMap(memory => {
-    const match = imageOcrMatch(memory, jobs, query);
+    const match = cloudMatches.get(memory.id) ?? imageOcrMatch(memory, jobs, query);
     return match ? [{ memory, ...match }] : [];
   }).slice(0, 50);
   if (!matches.length) return null;

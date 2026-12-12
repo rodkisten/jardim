@@ -7,6 +7,7 @@ import { normalizeOcrText } from "../../../utils/image-ocr-index";
 import { normalize, commandScore } from "../lib/scoring";
 import type { CommandPreference } from "../lib/storage";
 
+import { useCloudOcrSearch } from '../../../utils/use-cloud-ocr-search';
 const shortcuts = [
   { path: "/", label: "Hoje", description: "Página inicial" },
   {
@@ -27,6 +28,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const navigate = useNavigate();
   const { memories } = useMemories();
   const { text: imageText, jobs } = useImageOcr(memories);
+  const cloudMatches = useCloudOcrSearch(memories, query);
   const term = normalize(query.trim());
   const imageTerm = normalizeOcrText(query);
   const destinations = [
@@ -49,7 +51,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
           (memory) =>
             normalize(
               memory.title + " " + memory.body + " " + memory.tags.join(" "),
-            ).includes(term) ||
+            ).includes(term) || cloudMatches.has(memory.id) ||
             normalizeOcrText(imageText.get(memory.id) ?? "").includes(
               imageTerm,
             ),
@@ -87,7 +89,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
     ...results.map((memory) => ({
       key: memory.id,
       label: memory.title,
-      description: imageOcrMatch(memory, jobs, query)?.snippet
+      description: cloudMatches.has(memory.id) ? 'OCR · ' + cloudMatches.get(memory.id)!.snippet : imageOcrMatch(memory, jobs, query)?.snippet
         ? 'OCR · ' + imageOcrMatch(memory, jobs, query)!.snippet
         : memory.tags.join(" · ") || "Memória",
       run: () =>

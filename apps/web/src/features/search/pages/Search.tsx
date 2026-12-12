@@ -17,6 +17,7 @@ export function SearchMemories() {
     matching,
     memories,
     ocr,
+    cloudMatches,
   } = useSearchPage();
   return (
     <div className="space-y-4">
@@ -104,7 +105,7 @@ export function SearchMemories() {
           }))}
         />
       )}
-      {!view && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} />}
+      {!view && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
       <MemoryList {...state} memories={memories} />
     </div>
   );
