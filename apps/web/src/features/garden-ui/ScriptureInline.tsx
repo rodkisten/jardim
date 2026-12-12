@@ -30,6 +30,7 @@ export function ScriptureInline({ label }: { label: string }) {
             align="start"
             collisionPadding={12}
             sideOffset={8}
+            style={{ backgroundColor: "light-dark(#ffffff, #202024)", isolation: "isolate" }}
             className="z-[110] max-h-[70dvh] w-[min(26rem,calc(100vw-24px))] space-y-2 overflow-auto rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl"
           >
             <LectioBiblePreview path={path} />
