@@ -1,20 +1,17 @@
-import { useEffect, useRef } from "react";
-import { reportDuration } from "./performance";
+import { useEffect, useRef, useState } from "react";
+import { reportDuration, type Operation } from "./performance";
 
-export function useMountTiming(
-  operation: "timeline.render" | "garden.mount",
-  ready: boolean,
-) {
-  const start = useRef<number | null>(null);
+export function useMountTiming(operation: Operation, ready: boolean) {
+  const [start] = useState(() => performance.now());
   const reported = useRef(false);
-  if (start.current === null) start.current = performance.now();
+
   useEffect(() => {
     if (!ready || reported.current) return;
     const frame = requestAnimationFrame(() => {
-      if (reported.current || start.current === null) return;
+      if (reported.current) return;
       reported.current = true;
-      reportDuration(operation, start.current);
+      reportDuration(operation, start);
     });
     return () => cancelAnimationFrame(frame);
-  }, [operation, ready]);
+  }, [operation, ready, start]);
 }
