@@ -1,3 +1,4 @@
+import { CatechismIntegrity, type CatechismCoverage } from './CatechismIntegrity';
 import { AlexandriaEssentials } from './AlexandriaEssentials';
 import { AlexandriaCatalog } from './AlexandriaCatalog';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ type Preview = {
   parserVersion: string;
   contentSha256: string;
   unitCount: number;
+  catechismIntegrity?: CatechismCoverage;
   documents?: { url: string; unitCount: number }[];
   sample: { ordinal: number; reference: string; body: string }[];
 };
@@ -91,6 +93,7 @@ export function AlexandriaImport({ bibleOnly }: { bibleOnly: boolean }) {
         });
       }}>
         <p className="text-sm text-muted-foreground">{preview.data.unitCount} unidades encontradas{preview.data.documents ? ' em ' + preview.data.documents.length + ' páginas' : ''}</p>
+        {preview.data.catechismIntegrity && <CatechismIntegrity coverage={preview.data.catechismIntegrity} />}
         <div className="max-h-[45dvh] overflow-auto rounded-lg border border-border p-3">
           {preview.data.sample.map(unit => <article key={unit.ordinal} className="mb-3">
             <h3 className="font-semibold">{unit.reference}</h3>
