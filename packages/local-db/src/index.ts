@@ -84,6 +84,44 @@ export class GardenDB extends Dexie {
       annotationOutbox: 'operationId,[owner+edition],owner,createdAt',
     });
   }
+  /** Persist the annotation and its delivery intent in the same transaction. */
+  async createAnnotation(input: Omit<LocalAnnotation, 'key' | 'id'>) {
+    if (!input.owner || !input.edition) throw Error('Annotation scope required');
+    const id = crypto.randomUUID();
+    const annotation: LocalAnnotation = {
+      ...input, id, key: JSON.stringify([input.owner, input.edition, id]),
+    };
+    const operation: AnnotationOperation = {
+      operationId: crypto.randomUUID(), owner: input.owner, edition: input.edition,
+      annotationId: id, createdAt: Date.now(), kind: 'create', annotation,
+    };
+    await this.transaction('rw', this.annotationCache, this.annotationOutbox, async () => {
+      await this.annotationCache.add(annotation);
+      await this.annotationOutbox.add(operation);
+    });
+    return annotation;
+  }
+
+  /** Queue deletion even when creation may already be in flight. */
+  async deleteAnnotation(owner: string, edition: string, id: string) {
+    if (!owner || !edition || !id) throw Error('Annotation scope required');
+    const key = JSON.stringify([owner, edition, id]);
+    await this.transaction('rw', this.annotationCache, this.annotationOutbox, async () => {
+      const annotation = await this.annotationCache.get(key);
+      if (!annotation) return;
+      await this.annotationOutbox.add({
+        operationId: crypto.randomUUID(), owner, edition, annotationId: id,
+        createdAt: Date.now(), kind: 'delete',
+      });
+      await this.annotationCache.delete(key);
+    });
+  }
+
+  async listAnnotations(owner: string, edition: string) {
+    if (!owner || !edition) throw Error('Annotation scope required');
+    return this.annotationCache.where('[owner+edition]').equals([owner, edition]).toArray();
+  }
+
   async plant(
     input: { title: string; body: string; tags: string[]; richDocument?: Memory['richDocument'] },
     files: {
