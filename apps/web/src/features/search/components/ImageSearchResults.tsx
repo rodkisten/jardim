@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { SearchHighlight } from '../../../components/SearchHighlight';
 import { ScanText } from 'lucide-react';
 import { imageOcrMatch } from '../../../utils/image-ocr-match';
 import type { OcrJob, OcrMemory } from '../../../utils/image-ocr-index';
@@ -22,7 +23,7 @@ export function ImageSearchResults({ memories, jobs, query, cloudMatches }: Prop
           <Link to="/memories/$id" params={{ id: memory.id }} className="text-sm font-medium text-primary">
             {memory.title || 'Publicação'}
           </Link>
-          <p className="text-sm text-muted-foreground break-words">{snippet}</p>
+          <p className="text-sm text-muted-foreground break-words"><SearchHighlight text={snippet} query={query} /></p>
           <a href={'/v2/media/' + encodeURIComponent(mediaId)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs text-primary underline">
             Abrir imagem
           </a>

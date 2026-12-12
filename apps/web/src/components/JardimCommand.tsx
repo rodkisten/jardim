@@ -4,6 +4,8 @@ import { Search, ArrowUpRight, BookOpen, X, Star } from "lucide-react";
 import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
 import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
+import { SearchHighlight } from './SearchHighlight';
+
 export function JardimCommand() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -146,10 +148,10 @@ export function JardimCommand() {
                 <BookOpen className="size-4 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
-                    {entry.label}
+                    <SearchHighlight text={entry.label} query={query} />
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {entry.description}
+                    <SearchHighlight text={entry.description} query={query} />
                   </span>
                 </span>
                 <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
