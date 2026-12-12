@@ -17,7 +17,7 @@ export function useSearchPage() {
       search: (old) => ({ ...old, q: q || undefined }),
       replace: true,
     });
-  const cloudMatches = useCloudOcrSearch(state.memories, query);
+  const { matches: cloudMatches, ranks } = useCloudOcrSearch(state.memories, query);
   const localMatching = selectMemories(state.memories, {
     period: "all",
     source: "all",
@@ -27,7 +27,7 @@ export function useSearchPage() {
     imageText: ocr.text,
   });
   const localIds = new Set(localMatching.map(memory => memory.id));
-  const matching = [...localMatching, ...state.memories.filter(memory => cloudMatches.has(memory.id) && !localIds.has(memory.id))];
+  const matching = [...localMatching, ...state.memories.filter(memory => ranks.has(memory.id) && !localIds.has(memory.id))].sort((a,b) => (ranks.get(b.id) ?? 0) - (ranks.get(a.id) ?? 0));
   const memories = matching.filter(
     (memory) => !tag || matchesHashtag(memory, tag),
   );

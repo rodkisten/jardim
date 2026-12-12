@@ -28,7 +28,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const navigate = useNavigate();
   const { memories } = useMemories();
   const { text: imageText, jobs } = useImageOcr(memories);
-  const cloudMatches = useCloudOcrSearch(memories, query);
+  const { matches: cloudMatches, ranks, publications } = useCloudOcrSearch(memories, query);
   const term = normalize(query.trim());
   const imageTerm = normalizeOcrText(query);
   const destinations = [
@@ -51,11 +51,12 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
           (memory) =>
             normalize(
               memory.title + " " + memory.body + " " + memory.tags.join(" "),
-            ).includes(term) || cloudMatches.has(memory.id) ||
+            ).includes(term) || ranks.has(memory.id) ||
             normalizeOcrText(imageText.get(memory.id) ?? "").includes(
               imageTerm,
             ),
         )
+        .sort((a,b) => (ranks.get(b.id) ?? 0) - (ranks.get(a.id) ?? 0))
         .slice(0, 8)
     : [];
   const extra = [
@@ -91,7 +92,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
       label: memory.title,
       description: cloudMatches.has(memory.id) ? 'OCR · ' + cloudMatches.get(memory.id)!.snippet : imageOcrMatch(memory, jobs, query)?.snippet
         ? 'OCR · ' + imageOcrMatch(memory, jobs, query)!.snippet
-        : memory.tags.join(" · ") || "Memória",
+        : publications.get(memory.id) || memory.tags.join(" · ") || "Memória",
       run: () =>
         void navigate({ to: "/memories/$id", params: { id: memory.id } }),
     })),
