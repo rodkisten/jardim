@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { modules, useModules } from "../../../hooks/useModules";
 import { useMemories } from "../../../hooks/useMemories";
 import { useImageOcr } from "../../../utils/use-image-ocr";
+import { imageOcrMatch } from '../../../utils/image-ocr-match';
 import { normalizeOcrText } from "../../../utils/image-ocr-index";
 import { normalize, commandScore } from "../lib/scoring";
 import type { CommandPreference } from "../lib/storage";
@@ -25,7 +26,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const preferences = useModules();
   const navigate = useNavigate();
   const { memories } = useMemories();
-  const { text: imageText } = useImageOcr(memories);
+  const { text: imageText, jobs } = useImageOcr(memories);
   const term = normalize(query.trim());
   const imageTerm = normalizeOcrText(query);
   const destinations = [
@@ -86,7 +87,9 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
     ...results.map((memory) => ({
       key: memory.id,
       label: memory.title,
-      description: memory.tags.join(" · ") || "Memória",
+      description: imageOcrMatch(memory, jobs, query)?.snippet
+        ? 'OCR · ' + imageOcrMatch(memory, jobs, query)!.snippet
+        : memory.tags.join(" · ") || "Memória",
       run: () =>
         void navigate({ to: "/memories/$id", params: { id: memory.id } }),
     })),

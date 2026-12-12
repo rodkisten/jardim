@@ -22,5 +22,5 @@ export function useImageOcr(memories: OcrMemory[]) {
       nextAt: 0,
       lease: undefined,
     });
-  return { text, complete, pending, failed, retry };
+  return { text, jobs: jobs ?? [], complete, pending, failed, retry };
 }
