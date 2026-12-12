@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { liveQuery } from "dexie";
-import { ScanText, Copy, RefreshCw } from "lucide-react";
+import { ScanText, Copy, RefreshCw, Cloud, Smartphone } from "lucide-react";
 import { imageOcrIndex, type OcrJob } from "../utils/image-ocr-index";
+
+import { retryCloudOcr } from '../utils/image-ocr-cloud-retry';
 
 export function ImageOcrPanel({ id }: { id: string }) {
   const [job, setJob] = useState<OcrJob>();
   const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [requesting, setRequesting] = useState(false);
 
   useEffect(() => {
     setJob(undefined);
@@ -18,14 +21,17 @@ export function ImageOcrPanel({ id }: { id: string }) {
     return () => subscription.unsubscribe();
   }, [id]);
 
-  const busy = Boolean(
+  const busy = requesting || Boolean(
     job?.state === "pending" && job.lease && job.nextAt > Date.now(),
   );
 
   async function extract() {
+    if (busy) return;
     setExpanded(true);
     setFeedback("");
+    setRequesting(true);
     try {
+      const remote = await retryCloudOcr(id);
       await imageOcrIndex.transaction("rw", imageOcrIndex.jobs, async () => {
         const current = await imageOcrIndex.jobs.get(id);
         if (current?.lease && current.nextAt > Date.now()) return;
@@ -33,12 +39,16 @@ export function ImageOcrPanel({ id }: { id: string }) {
           id,
           state: "pending",
           attempts: 0,
-          nextAt: -Date.now(),
+          nextAt: remote ? Date.now() + 60000 : -Date.now(),
+          origin: remote ? 'cloud' : 'local',
         });
       });
+      setFeedback(remote ? 'Reprocessamento solicitado ao Orb.' : 'Reconhecimento local solicitado.');
       window.dispatchEvent(new Event("jardim:ocr:wake"));
     } catch (error) {
       setFeedback(String(error));
+    } finally {
+      setRequesting(false);
     }
   }
 
@@ -80,8 +90,10 @@ export function ImageOcrPanel({ id }: { id: string }) {
       </div>
       {expanded && (
         <div className="space-y-2 border-t border-border/60 p-3">
-          <p className="text-muted-foreground">
-            OCR local · Português e inglês
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            {job?.origin === 'cloud' ? <Cloud className="size-3" /> : <Smartphone className="size-3" />}
+            {job?.origin === 'cloud' ? 'Orb Intelligence · Nuvem' : 'OCR local'}
+            {job?.engine ? ` · ${job.engine}` : ''} · Português e inglês
           </p>
           {job?.error && (
             <p role="alert" className="text-destructive">
