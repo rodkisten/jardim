@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table } from "dexie";
 export type InboxItem = {
   id: string;
   source: string;
@@ -8,13 +8,13 @@ export type InboxItem = {
   observedAt: string;
   status: string;
 };
-export type Decision = { id: string; decision: 'approved' | 'dismissed' };
+export type Decision = { id: string; decision: "approved" | "dismissed" };
 class InboxDB extends Dexie {
   items!: Table<InboxItem, string>;
   decisions!: Table<Decision, string>;
   constructor() {
-    super('jardim-inbox');
-    this.version(1).stores({ items: 'id', decisions: 'id' });
+    super("jardim-inbox");
+    this.version(1).stores({ items: "id", decisions: "id" });
   }
 }
 export const inbox = new InboxDB();
@@ -29,21 +29,21 @@ export function syncInbox() {
 async function perform() {
   if (!navigator.onLine) return;
   for (const entry of await inbox.decisions.toArray()) {
-    const response = await fetch('/v2/inbox/' + entry.id, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
+    const response = await fetch("/v2/inbox/" + entry.id, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ decision: entry.decision }),
     });
-    if (!response.ok) throw Error('Decisão pendente: ' + response.status);
-    await inbox.transaction('rw', inbox.items, inbox.decisions, async () => {
+    if (!response.ok) throw Error("Decisão pendente: " + response.status);
+    await inbox.transaction("rw", inbox.items, inbox.decisions, async () => {
       await inbox.items.delete(entry.id);
       await inbox.decisions.delete(entry.id);
     });
   }
-  const response = await fetch('/v2/inbox');
-  if (!response.ok) throw Error('Inbox indisponível');
+  const response = await fetch("/v2/inbox");
+  if (!response.ok) throw Error("Inbox indisponível");
   const data = (await response.json()) as { items: InboxItem[] };
-  await inbox.transaction('rw', inbox.items, async () => {
+  await inbox.transaction("rw", inbox.items, async () => {
     await inbox.items.clear();
     await inbox.items.bulkPut(data.items);
   });

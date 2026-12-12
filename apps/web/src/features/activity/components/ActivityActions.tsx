@@ -1,18 +1,28 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Ellipsis, Info } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { useState } from "react";
+import { ArrowUpRight, Check, Copy, Ellipsis, Info } from "lucide-react";
+import { Button } from "../../../components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '../../../components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
-import type { ActivityRecord } from '../lib/types';
-import { labels } from '../lib/formatting';
+} from "../../../components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "../../../components/ui/dialog";
+import type { ActivityRecord } from "../lib/types";
+import { labels } from "../lib/formatting";
 
-export function ActivityActions({ item, href }: { item: ActivityRecord; href?: string }) {
+export function ActivityActions({
+  item,
+  href,
+}: {
+  item: ActivityRecord;
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const payload = JSON.stringify(item, null, 2);
@@ -55,7 +65,7 @@ export function ActivityActions({ item, href }: { item: ActivityRecord; href?: s
             </p>
             <p>
               <span className="text-muted-foreground">Dispositivo: </span>
-              {item.device || 'Desconhecido'}
+              {item.device || "Desconhecido"}
             </p>
             <p>
               <span className="text-muted-foreground">Recebido: </span>
@@ -78,11 +88,13 @@ export function ActivityActions({ item, href }: { item: ActivityRecord; href?: s
               size="xs"
               variant="outline"
               onClick={() =>
-                void navigator.clipboard.writeText(payload).then(() => setCopied(true))
+                void navigator.clipboard
+                  .writeText(payload)
+                  .then(() => setCopied(true))
               }
             >
               {copied ? <Check /> : <Copy />}
-              {copied ? 'Copiado' : 'Copiar JSON'}
+              {copied ? "Copiado" : "Copiar JSON"}
             </Button>
           </div>
         </DialogContent>

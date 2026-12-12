@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ReactNode } from "react";
 
 type Props = { children: ReactNode; resetKey?: string };
 type State = { failed: boolean; resetKey?: string };
@@ -11,7 +11,9 @@ export class WidgetErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromProps(props: Props, state: State) {
-    return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey };
+    return props.resetKey === state.resetKey
+      ? null
+      : { failed: false, resetKey: props.resetKey };
   }
 
   render() {
@@ -20,10 +22,18 @@ export class WidgetErrorBoundary extends Component<Props, State> {
       <div role="alert" className="rounded-xl border border-border p-4 text-sm">
         <p>Não foi possível carregar este componente.</p>
         <div className="mt-2 flex flex-wrap gap-3">
-          <button type="button" className="underline" onClick={() => this.setState({ failed: false })}>
+          <button
+            type="button"
+            className="underline"
+            onClick={() => this.setState({ failed: false })}
+          >
             Tentar novamente
           </button>
-          <button type="button" className="underline" onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            className="underline"
+            onClick={() => window.location.reload()}
+          >
             Recarregar página
           </button>
         </div>

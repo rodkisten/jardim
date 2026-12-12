@@ -1,53 +1,56 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DeviceList, DeviceToken } from '@rodkisten/jardim-contracts';
-import { Button, Input, Card, CardContent } from '@rodkisten/girassol/react';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { DeviceList, DeviceToken } from "@rodkisten/jardim-contracts";
+import { Button, Input, Card, CardContent } from "@rodkisten/girassol/react";
 async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, init);
   if (!response.ok)
     throw new Error(
       response.status === 401
-        ? 'Entre novamente para gerenciar dispositivos.'
-        : 'Não foi possível concluir a operação.',
+        ? "Entre novamente para gerenciar dispositivos."
+        : "Não foi possível concluir a operação.",
     );
   return response;
 }
 export function Devices() {
   const client = useQueryClient(),
-    [name, setName] = useState(''),
-    [token, setToken] = useState(''),
+    [name, setName] = useState(""),
+    [token, setToken] = useState(""),
     [confirm, setConfirm] = useState<string | null>(null),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState("");
   const query = useQuery({
-    queryKey: ['devices'],
-    queryFn: async () => DeviceList.parse(await (await request('/v1/devices')).json()).devices,
+    queryKey: ["devices"],
+    queryFn: async () =>
+      DeviceList.parse(await (await request("/v1/devices")).json()).devices,
     retry: false,
   });
   const create = useMutation({
     mutationFn: async () =>
       DeviceToken.parse(
         await (
-          await request('/v1/devices', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+          await request("/v1/devices", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: name.trim() }),
           })
         ).json(),
       ),
     onSuccess: (result) => {
       setToken(result.token);
-      setName('');
-      void client.invalidateQueries({ queryKey: ['devices'] });
+      setName("");
+      void client.invalidateQueries({ queryKey: ["devices"] });
     },
   });
   const revoke = useMutation({
     mutationFn: async (id: string) => {
-      await request('/v1/devices/' + encodeURIComponent(id), { method: 'DELETE' });
+      await request("/v1/devices/" + encodeURIComponent(id), {
+        method: "DELETE",
+      });
     },
     onSuccess: () => {
       setConfirm(null);
-      void client.invalidateQueries({ queryKey: ['devices'] });
+      void client.invalidateQueries({ queryKey: ["devices"] });
     },
   });
   const busy = create.isPending || revoke.isPending;
@@ -55,7 +58,10 @@ export function Devices() {
     <Card>
       <CardContent className="space-y-3">
         <h2 className="font-semibold">Dispositivos de captura</h2>
-        <a className="text-sm text-primary underline" href="/downloads/jardim-youtube.user.js">
+        <a
+          className="text-sm text-primary underline"
+          href="/downloads/jardim-youtube.user.js"
+        >
           Instalar Jardim · YouTube
         </a>
         <form
@@ -63,7 +69,7 @@ export function Devices() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!busy && name.trim()) {
-              setToken('');
+              setToken("");
               create.mutate();
             }
           }}
@@ -95,9 +101,9 @@ export function Devices() {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(token);
-                  setMessage('Token copiado.');
+                  setMessage("Token copiado.");
                 } catch {
-                  setMessage('Selecione e copie o token manualmente.');
+                  setMessage("Selecione e copie o token manualmente.");
                 }
               }}
             >
@@ -106,8 +112,8 @@ export function Devices() {
             <Button
               variant="ghost"
               onClick={() => {
-                setToken('');
-                setMessage('');
+                setToken("");
+                setMessage("");
               }}
             >
               Ocultar
@@ -115,25 +121,33 @@ export function Devices() {
           </div>
         )}
         {message && <p role="status">{message}</p>}
-        {[query.error, create.error, revoke.error].filter(Boolean).map((error, i) => (
-          <p key={i} role="alert" className="text-sm">
-            {error?.message}
-          </p>
-        ))}
+        {[query.error, create.error, revoke.error]
+          .filter(Boolean)
+          .map((error, i) => (
+            <p key={i} role="alert" className="text-sm">
+              {error?.message}
+            </p>
+          ))}
         {query.isPending ? (
           <p>Carregando…</p>
         ) : (
           query.data?.map((device) => (
-            <div key={device.id} className="space-y-2 border-t border-border pt-3">
+            <div
+              key={device.id}
+              className="space-y-2 border-t border-border pt-3"
+            >
               <p>{device.name}</p>
               <p className="text-xs text-muted-foreground">
-                {device.revokedAt ? 'Revogado' : 'Ativo'} ·{' '}
+                {device.revokedAt ? "Revogado" : "Ativo"} ·{" "}
                 {<DisplayDate value={device.createdAt} />}
               </p>
               {!device.revokedAt &&
                 (confirm === device.id ? (
                   <div className="flex gap-2">
-                    <Button disabled={busy} onClick={() => revoke.mutate(device.id)}>
+                    <Button
+                      disabled={busy}
+                      onClick={() => revoke.mutate(device.id)}
+                    >
                       Confirmar revogação
                     </Button>
                     <Button variant="ghost" onClick={() => setConfirm(null)}>
@@ -141,7 +155,11 @@ export function Devices() {
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="outline" disabled={busy} onClick={() => setConfirm(device.id)}>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setConfirm(device.id)}
+                  >
                     Revogar acesso
                   </Button>
                 ))}

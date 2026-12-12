@@ -1,6 +1,9 @@
-import { useState } from 'react';
-import { glyphs } from '../../../utils/astro-engine';
-import { type SkyResult, type crossAspects } from '../../../utils/astro-providers';
+import { useState } from "react";
+import { glyphs } from "../../../utils/astro-engine";
+import {
+  type SkyResult,
+  type crossAspects,
+} from "../../../utils/astro-providers";
 type Props = {
   left: SkyResult;
   right: SkyResult;
@@ -12,15 +15,37 @@ const point = (degree: number, r: number) => ({
   x: 180 + r * Math.cos(((180 - degree) * Math.PI) / 180),
   y: 180 + r * Math.sin(((180 - degree) * Math.PI) / 180),
 });
-export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Props) {
-  const [selected, setSelected] = useState<{ side: 'left' | 'right'; name: string } | null>(null),
+export function DualSkyChart({
+  left,
+  right,
+  aspects,
+  leftLabel,
+  rightLabel,
+}: Props) {
+  const [selected, setSelected] = useState<{
+      side: "left" | "right";
+      name: string;
+    } | null>(null),
     [show, setShow] = useState(true);
   const filtered = aspects.filter(
-    (a) => !selected || (selected.side === 'left' ? a.a : a.b) === selected.name,
+    (a) =>
+      !selected || (selected.side === "left" ? a.a : a.b) === selected.name,
   );
   const groups = [
-    { side: 'left' as const, sky: left, label: leftLabel, color: '#c4a5f5', radius: 112 },
-    { side: 'right' as const, sky: right, label: rightLabel, color: '#f0a8cb', radius: 80 },
+    {
+      side: "left" as const,
+      sky: left,
+      label: leftLabel,
+      color: "#c4a5f5",
+      radius: 112,
+    },
+    {
+      side: "right" as const,
+      sky: right,
+      label: rightLabel,
+      color: "#f0a8cb",
+      radius: 80,
+    },
   ];
   return (
     <div className="space-y-3">
@@ -32,7 +57,14 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
       >
         <circle cx="180" cy="180" r="172" fill="#171320" stroke="#8b5cf6" />
         {[145, 112, 80].map((r) => (
-          <circle key={r} cx="180" cy="180" r={r} fill="none" stroke="#69518a" />
+          <circle
+            key={r}
+            cx="180"
+            cy="180"
+            r={r}
+            fill="none"
+            stroke="#69518a"
+          />
         ))}
         {glyphs.map((g, i) => {
           const a = point(i * 30, 145),
@@ -41,7 +73,13 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
           return (
             <g key={g}>
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#69518a" />
-              <text x={c.x} y={c.y + 5} textAnchor="middle" fontSize="17" fill="#c4a5f5">
+              <text
+                x={c.x}
+                y={c.y + 5}
+                textAnchor="middle"
+                fontSize="17"
+                fill="#c4a5f5"
+              >
                 {g}
               </text>
             </g>
@@ -69,16 +107,32 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
               label = point(p.longitude, g.radius + ((i % 3) - 1) * 12);
             return (
               <g key={g.side + p.name}>
-                <line x1={exact.x} y1={exact.y} x2={label.x} y2={label.y} stroke={g.color} />
+                <line
+                  x1={exact.x}
+                  y1={exact.y}
+                  x2={label.x}
+                  y2={label.y}
+                  stroke={g.color}
+                />
                 <circle cx={exact.x} cy={exact.y} r="2" fill={g.color} />
                 <circle
                   cx={label.x}
                   cy={label.y}
                   r="10"
                   fill="#302143"
-                  stroke={selected?.side === g.side && selected.name === p.name ? g.color : 'none'}
+                  stroke={
+                    selected?.side === g.side && selected.name === p.name
+                      ? g.color
+                      : "none"
+                  }
                 />
-                <text x={label.x} y={label.y + 5} textAnchor="middle" fill={g.color} fontSize="15">
+                <text
+                  x={label.x}
+                  y={label.y + 5}
+                  textAnchor="middle"
+                  fill={g.color}
+                  fontSize="15"
+                >
                   {p.glyph}
                 </text>
               </g>
@@ -87,7 +141,11 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
         )}
       </svg>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={show}
+          onChange={(e) => setShow(e.target.checked)}
+        />
         Mostrar linhas de aspectos
       </label>
       {groups.map((g) => (
@@ -100,8 +158,10 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
               <button
                 type="button"
                 key={p.name}
-                aria-label={g.label + ' ' + p.name}
-                aria-pressed={selected?.side === g.side && selected.name === p.name}
+                aria-label={g.label + " " + p.name}
+                aria-pressed={
+                  selected?.side === g.side && selected.name === p.name
+                }
                 onClick={() =>
                   setSelected((old) =>
                     old?.side === g.side && old.name === p.name
@@ -120,7 +180,11 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
       ))}
       {selected && (
         <div className="space-y-1">
-          <button type="button" onClick={() => setSelected(null)} className="text-xs underline">
+          <button
+            type="button"
+            onClick={() => setSelected(null)}
+            className="text-xs underline"
+          >
             Limpar seleção · {selected.name}
           </button>
           {filtered.map((a) => (
@@ -128,10 +192,14 @@ export function DualSkyChart({ left, right, aspects, leftLabel, rightLabel }: Pr
               {a.glyph} {a.a} × {a.b} · {a.name} · {a.deviation.toFixed(1)}°
             </p>
           ))}
-          {!filtered.length && <p className="text-xs">Nenhum aspecto dentro dos orbes.</p>}
+          {!filtered.length && (
+            <p className="text-xs">Nenhum aspecto dentro dos orbes.</p>
+          )}
         </div>
       )}
-      <p className="text-xs">Roda tropical geocêntrica; sem sobreposição de casas.</p>
+      <p className="text-xs">
+        Roda tropical geocêntrica; sem sobreposição de casas.
+      </p>
     </div>
   );
 }

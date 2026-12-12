@@ -1,9 +1,9 @@
-import { useRef } from 'react';
-import { Button } from '@rodkisten/girassol/react';
-import { ImagePlus, Video, Trash2, Paperclip } from 'lucide-react';
-import { type ComposerAttachment } from '../../../utils/composer-store';
-import { VoiceRecorder } from './VoiceRecorder';
-import { MediaPreview } from './MediaPreview';
+import { useRef } from "react";
+import { Button } from "@rodkisten/girassol/react";
+import { ImagePlus, Video, Trash2, Paperclip } from "lucide-react";
+import { type ComposerAttachment } from "../../../utils/composer-store";
+import { VoiceRecorder } from "./VoiceRecorder";
+import { MediaPreview } from "./MediaPreview";
 export function ComposerMedia({
   attachments,
   onFiles,
@@ -20,15 +20,25 @@ export function ComposerMedia({
     audio = useRef<HTMLInputElement>(null);
   const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
     onFiles(Array.from(event.target.files ?? []));
-    event.target.value = '';
+    event.target.value = "";
   };
   return (
     <section className="min-w-0 space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => photo.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => photo.current?.click()}
+        >
           <ImagePlus className="size-4" /> Foto
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => video.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => video.current?.click()}
+        >
           <Video className="size-4" /> Vídeo
         </Button>
         <VoiceRecorder
@@ -36,19 +46,45 @@ export function ComposerMedia({
           onError={onError}
           onFallback={() => audio.current?.click()}
         />
-        <Button type="button" variant="ghost" size="sm" onClick={() => audio.current?.click()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => audio.current?.click()}
+        >
           <Paperclip className="size-4" /> Áudio
         </Button>
       </div>
-      <input hidden ref={photo} type="file" accept="image/*" multiple onChange={pick} />
-      <input hidden ref={video} type="file" accept="video/*" multiple onChange={pick} />
-      <input hidden ref={audio} type="file" accept="audio/*" multiple onChange={pick} />
+      <input
+        hidden
+        ref={photo}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={pick}
+      />
+      <input
+        hidden
+        ref={video}
+        type="file"
+        accept="video/*"
+        multiple
+        onChange={pick}
+      />
+      <input
+        hidden
+        ref={audio}
+        type="file"
+        accept="audio/*"
+        multiple
+        onChange={pick}
+      />
       {attachments.length > 0 && (
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
           {attachments.map((attachment, i) => (
             <article
               key={attachment.id ?? attachment.name + attachment.lastModified}
-              className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2 ${attachment.blob.type.startsWith('audio/') ? 'col-span-full' : ''}`}
+              className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2 ${attachment.blob.type.startsWith("audio/") ? "col-span-full" : ""}`}
             >
               <MediaPreview attachment={attachment} />
               <div className="mt-2 flex min-w-0 items-center gap-1">
@@ -64,7 +100,7 @@ export function ComposerMedia({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={'Remover ' + attachment.name}
+                  aria-label={"Remover " + attachment.name}
                   onClick={() => onRemove(i)}
                 >
                   <Trash2 className="size-4" />

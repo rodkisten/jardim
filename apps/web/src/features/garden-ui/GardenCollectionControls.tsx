@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { Button } from '../../components/ui/button';
-import { reorderCollection } from './collection-reorder';
-import { useGardenInline } from './inline-editing';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { reorderCollection } from "./collection-reorder";
+import { useGardenInline } from "./inline-editing";
 
 export function GardenCollectionControls<T>({
   path,

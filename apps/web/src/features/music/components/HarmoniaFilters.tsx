@@ -1,13 +1,18 @@
-import { Button } from '../../../components/ui/button';
-import { Input } from '../../../components/ui/input';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 
 export function HarmoniaFilters() {
-  const search = useSearch({ from: '/insights' });
-  const navigate = useNavigate({ from: '/insights' });
+  const search = useSearch({ from: "/insights" });
+  const navigate = useNavigate({ from: "/insights" });
   const update = (patch: Partial<typeof search>) =>
     void navigate({
-      search: (old) => ({ ...old, ...patch, tab: 'music' as const, hlimit: undefined }),
+      search: (old) => ({
+        ...old,
+        ...patch,
+        tab: "music" as const,
+        hlimit: undefined,
+      }),
       replace: true,
     });
   return (
@@ -15,7 +20,7 @@ export function HarmoniaFilters() {
       <Input
         aria-label="Buscar faixa, artista ou álbum"
         placeholder="Buscar faixa, artista ou álbum"
-        value={search.hq ?? ''}
+        value={search.hq ?? ""}
         onChange={(event) => update({ hq: event.target.value || undefined })}
       />
       <div className="grid grid-cols-2 gap-2">
@@ -25,8 +30,10 @@ export function HarmoniaFilters() {
             type="number"
             min={1}
             max={500}
-            value={search.hmin ?? ''}
-            onChange={(event) => update({ hmin: event.target.valueAsNumber || undefined })}
+            value={search.hmin ?? ""}
+            onChange={(event) =>
+              update({ hmin: event.target.valueAsNumber || undefined })
+            }
           />
         </label>
         <label className="min-w-0 text-xs text-muted-foreground">
@@ -35,8 +42,10 @@ export function HarmoniaFilters() {
             type="number"
             min={1}
             max={500}
-            value={search.hmax ?? ''}
-            onChange={(event) => update({ hmax: event.target.valueAsNumber || undefined })}
+            value={search.hmax ?? ""}
+            onChange={(event) =>
+              update({ hmax: event.target.valueAsNumber || undefined })
+            }
           />
         </label>
         <label className="min-w-0 text-xs text-muted-foreground">
@@ -46,7 +55,7 @@ export function HarmoniaFilters() {
             min={0}
             max={1}
             step={0.1}
-            value={search.henergy ?? ''}
+            value={search.henergy ?? ""}
             onChange={(event) =>
               update({
                 henergy: Number.isFinite(event.target.valueAsNumber)
@@ -60,11 +69,12 @@ export function HarmoniaFilters() {
           Cobertura
           <select
             className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-            value={search.hcoverage ?? ''}
+            value={search.hcoverage ?? ""}
             onChange={(event) =>
               update({
                 hcoverage:
-                  event.target.value === 'known' || event.target.value === 'missing'
+                  event.target.value === "known" ||
+                  event.target.value === "missing"
                     ? event.target.value
                     : undefined,
               })

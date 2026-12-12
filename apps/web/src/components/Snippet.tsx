@@ -1,26 +1,26 @@
-import { MarkdownEditor } from '../features/editor/components/MarkdownEditor';
-import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
-import { Button } from '@rodkisten/girassol/react';
+import { MarkdownEditor } from "../features/editor/components/MarkdownEditor";
+import { useState } from "react";
+import { Copy, Check } from "lucide-react";
+import { Button } from "@rodkisten/girassol/react";
 const tokenPattern =
   /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|async|await|import|export|from|class|interface|type|if|else|for|while|def|fn|pub|struct|impl|SELECT|FROM|WHERE|true|false|null|None)\b|\b\d+(?:\.\d+)?\b)/g;
 export const languages = [
-  'plaintext',
-  'typescript',
-  'javascript',
-  'python',
-  'rust',
-  'go',
-  'bash',
-  'sql',
-  'json',
-  'html',
-  'css',
-  'yaml',
+  "plaintext",
+  "typescript",
+  "javascript",
+  "python",
+  "rust",
+  "go",
+  "bash",
+  "sql",
+  "json",
+  "html",
+  "css",
+  "yaml",
 ];
 export function Snippet({
   code,
-  language = 'plaintext',
+  language = "plaintext",
   onChange,
 }: {
   code: string;
@@ -42,9 +42,14 @@ export function Snippet({
     <section className="overflow-hidden rounded-lg border border-border bg-muted">
       <header className="flex items-center justify-between border-b border-border px-3 py-1">
         <span className="text-xs text-muted-foreground">{language}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void copy()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => void copy()}
+        >
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-          {copied ? 'Copiado' : 'Copiar'}
+          {copied ? "Copiado" : "Copiar"}
         </Button>
       </header>
       {onChange ? (
@@ -52,21 +57,21 @@ export function Snippet({
       ) : (
         <pre className="overflow-auto p-3 text-sm">
           <code>
-            {language === 'plaintext'
+            {language === "plaintext"
               ? code
               : code.split(tokenPattern).map((part, i) => (
                   <span
                     key={i}
                     className={
                       i % 2 === 0
-                        ? ''
+                        ? ""
                         : /^(\/\/|#)/.test(part)
-                          ? 'text-muted-foreground'
+                          ? "text-muted-foreground"
                           : /^["'`]/.test(part)
-                            ? 'text-emerald-400'
+                            ? "text-emerald-400"
                             : /^\d/.test(part)
-                              ? 'text-amber-400'
-                              : 'text-violet-400'
+                              ? "text-amber-400"
+                              : "text-violet-400"
                     }
                   >
                     {part}

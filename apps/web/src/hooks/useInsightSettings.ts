@@ -1,29 +1,29 @@
-import { useSyncExternalStore } from 'react';
-import { z } from 'zod';
+import { useSyncExternalStore } from "react";
+import { z } from "zod";
 export const insightSections = [
-  'metadata',
-  'atlas',
-  'atmosphere',
-  'helios',
-  'sophia',
-  'discoveries',
-  'constellations',
-  'chronos',
-  'harmonia',
-  'explorer',
+  "metadata",
+  "atlas",
+  "atmosphere",
+  "helios",
+  "sophia",
+  "discoveries",
+  "constellations",
+  "chronos",
+  "harmonia",
+  "explorer",
 ] as const;
 export type InsightSection = (typeof insightSections)[number];
 export function migrateInsightOrder(value: unknown) {
   if (
     !Array.isArray(value) ||
     value.length !== insightSections.length - 1 ||
-    value.includes('harmonia') ||
+    value.includes("harmonia") ||
     new Set(value).size !== value.length ||
     !value.every((item) => insightSections.includes(item))
   )
     return value;
   const order = [...value];
-  order.splice(order.indexOf('explorer'), 0, 'harmonia');
+  order.splice(order.indexOf("explorer"), 0, "harmonia");
   return order;
 }
 const orderSchema = z.preprocess(
@@ -65,34 +65,38 @@ const schema = z.object({
   similarityMin: z.number().int().min(0).max(100).default(65),
   neighborLimit: z.number().int().min(1).max(20).default(8),
   order: orderSchema.default([...insightSections]),
-  density: z.enum(['compact', 'comfortable']).default('comfortable'),
+  density: z.enum(["compact", "comfortable"]).default("comfortable"),
   solar: solarSchema.default([-18, -6, -4, 6]),
   chronosZone: z
     .string()
     .max(100)
     .refine((v) => {
       try {
-        if (v) new Intl.DateTimeFormat('en', { timeZone: v });
+        if (v) new Intl.DateTimeFormat("en", { timeZone: v });
         return true;
       } catch {
         return false;
       }
     })
-    .default(''),
+    .default(""),
   sentioAutomatic: z.boolean().default(false),
-  sophiaModel: z.enum(['advanced', 'fast']).default('advanced'),
+  sophiaModel: z.enum(["advanced", "fast"]).default("advanced"),
   sophiaAI: z.boolean().default(true),
   sophiaLimit: z.number().int().min(1).max(100).default(20),
   slowBpm: z.number().int().min(1).max(500).default(90),
   historyLimit: z.number().int().min(5).max(500),
-  hemisphere: z.enum(['', 'north', 'south']),
+  hemisphere: z.enum(["", "north", "south"]),
 });
-const defaults = schema.parse({ sections: {}, historyLimit: 30, hemisphere: '' });
+const defaults = schema.parse({
+  sections: {},
+  historyLimit: 30,
+  hemisphere: "",
+});
 export type InsightSettings = z.infer<typeof schema>;
-const key = 'jardim.insights.settings.v1';
+const key = "jardim.insights.settings.v1";
 function read() {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
+    const raw = JSON.parse(localStorage.getItem(key) ?? "null");
     return schema.parse(raw);
   } catch {
     return defaults;
@@ -106,8 +110,8 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
-if (typeof window !== 'undefined')
-  window.addEventListener('storage', (e) => {
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (e) => {
     if (e.key === key || e.key === null) {
       current = read();
       listeners.forEach((fn) => fn());
@@ -121,7 +125,7 @@ export function updateInsights(next: InsightSettings) {
 }
 export function exportInsightSettings() {
   return JSON.stringify(
-    { format: 'jardim-insights-settings', version: 1, settings: current },
+    { format: "jardim-insights-settings", version: 1, settings: current },
     null,
     2,
   );
@@ -129,7 +133,7 @@ export function exportInsightSettings() {
 export function importInsightSettings(raw: unknown) {
   const envelope = z
     .object({
-      format: z.literal('jardim-insights-settings'),
+      format: z.literal("jardim-insights-settings"),
       version: z.literal(1),
       settings: schema,
     })

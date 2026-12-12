@@ -1,18 +1,18 @@
-import { useState } from 'react';
-import { Button } from '../../../components/ui/button';
-import { Input } from '../../../components/ui/input';
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
 import {
   acousticDimensions,
   acousticLabels,
   manualFeature,
   type AcousticDimension,
-} from '../../../utils/harmonia-features';
-import { ingestAcousticFeatures } from '../../../utils/harmonia-store';
+} from "../../../utils/harmonia-features";
+import { ingestAcousticFeatures } from "../../../utils/harmonia-store";
 
 export function HarmoniaFeatureEditor({ trackId }: { trackId: string }) {
-  const [dimension, setDimension] = useState<AcousticDimension>('bpm');
-  const [value, setValue] = useState('');
-  const [status, setStatus] = useState('');
+  const [dimension, setDimension] = useState<AcousticDimension>("bpm");
+  const [value, setValue] = useState("");
+  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   async function save() {
     if (!value.trim()) return;
@@ -20,14 +20,18 @@ export function HarmoniaFeatureEditor({ trackId }: { trackId: string }) {
     try {
       const feature = manualFeature(trackId, dimension, Number(value));
       const result = await ingestAcousticFeatures({
-        format: 'jardim-harmonia',
+        format: "jardim-harmonia",
         version: 1,
         features: [feature],
       });
-      setStatus(result.stored ? 'Atributo salvo neste dispositivo.' : 'Atributo não alterado.');
-      if (result.stored) setValue('');
+      setStatus(
+        result.stored
+          ? "Atributo salvo neste dispositivo."
+          : "Atributo não alterado.",
+      );
+      if (result.stored) setValue("");
     } catch {
-      setStatus('Valor inválido ou falha ao salvar. Confira o intervalo.');
+      setStatus("Valor inválido ou falha ao salvar. Confira o intervalo.");
     } finally {
       setBusy(false);
     }
@@ -46,8 +50,8 @@ export function HarmoniaFeatureEditor({ trackId }: { trackId: string }) {
           value={dimension}
           onChange={(event) => {
             setDimension(event.target.value as AcousticDimension);
-            setValue('');
-            setStatus('');
+            setValue("");
+            setStatus("");
           }}
           className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
         >
@@ -66,13 +70,13 @@ export function HarmoniaFeatureEditor({ trackId }: { trackId: string }) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder={
-            dimension === 'bpm'
-              ? '1–500'
-              : dimension === 'key'
-                ? '0–11'
-                : dimension === 'loudness'
-                  ? '-100 a 10'
-                  : '0–1'
+            dimension === "bpm"
+              ? "1–500"
+              : dimension === "key"
+                ? "0–11"
+                : dimension === "loudness"
+                  ? "-100 a 10"
+                  : "0–1"
           }
           required
         />

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { getSaintArtwork } from '../../../utils/faith-cache';
+import { useEffect, useState } from "react";
+import { getSaintArtwork } from "../../../utils/faith-cache";
 
 export function SaintArtwork({
   date,
@@ -33,6 +33,8 @@ export function SaintArtwork({
   return source?.original === original ? (
     <img src={source.url} alt={alt} className={className} />
   ) : (
-    <p className="text-xs text-muted-foreground">Imagem indisponível neste dispositivo.</p>
+    <p className="text-xs text-muted-foreground">
+      Imagem indisponível neste dispositivo.
+    </p>
   );
 }

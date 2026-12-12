@@ -1,10 +1,10 @@
-import { z } from 'zod';
-import { culturalLibrary } from './library';
+import { z } from "zod";
+import { culturalLibrary } from "./library";
 
 const record = z.object({
   id: z.string().min(1).max(4096),
-  provider: z.enum(['spotify', 'netflix']),
-  kind: z.enum(['track', 'episode', 'audiobook', 'video']),
+  provider: z.enum(["spotify", "netflix"]),
+  kind: z.enum(["track", "episode", "audiobook", "video"]),
   timestamp: z.iso.datetime(),
   durationMs: z.number().int().nonnegative(),
   title: z.string(),
@@ -18,38 +18,46 @@ const page = z.object({
   cursor: z.number().int().nonnegative(),
   hasMore: z.boolean(),
 });
-const cursorKey = 'server-sequence';
+const cursorKey = "server-sequence";
 
-export async function pullCulturalLibrary(allowed: () => boolean): Promise<number> {
+export async function pullCulturalLibrary(
+  allowed: () => boolean,
+): Promise<number> {
   let count = 0;
   let after = (await culturalLibrary.checkpoints.get(cursorKey))?.cursor ?? 0;
   for (let i = 0; i < 10 && allowed() && navigator.onLine; i++) {
     const response = await fetch(
-      '/v2/cultural-import?' + new URLSearchParams({ after: String(after) }),
+      "/v2/cultural-import?" + new URLSearchParams({ after: String(after) }),
       {
-        credentials: 'same-origin',
-        cache: 'no-store',
+        credentials: "same-origin",
+        cache: "no-store",
         signal: AbortSignal.timeout(30000),
       },
     );
-    if (!response.ok) throw new Error('Cultural pull unavailable');
+    if (!response.ok) throw new Error("Cultural pull unavailable");
     const result = page.parse(await response.json());
     if (
       result.cursor < after ||
       (result.records.length > 0 && result.cursor === after) ||
       (result.hasMore && !result.records.length)
     )
-      throw new Error('Invalid cultural cursor');
+      throw new Error("Invalid cultural cursor");
     if (!allowed()) break;
     await culturalLibrary.transaction(
-      'rw',
+      "rw",
       culturalLibrary.plays,
       culturalLibrary.checkpoints,
       async () => {
         await culturalLibrary.plays.bulkPut(
-          result.records.map((play) => ({ ...play, syncState: 'synced' as const })),
+          result.records.map((play) => ({
+            ...play,
+            syncState: "synced" as const,
+          })),
         );
-        await culturalLibrary.checkpoints.put({ key: cursorKey, cursor: result.cursor });
+        await culturalLibrary.checkpoints.put({
+          key: cursorKey,
+          cursor: result.cursor,
+        });
       },
     );
     count += result.records.length;

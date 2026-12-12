@@ -1,11 +1,11 @@
-import { AccentPicker } from './AccentPicker';
-import { Moon, Sun, Monitor } from 'lucide-react';
-import { Card, CardContent, Button } from '@rodkisten/girassol/react';
-import { useTheme } from '../hooks/useTheme';
+import { AccentPicker } from "./AccentPicker";
+import { Moon, Sun, Monitor } from "lucide-react";
+import { Card, CardContent, Button } from "@rodkisten/girassol/react";
+import { useTheme } from "../hooks/useTheme";
 const options = [
-  { value: 'dark', label: 'Escuro', Icon: Moon },
-  { value: 'light', label: 'Claro', Icon: Sun },
-  { value: 'system', label: 'Sistema', Icon: Monitor },
+  { value: "dark", label: "Escuro", Icon: Moon },
+  { value: "light", label: "Claro", Icon: Sun },
+  { value: "system", label: "Sistema", Icon: Monitor },
 ] as const;
 export function ThemePicker() {
   const { mode, setTheme } = useTheme();
@@ -17,7 +17,7 @@ export function ThemePicker() {
           {options.map(({ value, label, Icon }) => (
             <Button
               key={value}
-              variant={mode === value ? 'default' : 'outline'}
+              variant={mode === value ? "default" : "outline"}
               aria-pressed={mode === value}
               onClick={() => setTheme(value)}
             >

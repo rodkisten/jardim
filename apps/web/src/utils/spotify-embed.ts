@@ -1,8 +1,10 @@
-import { culturalLink } from './cultural-link';
+import { culturalLink } from "./cultural-link";
 export function spotifyUri(value: string) {
   const link = culturalLink(value);
-  if (link?.provider !== 'Spotify') return undefined;
-  return 'spotify:' + link.kind + ':' + new URL(link.href).pathname.split('/').at(-1);
+  if (link?.provider !== "Spotify") return undefined;
+  return (
+    "spotify:" + link.kind + ":" + new URL(link.href).pathname.split("/").at(-1)
+  );
 }
 type Controller = { destroy(): void };
 type Api = {
@@ -19,7 +21,7 @@ export function loadSpotifyEmbedApi() {
   loading = new Promise<Api>((resolve, reject) => {
     const win = window as SpotifyWindow;
     const previous = win.onSpotifyIframeApiReady;
-    const script = document.createElement('script');
+    const script = document.createElement("script");
     const cleanup = () => {
       window.clearTimeout(timer);
       script.onerror = null;
@@ -28,7 +30,7 @@ export function loadSpotifyEmbedApi() {
     const fail = () => {
       cleanup();
       script.remove();
-      reject(new Error('Spotify unavailable'));
+      reject(new Error("Spotify unavailable"));
     };
     const timer = window.setTimeout(fail, 12000);
     win.onSpotifyIframeApiReady = (api) => {
@@ -36,7 +38,7 @@ export function loadSpotifyEmbedApi() {
       resolve(api);
       previous?.(api);
     };
-    script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    script.src = "https://open.spotify.com/embed/iframe-api/v1";
     script.async = true;
     script.onerror = fail;
     document.head.append(script);

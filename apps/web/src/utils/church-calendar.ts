@@ -19,17 +19,17 @@ export function easterSunday(year: number): Date {
 export function movableDates(year: number): string[][] {
   const easter = easterSunday(year);
   const dates: [number, string][] = [
-    [-46, 'Quarta-feira de Cinzas'],
-    [-7, 'Domingo de Ramos'],
-    [-3, 'Quinta-feira Santa'],
-    [-2, 'Sexta-feira da Paixão'],
-    [-1, 'Sábado Santo'],
-    [0, 'Domingo da Ressurreição'],
-    [42, 'Ascensão do Senhor (domingo no Brasil)'],
-    [49, 'Pentecostes'],
-    [56, 'Santíssima Trindade'],
-    [60, 'Corpus Christi'],
-    [68, 'Sagrado Coração de Jesus'],
+    [-46, "Quarta-feira de Cinzas"],
+    [-7, "Domingo de Ramos"],
+    [-3, "Quinta-feira Santa"],
+    [-2, "Sexta-feira da Paixão"],
+    [-1, "Sábado Santo"],
+    [0, "Domingo da Ressurreição"],
+    [42, "Ascensão do Senhor (domingo no Brasil)"],
+    [49, "Pentecostes"],
+    [56, "Santíssima Trindade"],
+    [60, "Corpus Christi"],
+    [68, "Sagrado Coração de Jesus"],
   ];
   const result = dates.map(([offset, title]) => {
     const date = new Date(easter.getTime() + offset * 86400000);
@@ -37,10 +37,13 @@ export function movableDates(year: number): string[][] {
   });
   const advent = new Date(Date.UTC(year, 10, 27));
   advent.setUTCDate(advent.getUTCDate() + ((7 - advent.getUTCDay()) % 7));
-  result.push([advent.toISOString().slice(5, 10), 'Primeiro Domingo do Advento']);
+  result.push([
+    advent.toISOString().slice(5, 10),
+    "Primeiro Domingo do Advento",
+  ]);
   result.push([
     new Date(advent.getTime() - 7 * 86400000).toISOString().slice(5, 10),
-    'Cristo Rei do Universo',
+    "Cristo Rei do Universo",
   ]);
   return result;
 }

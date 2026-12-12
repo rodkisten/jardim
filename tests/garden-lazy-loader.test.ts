@@ -1,12 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lazyWithPreload } from '../apps/web/src/features/garden-ui/lazy-with-preload';
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lazyWithPreload } from "../apps/web/src/features/garden-ui/lazy-with-preload";
 
 const widget = { default: () => null };
 
 afterEach(() => vi.useRealTimers());
 
-describe('lazyWithPreload', () => {
-  it('shares pending and successful imports', async () => {
+describe("lazyWithPreload", () => {
+  it("shares pending and successful imports", async () => {
     const load = vi.fn().mockResolvedValue(widget);
     const loader = lazyWithPreload(load);
     const first = loader.preload();
@@ -16,12 +16,12 @@ describe('lazyWithPreload', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('retries transient failures with bounded backoff', async () => {
+  it("retries transient failures with bounded backoff", async () => {
     vi.useFakeTimers();
     const load = vi
       .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockRejectedValueOnce(new Error('still offline'))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("still offline"))
       .mockResolvedValue(widget);
     const loader = lazyWithPreload(load);
     const result = loader.preload();
@@ -36,12 +36,12 @@ describe('lazyWithPreload', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it('renews the lazy identity after exhausting retries', async () => {
+  it("renews the lazy identity after exhausting retries", async () => {
     vi.useFakeTimers();
-    const load = vi.fn().mockRejectedValue(new Error('offline'));
+    const load = vi.fn().mockRejectedValue(new Error("offline"));
     const loader = lazyWithPreload(load);
     const before = loader.Component({}).type;
-    const result = expect(loader.preload()).rejects.toThrow('offline');
+    const result = expect(loader.preload()).rejects.toThrow("offline");
     await vi.advanceTimersByTimeAsync(750);
     await result;
     expect(load).toHaveBeenCalledTimes(3);

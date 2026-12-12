@@ -1,6 +1,6 @@
-import { HashtagText } from '../../components/Hashtag';
-import { scanScriptureReferences } from '../faith/pages/scripture-scanner';
-import { ScriptureInline } from './ScriptureInline';
+import { HashtagText } from "../../components/Hashtag";
+import { scanScriptureReferences } from "../faith/pages/scripture-scanner";
+import { ScriptureInline } from "./ScriptureInline";
 
 export function ScriptureText({ text }: { text: string }) {
   const matches = scanScriptureReferences(text);

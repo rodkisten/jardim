@@ -2,17 +2,17 @@
    1. Typography & Font Face
    ========================================================================== */
 @font-face {
-  font-family: 'Mona Sans';
-  src: url('../assets/mona-sans.woff2?inline') format('woff2');
+  font-family: "Mona Sans";
+  src: url("../assets/mona-sans.woff2?inline") format("woff2");
   font-weight: 200 900;
   font-display: swap;
 }
 
 :root {
-  --jardim-font-headings: 'Fraunces Variable', 'Mona Sans', sans-serif;
+  --jardim-font-headings: "Fraunces Variable", "Mona Sans", sans-serif;
   --jardim-font-headings-ls: -0.035em;
-  --jardim-font-editorial: 'Fraunces Variable', 'Mona Sans', sans-serif;
-  --jardim-font-interface: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
+  --jardim-font-editorial: "Fraunces Variable", "Mona Sans", sans-serif;
+  --jardim-font-interface: "Mona Sans", "Inter Variable", system-ui, sans-serif;
   --jardim-heading-weight: 600;
   --jardim-display-weight: 700;
 }
@@ -48,8 +48,16 @@
 :root {
   --jardim-brand: #f6d45e;
   --jardim-brand-ink: #171717;
-  --jardim-brand-soft: color-mix(in oklab, var(--jardim-brand) 12%, var(--card));
-  --jardim-brand-border: color-mix(in oklab, var(--jardim-brand) 30%, var(--border));
+  --jardim-brand-soft: color-mix(
+    in oklab,
+    var(--jardim-brand) 12%,
+    var(--card)
+  );
+  --jardim-brand-border: color-mix(
+    in oklab,
+    var(--jardim-brand) 30%,
+    var(--border)
+  );
   --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, black);
 }
 
@@ -63,7 +71,7 @@
   --sidebar-ring: var(--jardim-brand);
 }
 
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   --jardim-neutral-background: #fafafa;
   --jardim-neutral-card: #ffffff;
   --jardim-neutral-muted: #f1f1f1;
@@ -73,7 +81,7 @@
   --jardim-brand-readable: color-mix(in oklab, var(--jardim-brand) 40%, black);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   --jardim-neutral-background: #161618;
   --jardim-neutral-card: #1e1e21;
   --jardim-neutral-muted: #29292d;
@@ -84,7 +92,7 @@
 }
 
 /* Route accents must never tint neutral surfaces or body text. */
-:root:is([data-theme='light'], [data-theme='dark']) {
+:root:is([data-theme="light"], [data-theme="dark"]) {
   --background: var(--jardim-neutral-background);
   --card: var(--jardim-neutral-card);
   --muted: var(--jardim-neutral-muted);
@@ -115,48 +123,48 @@ body {
 /* ==========================================================================
    3. Dimension Tones
    ========================================================================== */
-[data-tone='faith'] {
+[data-tone="faith"] {
   --dimension: #b99b69;
 }
-[data-tone='culture'] {
+[data-tone="culture"] {
   --dimension: #a99acb;
 }
-[data-tone='memory'] {
+[data-tone="memory"] {
   --dimension: #94b3ca;
 }
-[data-tone='interior'] {
+[data-tone="interior"] {
   --dimension: #d4a69e;
 }
-[data-tone='astro'] {
+[data-tone="astro"] {
   --dimension: #a78bfa;
 }
 
 /* ==========================================================================
    4. Route-Scoped Palettes (Area Overrides)
    ========================================================================== */
-:root[data-area='faith'] {
+:root[data-area="faith"] {
   --jardim-brand: #d9b28a;
   --area-tint: #93603b;
 }
-:root[data-area='diary'] {
+:root[data-area="diary"] {
   --jardim-brand: #e4a5b7;
   --area-tint: #a64e70;
 }
-:root[data-area='herbarium'] {
+:root[data-area="herbarium"] {
   --jardim-brand: #9bc9a6;
   --area-tint: #397a56;
 }
-:root[data-area='culture'] {
+:root[data-area="culture"] {
   --jardim-brand: #92c5e7;
   --area-tint: #39799c;
 }
 
-:root[data-area='diary'] :is(.jardim-create, .jardim-explore) {
+:root[data-area="diary"] :is(.jardim-create, .jardim-explore) {
   display: none;
 }
 
 /* Astro (Eclipse): Neutral route chrome, violet reserved for actions */
-:root[data-area='astro'] {
+:root[data-area="astro"] {
   --jardim-brand: #6d28d9;
   --jardim-brand-ink: #ffffff;
   --primary: #6d28d9;
@@ -168,39 +176,39 @@ body {
   --jardim-brand-readable: #5b21b6;
 }
 
-:root[data-area='astro'][data-theme='dark'] {
+:root[data-area="astro"][data-theme="dark"] {
   --jardim-brand-readable: #b59ae9;
 }
 
-:root[data-area='astro'] .jardim-shell {
+:root[data-area="astro"] .jardim-shell {
   background-image: none;
   background-color: var(--background);
   color: var(--foreground);
 }
 
-:root[data-area='astro'] .jardim-header {
+:root[data-area="astro"] .jardim-header {
   background: var(--background) !important;
   color: var(--foreground) !important;
   border-color: var(--border);
 }
 
-:root[data-area='astro'] .jardim-nav {
+:root[data-area="astro"] .jardim-nav {
   background: var(--card);
   border-color: var(--border);
 }
 
-:root[data-area='astro'] .jardim-create {
+:root[data-area="astro"] .jardim-create {
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
-:root[data-area='astro'] .astro-panel {
+:root[data-area="astro"] .astro-panel {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
 
-:root[data-area='astro'] .astro-panel input {
+:root[data-area="astro"] .astro-panel input {
   color: var(--foreground);
   background: var(--background);
   border-color: var(--border);
@@ -250,12 +258,12 @@ body {
 }
 
 /* Sliding Active Pill (Integrated with Motion Tokens) */
-.jardim-nav[data-sliding='true'] {
+.jardim-nav[data-sliding="true"] {
   isolation: isolate;
 }
 
-.jardim-nav[data-sliding='true']::before {
-  content: '';
+.jardim-nav[data-sliding="true"]::before {
+  content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
@@ -269,7 +277,7 @@ body {
     var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-.jardim-nav[data-sliding='true'] .jardim-nav-active {
+.jardim-nav[data-sliding="true"] .jardim-nav-active {
   background: transparent;
   box-shadow: none;
 }
@@ -281,7 +289,8 @@ body {
   inset-block-end: calc(58px + max(8px, env(safe-area-inset-bottom)));
   transition:
     opacity var(--j-motion-quick, 150ms) ease,
-    translate var(--j-motion-fast, 250ms) var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    translate var(--j-motion-fast, 250ms)
+      var(--j-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .jardim-create {
@@ -301,7 +310,8 @@ body {
 }
 
 /* Yield to scroll unless focused (uses `translate` to compose cleanly with `:active` scale) */
-.jardim-shell[data-actions-hidden='true'] :is(.jardim-create, .jardim-explore):not(:focus-within) {
+.jardim-shell[data-actions-hidden="true"]
+  :is(.jardim-create, .jardim-explore):not(:focus-within) {
   opacity: 0;
   translate: 0 10px;
   pointer-events: none;
@@ -393,7 +403,7 @@ body {
     color var(--j-motion-quick, 150ms) ease;
 }
 
-:is(.jardim-day, .jardim-filter)[aria-pressed='true'] {
+:is(.jardim-day, .jardim-filter)[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
   border-color: transparent;
@@ -401,7 +411,7 @@ body {
 
 @media (hover: hover) {
   .jardim-nav-link:not(.jardim-nav-active):hover,
-  :is(.jardim-day, .jardim-filter):not([aria-pressed='true']):hover {
+  :is(.jardim-day, .jardim-filter):not([aria-pressed="true"]):hover {
     background: var(--jardim-brand-soft);
     border-color: var(--jardim-brand-border);
   }
@@ -438,11 +448,12 @@ body {
   .jardim-dimension,
   .jardim-day,
   .jardim-filter,
-  .jardim-nav[data-sliding='true']::before {
+  .jardim-nav[data-sliding="true"]::before {
     transition: none;
   }
 
-  .jardim-shell[data-actions-hidden='true'] :is(.jardim-create, .jardim-explore) {
+  .jardim-shell[data-actions-hidden="true"]
+    :is(.jardim-create, .jardim-explore) {
     opacity: 1;
     translate: none;
     pointer-events: auto;

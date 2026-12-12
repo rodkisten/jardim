@@ -5,7 +5,11 @@ type DiaryDraftStatusProps = {
 };
 
 /** Display draft durability and cloud synchronization without owning persistence state. */
-export function DiaryDraftStatus({ storageError, pending, cloudStatus }: DiaryDraftStatusProps) {
+export function DiaryDraftStatus({
+  storageError,
+  pending,
+  cloudStatus,
+}: DiaryDraftStatusProps) {
   return (
     <>
       <p
@@ -14,13 +18,13 @@ export function DiaryDraftStatus({ storageError, pending, cloudStatus }: DiaryDr
       >
         <span
           aria-hidden="true"
-          className={`size-2 rounded-full ${storageError ? 'bg-destructive' : pending ? 'bg-muted-foreground' : 'bg-primary'}`}
+          className={`size-2 rounded-full ${storageError ? "bg-destructive" : pending ? "bg-muted-foreground" : "bg-primary"}`}
         />
         {storageError
-          ? 'Rascunho não persistido'
+          ? "Rascunho não persistido"
           : pending
-            ? 'Alterações pendentes de salvamento…'
-            : 'Rascunho disponível offline'}
+            ? "Alterações pendentes de salvamento…"
+            : "Rascunho disponível offline"}
         {cloudStatus && <span className="basis-full pl-4">{cloudStatus}</span>}
       </p>
     </>

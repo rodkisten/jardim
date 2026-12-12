@@ -1,19 +1,19 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from "vitest";
 import {
   COMPOSER_CLOUD_DELAY,
   createComposerCloudScheduler,
-} from '../apps/web/src/utils/composer-cloud-cycle';
-import type { ComposerSnapshot } from '../apps/web/src/utils/composer-store';
+} from "../apps/web/src/utils/composer-cloud-cycle";
+import type { ComposerSnapshot } from "../apps/web/src/utils/composer-store";
 
 const snapshot: ComposerSnapshot = {
-  id: 'current',
-  draft: { title: '', body: 'Draft', tags: '', document: null },
+  id: "current",
+  draft: { title: "", body: "Draft", tags: "", document: null },
   attachments: [],
 };
 
 afterEach(() => vi.useRealTimers());
 
-test('cancel invalidates a running generation and suppresses its late error', async () => {
+test("cancel invalidates a running generation and suppresses its late error", async () => {
   vi.useFakeTimers();
   let current: (() => boolean) | undefined;
   let rejectRun: ((error: Error) => void) | undefined;
@@ -29,12 +29,12 @@ test('cancel invalidates a running generation and suppresses its late error', as
   expect(current?.()).toBe(true);
   scheduler.cancel();
   expect(current?.()).toBe(false);
-  rejectRun?.(new Error('late failure'));
+  rejectRun?.(new Error("late failure"));
   await Promise.resolve();
   expect(onError).not.toHaveBeenCalled();
 });
 
-test('a new schedule invalidates the previous running generation immediately', async () => {
+test("a new schedule invalidates the previous running generation immediately", async () => {
   vi.useFakeTimers();
   const guards: Array<() => boolean> = [];
   const scheduler = createComposerCloudScheduler(async (_value, guard) => {

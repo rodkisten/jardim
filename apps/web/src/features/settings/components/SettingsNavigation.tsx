@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
-import { categories } from '../lib/categories';
+import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { categories } from "../lib/categories";
 export function SettingsNavigation() {
   return (
     <nav
@@ -19,7 +19,9 @@ export function SettingsNavigation() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{title}</span>
-            <span className="block text-sm text-muted-foreground">{description}</span>
+            <span className="block text-sm text-muted-foreground">
+              {description}
+            </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         </Link>

@@ -1,16 +1,20 @@
-import { DisplayDate } from '../../components/DisplayDate';
-import { useEffect, useRef, useState } from 'react';
-import { stageArchive, type ImportProgress } from './controller';
-import { culturalStaging, discardSession, type StagedPlay } from './staging';
+import { DisplayDate } from "../../components/DisplayDate";
+import { useEffect, useRef, useState } from "react";
+import { stageArchive, type ImportProgress } from "./controller";
+import { culturalStaging, discardSession, type StagedPlay } from "./staging";
 
-export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) => void }) {
+export function CulturalImportPanel({
+  onReady,
+}: {
+  onReady: (sessionId: string) => void;
+}) {
   const [file, setFile] = useState<File>();
   const [progress, setProgress] = useState<ImportProgress>();
   const [profiles, setProfiles] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [session, setSession] = useState<string>();
   const [preview, setPreview] = useState<StagedPlay[]>([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -20,7 +24,7 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
     const controller = new AbortController();
     abort.current = controller;
     setBusy(true);
-    setError('');
+    setError("");
     setProgress(undefined);
     try {
       if (session) await discardSession(session);
@@ -33,11 +37,17 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
       });
       setSession(id);
       setProfiles((await culturalStaging.sessions.get(id)) ? [] : []);
-      const records = await culturalStaging.plays.where('sessionId').equals(id).limit(10).toArray();
+      const records = await culturalStaging.plays
+        .where("sessionId")
+        .equals(id)
+        .limit(10)
+        .toArray();
       setPreview(records);
     } catch (cause) {
       if (!controller.signal.aborted)
-        setError(cause instanceof Error ? cause.message : 'Falha na importação');
+        setError(
+          cause instanceof Error ? cause.message : "Falha na importação",
+        );
     } finally {
       setBusy(false);
       abort.current = null;
@@ -68,7 +78,7 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
             setPreview([]);
             if (session) {
               void discardSession(session).catch(() =>
-                setError('Não foi possível descartar a sessão anterior'),
+                setError("Não foi possível descartar a sessão anterior"),
               );
               setSession(undefined);
             }
@@ -94,7 +104,9 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
                   setSession(undefined);
                   setPreview([]);
                   if (session)
-                    void discardSession(session).catch(() => setError('Falha ao descartar sessão'));
+                    void discardSession(session).catch(() =>
+                      setError("Falha ao descartar sessão"),
+                    );
                 }}
               />
               {profile}
@@ -104,10 +116,14 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
       )}
       {progress && (
         <div aria-live="polite" className="space-y-1 text-sm">
-          <progress className="w-full" value={progress.completed} max={progress.entries} />
+          <progress
+            className="w-full"
+            value={progress.completed}
+            max={progress.entries}
+          />
           <p>
-            {progress.completed}/{progress.entries} arquivos ·{' '}
-            {progress.staged.toLocaleString('pt-BR')} registros preparados
+            {progress.completed}/{progress.entries} arquivos ·{" "}
+            {progress.staged.toLocaleString("pt-BR")} registros preparados
           </p>
         </div>
       )}
@@ -122,7 +138,8 @@ export function CulturalImportPanel({ onReady }: { onReady: (sessionId: string) 
             <li key={play.id} className="py-2">
               <p className="font-medium">{play.title}</p>
               <p className="text-muted-foreground">
-                {play.creator ?? play.provider} · {<DisplayDate value={play.timestamp} />}
+                {play.creator ?? play.provider} ·{" "}
+                {<DisplayDate value={play.timestamp} />}
               </p>
             </li>
           ))}

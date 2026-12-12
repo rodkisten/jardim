@@ -1,14 +1,14 @@
-import { stripControlCharacters } from './sanitize';
+import { stripControlCharacters } from "./sanitize";
 
 export interface MediaExportRecord {
-  readonly provider: 'imdb' | 'netflix';
+  readonly provider: "imdb" | "netflix";
   readonly title: string;
   readonly date: string;
   readonly observedAt: string;
   readonly externalId?: string;
   readonly rating?: number;
   readonly metadata?: ImdbMetadata;
-  readonly kind: 'rating' | 'list' | 'view';
+  readonly kind: "rating" | "list" | "view";
   readonly isPotentiallyTruncated: boolean;
 }
 
@@ -42,12 +42,12 @@ const SAFE_MAX_TITLE_LEN = 1024;
 
 /** Remove caracteres de controle e neutraliza possíveis vetores de CSV/Formula Injection. */
 function sanitizeCsvCell(raw: string | undefined, maxLen: number): string {
-  if (!raw) return '';
-  let cleaned = stripControlCharacters(raw).replace(/\s+/g, ' ').trim();
+  if (!raw) return "";
+  let cleaned = stripControlCharacters(raw).replace(/\s+/g, " ").trim();
 
   // Neutraliza payloads de fórmula (=, +, -, @) no início de textos livres
   if (/^[=+\-@]/.test(cleaned)) {
-    cleaned = cleaned.replace(/^[=+\-@]+/, '').trim();
+    cleaned = cleaned.replace(/^[=+\-@]+/, "").trim();
   }
 
   return cleaned.slice(0, maxLen);
@@ -111,15 +111,20 @@ function normalizeMediaDate(
     return null;
   }
 
-  const normalizedDate = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const normalizedDate = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   return {
     date: normalizedDate,
     observedAt: constructed.toISOString(),
   };
 }
 
-function readImdbMetadata(row: string[], columns: string[], now: number): ImdbMetadata | undefined {
-  const cell = (name: string) => sanitizeCsvCell(row[columns.indexOf(name)], SAFE_MAX_FIELD_LEN);
+function readImdbMetadata(
+  row: string[],
+  columns: string[],
+  now: number,
+): ImdbMetadata | undefined {
+  const cell = (name: string) =>
+    sanitizeCsvCell(row[columns.indexOf(name)], SAFE_MAX_FIELD_LEN);
   const number = (name: string, min: number, max: number, integer = true) => {
     const raw = cell(name);
     const value = Number(raw);
@@ -133,42 +138,44 @@ function readImdbMetadata(row: string[], columns: string[], now: number): ImdbMe
   };
   const list = (name: string) => {
     const values = cell(name)
-      .split(',')
+      .split(",")
       .map((value) => value.trim())
       .filter(Boolean);
     return values.length ? Object.freeze(values) : undefined;
   };
   const date = (name: string) => normalizeMediaDate(cell(name), now)?.date;
   const metadata = {
-    originalTitle: cell('original title') || undefined,
-    titleType: cell('title type') || undefined,
-    imdbRating: number('imdb rating', 0, 10, false),
-    runtimeMinutes: number('runtime (mins)', 1, 100000),
-    year: number('year', 1800, 2200),
-    genres: list('genres'),
-    directors: list('directors'),
-    votes: number('num votes', 0, Number.MAX_SAFE_INTEGER),
-    releaseDate: date('release date'),
-    addedDate: date('created'),
-    ratedDate: date('date rated'),
+    originalTitle: cell("original title") || undefined,
+    titleType: cell("title type") || undefined,
+    imdbRating: number("imdb rating", 0, 10, false),
+    runtimeMinutes: number("runtime (mins)", 1, 100000),
+    year: number("year", 1800, 2200),
+    genres: list("genres"),
+    directors: list("directors"),
+    votes: number("num votes", 0, Number.MAX_SAFE_INTEGER),
+    releaseDate: date("release date"),
+    addedDate: date("created"),
+    ratedDate: date("date rated"),
   };
   const defined = Object.fromEntries(
     Object.entries(metadata).filter(([, value]) => value !== undefined),
   );
-  return Object.keys(defined).length ? (Object.freeze(defined) as ImdbMetadata) : undefined;
+  return Object.keys(defined).length
+    ? (Object.freeze(defined) as ImdbMetadata)
+    : undefined;
 }
 
 /** Parse CSV exports, including quoted commas, escaped quotes and multiline fields, with strict bounds. */
 export function parseMediaCsv(input: string): string[][] {
-  if (typeof input !== 'string') {
-    throw new Error('Expected CSV input to be a string');
+  if (typeof input !== "string") {
+    throw new Error("Expected CSV input to be a string");
   }
 
   const rows: string[][] = [];
   let row: string[] = [];
-  let field = '';
+  let field = "";
   let quoted = false;
-  const text = input.replace(/^\uFEFF/, '');
+  const text = input.replace(/^\uFEFF/, "");
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -182,14 +189,16 @@ export function parseMediaCsv(input: string): string[][] {
       } else {
         throw new Error(`Invalid CSV quote at character ${i}`);
       }
-    } else if (!quoted && char === ',') {
+    } else if (!quoted && char === ",") {
       if (row.length >= MAX_CSV_COLUMNS) {
-        throw new Error(`CSV exceeds maximum allowed columns (${MAX_CSV_COLUMNS})`);
+        throw new Error(
+          `CSV exceeds maximum allowed columns (${MAX_CSV_COLUMNS})`,
+        );
       }
       row.push(field);
-      field = '';
-    } else if (!quoted && (char === '\n' || char === '\r')) {
-      if (char === '\r' && text[i + 1] === '\n') i++;
+      field = "";
+    } else if (!quoted && (char === "\n" || char === "\r")) {
+      if (char === "\r" && text[i + 1] === "\n") i++;
       row.push(field);
       if (row.some((cell) => cell.trim().length > 0)) {
         if (rows.length >= MAX_CSV_ROWS) {
@@ -198,17 +207,19 @@ export function parseMediaCsv(input: string): string[][] {
         rows.push(row);
       }
       row = [];
-      field = '';
+      field = "";
     } else {
       if (field.length >= SAFE_MAX_FIELD_LEN) {
-        throw new Error(`CSV field exceeds safe maximum length (${SAFE_MAX_FIELD_LEN} chars)`);
+        throw new Error(
+          `CSV field exceeds safe maximum length (${SAFE_MAX_FIELD_LEN} chars)`,
+        );
       }
       field += char;
     }
   }
 
   if (quoted) {
-    throw new Error('Unclosed CSV quote — file may be truncated');
+    throw new Error("Unclosed CSV quote — file may be truncated");
   }
 
   row.push(field);
@@ -225,7 +236,7 @@ export function parseMediaCsv(input: string): string[][] {
 /** Faz o parse completo com validação de integridade, deduplicação e detecção de linhas truncadas. */
 export function parseMediaExportBatch(
   input: string,
-  provider: MediaExportRecord['provider'],
+  provider: MediaExportRecord["provider"],
   now = Date.now(),
 ): MediaBatchResult {
   const parsedRows = parseMediaCsv(input);
@@ -238,22 +249,25 @@ export function parseMediaExportBatch(
       duplicates: 0,
       truncated: 0,
       isIntegrityValid: false,
-      warnings: Object.freeze(['O arquivo CSV está vazio ou não possui cabeçalho.']),
+      warnings: Object.freeze([
+        "O arquivo CSV está vazio ou não possui cabeçalho.",
+      ]),
     });
   }
 
   const columns = header.map((value) => value.trim().toLowerCase());
-  const titleIndex = columns.indexOf('title');
-  const idIndex = columns.indexOf('const');
-  const ratingIndex = columns.indexOf('your rating');
-  const createdIndex = columns.indexOf('created');
-  const isRatingExport = provider === 'imdb' && createdIndex < 0 && ratingIndex >= 0;
+  const titleIndex = columns.indexOf("title");
+  const idIndex = columns.indexOf("const");
+  const ratingIndex = columns.indexOf("your rating");
+  const createdIndex = columns.indexOf("created");
+  const isRatingExport =
+    provider === "imdb" && createdIndex < 0 && ratingIndex >= 0;
   const dateIndex = columns.indexOf(
-    provider === 'netflix' ? 'date' : isRatingExport ? 'date rated' : 'created',
+    provider === "netflix" ? "date" : isRatingExport ? "date rated" : "created",
   );
 
-  if (titleIndex < 0 || dateIndex < 0 || (provider === 'imdb' && idIndex < 0)) {
-    throw new Error('Unsupported media CSV headers');
+  if (titleIndex < 0 || dateIndex < 0 || (provider === "imdb" && idIndex < 0)) {
+    throw new Error("Unsupported media CSV headers");
   }
 
   const warnings: string[] = [];
@@ -271,7 +285,7 @@ export function parseMediaExportBatch(
     }
 
     const title = sanitizeCsvCell(row[titleIndex], SAFE_MAX_TITLE_LEN);
-    const rawDate = row[dateIndex]?.trim() ?? '';
+    const rawDate = row[dateIndex]?.trim() ?? "";
     const parsedDate = normalizeMediaDate(rawDate, now);
 
     if (!title || !parsedDate) {
@@ -280,12 +294,12 @@ export function parseMediaExportBatch(
     }
 
     const isPotentiallyTruncated =
-      title.endsWith('...') ||
-      title.endsWith('…') ||
+      title.endsWith("...") ||
+      title.endsWith("…") ||
       title.length >= SAFE_MAX_TITLE_LEN ||
       row.length < header.length;
 
-    if (provider === 'netflix') {
+    if (provider === "netflix") {
       const fingerprint = `netflix|${parsedDate.date}|${title}`;
       if (seenFingerprints.has(fingerprint)) {
         duplicates++;
@@ -297,11 +311,11 @@ export function parseMediaExportBatch(
 
       records.push(
         Object.freeze({
-          provider: 'netflix',
+          provider: "netflix",
           title,
           date: parsedDate.date,
           observedAt: parsedDate.observedAt,
-          kind: 'view',
+          kind: "view",
           isPotentiallyTruncated,
         }),
       );
@@ -309,22 +323,24 @@ export function parseMediaExportBatch(
     }
 
     // Validação específica do IMDb
-    const externalId = row[idIndex]?.trim() ?? '';
+    const externalId = row[idIndex]?.trim() ?? "";
     if (!/^tt\d{5,12}$/.test(externalId)) {
       skipped++;
       continue;
     }
 
-    const kind: MediaExportRecord['kind'] = isRatingExport ? 'rating' : 'list';
+    const kind: MediaExportRecord["kind"] = isRatingExport ? "rating" : "list";
     const rawRating = ratingIndex >= 0 ? Number(row[ratingIndex]?.trim()) : NaN;
     const validRating =
-      Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 10 ? rawRating : undefined;
+      Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 10
+        ? rawRating
+        : undefined;
 
     const metadata =
-      columns.includes('original title') || columns.includes('title type')
+      columns.includes("original title") || columns.includes("title type")
         ? readImdbMetadata(row, columns, now)
         : undefined;
-    const fingerprint = `imdb|${externalId}|${kind}|${parsedDate.date}|${validRating ?? ''}`;
+    const fingerprint = `imdb|${externalId}|${kind}|${parsedDate.date}|${validRating ?? ""}`;
     if (seenFingerprints.has(fingerprint)) {
       duplicates++;
       continue;
@@ -335,7 +351,7 @@ export function parseMediaExportBatch(
 
     records.push(
       Object.freeze({
-        provider: 'imdb',
+        provider: "imdb",
         title,
         date: parsedDate.date,
         observedAt: parsedDate.observedAt,
@@ -356,14 +372,17 @@ export function parseMediaExportBatch(
     );
   }
   if (skipped > 0) {
-    warnings.push(`${skipped} linha(s) ignorada(s) por título, data ou ID inválido.`);
+    warnings.push(
+      `${skipped} linha(s) ignorada(s) por título, data ou ID inválido.`,
+    );
   }
   if (truncated > 0) {
     warnings.push(`${truncated} registro(s) apresentam sinais de truncamento.`);
   }
 
   const skipRatio = rows.length > 0 ? skipped / rows.length : 0;
-  const isIntegrityValid = records.length > 0 && skipRatio < 0.1 && shortRowCount === 0;
+  const isIntegrityValid =
+    records.length > 0 && skipRatio < 0.1 && shortRowCount === 0;
 
   return Object.freeze({
     records: Object.freeze(records),
@@ -378,7 +397,7 @@ export function parseMediaExportBatch(
 /** Wrapper retrocompatível que retorna diretamente o array de registros validados. */
 export function parseMediaExport(
   input: string,
-  provider: MediaExportRecord['provider'],
+  provider: MediaExportRecord["provider"],
   now = Date.now(),
 ): MediaExportRecord[] {
   return [...parseMediaExportBatch(input, provider, now).records];

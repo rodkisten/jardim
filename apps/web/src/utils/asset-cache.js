@@ -1,9 +1,16 @@
-export const ASSET_CACHE = 'jardim-assets-v1';
+export const ASSET_CACHE = "jardim-assets-v1";
 const MAX_ENTRIES = 1200;
 const MAX_BYTES = 2 * 1024 * 1024;
 const TOTAL_BYTES = 128 * 1024 * 1024;
 const pending = new Map();
-const metrics = { hits: 0, misses: 0, coalesced: 0, avoidedBytes: 0, evictions: 0, errors: 0 };
+const metrics = {
+  hits: 0,
+  misses: 0,
+  coalesced: 0,
+  avoidedBytes: 0,
+  evictions: 0,
+  errors: 0,
+};
 
 export async function assetCacheStats() {
   await writes.catch(() => {});
@@ -28,14 +35,18 @@ async function cacheBudget() {
   try {
     const { quota, usage } = await navigator.storage.estimate();
     if (Number.isFinite(quota) && Number.isFinite(usage)) {
-      budget = Math.min(TOTAL_BYTES, Math.floor(Math.max(0, quota - usage) * 0.1));
+      budget = Math.min(
+        TOTAL_BYTES,
+        Math.floor(Math.max(0, quota - usage) * 0.1),
+      );
     }
   } catch {
     /* Keep the conservative default. */
   }
   return budget;
 }
-const orderKey = new URL('/__jardim_internal_asset_order', self.location.origin).href;
+const orderKey = new URL("/__jardim_internal_asset_order", self.location.origin)
+  .href;
 
 async function persistOrder(cache, entries) {
   await cache.put(orderKey, new Response(JSON.stringify([...entries.keys()])));
@@ -49,7 +60,7 @@ async function getInventory(cache) {
   for (const key of await cache.keys()) {
     if (key.url === orderKey) continue;
     const response = await cache.match(key);
-    const size = Number(response?.headers.get('content-length'));
+    const size = Number(response?.headers.get("content-length"));
     if (size > 0 && size <= MAX_BYTES) entries.set(key.url, { key, size });
     else await cache.delete(key);
   }
@@ -97,12 +108,14 @@ let writes = Promise.resolve();
 
 export function isCacheableAsset({ request, url }, origin) {
   return (
-    request.method === 'GET' &&
-    !request.headers.has('range') &&
+    request.method === "GET" &&
+    !request.headers.has("range") &&
     url.origin === origin &&
     /^\/v2\/preview-assets\/[a-f0-9]{64}$/.test(url.pathname) &&
-    [...url.searchParams.keys()].every((key) => key === 'preset') &&
-    /^(?:preview|favicon|thumbnail|original)?$/.test(url.searchParams.get('preset') ?? '')
+    [...url.searchParams.keys()].every((key) => key === "preset") &&
+    /^(?:preview|favicon|thumbnail|original)?$/.test(
+      url.searchParams.get("preset") ?? "",
+    )
   );
 }
 
@@ -118,7 +131,7 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
   }
   if (hit) {
     metrics.hits++;
-    metrics.avoidedBytes += Number(hit.headers.get('content-length')) || 0;
+    metrics.avoidedBytes += Number(hit.headers.get("content-length")) || 0;
     const touch = writes
       .catch(() => {})
       .then(async () => {
@@ -142,12 +155,14 @@ export async function cacheAsset(request, network = fetch, storage = caches) {
     metrics.misses++;
     const task = (async () => {
       const response = await network(request);
-      const length = Number(response.headers.get('content-length'));
-      const policy = response.headers.get('cache-control') ?? '';
+      const length = Number(response.headers.get("content-length"));
+      const policy = response.headers.get("cache-control") ?? "";
       if (
         response.status === 200 &&
         !response.redirected &&
-        /^image\/(?:jpeg|png|webp|avif|gif)$/.test(response.headers.get('content-type') ?? '') &&
+        /^image\/(?:jpeg|png|webp|avif|gif)$/.test(
+          response.headers.get("content-type") ?? "",
+        ) &&
         !/no-store|no-cache/i.test(policy) &&
         length > 0 &&
         length <= MAX_BYTES

@@ -1,8 +1,12 @@
-import { EditableText } from '../inline-editing';
-import { Frame, format } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText } from "../inline-editing";
+import { Frame, format } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function MusicRelations({ block }: { block: MusicBlockOf<'music-relations'> }) {
+export function MusicRelations({
+  block,
+}: {
+  block: MusicBlockOf<"music-relations">;
+}) {
   return (
     <Frame title={block.title}>
       <div className="space-y-2">
@@ -12,9 +16,10 @@ export function MusicRelations({ block }: { block: MusicBlockOf<'music-relations
               <EditableText path={`relations.${i}.label`} value={r.label} />
             </strong>
             <p className="text-xs text-muted-foreground">
-              {r.kind === 'direct' ? 'Direta' : 'Inferida'} ·{' '}
+              {r.kind === "direct" ? "Direta" : "Inferida"} ·{" "}
               <EditableText path={`relations.${i}.reason`} value={r.reason} />
-              {r.confidence !== undefined && ' · ' + format(r.confidence * 100) + '%'}
+              {r.confidence !== undefined &&
+                " · " + format(r.confidence * 100) + "%"}
             </p>
           </div>
         ))}

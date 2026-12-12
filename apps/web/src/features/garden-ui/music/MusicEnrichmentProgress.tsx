@@ -1,10 +1,10 @@
-import { Frame, format } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { Frame, format } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
 export function MusicEnrichmentProgress({
   block,
 }: {
-  block: MusicBlockOf<'music-enrichment-progress'>;
+  block: MusicBlockOf<"music-enrichment-progress">;
 }) {
   return (
     <Frame title={block.title}>

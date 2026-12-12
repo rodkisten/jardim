@@ -1,14 +1,22 @@
-import type { GardenBlock } from './schema';
+import type { GardenBlock } from "./schema";
 
-export type Project = Extract<GardenBlock, { type: 'project-board' }>['items'][number];
+export type Project = Extract<
+  GardenBlock,
+  { type: "project-board" }
+>["items"][number];
 
 const normalize = (value: string) =>
   value
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase('pt-BR');
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 
-export function filterProjects(items: Project[], query: string, priority: string, status: string) {
+export function filterProjects(
+  items: Project[],
+  query: string,
+  priority: string,
+  status: string,
+) {
   const search = normalize(query.trim());
   return items.filter(
     (item) =>
@@ -16,7 +24,13 @@ export function filterProjects(items: Project[], query: string, priority: string
       (!status || item.status === status) &&
       (!search ||
         normalize(
-          [item.name, item.description, item.details ?? '', item.status, item.priority].join(' '),
+          [
+            item.name,
+            item.description,
+            item.details ?? "",
+            item.status,
+            item.priority,
+          ].join(" "),
         ).includes(search)),
   );
 }

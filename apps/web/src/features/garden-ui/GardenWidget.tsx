@@ -1,21 +1,44 @@
-import { GardenInlineProvider } from './inline-editing';
-import { updateGardenInlineField } from './inline-update';
-import { memo, Suspense, useMemo } from 'react';
-import { AlertCircle, ChevronDown } from 'lucide-react';
-import { Frame } from './widget-shared';
-import { parseGardenBlock } from './schema';
-import { DeferredWidget } from './DeferredWidget';
-import { WidgetErrorBoundary } from './WidgetErrorBoundary';
-import { WidgetSkeleton } from './WidgetSkeleton';
-import { RenderBlock } from './GardenRenderer';
-import './garden-ui.css';
-const deferredTypes = new Set(['chart', 'diagram', 'flowchart', 'gallery', 'overview', 'dashboard', 'project-board', 'timeline', 'calendar', 'code']);
+import { GardenInlineProvider } from "./inline-editing";
+import { updateGardenInlineField } from "./inline-update";
+import { memo, Suspense, useMemo } from "react";
+import { AlertCircle, ChevronDown } from "lucide-react";
+import { Frame } from "./widget-shared";
+import { parseGardenBlock } from "./schema";
+import { DeferredWidget } from "./DeferredWidget";
+import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
+import { WidgetSkeleton } from "./WidgetSkeleton";
+import { RenderBlock } from "./GardenRenderer";
+import "./garden-ui.css";
+const deferredTypes = new Set([
+  "chart",
+  "diagram",
+  "flowchart",
+  "gallery",
+  "overview",
+  "dashboard",
+  "project-board",
+  "timeline",
+  "calendar",
+  "code",
+]);
 
-export const GardenWidget = memo(function GardenWidget({ source, scope, onChange }: { source: string; scope?: string; onChange?: (source: string) => void }) {
+export const GardenWidget = memo(function GardenWidget({
+  source,
+  scope,
+  onChange,
+}: {
+  source: string;
+  scope?: string;
+  onChange?: (source: string) => void;
+}) {
   const result = useMemo(() => parseGardenBlock(source), [source]);
   if (!result.ok)
     return (
-      <Frame title="Bloco Garden UI inválido" icon={<AlertCircle />} tone="error">
+      <Frame
+        title="Bloco Garden UI inválido"
+        icon={<AlertCircle />}
+        tone="error"
+      >
         <div role="status" className="break-words text-muted-foreground">
           {result.message}
         </div>
@@ -35,17 +58,24 @@ export const GardenWidget = memo(function GardenWidget({ source, scope, onChange
       </Suspense>
     </WidgetErrorBoundary>
   );
-  const rendered = !onChange && deferredTypes.has(result.block.type) ? (
-    <DeferredWidget key={identity} type={result.block.type}>{widget}</DeferredWidget>
-  ) : widget;
+  const rendered =
+    !onChange && deferredTypes.has(result.block.type) ? (
+      <DeferredWidget key={identity} type={result.block.type}>
+        {widget}
+      </DeferredWidget>
+    ) : (
+      widget
+    );
   if (!onChange) return rendered;
   return (
-    <GardenInlineProvider update={(path, value) => {
-      const next = updateGardenInlineField(result.block, path, value);
-      if (!next) return false;
-      onChange(next);
-      return true;
-    }}>
+    <GardenInlineProvider
+      update={(path, value) => {
+        const next = updateGardenInlineField(result.block, path, value);
+        if (!next) return false;
+        onChange(next);
+        return true;
+      }}
+    >
       {rendered}
     </GardenInlineProvider>
   );

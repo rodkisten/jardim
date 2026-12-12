@@ -1,8 +1,8 @@
-import { Sun } from 'lucide-react';
-import { useNavigate } from '@tanstack/react-router';
-import type { AstroProfile } from '../../../utils/astro-db';
-import { deleteAstroProfile } from '../services/astro-profile';
-import { SkyChart } from './SkyChart';
+import { Sun } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import type { AstroProfile } from "../../../utils/astro-db";
+import { deleteAstroProfile } from "../services/astro-profile";
+import { SkyChart } from "./SkyChart";
 
 export function AstroProfileList({
   profiles,
@@ -19,7 +19,7 @@ export function AstroProfileList({
   onEdit: (profile: AstroProfile) => void;
   onError: (message: string) => void;
 }) {
-  const navigate = useNavigate({ from: '/astro' });
+  const navigate = useNavigate({ from: "/astro" });
   return (
     <section className="space-y-3">
       <h2 className="jardim-editorial text-xl">Seus mapas</h2>
@@ -33,10 +33,11 @@ export function AstroProfileList({
             <h3 className="flex gap-2">
               <Sun className="size-5" />
               {profile.name}
-              {profile.self ? ' · Meu perfil' : ''}
+              {profile.self ? " · Meu perfil" : ""}
             </h3>
             <p className="text-sm">
-              {profile.birthDate} · {profile.birthTime || 'Horário desconhecido'} · {profile.city}
+              {profile.birthDate} ·{" "}
+              {profile.birthTime || "Horário desconhecido"} · {profile.city}
             </p>
             {profile.birthTime && profile.utcOffset ? (
               <div className="space-y-2">
@@ -49,20 +50,27 @@ export function AstroProfileList({
                       resetScroll: false,
                       search: (old) => ({
                         ...old,
-                        view: 'maps',
-                        chart: currentChart === profile.id ? undefined : profile.id,
+                        view: "maps",
+                        chart:
+                          currentChart === profile.id ? undefined : profile.id,
                         atlasKind: undefined,
                         atlasLabel: undefined,
                       }),
                     })
                   }
                 >
-                  {currentChart === profile.id ? 'Recolher mapa' : 'Explorar mapa natal'}
+                  {currentChart === profile.id
+                    ? "Recolher mapa"
+                    : "Explorar mapa natal"}
                 </button>
                 {currentChart === profile.id && (
                   <SkyChart
                     instant={
-                      profile.birthDate + 'T' + profile.birthTime + ':00' + profile.utcOffset
+                      profile.birthDate +
+                      "T" +
+                      profile.birthTime +
+                      ":00" +
+                      profile.utcOffset
                     }
                     natal
                     chartId={profile.id}
@@ -77,16 +85,20 @@ export function AstroProfileList({
               </p>
             )}
             <div className="flex gap-2">
-              <button type="button" className="astro-control" onClick={() => onEdit(profile)}>
+              <button
+                type="button"
+                className="astro-control"
+                onClick={() => onEdit(profile)}
+              >
                 Editar
               </button>
               <button
                 type="button"
                 className="astro-control"
                 onClick={() => {
-                  if (confirm('Excluir perfil local?')) {
+                  if (confirm("Excluir perfil local?")) {
                     void deleteAstroProfile(profile.id).catch(() =>
-                      onError('Não foi possível excluir.'),
+                      onError("Não foi possível excluir."),
                     );
                   }
                 }}

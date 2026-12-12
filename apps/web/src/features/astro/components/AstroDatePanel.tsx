@@ -1,4 +1,4 @@
-import { Orbit } from 'lucide-react';
+import { Orbit } from "lucide-react";
 export function AstroDatePanel({
   date,
   skyTime,
@@ -30,7 +30,8 @@ export function AstroDatePanel({
         onChange={(event) => onTimeChange(event.target.value)}
       />
       <p className="text-sm">
-        Posições geocêntricas tropicais no horário UTC selecionado. Calculadas localmente.
+        Posições geocêntricas tropicais no horário UTC selecionado. Calculadas
+        localmente.
       </p>
     </section>
   );

@@ -1,47 +1,58 @@
-import type { ReactNode } from 'react';
-import { WeatherScene } from './WeatherScene';
+import type { ReactNode } from "react";
+import { WeatherScene } from "./WeatherScene";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from './ui/dropdown-menu';
-import { Squircle } from './ui/squircle';
-import { useEffect, useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { z } from '@rodkisten/jardim-contracts';
-import { Button, Input } from '@rodkisten/girassol/react';
-import { Ellipsis, MapPin } from 'lucide-react';
-import { City, Cities, Forecast, read, write, condition, placeKey } from '../utils/weather';
-import { integrationRequest } from '../utils/integrations';
-import { localDay } from '../utils/timeline';
-import { db } from '../utils/db';
-import { useMemories } from '../hooks/useMemories';
+} from "./ui/dropdown-menu";
+import { Squircle } from "./ui/squircle";
+import { useEffect, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { z } from "@rodkisten/jardim-contracts";
+import { Button, Input } from "@rodkisten/girassol/react";
+import { Ellipsis, MapPin } from "lucide-react";
+import {
+  City,
+  Cities,
+  Forecast,
+  read,
+  write,
+  condition,
+  placeKey,
+} from "../utils/weather";
+import { integrationRequest } from "../utils/integrations";
+import { localDay } from "../utils/timeline";
+import { db } from "../utils/db";
+import { useMemories } from "../hooks/useMemories";
 type Place = z.infer<typeof City>;
 export function WeatherCard({ heading }: { heading?: ReactNode }) {
   const [city, setCity] = useState<Place | null>(() => {
       const parsed = City.safeParse(read(placeKey));
       return parsed.success ? parsed.data : null;
     }),
-    [q, setQ] = useState(''),
-    [message, setMessage] = useState('');
+    [q, setQ] = useState(""),
+    [message, setMessage] = useState("");
   const [cityPicker, setCityPicker] = useState(false);
   const memories = useMemories();
   const forecast = useQuery({
-    queryKey: ['weather-v2', city?.latitude, city?.longitude],
+    queryKey: ["weather-v2", city?.latitude, city?.longitude],
     enabled: !!city,
     queryFn: async () => {
-      if (!city) throw new Error('Escolha uma cidade.');
+      if (!city) throw new Error("Escolha uma cidade.");
       const value = Forecast.parse(
         await integrationRequest(
-          '/v2/weather?latitude=' + city.latitude + '&longitude=' + city.longitude,
+          "/v2/weather?latitude=" +
+            city.latitude +
+            "&longitude=" +
+            city.longitude,
         ),
       );
-      write('jardim.weather.v2', value);
+      write("jardim.weather.v2", value);
       return value;
     },
     initialData: () => {
-      const cached = Forecast.safeParse(read('jardim.weather.v2'));
+      const cached = Forecast.safeParse(read("jardim.weather.v2"));
       return cached.success &&
         cached.data.current &&
         cached.data.latitude === city?.latitude &&
@@ -50,38 +61,42 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
         : undefined;
     },
     initialDataUpdatedAt: () => {
-      const cached = Forecast.safeParse(read('jardim.weather.v2'));
+      const cached = Forecast.safeParse(read("jardim.weather.v2"));
       return cached.success ? Date.parse(cached.data.retrievedAt) : 0;
     },
     staleTime: 10 * 60000,
     refetchInterval: 10 * 60000,
     retry: 1,
-    refetchOnMount: 'always',
+    refetchOnMount: "always",
   });
   const search = useMutation({
     mutationFn: async () =>
-      Cities.parse(await integrationRequest('/v2/weather/search?q=' + encodeURIComponent(q))),
+      Cities.parse(
+        await integrationRequest(
+          "/v2/weather/search?q=" + encodeURIComponent(q),
+        ),
+      ),
   });
   useEffect(() => {
     let active = true;
     async function restore() {
       try {
-        const pending = read('jardim.city.pending');
+        const pending = read("jardim.city.pending");
         const local = City.safeParse(read(placeKey));
         if (pending && local.success) {
-          await integrationRequest('/v2/preferences', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+          await integrationRequest("/v2/preferences", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ city: local.data }),
           });
           if (JSON.stringify(read(placeKey)) === JSON.stringify(local.data))
-            write('jardim.city.pending', false);
+            write("jardim.city.pending", false);
           return;
         }
         const data = z
           .object({ city: City.nullable().optional() })
-          .parse(await integrationRequest('/v2/preferences'));
-        if (active && data.city && !read('jardim.city.pending')) {
+          .parse(await integrationRequest("/v2/preferences"));
+        if (active && data.city && !read("jardim.city.pending")) {
           setCity(data.city);
           write(placeKey, data.city);
         }
@@ -90,56 +105,61 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
       }
     }
     void restore();
-    window.addEventListener('online', restore);
+    window.addEventListener("online", restore);
     return () => {
       active = false;
-      window.removeEventListener('online', restore);
+      window.removeEventListener("online", restore);
     };
   }, []);
   const choose = useMutation({
     mutationFn: async (place: Place) => {
       setCity(place);
       write(placeKey, place);
-      write('jardim.city.pending', true);
-      await integrationRequest('/v2/preferences', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      write("jardim.city.pending", true);
+      await integrationRequest("/v2/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ city: place }),
       });
       if (JSON.stringify(read(placeKey)) === JSON.stringify(place))
-        write('jardim.city.pending', false);
+        write("jardim.city.pending", false);
     },
   });
   const value = forecast.data,
-    day = localDay(new Date(), value?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
+    day = localDay(
+      new Date(),
+      value?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
   const recorded = memories.memories.some(
     (m) =>
-      m.tags.includes('clima') &&
-      localDay(m.createdAt, value?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone) ===
-        day,
+      m.tags.includes("clima") &&
+      localDay(
+        m.createdAt,
+        value?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ) === day,
   );
   const save = useMutation({
     mutationFn: async () => {
       if (!value || !city || value.date !== day || recorded) return;
       await db.plant({
-        title: 'Clima · ' + city.label,
+        title: "Clima · " + city.label,
         body:
           value.minimum +
-          '–' +
+          "–" +
           value.maximum +
-          ' °C · ' +
+          " °C · " +
           city.label +
-          '\n' +
+          "\n" +
           condition(value.code) +
-          ' · Previsão para ' +
+          " · Previsão para " +
           value.date +
-          '\nFonte: Open-Meteo · https://open-meteo.com\n[clima:' +
+          "\nFonte: Open-Meteo · https://open-meteo.com\n[clima:" +
           JSON.stringify(value) +
-          ']',
-        tags: ['clima'],
+          "]",
+        tags: ["clima"],
       });
     },
-    onSuccess: () => setMessage('Previsão guardada.'),
+    onSuccess: () => setMessage("Previsão guardada."),
   });
   return (
     <Squircle radius={24} className="daylight-hero p-4 sm:p-6">
@@ -149,7 +169,7 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1 text-xs opacity-80">
             <MapPin className="size-3" />
-            {city?.label.split(',')[0] || 'Escolher cidade'}
+            {city?.label.split(",")[0] || "Escolher cidade"}
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -169,7 +189,9 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
                 Atualizar clima
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={!value || recorded || save.isPending || value.date !== day}
+                disabled={
+                  !value || recorded || save.isPending || value.date !== day
+                }
                 onSelect={() => save.mutate()}
               >
                 Guardar previsão
@@ -187,7 +209,9 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
                 {Math.round(value.current.temperature_2m)}°
               </p>
             ) : (
-              <p className="text-xs opacity-80">Temperatura atual indisponível</p>
+              <p className="text-xs opacity-80">
+                Temperatura atual indisponível
+              </p>
             )}
             <p className="text-sm font-medium">
               {condition(value.current?.weather_code ?? value.code)}
@@ -195,7 +219,9 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
             <p className="text-xs opacity-80">
               {Math.round(value.minimum)}° / {Math.round(value.maximum)}°
               {value.current &&
-                ' · Sensação ' + Math.round(value.current.apparent_temperature) + '°'}
+                " · Sensação " +
+                  Math.round(value.current.apparent_temperature) +
+                  "°"}
             </p>
             {value.hourly && value.current && (
               <div className="mt-3 flex gap-2 overflow-x-auto rounded-2xl bg-black/25 p-3">
@@ -204,30 +230,41 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
                   .filter(({ time }) => time >= value.current!.time)
                   .slice(0, 5)
                   .map(({ time, index }) => (
-                    <div key={time} className="min-w-10 flex-1 text-center text-xs">
-                      <div className="opacity-70">{time.slice(11, 16).replace(':', 'h')}</div>
+                    <div
+                      key={time}
+                      className="min-w-10 flex-1 text-center text-xs"
+                    >
+                      <div className="opacity-70">
+                        {time.slice(11, 16).replace(":", "h")}
+                      </div>
                       <div className="my-1 font-bold text-lg">
                         {Math.round(value.hourly!.temperature_2m[index]!)}°
                       </div>
                       <div className="opacity-70">
-                        {value.hourly!.precipitation_probability[index] ?? '–'}%
+                        {value.hourly!.precipitation_probability[index] ?? "–"}%
                       </div>
                     </div>
                   ))}
               </div>
             )}
             <p className="text-[10px] opacity-70">
-              {value.date === day ? 'Open-Meteo' : 'Previsão anterior · ' + value.date}
+              {value.date === day
+                ? "Open-Meteo"
+                : "Previsão anterior · " + value.date}
             </p>
           </>
         ) : (
           <p className="text-xs opacity-80">
-            {city ? 'Consultando clima…' : 'Configure sua cidade no menu.'}
+            {city ? "Consultando clima…" : "Configure sua cidade no menu."}
           </p>
         )}
         {cityPicker && (
           <div className="rounded-xl bg-black/30 p-3">
-            <button type="button" className="text-xs" onClick={() => setCityPicker(false)}>
+            <button
+              type="button"
+              className="text-xs"
+              onClick={() => setCityPicker(false)}
+            >
               Fechar
             </button>
             <form
@@ -249,7 +286,7 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
             </form>
             {search.data?.cities.map((place) => (
               <Button
-                key={place.latitude + ':' + place.longitude}
+                key={place.latitude + ":" + place.longitude}
                 variant="ghost"
                 disabled={choose.isPending}
                 onClick={() => {

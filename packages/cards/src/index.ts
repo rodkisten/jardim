@@ -1,4 +1,4 @@
-import type { Capsule } from '@rodkisten/jardim-contracts';
+import type { Capsule } from "@rodkisten/jardim-contracts";
 export const cardFormats = {
   og: { width: 1200, height: 630 },
   story: { width: 1080, height: 1920 },
@@ -10,17 +10,25 @@ const xml = (value: string) =>
   value.replace(
     /[&<>"']/g,
     (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]!,
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&apos;",
+      })[character]!,
   );
 function lines(value: string, width: number, limit: number) {
-  const chars = Array.from(value.replace(/\s+/g, ' ').trim());
+  const chars = Array.from(value.replace(/\s+/g, " ").trim());
   const result: string[] = [];
-  while (chars.length && result.length < limit) result.push(chars.splice(0, width).join(''));
-  if (chars.length) result[result.length - 1] = result.at(-1)!.slice(0, -1) + '…';
+  while (chars.length && result.length < limit)
+    result.push(chars.splice(0, width).join(""));
+  if (chars.length)
+    result[result.length - 1] = result.at(-1)!.slice(0, -1) + "…";
   return result;
 }
 /** Pure SVG renderer: escape every user string and never embed HTML, scripts, network URLs or private media. */
-export function renderCapsuleCard(capsule: Capsule, format: CardFormat = 'og') {
+export function renderCapsuleCard(capsule: Capsule, format: CardFormat = "og") {
   const { width, height } = cardFormats[format],
     padding = width * 0.07,
     titleSize = width * 0.052,
@@ -31,9 +39,9 @@ export function renderCapsuleCard(capsule: Capsule, format: CardFormat = 'og') {
         capsule.memories
           .slice(0, 3)
           .map((memory) => memory.title)
-          .join(' · '),
+          .join(" · "),
       48,
       height > 1000 ? 7 : 3,
     );
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"><title>${xml(capsule.title)}</title><rect width="100%" height="100%" fill="#faf9fc"/><circle cx="${width * 0.94}" cy="${height * 0.1}" r="${width * 0.2}" fill="#efd3ea"/><text x="${padding}" y="${height * 0.12}" fill="#5b46b3" font-family="sans-serif" font-size="${width * 0.021}" letter-spacing="4">JARDIM · CÁPSULA DO MÊS</text>${title.map((line, index) => `<text x="${padding}" y="${start + index * titleSize * 1.2}" fill="#22212b" font-family="sans-serif" font-weight="650" font-size="${titleSize}">${xml(line)}</text>`).join('')}${description.map((line, index) => `<text x="${padding}" y="${start + title.length * titleSize * 1.2 + width * 0.035 + index * width * 0.031}" fill="#676572" font-family="sans-serif" font-size="${width * 0.023}">${xml(line)}</text>`).join('')}<text x="${padding}" y="${height * 0.91}" fill="#5b46b3" font-family="sans-serif" font-size="${width * 0.022}">${xml(capsule.month)} · ${capsule.memories.length} MEMÓRIAS · VERSÃO SELADA</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"><title>${xml(capsule.title)}</title><rect width="100%" height="100%" fill="#faf9fc"/><circle cx="${width * 0.94}" cy="${height * 0.1}" r="${width * 0.2}" fill="#efd3ea"/><text x="${padding}" y="${height * 0.12}" fill="#5b46b3" font-family="sans-serif" font-size="${width * 0.021}" letter-spacing="4">JARDIM · CÁPSULA DO MÊS</text>${title.map((line, index) => `<text x="${padding}" y="${start + index * titleSize * 1.2}" fill="#22212b" font-family="sans-serif" font-weight="650" font-size="${titleSize}">${xml(line)}</text>`).join("")}${description.map((line, index) => `<text x="${padding}" y="${start + title.length * titleSize * 1.2 + width * 0.035 + index * width * 0.031}" fill="#676572" font-family="sans-serif" font-size="${width * 0.023}">${xml(line)}</text>`).join("")}<text x="${padding}" y="${height * 0.91}" fill="#5b46b3" font-family="sans-serif" font-size="${width * 0.022}">${xml(capsule.month)} · ${capsule.memories.length} MEMÓRIAS · VERSÃO SELADA</text></svg>`;
 }

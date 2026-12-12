@@ -1,8 +1,14 @@
-import { RefreshCw, ShieldCheck } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
-import { isPreview } from '../../../utils/preview';
+import { RefreshCw, ShieldCheck } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { isPreview } from "../../../utils/preview";
 
-export function ActivityHeader({ refresh, fetching }: { refresh: () => void; fetching: boolean }) {
+export function ActivityHeader({
+  refresh,
+  fetching,
+}: {
+  refresh: () => void;
+  fetching: boolean;
+}) {
   return (
     <header className="relative overflow-hidden rounded-[28px] border border-[var(--jardim-brand-border)] bg-[var(--jardim-brand-soft)] p-5 sm:p-7">
       <div
@@ -11,7 +17,8 @@ export function ActivityHeader({ refresh, fetching }: { refresh: () => void; fet
       />
       <div className="relative space-y-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-[11px] font-medium text-foreground">
-          <ShieldCheck className="size-3.5 text-primary" /> Arquivo privado · separado da timeline
+          <ShieldCheck className="size-3.5 text-primary" /> Arquivo privado ·
+          separado da timeline
         </div>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -28,12 +35,12 @@ export function ActivityHeader({ refresh, fetching }: { refresh: () => void; fet
             onClick={refresh}
             disabled={isPreview || fetching}
           >
-            <RefreshCw className={`size-4 ${fetching ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`size-4 ${fetching ? "animate-spin" : ""}`} />
           </Button>
         </div>
         <p className="max-w-md text-sm text-muted-foreground">
-          Buscas, páginas e histórico capturados pelo Jardim. Revise o que chegou, de onde veio e o
-          que foi descartado como duplicado.
+          Buscas, páginas e histórico capturados pelo Jardim. Revise o que
+          chegou, de onde veio e o que foi descartado como duplicado.
         </p>
       </div>
     </header>

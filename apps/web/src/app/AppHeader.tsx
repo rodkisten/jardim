@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link } from "@tanstack/react-router";
 import {
   Flower2,
   ChartNoAxesCombined,
@@ -6,15 +6,21 @@ import {
   Activity,
   Settings,
   Ellipsis,
-} from 'lucide-react';
-import { DropdownMenu } from 'radix-ui';
-import { ReaderNavigation } from './ReaderNavigation';
-import { JardimCommand } from '../components/JardimCommand';
+} from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { ReaderNavigation } from "./ReaderNavigation";
+import { JardimCommand } from "../components/JardimCommand";
 
-export function AppHeader({ insights, pathname = '/' }: { insights: boolean; pathname?: string }) {
+export function AppHeader({
+  insights,
+  pathname = "/",
+}: {
+  insights: boolean;
+  pathname?: string;
+}) {
   return (
     <header className="jardim-header flex items-center gap-1 px-4 pb-1">
-      {pathname !== '/' && <ReaderNavigation pathname={pathname}/>}
+      {pathname !== "/" && <ReaderNavigation pathname={pathname} />}
       <Link
         to="/"
         aria-label="Jardim, início"
@@ -25,7 +31,11 @@ export function AppHeader({ insights, pathname = '/' }: { insights: boolean; pat
       </Link>
       <JardimCommand />
       {insights && (
-        <Link to="/insights" aria-label="Insights" className="p-2 text-muted-foreground">
+        <Link
+          to="/insights"
+          aria-label="Insights"
+          className="p-2 text-muted-foreground"
+        >
           <ChartNoAxesCombined className="size-5" />
         </Link>
       )}
@@ -36,7 +46,11 @@ export function AppHeader({ insights, pathname = '/' }: { insights: boolean; pat
       >
         <Activity className="size-5" />
       </Link>
-      <Link to="/inbox" aria-label="Inbox" className="p-2 text-muted-foreground">
+      <Link
+        to="/inbox"
+        aria-label="Inbox"
+        className="p-2 text-muted-foreground"
+      >
         <InboxIcon className="size-5" />
       </Link>
       <DropdownMenu.Root>

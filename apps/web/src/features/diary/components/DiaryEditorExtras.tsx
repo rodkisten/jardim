@@ -1,17 +1,19 @@
-import type { Editor } from '@tiptap/core';
-import type { ContextType, Dispatch, SetStateAction } from 'react';
-import type { MediaContext } from '../../media/components/MediaNode';
-import type { useDiaryActiveSnippet } from '../hooks/useDiaryActiveSnippet';
-import { Button } from '@rodkisten/girassol/react';
-import { languages, Snippet } from '../../../components/Snippet';
-import { TechnicalContent } from '../../../components/TechnicalContent';
-import { mediaMarker } from '../../../utils/markdown-media';
+import type { Editor } from "@tiptap/core";
+import type { ContextType, Dispatch, SetStateAction } from "react";
+import type { MediaContext } from "../../media/components/MediaNode";
+import type { useDiaryActiveSnippet } from "../hooks/useDiaryActiveSnippet";
+import { Button } from "@rodkisten/girassol/react";
+import { languages, Snippet } from "../../../components/Snippet";
+import { TechnicalContent } from "../../../components/TechnicalContent";
+import { mediaMarker } from "../../../utils/markdown-media";
 
 type Props = {
   editor: Editor;
   attachments: ContextType<typeof MediaContext>;
   markdown: string | null;
-  setInsert: Dispatch<SetStateAction<{ text: string; nonce: number } | undefined>>;
+  setInsert: Dispatch<
+    SetStateAction<{ text: string; nonce: number } | undefined>
+  >;
   language: string;
   setLanguage: (value: string) => void;
   activeSnippet: ReturnType<typeof useDiaryActiveSnippet>;
@@ -43,12 +45,18 @@ export function DiaryEditorExtras({
                 variant="outline"
                 onClick={() => {
                   if (markdown !== null)
-                    setInsert({ text: mediaMarker(attachment.id!), nonce: Date.now() });
+                    setInsert({
+                      text: mediaMarker(attachment.id!),
+                      nonce: Date.now(),
+                    });
                   else
                     editor
                       .chain()
                       .focus()
-                      .insertContent({ type: 'jardimMedia', attrs: { id: attachment.id } })
+                      .insertContent({
+                        type: "jardimMedia",
+                        attrs: { id: attachment.id },
+                      })
                       .run();
                 }}
               >
@@ -63,15 +71,17 @@ export function DiaryEditorExtras({
             value={language}
             onChange={(event) => {
               setLanguage(event.target.value);
-              if (editor.isActive('codeBlock'))
+              if (editor.isActive("codeBlock"))
                 editor
                   .chain()
                   .focus()
-                  .updateAttributes('codeBlock', { language: event.target.value })
+                  .updateAttributes("codeBlock", {
+                    language: event.target.value,
+                  })
                   .run();
             }}
           >
-            {[...new Set([...languages, 'mermaid', 'math'])].map((item) => (
+            {[...new Set([...languages, "mermaid", "math"])].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -79,8 +89,11 @@ export function DiaryEditorExtras({
       </details>
       {markdown === null &&
         activeSnippet &&
-        ['mermaid', 'math', 'latex'].includes(activeSnippet.language) && (
-          <TechnicalContent language={activeSnippet.language} source={activeSnippet.code} />
+        ["mermaid", "math", "latex"].includes(activeSnippet.language) && (
+          <TechnicalContent
+            language={activeSnippet.language}
+            source={activeSnippet.code}
+          />
         )}
       {markdown === null && activeSnippet && (
         <Snippet

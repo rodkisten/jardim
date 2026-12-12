@@ -1,20 +1,28 @@
-import { Link } from '@tanstack/react-router';
-import { BookOpen, ArrowUpRight } from 'lucide-react';
-import { Popover } from 'radix-ui';
-import { LectioBiblePreview } from '../faith/components/LectioBiblePreview';
-import type { GardenBlock } from './schema';
+import { Link } from "@tanstack/react-router";
+import { BookOpen, ArrowUpRight } from "lucide-react";
+import { Popover } from "radix-ui";
+import { LectioBiblePreview } from "../faith/components/LectioBiblePreview";
+import type { GardenBlock } from "./schema";
 
 export function BibleReferenceWidget({
   block,
 }: {
-  block: Extract<GardenBlock, { type: 'bible-reference' }>;
+  block: Extract<GardenBlock, { type: "bible-reference" }>;
 }) {
   const label =
     block.title ??
-    block.book.replaceAll('-', ' ') + ' ' + block.chapter + (block.verses ? ':' + block.verses : '');
+    block.book.replaceAll("-", " ") +
+      " " +
+      block.chapter +
+      (block.verses ? ":" + block.verses : "");
   const params = { book: block.book, chapter: String(block.chapter) };
   const search = { edition: block.edition };
-  const path = '/fe/biblia/' + block.book + '/' + block.chapter + (block.verses ? '/' + block.verses : '');
+  const path =
+    "/fe/biblia/" +
+    block.book +
+    "/" +
+    block.chapter +
+    (block.verses ? "/" + block.verses : "");
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -37,7 +45,12 @@ export function BibleReferenceWidget({
         >
           <LectioBiblePreview path={path} preferredEdition={block.edition} />
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Link to="/fe/biblia/$book/$chapter" params={params} search={search} className="underline">
+            <Link
+              to="/fe/biblia/$book/$chapter"
+              params={params}
+              search={search}
+              className="underline"
+            >
               Ler capítulo
             </Link>
             {block.verses && (
@@ -50,8 +63,12 @@ export function BibleReferenceWidget({
                 Abrir passagem
               </Link>
             )}
-            <Link to="/fe/biblia" className="underline">Bíblia inteira</Link>
-            <Popover.Close className="ml-auto text-muted-foreground">Fechar</Popover.Close>
+            <Link to="/fe/biblia" className="underline">
+              Bíblia inteira
+            </Link>
+            <Popover.Close className="ml-auto text-muted-foreground">
+              Fechar
+            </Popover.Close>
           </div>
         </Popover.Content>
       </Popover.Portal>

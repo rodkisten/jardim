@@ -1,6 +1,10 @@
-import type { GardenBlock } from './schema';
+import type { GardenBlock } from "./schema";
 
-export function GaugeWidget({ block }: { block: Extract<GardenBlock, { type: 'gauge' }> }) {
+export function GaugeWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "gauge" }>;
+}) {
   const percent = (block.value / block.max) * 100;
   return (
     <section className="space-y-2 rounded-xl border border-border p-3">
@@ -13,7 +17,11 @@ export function GaugeWidget({ block }: { block: Extract<GardenBlock, { type: 'ga
         aria-valuemax={block.max}
         aria-valuenow={block.value}
       >
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
+        <svg
+          viewBox="0 0 100 100"
+          className="size-full -rotate-90"
+          aria-hidden="true"
+        >
           <circle
             cx="50"
             cy="50"

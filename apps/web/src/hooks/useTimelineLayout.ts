@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef } from 'react';
-import { isTimelineVisible, anchorCorrection } from '../utils/timeline-anchor';
+import { useLayoutEffect, useRef } from "react";
+import { isTimelineVisible, anchorCorrection } from "../utils/timeline-anchor";
 
 type Anchor = { id: string; top: number };
 const visible = (rect: DOMRect) => isTimelineVisible(rect, window.innerHeight);
 
 // Capture only viewport geometry, coalescing scroll and resize events into one frame.
-export function useTimelineLayout(mode: string | undefined, reveal: (id: string) => boolean) {
+export function useTimelineLayout(
+  mode: string | undefined,
+  reveal: (id: string) => boolean,
+) {
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(new Map<string, DOMRect>());
   const previousMode = useRef(mode);
@@ -18,11 +21,15 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
     let frame = 0;
     const capture = () => {
       frame = 0;
-      if (pending.current || settling.current || animations.current.size) return;
+      if (pending.current || settling.current || animations.current.size)
+        return;
       const next = new Map<string, DOMRect>();
-      for (const card of root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? []) {
+      for (const card of root.current?.querySelectorAll<HTMLElement>(
+        "[data-timeline-id]",
+      ) ?? []) {
         const rect = card.getBoundingClientRect();
-        if (visible(rect) && card.dataset.timelineId) next.set(card.dataset.timelineId, rect);
+        if (visible(rect) && card.dataset.timelineId)
+          next.set(card.dataset.timelineId, rect);
       }
       previous.current = next;
       const first = next.entries().next().value;
@@ -37,22 +44,22 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
       settling.current = null;
       queue();
     };
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue, { passive: true });
-    window.addEventListener('wheel', cancel, { passive: true });
-    window.addEventListener('touchstart', cancel, { passive: true });
-    window.addEventListener('keydown', cancel);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue, { passive: true });
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    window.addEventListener("keydown", cancel);
     queue();
     return () => {
       cancelAnimationFrame(frame);
       schedule.current = () => {};
       for (const animation of animations.current) animation.cancel();
       animations.current.clear();
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', queue);
-      window.removeEventListener('wheel', cancel);
-      window.removeEventListener('touchstart', cancel);
-      window.removeEventListener('keydown', cancel);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("keydown", cancel);
     };
   }, []);
   useLayoutEffect(() => {
@@ -69,18 +76,27 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
       schedule.current();
       return;
     }
-    const cards = Array.from(root.current.querySelectorAll<HTMLElement>('[data-timeline-id]'));
+    const cards = Array.from(
+      root.current.querySelectorAll<HTMLElement>("[data-timeline-id]"),
+    );
     if (pending.current) {
       const saved = pending.current;
       const card = cards.find((item) => item.dataset.timelineId === saved.id);
       if (card) {
-        const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
-        if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+        const delta = anchorCorrection(
+          card.getBoundingClientRect().top,
+          saved.top,
+        );
+        if (delta) window.scrollBy({ top: delta, behavior: "instant" });
         pending.current = null;
         settling.current = saved;
       } else if (changed && !reveal(saved.id)) pending.current = null;
     }
-    if (changed && !pending.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      changed &&
+      !pending.current &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       // Batch all reads before starting animations; limit work to surviving visible cards.
       const moves = cards
         .flatMap((card) => {
@@ -94,10 +110,13 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
         })
         .slice(0, 30);
       for (const { card, x, y } of moves) {
-        if (typeof card.animate !== 'function') continue;
+        if (typeof card.animate !== "function") continue;
         const animation = card.animate(
-          [{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }],
-          { duration: 350, easing: 'cubic-bezier(.22,1,.36,1)' },
+          [
+            { transform: "translate(" + x + "px," + y + "px)" },
+            { transform: "none" },
+          ],
+          { duration: 350, easing: "cubic-bezier(.22,1,.36,1)" },
         );
         animations.current.add(animation);
         const done = () => {
@@ -118,11 +137,15 @@ export function useTimelineLayout(mode: string | undefined, reveal: (id: string)
         const saved = settling.current;
         if (!saved) return;
         const card = Array.from(
-          root.current?.querySelectorAll<HTMLElement>('[data-timeline-id]') ?? [],
+          root.current?.querySelectorAll<HTMLElement>("[data-timeline-id]") ??
+            [],
         ).find((item) => item.dataset.timelineId === saved.id);
         if (!card) return;
-        const delta = anchorCorrection(card.getBoundingClientRect().top, saved.top);
-        if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+        const delta = anchorCorrection(
+          card.getBoundingClientRect().top,
+          saved.top,
+        );
+        if (delta) window.scrollBy({ top: delta, behavior: "instant" });
       });
     });
     if (root.current) observer.observe(root.current);

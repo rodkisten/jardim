@@ -1,8 +1,12 @@
-import { EditableText, EditableNumber } from '../inline-editing';
-import { Frame } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText, EditableNumber } from "../inline-editing";
+import { Frame } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function MusicTopAlbums({ block }: { block: MusicBlockOf<'music-top-albums'> }) {
+export function MusicTopAlbums({
+  block,
+}: {
+  block: MusicBlockOf<"music-top-albums">;
+}) {
   return (
     <Frame title={block.title}>
       <ol className="space-y-2">
@@ -22,14 +26,23 @@ export function MusicTopAlbums({ block }: { block: MusicBlockOf<'music-top-album
               )}
               <div className="min-w-0 flex-1">
                 <strong>
-                  <EditableText path={`albums.${index}.title`} value={a.title} />
+                  <EditableText
+                    path={`albums.${index}.title`}
+                    value={a.title}
+                  />
                 </strong>
                 <p className="text-xs text-muted-foreground">
-                  <EditableText path={`albums.${index}.artist`} value={a.artist} />
+                  <EditableText
+                    path={`albums.${index}.artist`}
+                    value={a.artist}
+                  />
                 </p>
               </div>
               <span>
-                <EditableNumber path={`albums.${index}.plays`} value={a.plays} />
+                <EditableNumber
+                  path={`albums.${index}.plays`}
+                  value={a.plays}
+                />
               </span>
             </li>
           ))}

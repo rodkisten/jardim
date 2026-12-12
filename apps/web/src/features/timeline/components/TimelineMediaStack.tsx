@@ -1,11 +1,11 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import type { LocalListening } from '../../../utils/music-insights-local';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { ChevronDown, Layers } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
-import { MediaArtworkCard } from '../../../components/MediaArtworkCard';
-import { timelineMediaLinks } from '../../../utils/timeline-spotify';
-import { culturalLink } from '../../../utils/cultural-link';
+import { DisplayDate } from "../../../components/DisplayDate";
+import type { LocalListening } from "../../../utils/music-insights-local";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { ChevronDown, Layers } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { MediaArtworkCard } from "../../../components/MediaArtworkCard";
+import { timelineMediaLinks } from "../../../utils/timeline-spotify";
+import { culturalLink } from "../../../utils/cultural-link";
 
 export function TimelineMediaStack({
   memories,
@@ -21,20 +21,29 @@ export function TimelineMediaStack({
   const first = memories[0];
   if (!first) return null;
   const links = timelineMediaLinks(first);
-  const playlist = listening?.playbackContext?.startsWith('spotify:playlist:')
-    ? 'https://open.spotify.com/playlist/' + listening.playbackContext.split(':')[2]
+  const playlist = listening?.playbackContext?.startsWith("spotify:playlist:")
+    ? "https://open.spotify.com/playlist/" +
+      listening.playbackContext.split(":")[2]
     : undefined;
   const album =
     memories.length > 1 && listening?.albumId
-      ? 'https://open.spotify.com/album/' + listening.albumId
+      ? "https://open.spotify.com/album/" + listening.albumId
       : undefined;
-  const context = links.find((href) => /\/(playlist|album|show)\//.test(href)) ?? playlist ?? album;
-  const distinct = new Set(memories.flatMap(timelineMediaLinks).filter((href) => href !== context));
+  const context =
+    links.find((href) => /\/(playlist|album|show)\//.test(href)) ??
+    playlist ??
+    album;
+  const distinct = new Set(
+    memories.flatMap(timelineMediaLinks).filter((href) => href !== context),
+  );
   const stacked = memories.length > 1;
-  const isPlaylist = !!context?.includes('/playlist/');
+  const isPlaylist = !!context?.includes("/playlist/");
   const isAlbum =
-    !!context?.includes('/album/') ||
-    (stacked && !context && !!(listening?.album || previewAlbum?.album) && distinct.size > 1);
+    !!context?.includes("/album/") ||
+    (stacked &&
+      !context &&
+      !!(listening?.album || previewAlbum?.album) &&
+      distinct.size > 1);
   const heading = isPlaylist
     ? undefined
     : isAlbum
@@ -45,15 +54,19 @@ export function TimelineMediaStack({
   const subtitle = isPlaylist
     ? undefined
     : listening
-      ? [listening.artist, isAlbum ? undefined : listening.album].filter(Boolean).join(' · ')
+      ? [listening.artist, isAlbum ? undefined : listening.album]
+          .filter(Boolean)
+          .join(" · ")
       : previewAlbum
         ? [previewAlbum.artist, isAlbum ? undefined : previewAlbum.album]
             .filter(Boolean)
-            .join(' · ')
+            .join(" · ")
         : undefined;
   return (
     <div className="space-y-2">
-      <div className={stacked ? 'relative isolate space-y-2 pb-2' : 'space-y-2'}>
+      <div
+        className={stacked ? "relative isolate space-y-2 pb-2" : "space-y-2"}
+      >
         {stacked && (
           <div
             aria-hidden="true"
@@ -64,7 +77,7 @@ export function TimelineMediaStack({
           <MediaArtworkCard
             key={href}
             href={href}
-            ambientIdentity={first.id + ':' + href}
+            ambientIdentity={first.id + ":" + href}
             provider={culturalLink(href)?.provider}
             title={heading}
             subtitle={subtitle}
@@ -78,7 +91,9 @@ export function TimelineMediaStack({
           params={{ id: first.id }}
           className="block px-2 text-xs text-muted-foreground"
         >
-          <time dateTime={first.createdAt}>{<DisplayDate value={first.createdAt} />}</time>
+          <time dateTime={first.createdAt}>
+            {<DisplayDate value={first.createdAt} />}
+          </time>
         </Link>
       )}
       {stacked && (
@@ -88,8 +103,10 @@ export function TimelineMediaStack({
             <span className="flex-1">
               {memories.length} reproduções
               {distinct.size > 1
-                ? ' · ' + distinct.size + (isAlbum || isPlaylist ? ' faixas' : ' mídias distintas')
-                : ''}
+                ? " · " +
+                  distinct.size +
+                  (isAlbum || isPlaylist ? " faixas" : " mídias distintas")
+                : ""}
             </span>
             <ChevronDown
               className="size-4 transition-transform group-open:rotate-180"
@@ -107,12 +124,14 @@ export function TimelineMediaStack({
                   className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate">{track?.title ?? memory.title}</span>
+                    <span className="block truncate">
+                      {track?.title ?? memory.title}
+                    </span>
                     {track && (
                       <span className="block truncate text-xs text-muted-foreground">
                         {[track.artist, isPlaylist ? track.album : undefined]
                           .filter(Boolean)
-                          .join(' · ')}
+                          .join(" · ")}
                       </span>
                     )}
                   </span>

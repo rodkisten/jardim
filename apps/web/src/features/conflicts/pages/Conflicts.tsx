@@ -1,6 +1,6 @@
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
-import { RichMemory } from '../../../features/memory/components/RichMemory';
-import { useConflictsPage } from '../hooks/useConflictsPage';
+import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import { RichMemory } from "../../../features/memory/components/RichMemory";
+import { useConflictsPage } from "../hooks/useConflictsPage";
 export function Conflicts() {
   const { items, error, busy, loading, resolve } = useConflictsPage();
   return (
@@ -18,14 +18,16 @@ export function Conflicts() {
               <div>
                 <h2 className="font-semibold">Versão local</h2>
                 <p>{item.operation.memory.title}</p>
-                {item.operation.kind === 'delete' ? (
+                {item.operation.kind === "delete" ? (
                   <p>Exclusão local</p>
                 ) : (
                   <RichMemory memory={item.operation.memory} />
                 )}
               </div>
               <div className="border-t border-border pt-3">
-                <h2 className="font-semibold">Versão remota · revisão {item.remote.revision}</h2>
+                <h2 className="font-semibold">
+                  Versão remota · revisão {item.remote.revision}
+                </h2>
                 <p>{item.remote.memory.title}</p>
                 {item.remote.deletedAt ? (
                   <p>Excluída remotamente</p>
@@ -34,13 +36,16 @@ export function Conflicts() {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy} onClick={() => void resolve(item.memoryId, 'local')}>
+                <Button
+                  disabled={busy}
+                  onClick={() => void resolve(item.memoryId, "local")}
+                >
                   Manter local
                 </Button>
                 <Button
                   disabled={busy}
                   variant="outline"
-                  onClick={() => void resolve(item.memoryId, 'remote')}
+                  onClick={() => void resolve(item.memoryId, "remote")}
                 >
                   Aceitar remota
                 </Button>

@@ -1,25 +1,33 @@
-import { useState } from 'react';
-import type { GardenBlock } from './schema';
+import { useState } from "react";
+import type { GardenBlock } from "./schema";
 
 const levelClasses = {
-  info: 'text-muted-foreground',
-  success: 'text-emerald-500',
-  warning: 'text-orange-500',
-  error: 'text-red-500',
+  info: "text-muted-foreground",
+  success: "text-emerald-500",
+  warning: "text-orange-500",
+  error: "text-red-500",
 };
 
-export function TerminalWidget({ block }: { block: Extract<GardenBlock, { type: 'terminal' }> }) {
-  const [filter, setFilter] = useState<'all' | 'error'>('all');
-  const [status, setStatus] = useState('');
-  const lines = block.lines.filter((line) => filter === 'all' || line.level === filter);
+export function TerminalWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "terminal" }>;
+}) {
+  const [filter, setFilter] = useState<"all" | "error">("all");
+  const [status, setStatus] = useState("");
+  const lines = block.lines.filter(
+    (line) => filter === "all" || line.level === filter,
+  );
   async function copyLogs() {
     try {
       await navigator.clipboard.writeText(
-        lines.map((line) => '[' + line.level.toUpperCase() + '] ' + line.message).join('\n'),
+        lines
+          .map((line) => "[" + line.level.toUpperCase() + "] " + line.message)
+          .join("\n"),
       );
-      setStatus('Copiado');
+      setStatus("Copiado");
     } catch {
-      setStatus('Falha ao copiar');
+      setStatus("Falha ao copiar");
     }
   }
   return (
@@ -29,10 +37,10 @@ export function TerminalWidget({ block }: { block: Extract<GardenBlock, { type: 
         <div className="flex gap-3">
           <button
             type="button"
-            aria-pressed={filter === 'error'}
-            onClick={() => setFilter(filter === 'all' ? 'error' : 'all')}
+            aria-pressed={filter === "error"}
+            onClick={() => setFilter(filter === "all" ? "error" : "all")}
           >
-            {filter === 'all' ? 'Só erros' : 'Todos'}
+            {filter === "all" ? "Só erros" : "Todos"}
           </button>
           <button type="button" onClick={() => void copyLogs()}>
             Copiar
@@ -42,8 +50,12 @@ export function TerminalWidget({ block }: { block: Extract<GardenBlock, { type: 
       <div className="max-h-72 overflow-auto p-3 font-mono text-xs leading-relaxed">
         {lines.map((line, index) => (
           <div key={index} className="flex gap-2">
-            <span className={levelClasses[line.level]}>[{line.level.toUpperCase()}]</span>
-            <span className="min-w-0 whitespace-pre-wrap break-words">{line.message}</span>
+            <span className={levelClasses[line.level]}>
+              [{line.level.toUpperCase()}]
+            </span>
+            <span className="min-w-0 whitespace-pre-wrap break-words">
+              {line.message}
+            </span>
           </div>
         ))}
         {!lines.length && <p className="text-muted-foreground">Nenhum log.</p>}

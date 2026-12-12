@@ -1,7 +1,7 @@
-import * as Sentry from '@sentry/react';
-import { safeStackFrames } from './stack';
+import * as Sentry from "@sentry/react";
+import { safeStackFrames } from "./stack";
 
-type ErrorSource = 'react' | 'window' | 'promise';
+type ErrorSource = "react" | "window" | "promise";
 
 const recent = new Map<string, number>();
 let sent = 0;
@@ -12,18 +12,27 @@ export function captureError(error: unknown, source: ErrorSource) {
   if (!initialized) return;
   try {
     const allowed = [
-      'Error',
-      'TypeError',
-      'RangeError',
-      'ReferenceError',
-      'SyntaxError',
-      'URIError',
-      'AggregateError',
+      "Error",
+      "TypeError",
+      "RangeError",
+      "ReferenceError",
+      "SyntaxError",
+      "URIError",
+      "AggregateError",
     ];
-    const name = error instanceof Error && allowed.includes(error.name) ? error.name : 'Error';
+    const name =
+      error instanceof Error && allowed.includes(error.name)
+        ? error.name
+        : "Error";
     const frames = safeStackFrames(error, window.location.origin);
     const top = frames.at(-1);
-    const fingerprint = [source, name, top?.filename, top?.lineno, top?.colno].join(':');
+    const fingerprint = [
+      source,
+      name,
+      top?.filename,
+      top?.lineno,
+      top?.colno,
+    ].join(":");
     const now = Date.now();
     if (now - (recent.get(fingerprint) ?? 0) < 10_000) return;
     if (now - windowStart >= 60_000) {
@@ -35,8 +44,8 @@ export function captureError(error: unknown, source: ErrorSource) {
     recent.set(fingerprint, now);
     sent++;
     Sentry.captureEvent({
-      level: 'error',
-      message: name + ' (' + source + ')',
+      level: "error",
+      message: name + " (" + source + ")",
       fingerprint: [fingerprint],
       exception: {
         values: [
@@ -64,8 +73,8 @@ export function initializeErrorReporting() {
     if (!raw) return;
     const dsn = new URL(raw);
     if (
-      dsn.origin !== 'https://errors.migos.club' ||
-      dsn.pathname !== '/2' ||
+      dsn.origin !== "https://errors.migos.club" ||
+      dsn.pathname !== "/2" ||
       !dsn.username ||
       dsn.password
     )
@@ -86,12 +95,12 @@ export function initializeErrorReporting() {
           start_timestamp: event.start_timestamp,
           contexts: { trace: event.contexts?.trace },
           spans: [],
-          environment: 'production',
+          environment: "production",
           release: event.release,
         };
       },
-      environment: 'production',
-      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? '')
+      environment: "production",
+      release: /^[a-f0-9]{40}$/.test(import.meta.env.VITE_APP_RELEASE ?? "")
         ? import.meta.env.VITE_APP_RELEASE
         : undefined,
       beforeSend(event) {
@@ -99,8 +108,8 @@ export function initializeErrorReporting() {
           type: event.type,
           event_id: event.event_id,
           timestamp: event.timestamp,
-          platform: 'javascript',
-          environment: 'production',
+          platform: "javascript",
+          environment: "production",
           release: event.release,
           level: event.level,
           message: event.message,
@@ -111,8 +120,12 @@ export function initializeErrorReporting() {
       },
     });
     initialized = true;
-    window.addEventListener('error', (event) => captureError(event.error, 'window'));
-    window.addEventListener('unhandledrejection', (event) => captureError(event.reason, 'promise'));
+    window.addEventListener("error", (event) =>
+      captureError(event.error, "window"),
+    );
+    window.addEventListener("unhandledrejection", (event) =>
+      captureError(event.reason, "promise"),
+    );
   } catch {
     // Invalid configuration must not prevent startup.
   }

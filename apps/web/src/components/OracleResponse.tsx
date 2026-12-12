@@ -1,11 +1,13 @@
-import './oracle-reader.css';
-import { useMemo, useState } from 'react';
-import { renderMarkdown } from '../utils/markdown-engine';
-import { db } from '../utils/db';
-import { Button } from '@rodkisten/girassol/react';
+import "./oracle-reader.css";
+import { useMemo, useState } from "react";
+import { renderMarkdown } from "../utils/markdown-engine";
+import { db } from "../utils/db";
+import { Button } from "@rodkisten/girassol/react";
 function Markdown({ text }: { text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text]);
-  return <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <div className="oracle-prose" dangerouslySetInnerHTML={{ __html: html }} />
+  );
 }
 
 export function OracleResponse({
@@ -25,15 +27,15 @@ export function OracleResponse({
   archived?: boolean;
   complete?: boolean;
 }) {
-  const [notice, setNotice] = useState(''),
+  const [notice, setNotice] = useState(""),
     [saving, setSaving] = useState(false),
-    [saved, setSaved] = useState('');
+    [saved, setSaved] = useState("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(data?.text ?? '');
-      setNotice('Copiado.');
+      await navigator.clipboard.writeText(data?.text ?? "");
+      setNotice("Copiado.");
     } catch {
-      setNotice('Não foi possível copiar.');
+      setNotice("Não foi possível copiar.");
     }
   }
   async function save() {
@@ -41,27 +43,37 @@ export function OracleResponse({
     setSaving(true);
     try {
       await db.plant({
-        title: 'Reflexão do Oráculo',
-        body: data.text + '\n\nGerado por IA: ' + data.model,
-        tags: ['astro', 'oráculo', 'ia'],
+        title: "Reflexão do Oráculo",
+        body: data.text + "\n\nGerado por IA: " + data.model,
+        tags: ["astro", "oráculo", "ia"],
       });
       setSaved(data.text);
-      setNotice('Reflexão guardada como memória.');
+      setNotice("Reflexão guardada como memória.");
     } catch {
-      setNotice('Não foi possível guardar a reflexão.');
+      setNotice("Não foi possível guardar a reflexão.");
     } finally {
       setSaving(false);
     }
   }
   return (
     <div className="space-y-3">
-      {error && <p role="alert">{errorMessage || 'IA indisponível. Tente novamente.'}</p>}
+      {error && (
+        <p role="alert">
+          {errorMessage || "IA indisponível. Tente novamente."}
+        </p>
+      )}
       {data && (
         <div className="oracle-reader">
           <Markdown text={data.text} />
-          <p className="text-xs opacity-70">{data.model} · Conteúdo gerado por IA</p>
+          <p className="text-xs opacity-70">
+            {data.model} · Conteúdo gerado por IA
+          </p>
           <div className="oracle-actions">
-            <Button type="button" disabled={pending} onClick={() => void copy()}>
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => void copy()}
+            >
               Copiar
             </Button>
             <Button
@@ -69,13 +81,17 @@ export function OracleResponse({
               disabled={pending || !complete || saving || saved === data.text}
               onClick={() => void save()}
             >
-              {saving ? 'Guardando…' : saved === data.text ? 'Guardado' : 'Guardar memória'}
+              {saving
+                ? "Guardando…"
+                : saved === data.text
+                  ? "Guardado"
+                  : "Guardar memória"}
             </Button>
             {!archived && (
               <Button
                 type="button"
                 onClick={() => {
-                  setNotice('');
+                  setNotice("");
                   onClear();
                 }}
               >
@@ -86,7 +102,11 @@ export function OracleResponse({
         </div>
       )}
       <p role="status" className="text-xs">
-        {pending ? 'Gerando reflexão…' : data && !complete ? 'Leitura incompleta.' : notice}
+        {pending
+          ? "Gerando reflexão…"
+          : data && !complete
+            ? "Leitura incompleta."
+            : notice}
       </p>
     </div>
   );

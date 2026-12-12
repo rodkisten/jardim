@@ -1,10 +1,10 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
-import { Badge } from '../../../components/ui/badge';
-import type { CaptureLog } from '../lib/types';
-import { labels } from '../lib/formatting';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { Badge } from "../../../components/ui/badge";
+import type { CaptureLog } from "../lib/types";
+import { labels } from "../lib/formatting";
 
 export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
   const [expanded, setExpanded] = useState(false);
@@ -31,12 +31,12 @@ export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
             >
               <span
                 className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${
-                  log.status === 'accepted'
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                  log.status === "accepted"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                 }`}
               >
-                {log.status === 'accepted' ? (
+                {log.status === "accepted" ? (
                   <Check className="size-4" />
                 ) : (
                   <Copy className="size-4" />
@@ -44,8 +44,12 @@ export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
               </span>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={log.status === 'accepted' ? 'secondary' : 'outline'}>
-                    {log.status === 'accepted' ? 'Recebido' : 'Duplicado'}
+                  <Badge
+                    variant={
+                      log.status === "accepted" ? "secondary" : "outline"
+                    }
+                  >
+                    {log.status === "accepted" ? "Recebido" : "Duplicado"}
                   </Badge>
                   <span className="text-[11px] text-muted-foreground">
                     <DisplayDate value={log.receivedAt} />
@@ -55,7 +59,8 @@ export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
                   {log.detail || labels[log.source]}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {log.device || 'Dispositivo sem nome'} · {log.product || labels[log.source]}
+                  {log.device || "Dispositivo sem nome"} ·{" "}
+                  {log.product || labels[log.source]}
                 </p>
                 <details>
                   <summary className="cursor-pointer text-[11px] text-primary">
@@ -71,8 +76,12 @@ export function RecentCaptures({ logs }: { logs: CaptureLog[] }) {
         </div>
       )}
       {logs.length > 6 && (
-        <Button variant="outline" className="w-full" onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Mostrar menos' : 'Ver mais logs'}
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Mostrar menos" : "Ver mais logs"}
         </Button>
       )}
     </section>

@@ -1,12 +1,12 @@
-import { githubRepository } from '../lib/stack-key';
-import { ActivityEntry } from './ActivityEntry';
-import type { ActivityRecord } from '../lib/types';
+import { githubRepository } from "../lib/stack-key";
+import { ActivityEntry } from "./ActivityEntry";
+import type { ActivityRecord } from "../lib/types";
 
 function stackLabel(url: string) {
   try {
-    return githubRepository(url) ?? new URL(url).hostname.replace(/^www\./, '');
+    return githubRepository(url) ?? new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return '';
+    return "";
   }
 }
 

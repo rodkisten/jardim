@@ -1,8 +1,9 @@
-name: '🌻 JA · Repair PR lockfile'
+name: "🌻 JA · Repair PR lockfile"
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    paths: ['**/package.json', 'pnpm-lock.yaml', '.github/workflows/pr-lockfile.yml']
+    paths:
+      ["**/package.json", "pnpm-lock.yaml", ".github/workflows/pr-lockfile.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,9 +31,9 @@ jobs:
           version: 12.23.0
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@rodkisten'
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@rodkisten"
       - name: Resolve and verify lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,25 +1,29 @@
-import { Shell } from '../app/Shell';
-import { journalRoutes } from './routes/journal';
-import { cultureRoutes } from './routes/culture';
-import { systemRoutes } from './routes/system';
-import { SurfaceLoading } from '../components/SurfaceState';
+import { Shell } from "../app/Shell";
+import { journalRoutes } from "./routes/journal";
+import { cultureRoutes } from "./routes/culture";
+import { systemRoutes } from "./routes/system";
+import { SurfaceLoading } from "../components/SurfaceState";
 import {
   createRootRouteWithContext,
   createRouter,
   Link,
   createBrowserHistory,
-} from '@tanstack/react-router';
+} from "@tanstack/react-router";
 const root = createRootRouteWithContext<RouterContext>()({
   component: Shell,
-  validateSearch: (search: Record<string, unknown>): { overlay?: 'command' | 'modules' } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { overlay?: "command" | "modules" } => ({
     overlay:
-      search.overlay === 'command' || search.overlay === 'modules' ? search.overlay : undefined,
+      search.overlay === "command" || search.overlay === "modules"
+        ? search.overlay
+        : undefined,
   }),
 });
-import { legacyRoute } from '../utils/spa-navigation';
-import { queryClient, type RouterContext } from './query-client';
+import { legacyRoute } from "../utils/spa-navigation";
+import { queryClient, type RouterContext } from "./query-client";
 const legacy = legacyRoute(window.location.pathname, window.location.hash);
-if (legacy) window.history.replaceState(window.history.state, '', legacy);
+if (legacy) window.history.replaceState(window.history.state, "", legacy);
 export const router = createRouter({
   routeTree: root.addChildren([
     ...journalRoutes(root),
@@ -31,10 +35,15 @@ export const router = createRouter({
   context: { queryClient },
   defaultPreloadStaleTime: 0,
   defaultPendingComponent: () => <SurfaceLoading label="Carregando página" />,
-  defaultPreload: 'intent',
+  defaultPreload: "intent",
   defaultErrorComponent: ({ reset }) => (
-    <section role="alert" className="space-y-3 rounded-xl border border-border p-4">
-      <h1 className="text-lg font-medium">Não foi possível abrir esta página</h1>
+    <section
+      role="alert"
+      className="space-y-3 rounded-xl border border-border p-4"
+    >
+      <h1 className="text-lg font-medium">
+        Não foi possível abrir esta página
+      </h1>
       <button type="button" className="text-primary underline" onClick={reset}>
         Tentar novamente
       </button>
@@ -52,7 +61,7 @@ export const router = createRouter({
     </section>
   ),
 });
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }

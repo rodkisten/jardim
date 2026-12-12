@@ -7,7 +7,12 @@
   border: 1px solid var(--border);
   border-radius: 26px;
   background:
-    radial-gradient(ellipse at 95% 5%, var(--jardim-brand-soft), transparent 70%), var(--card);
+    radial-gradient(
+      ellipse at 95% 5%,
+      var(--jardim-brand-soft),
+      transparent 70%
+    ),
+    var(--card);
 }
 .astro-orbits {
   position: absolute;
@@ -68,7 +73,7 @@
   color: var(--foreground);
   font-size: 11px;
 }
-.astro-section-link[aria-pressed='true'] {
+.astro-section-link[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
   border-color: transparent;
@@ -79,7 +84,8 @@
     transition:
       background-color var(--duration-fast, 250ms),
       color var(--duration-fast, 250ms),
-      transform var(--duration-quick, 150ms) var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1));
+      transform var(--duration-quick, 150ms)
+        var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1));
   }
   .astro-section-link:active {
     transform: scale(0.96);
@@ -131,7 +137,7 @@
   color: var(--foreground);
   font-size: 12px;
 }
-.eclipse-atlas-nav button[aria-pressed='true'] {
+.eclipse-atlas-nav button[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
 }
@@ -219,7 +225,7 @@
   color: var(--foreground);
   font-size: 14px;
 }
-.astro-control[aria-pressed='true'],
+.astro-control[aria-pressed="true"],
 .astro-control-primary {
   background: var(--primary);
   color: var(--primary-foreground);
@@ -253,7 +259,7 @@
   border-radius: 10px;
   font-size: 12px;
 }
-.astro-lunar-day[aria-pressed='true'] {
+.astro-lunar-day[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
 }

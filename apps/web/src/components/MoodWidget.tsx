@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
-import { Heart } from 'lucide-react';
-import { dayKey, moods, useMoodEntries } from '../utils/mood-db';
+import { Link } from "@tanstack/react-router";
+import { Heart } from "lucide-react";
+import { dayKey, moods, useMoodEntries } from "../utils/mood-db";
 export function MoodWidget() {
   const { entries, loading, error } = useMoodEntries();
   const today = entries.find((e) => e.day === dayKey());
@@ -14,12 +14,12 @@ export function MoodWidget() {
         <h2 className="jardim-editorial text-xl">Clima Interior</h2>
         <p className="text-xs text-muted-foreground">
           {loading
-            ? 'Carregando…'
+            ? "Carregando…"
             : error
-              ? 'Abrir registros'
+              ? "Abrir registros"
               : today
-                ? 'Último check-in: ' + moods[today.mood - 1]
-                : 'Como você está se sentindo?'}
+                ? "Último check-in: " + moods[today.mood - 1]
+                : "Como você está se sentindo?"}
         </p>
       </div>
     </Link>

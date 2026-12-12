@@ -1,35 +1,35 @@
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { Button, Input } from '@rodkisten/girassol/react';
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, Input } from "@rodkisten/girassol/react";
 
 export function ScriptoriumUpload({ bibleOnly }: { bibleOnly: boolean }) {
   const client = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState('');
-  const [label, setLabel] = useState('');
-  const [kind, setKind] = useState(bibleOnly ? 'bible' : 'book');
+  const [title, setTitle] = useState("");
+  const [label, setLabel] = useState("");
+  const [kind, setKind] = useState(bibleOnly ? "bible" : "book");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState("");
   async function upload() {
     if (!file || busy || !title.trim() || !label.trim()) return;
     if (file.size > 32 * 1024 * 1024) {
-      setStatus('Limite: 32 MiB.');
+      setStatus("Limite: 32 MiB.");
       return;
     }
     setBusy(true);
     try {
-      setStatus('Enviando PDF…');
-      const response = await fetch('/faith/scriptorium/upload', {
-        method: 'POST',
+      setStatus("Enviando PDF…");
+      const response = await fetch("/faith/scriptorium/upload", {
+        method: "POST",
         body: file,
-        headers: { 'Content-Type': 'application/pdf' },
+        headers: { "Content-Type": "application/pdf" },
       });
-      if (!response.ok) throw Error('Upload falhou: HTTP ' + response.status);
+      if (!response.ok) throw Error("Upload falhou: HTTP " + response.status);
       const original = await response.json();
-      setStatus('Registrando edição…');
-      const edition = await fetch('/faith/scriptorium/editions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      setStatus("Registrando edição…");
+      const edition = await fetch("/faith/scriptorium/editions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
           label: label.trim(),
@@ -37,13 +37,13 @@ export function ScriptoriumUpload({ bibleOnly }: { bibleOnly: boolean }) {
           sourceSha256: original.sourceSha256,
         }),
       });
-      if (!edition.ok) throw Error('Cadastro falhou: HTTP ' + edition.status);
-      await client.invalidateQueries({ queryKey: ['scriptorium', 'catalog'] });
+      if (!edition.ok) throw Error("Cadastro falhou: HTTP " + edition.status);
+      await client.invalidateQueries({ queryKey: ["scriptorium", "catalog"] });
       setStatus(
-        'PDF armazenado e edição cadastrada. A leitura ficará disponível após a importação do texto.',
+        "PDF armazenado e edição cadastrada. A leitura ficará disponível após a importação do texto.",
       );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Falha no envio');
+      setStatus(error instanceof Error ? error.message : "Falha no envio");
     } finally {
       setBusy(false);
     }
@@ -70,11 +70,19 @@ export function ScriptoriumUpload({ bibleOnly }: { bibleOnly: boolean }) {
         </label>
         <label className="block text-sm">
           Título
-          <Input required value={title} onChange={(event) => setTitle(event.target.value)} />
+          <Input
+            required
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
         </label>
         <label className="block text-sm">
           Edição
-          <Input required value={label} onChange={(event) => setLabel(event.target.value)} />
+          <Input
+            required
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+          />
         </label>
         {!bibleOnly && (
           <label className="block text-sm">
@@ -91,8 +99,11 @@ export function ScriptoriumUpload({ bibleOnly }: { bibleOnly: boolean }) {
             </select>
           </label>
         )}
-        <Button type="submit" disabled={busy || !file || !title.trim() || !label.trim()}>
-          {busy ? 'Processando…' : 'Enviar PDF'}
+        <Button
+          type="submit"
+          disabled={busy || !file || !title.trim() || !label.trim()}
+        >
+          {busy ? "Processando…" : "Enviar PDF"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {status}

@@ -1,8 +1,8 @@
-import type { Memory } from '@rodkisten/jardim-contracts';
-import type { TimelineSearch } from '../../../utils/timeline-context';
-import { ChevronDown, Layers } from 'lucide-react';
-import { MemoryCard } from '../../memory/components/MemoryCard';
-import { githubStackKey } from '../../../utils/timeline-github';
+import type { Memory } from "@rodkisten/jardim-contracts";
+import type { TimelineSearch } from "../../../utils/timeline-context";
+import { ChevronDown, Layers } from "lucide-react";
+import { MemoryCard } from "../../memory/components/MemoryCard";
+import { githubStackKey } from "../../../utils/timeline-github";
 
 export function TimelineGitHubStack({
   memories,

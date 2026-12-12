@@ -1,7 +1,22 @@
-import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
-import type { useIntegrations } from '../hooks/useIntegrations';
-export function CultureIntegration({ state }: { state: ReturnType<typeof useIntegrations> }) {
-  const { q, setQ, title, setTitle, kind, setKind, setSelected, status, search, culture } = state;
+import { Button, Card, CardContent, Input } from "@rodkisten/girassol/react";
+import type { useIntegrations } from "../hooks/useIntegrations";
+export function CultureIntegration({
+  state,
+}: {
+  state: ReturnType<typeof useIntegrations>;
+}) {
+  const {
+    q,
+    setQ,
+    title,
+    setTitle,
+    kind,
+    setKind,
+    setSelected,
+    status,
+    search,
+    culture,
+  } = state;
   return (
     <Card>
       <CardContent className="space-y-3">
@@ -21,7 +36,9 @@ export function CultureIntegration({ state }: { state: ReturnType<typeof useInte
             maxLength={100}
             placeholder="Buscar no TMDB"
           />
-          <Button disabled={search.isPending || !status.data?.tmdb.configured}>Buscar</Button>
+          <Button disabled={search.isPending || !status.data?.tmdb.configured}>
+            Buscar
+          </Button>
         </form>
         {search.data?.results.map((item) => (
           <button
@@ -30,7 +47,7 @@ export function CultureIntegration({ state }: { state: ReturnType<typeof useInte
             onClick={() => {
               setSelected(item);
               setTitle(item.title.slice(0, 140));
-              setKind(item.type === 'movie' ? 'filme' : 'série');
+              setKind(item.type === "movie" ? "filme" : "série");
             }}
           >
             {item.title} · {item.year}
@@ -68,7 +85,7 @@ export function CultureIntegration({ state }: { state: ReturnType<typeof useInte
           <Button disabled={culture.isPending}>Guardar registro</Button>
         </form>
         <p className="text-xs">
-          Dados do{' '}
+          Dados do{" "}
           <a href="https://www.themoviedb.org" className="underline">
             TMDB
           </a>

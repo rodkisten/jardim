@@ -1,21 +1,22 @@
-import type { ComponentProps, CSSProperties } from 'react';
-import { cn } from 'cn';
-import './surface-shapes.css';
+import type { ComponentProps, CSSProperties } from "react";
+import { cn } from "cn";
+import "./surface-shapes.css";
 
 export function Squircle({
-  radius = '18px',
+  radius = "18px",
   className,
   style,
   ...props
-}: ComponentProps<'div'> & { radius?: string | number }) {
+}: ComponentProps<"div"> & { radius?: string | number }) {
   return (
     <div
       {...props}
-      className={cn('jardim-squircle', className)}
+      className={cn("jardim-squircle", className)}
       style={
         {
           ...style,
-          '--squircle-radius': typeof radius === 'number' ? radius + 'px' : radius,
+          "--squircle-radius":
+            typeof radius === "number" ? radius + "px" : radius,
         } as CSSProperties
       }
     />

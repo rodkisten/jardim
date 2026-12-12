@@ -1,17 +1,27 @@
-import { createGardenCodeView } from './createGardenCodeView';
-import { GardenInspector } from './GardenInspector';
-import { Extension } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
-import { createRoot } from 'react-dom/client';
-import { GardenWidget } from './GardenWidget';
-import { StudyInlineEditor } from './StudyInlineEditor';
-import { readTheme } from './GardenMarkdown';
+import { createGardenCodeView } from "./createGardenCodeView";
+import { GardenInspector } from "./GardenInspector";
+import { Extension } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
+import { createRoot } from "react-dom/client";
+import { GardenWidget } from "./GardenWidget";
+import { StudyInlineEditor } from "./StudyInlineEditor";
+import { readTheme } from "./GardenMarkdown";
 
-function Preview({ source, save, editable }: { source: string; save: (value: string) => void; editable: boolean }) {
+function Preview({
+  source,
+  save,
+  editable,
+}: {
+  source: string;
+  save: (value: string) => void;
+  editable: boolean;
+}) {
   if (readTheme(source)?.success) return null;
   return (
     <div className="not-prose space-y-2 font-sans">
-      {editable && <StudyInlineEditor key={source} source={source} save={save} />}
+      {editable && (
+        <StudyInlineEditor key={source} source={source} save={save} />
+      )}
       <GardenWidget source={source} onChange={editable ? save : undefined} />
       {editable && <GardenInspector source={source} save={save} />}
     </div>
@@ -19,18 +29,18 @@ function Preview({ source, save, editable }: { source: string; save: (value: str
 }
 
 export const GardenCodeViews = Extension.create({
-  name: 'gardenCodeViews',
+  name: "gardenCodeViews",
   addProseMirrorPlugins() {
     return [
       new Plugin({
         props: {
           nodeViews: {
             codeBlock(node, view, getPos) {
-              const dom = document.createElement('div');
-              if (node.attrs.language !== 'garden') {
+              const dom = document.createElement("div");
+              if (node.attrs.language !== "garden") {
                 return createGardenCodeView(node, view, getPos);
               }
-              dom.contentEditable = 'false';
+              dom.contentEditable = "false";
               const root = createRoot(dom);
               let current = node;
               const render = () =>
@@ -40,9 +50,13 @@ export const GardenCodeViews = Extension.create({
                     editable={view.editable}
                     save={(value) => {
                       const pos = getPos();
-                      if (typeof pos !== 'number' || !view.editable) return;
+                      if (typeof pos !== "number" || !view.editable) return;
                       view.dispatch(
-                        view.state.tr.insertText(value, pos + 1, pos + current.nodeSize - 1),
+                        view.state.tr.insertText(
+                          value,
+                          pos + 1,
+                          pos + current.nodeSize - 1,
+                        ),
                       );
                     }}
                   />,
@@ -51,7 +65,11 @@ export const GardenCodeViews = Extension.create({
               return {
                 dom,
                 update(next) {
-                  if (next.type !== current.type || next.attrs.language !== 'garden') return false;
+                  if (
+                    next.type !== current.type ||
+                    next.attrs.language !== "garden"
+                  )
+                    return false;
                   const changed = !current.content.eq(next.content);
                   current = next;
                   if (changed) render();

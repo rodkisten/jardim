@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { scanScriptureReferences } from '../faith/pages/scripture-scanner';
-import { ScriptureInline } from './ScriptureInline';
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { scanScriptureReferences } from "../faith/pages/scripture-scanner";
+import { ScriptureInline } from "./ScriptureInline";
 
 type Target = { element: HTMLElement; label: string };
 
@@ -18,14 +18,19 @@ export function ScriptureHtml({ html }: { html: string }) {
     while (walker.nextNode()) nodes.push(walker.currentNode as Text);
     const next: Target[] = [];
     for (const node of nodes) {
-      if (node.parentElement?.closest('a, code, pre, button, script, style, textarea')) continue;
+      if (
+        node.parentElement?.closest(
+          "a, code, pre, button, script, style, textarea",
+        )
+      )
+        continue;
       const matches = scanScriptureReferences(node.data);
       if (!matches.length) continue;
       const fragment = document.createDocumentFragment();
       let cursor = 0;
       for (const { start, end, label } of matches) {
         fragment.append(node.data.slice(cursor, start));
-        const element = document.createElement('span');
+        const element = document.createElement("span");
         fragment.append(element);
         next.push({ element, label });
         cursor = end;

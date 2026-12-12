@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
-export function useNearViewport<T extends HTMLElement>(margin = '240px') {
+export function useNearViewport<T extends HTMLElement>(margin = "240px") {
   const ref = useRef<T>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (ready) return;
     const target = ref.current;
-    if (!target || typeof IntersectionObserver === 'undefined') {
+    if (!target || typeof IntersectionObserver === "undefined") {
       setReady(true);
       return;
     }

@@ -1,11 +1,11 @@
-import { Badge } from '../../components/ui/badge';
-import { type GardenBlock } from './schema';
+import { Badge } from "../../components/ui/badge";
+import { type GardenBlock } from "./schema";
 
-import { toneLabel, toneIcon, Frame } from './widget-shared';
+import { toneLabel, toneIcon, Frame } from "./widget-shared";
 export function ProjectStatusWidget({
   block,
 }: {
-  block: Extract<GardenBlock, { type: 'project-status' }>;
+  block: Extract<GardenBlock, { type: "project-status" }>;
 }) {
   return (
     <Frame>
@@ -21,7 +21,11 @@ export function ProjectStatusWidget({
                 <div className="font-semibold">{item.name}</div>
                 <div className="garden-ui-caption mt-1">{item.description}</div>
               </div>
-              <Badge variant="outline" className="garden-ui-badge" data-tone={item.status}>
+              <Badge
+                variant="outline"
+                className="garden-ui-badge"
+                data-tone={item.status}
+              >
                 <Icon aria-hidden="true" />
                 {toneLabel[item.status]}
               </Badge>

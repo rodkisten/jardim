@@ -1,23 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import { Music, Film } from 'lucide-react';
-import { loadLink } from '../../utils/link-cache';
-import type { CulturalPlay } from './parsers';
+import { useEffect, useRef, useState } from "react";
+import { Music, Film } from "lucide-react";
+import { loadLink } from "../../utils/link-cache";
+import type { CulturalPlay } from "./parsers";
 
 export function CulturalArtwork({ play }: { play: CulturalPlay }) {
   const root = useRef<HTMLSpanElement>(null);
-  const [source, setSource] = useState('');
-  const match = /^spotify:(track|episode):([A-Za-z0-9]{22})$/.exec(play.uri ?? '');
-  const href = match ? 'https://open.spotify.com/' + match[1] + '/' + match[2] : '';
+  const [source, setSource] = useState("");
+  const match = /^spotify:(track|episode):([A-Za-z0-9]{22})$/.exec(
+    play.uri ?? "",
+  );
+  const href = match
+    ? "https://open.spotify.com/" + match[1] + "/" + match[2]
+    : "";
   useEffect(() => {
-    setSource('');
+    setSource("");
     if (!href || !root.current) return;
     const controller = new AbortController();
-    let objectUrl = '';
+    let objectUrl = "";
     const load = async () => {
       const metadata = await loadLink(href, controller.signal);
       if (controller.signal.aborted || !metadata) return;
       if (metadata.imageAsset && navigator.onLine)
-        setSource(metadata.imageAsset + '?preset=preview');
+        setSource(metadata.imageAsset + "?preset=preview");
       else if (metadata.image) {
         objectUrl = URL.createObjectURL(metadata.image);
         setSource(objectUrl);
@@ -30,7 +34,7 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
           void load().catch(() => undefined);
         }
       },
-      { rootMargin: '100px' },
+      { rootMargin: "100px" },
     );
     observer.observe(root.current);
     return () => {
@@ -39,7 +43,7 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [href]);
-  const Icon = play.provider === 'spotify' ? Music : Film;
+  const Icon = play.provider === "spotify" ? Music : Film;
   return (
     <span
       ref={root}
@@ -53,7 +57,7 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
           loading="lazy"
           decoding="async"
           className="absolute inset-0 size-full object-cover"
-          onError={() => setSource('')}
+          onError={() => setSource("")}
         />
       )}
     </span>

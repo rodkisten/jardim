@@ -1,17 +1,29 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { Button } from '@rodkisten/girassol/react';
-import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
-import { musicDB } from '../../../utils/music-insights-local';
-import { z } from 'zod';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Button } from "@rodkisten/girassol/react";
+import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { musicDB } from "../../../utils/music-insights-local";
+import { z } from "zod";
 
 const providers = [
-  { id: 'spotify', name: 'Spotify', description: 'Histórico recente e metadados' },
-  { id: 'lastfm', name: 'Last.fm', description: 'Histórico de scrobbles' },
-  { id: 'musicbrainz', name: 'MusicBrainz', description: 'Identidade e metadados por ISRC' },
-  { id: 'essentia', name: 'Essentia', description: 'Análise acústica local planejada' },
+  {
+    id: "spotify",
+    name: "Spotify",
+    description: "Histórico recente e metadados",
+  },
+  { id: "lastfm", name: "Last.fm", description: "Histórico de scrobbles" },
+  {
+    id: "musicbrainz",
+    name: "MusicBrainz",
+    description: "Identidade e metadados por ISRC",
+  },
+  {
+    id: "essentia",
+    name: "Essentia",
+    description: "Análise acústica local planejada",
+  },
 ] as const;
 const statusSchema = z.object({
   spotify: z.object({ configured: z.boolean(), connected: z.boolean() }),
@@ -22,16 +34,19 @@ export function MusicProviderCenter({
   sync,
 }: {
   busy: boolean;
-  sync: (provider: 'spotify' | 'lastfm', mode: 'recent' | 'backfill') => Promise<void>;
+  sync: (
+    provider: "spotify" | "lastfm",
+    mode: "recent" | "backfill",
+  ) => Promise<void>;
 }) {
-  const { provider } = useSearch({ from: '/insights' });
-  const navigate = useNavigate({ from: '/insights' });
+  const { provider } = useSearch({ from: "/insights" });
+  const navigate = useNavigate({ from: "/insights" });
   const checkpoints = useLiveQuery(() => musicDB.syncCheckpoints.toArray(), []);
   const status = useQuery({
-    queryKey: ['music-provider-status'],
+    queryKey: ["music-provider-status"],
     queryFn: async () => {
-      const response = await fetchProtocol('/v2/integrations');
-      if (!response.ok) throw Error('Integrações indisponíveis');
+      const response = await fetchProtocol("/v2/integrations");
+      if (!response.ok) throw Error("Integrações indisponíveis");
       return statusSchema.parse(await response.json());
     },
     staleTime: 30000,
@@ -41,30 +56,33 @@ export function MusicProviderCenter({
     <section className="space-y-3 rounded-xl border border-border p-3">
       <div>
         <h3 className="font-medium">Conexões musicais</h3>
-        <p className="text-xs text-muted-foreground">Providers, histórico e sincronização</p>
+        <p className="text-xs text-muted-foreground">
+          Providers, histórico e sincronização
+        </p>
       </div>
       {providers.map((item) => {
         const selected = provider === item.id;
         const checkpoint = checkpoints?.find((row) => row.provider === item.id);
-        const historyProvider = item.id === 'spotify' || item.id === 'lastfm' ? item.id : undefined;
+        const historyProvider =
+          item.id === "spotify" || item.id === "lastfm" ? item.id : undefined;
         const ready =
-          item.id === 'spotify'
+          item.id === "spotify"
             ? status.data?.spotify.connected
-            : item.id === 'lastfm'
+            : item.id === "lastfm"
               ? status.data?.lastfm?.configured
               : undefined;
         const label =
-          item.id === 'essentia'
-            ? 'Planejado'
-            : item.id === 'musicbrainz'
-              ? 'Disponível'
+          item.id === "essentia"
+            ? "Planejado"
+            : item.id === "musicbrainz"
+              ? "Disponível"
               : status.isPending
-                ? 'Consultando'
+                ? "Consultando"
                 : status.isError
-                  ? 'Status indisponível'
+                  ? "Status indisponível"
                   : ready
-                    ? 'Configurado'
-                    : 'Não conectado';
+                    ? "Configurado"
+                    : "Não conectado";
         return (
           <div key={item.id} className="rounded-lg border border-border">
             <button
@@ -75,7 +93,7 @@ export function MusicProviderCenter({
                 void navigate({
                   search: (old) => ({
                     ...old,
-                    tab: 'music',
+                    tab: "music",
                     provider: selected ? undefined : item.id,
                   }),
                 })
@@ -83,7 +101,9 @@ export function MusicProviderCenter({
             >
               <span>
                 <span className="block text-sm font-medium">{item.name}</span>
-                <span className="block text-xs text-muted-foreground">{item.description}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {item.description}
+                </span>
               </span>
               <span className="text-xs text-muted-foreground">{label}</span>
             </button>
@@ -92,27 +112,27 @@ export function MusicProviderCenter({
                 {historyProvider ? (
                   <>
                     <p>
-                      Última sincronização:{' '}
+                      Última sincronização:{" "}
                       {checkpoint?.lastRecentAt ? (
                         <DisplayDate value={checkpoint.lastRecentAt} />
                       ) : (
-                        'Ainda não realizada'
+                        "Ainda não realizada"
                       )}
                     </p>
                     <p>
-                      Histórico:{' '}
+                      Histórico:{" "}
                       {checkpoint?.complete
-                        ? 'Disponível concluído'
+                        ? "Disponível concluído"
                         : checkpoint?.cursor
-                          ? 'Retomada disponível'
-                          : 'Não iniciado'}
+                          ? "Retomada disponível"
+                          : "Não iniciado"}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         disabled={busy || !ready}
-                        onClick={() => void sync(historyProvider, 'recent')}
+                        onClick={() => void sync(historyProvider, "recent")}
                       >
                         Sincronizar recentes
                       </Button>
@@ -120,19 +140,24 @@ export function MusicProviderCenter({
                         type="button"
                         variant="outline"
                         disabled={busy || !ready || checkpoint?.complete}
-                        onClick={() => void sync(historyProvider, 'backfill')}
+                        onClick={() => void sync(historyProvider, "backfill")}
                       >
                         Continuar histórico
                       </Button>
                     </div>
-                    {!ready && <p>Configure a conexão nas integrações antes de sincronizar.</p>}
+                    {!ready && (
+                      <p>
+                        Configure a conexão nas integrações antes de
+                        sincronizar.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <p>
-                    {item.description}.{' '}
-                    {item.id === 'essentia'
-                      ? 'Ainda não implementado.'
-                      : 'Usado no enriquecimento cultural.'}
+                    {item.description}.{" "}
+                    {item.id === "essentia"
+                      ? "Ainda não implementado."
+                      : "Usado no enriquecimento cultural."}
                   </p>
                 )}
               </div>
@@ -141,7 +166,11 @@ export function MusicProviderCenter({
         );
       })}
       {status.isError && (
-        <Button type="button" variant="outline" onClick={() => void status.refetch()}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void status.refetch()}
+        >
           Atualizar conexões
         </Button>
       )}

@@ -1,10 +1,17 @@
-import type { RefObject } from 'react';
-import { X } from 'lucide-react';
-import { sources } from '../../../utils/timeline';
-import { periods, type useTimelineContext } from '../hooks/useTimelineContext';
+import type { RefObject } from "react";
+import { X } from "lucide-react";
+import { sources } from "../../../utils/timeline";
+import { periods, type useTimelineContext } from "../hooks/useTimelineContext";
 type Props = Pick<
   ReturnType<typeof useTimelineContext>,
-  'period' | 'source' | 'media' | 'anchor' | 'today' | 'search' | 'update' | 'reset'
+  | "period"
+  | "source"
+  | "media"
+  | "anchor"
+  | "today"
+  | "search"
+  | "update"
+  | "reset"
 > & { filters: RefObject<HTMLDialogElement | null> };
 export function TimelineFilters({
   filters,
@@ -41,12 +48,17 @@ export function TimelineFilters({
             className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground"
             value={period}
             onChange={(event) =>
-              update({ period: event.target.value === 'all' ? undefined : event.target.value })
+              update({
+                period:
+                  event.target.value === "all" ? undefined : event.target.value,
+              })
             }
           >
             {periods.map(([value, label]) => (
               <option key={value} value={value}>
-                {value === 'day' && anchor !== today ? 'Dia selecionado' : label}
+                {value === "day" && anchor !== today
+                  ? "Dia selecionado"
+                  : label}
               </option>
             ))}
           </select>
@@ -54,21 +66,40 @@ export function TimelineFilters({
         <fieldset className="col-span-2 space-y-2">
           <legend className="text-xs text-muted-foreground">Origens</legend>
           <div className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={source === 'all'} onClick={() => update({ source: undefined })} className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+            <button
+              type="button"
+              aria-pressed={source === "all"}
+              onClick={() => update({ source: undefined })}
+              className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
               Todas
             </button>
             {Object.entries(sources).map(([key, label]) => {
-              const selected = source === 'all' ? [] : source.split(',');
+              const selected = source === "all" ? [] : source.split(",");
               const active = selected.includes(key);
               return (
-                <button key={key} type="button" aria-pressed={active} onClick={() => update({ source: (active ? selected.filter((item) => item !== key) : [...selected, key]).join(',') || undefined })} className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    update({
+                      source:
+                        (active
+                          ? selected.filter((item) => item !== key)
+                          : [...selected, key]
+                        ).join(",") || undefined,
+                    })
+                  }
+                  className="rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
                   {label}
                 </button>
               );
             })}
           </div>
         </fieldset>
- <label className="text-xs text-muted-foreground">
+        <label className="text-xs text-muted-foreground">
           Conteúdo
           <select
             className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground"
@@ -84,7 +115,7 @@ export function TimelineFilters({
           Ordenação
           <select
             className="mt-1 block w-full rounded-md border border-border bg-card p-2 text-base text-foreground"
-            value={search.sort ?? 'newest'}
+            value={search.sort ?? "newest"}
             onChange={(event) => update({ sort: event.target.value })}
           >
             <option value="newest">Mais recentes</option>

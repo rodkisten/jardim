@@ -15,16 +15,18 @@ export type ReadingUnit = {
 export function normalizeBlocks(blocks: Iterable<SourceBlock>): ReadingUnit[] {
   const units: ReadingUnit[] = [];
   for (const block of blocks) {
-    const body = block.text.replace(/\r\n?/g, '\n').normalize('NFC').trim();
+    const body = block.text.replace(/\r\n?/g, "\n").normalize("NFC").trim();
     if (!body) continue;
     const ordinal = units.length;
     const reference = block.reference?.trim() || String(ordinal + 1);
     if (body.length > 32000 || reference.length > 256) {
-      throw new Error('Reading unit exceeds Scriptorium limits');
+      throw new Error("Reading unit exceeds Scriptorium limits");
     }
-    if (block.sourcePage !== undefined &&
-      (!Number.isSafeInteger(block.sourcePage) || block.sourcePage < 1)) {
-      throw new Error('Invalid source page');
+    if (
+      block.sourcePage !== undefined &&
+      (!Number.isSafeInteger(block.sourcePage) || block.sourcePage < 1)
+    ) {
+      throw new Error("Invalid source page");
     }
     units.push({ reference, ordinal, body, sourcePage: block.sourcePage });
   }

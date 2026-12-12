@@ -1,55 +1,102 @@
 .bible-chapter-title {
-  animation: bible-chapter-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+  animation: bible-chapter-enter 220ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
   text-wrap: balance;
 }
 @keyframes bible-chapter-enter {
-  from { opacity: 0; translate: 0 5px; }
-  to { opacity: 1; translate: 0 0; }
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bible-chapter-title { animation: none; }
+  .bible-chapter-title {
+    animation: none;
+  }
 }
 [data-bible-chapter] {
   scroll-margin-block-start: 6rem;
 }
 
-.bible-stream { overflow-anchor: auto; }
-.bible-stream > section { overflow-anchor: auto; }
-.bible-stream > div { overflow-anchor: none; }
-.bible-chapter-title { animation-duration: 280ms; animation-timing-function: cubic-bezier(.16,1,.3,1); }
+.bible-stream {
+  overflow-anchor: auto;
+}
+.bible-stream > section {
+  overflow-anchor: auto;
+}
+.bible-stream > div {
+  overflow-anchor: none;
+}
+.bible-chapter-title {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
 
 .bible-reader-header {
   isolation: isolate;
   backdrop-filter: blur(16px);
   background: color-mix(in srgb, var(--background) 94%, transparent);
-  box-shadow: 0 8px 18px -12px rgb(0 0 0 / .65);
+  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.65);
 }
 .bible-reader-header::after {
   content: "";
   position: absolute;
   inset: 100% 0 auto;
   height: 18px;
-  background: linear-gradient(to bottom, rgb(0 0 0 / .12), transparent);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.12), transparent);
   pointer-events: none;
 }
 .bible-book-divider {
   display: grid;
   justify-items: center;
-  gap: .6rem;
+  gap: 0.6rem;
   padding-block: 3rem 2rem;
   margin-block: 2rem 1rem;
-  border-block-start: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-block-start: 1px solid
+    color-mix(in srgb, currentColor 15%, transparent);
   text-align: center;
 }
-.bible-book-divider > span { opacity: .55; font-size: 1.3rem; }
-.bible-book-divider > small { font: 500 .65rem system-ui; letter-spacing: .18em; text-transform: uppercase; opacity: .65; }
-.bible-book-divider > h2 { font: 500 clamp(2rem, 7vw, 3rem)/1.1 Georgia, serif; text-wrap: balance; }
-.bible-chapter-divider { margin-block: 1.5rem; text-align: center; font: 500 .8rem system-ui; letter-spacing: .08em; opacity: .7; }
+.bible-book-divider > span {
+  opacity: 0.55;
+  font-size: 1.3rem;
+}
+.bible-book-divider > small {
+  font: 500 0.65rem system-ui;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.bible-book-divider > h2 {
+  font:
+    500 clamp(2rem, 7vw, 3rem)/1.1 Georgia,
+    serif;
+  text-wrap: balance;
+}
+.bible-chapter-divider {
+  margin-block: 1.5rem;
+  text-align: center;
+  font: 500 0.8rem system-ui;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .bible-chapter-title { animation-duration: 420ms; }
+  .bible-chapter-title {
+    animation-duration: 420ms;
+  }
   @keyframes bible-chapter-enter {
-    from { opacity: 0; translate: 0 9px; filter: blur(3px); }
-    to { opacity: 1; translate: 0 0; filter: blur(0); }
+    from {
+      opacity: 0;
+      translate: 0 9px;
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      filter: blur(0);
+    }
   }
 }
 
@@ -58,7 +105,11 @@
   position: fixed;
   inset: auto 0 0;
   height: calc(24px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--reader-paper, var(--background)), transparent);
+  background: linear-gradient(
+    to top,
+    var(--reader-paper, var(--background)),
+    transparent
+  );
   pointer-events: none;
   z-index: 9;
 }

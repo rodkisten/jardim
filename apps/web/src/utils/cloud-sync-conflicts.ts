@@ -1,14 +1,19 @@
-import { gardenCollection, gardenPayload, gardenFits, gardenMutation } from './garden-sync';
-import { syncDB } from './cloud-sync';
+import {
+  gardenCollection,
+  gardenPayload,
+  gardenFits,
+  gardenMutation,
+} from "./garden-sync";
+import { syncDB } from "./cloud-sync";
 export async function resolveCloudConflict(
   key: string,
   revision: string,
-  choice: 'local' | 'remote',
+  choice: "local" | "remote",
 ) {
-  if (!navigator.locks) throw new Error('Lock unavailable');
-  return navigator.locks.request('jardim-cloud-sync', () =>
+  if (!navigator.locks) throw new Error("Lock unavailable");
+  return navigator.locks.request("jardim-cloud-sync", () =>
     syncDB.transaction(
-      'rw',
+      "rw",
       syncDB.outbox,
       syncDB.remote,
       syncDB.archive,
@@ -16,25 +21,31 @@ export async function resolveCloudConflict(
       syncDB.baseline,
       async () => {
         const item = await syncDB.outbox.get(key);
-        if (!item || (item.state !== 'conflict' && item.state !== 'paused'))
-          throw new Error('Conflict changed');
+        if (!item || (item.state !== "conflict" && item.state !== "paused"))
+          throw new Error("Conflict changed");
         const remote = await syncDB.remote.get([item.collection, item.id]);
-        if (!remote || remote.revision !== revision) throw new Error('Remote changed');
+        if (!remote || remote.revision !== revision)
+          throw new Error("Remote changed");
         const next = Number(revision);
-        if (!Number.isSafeInteger(next) || next < 1) throw new Error('Invalid revision');
+        if (!Number.isSafeInteger(next) || next < 1)
+          throw new Error("Invalid revision");
         if (item.collection === gardenCollection) {
           const local = await syncDB.garden.get(item.id);
           const parsed = gardenPayload.safeParse(remote.payload);
           if (!local?.values || (!remote.deleted && !parsed.success))
-            throw new Error('Invalid card state');
+            throw new Error("Invalid card state");
           const mutation = gardenMutation(item.id, local.values, next);
-          await syncDB.archive.add({ ...item, key: crypto.randomUUID(), archivedAt: Date.now() });
-          if (choice === 'local') {
-            if (!gardenFits(mutation)) throw new Error('Mutation too large');
+          await syncDB.archive.add({
+            ...item,
+            key: crypto.randomUUID(),
+            archivedAt: Date.now(),
+          });
+          if (choice === "local") {
+            if (!gardenFits(mutation)) throw new Error("Mutation too large");
             await syncDB.outbox.add({
               ...mutation,
               key: crypto.randomUUID(),
-              state: 'pending',
+              state: "pending",
               attempts: 0,
               nextAt: Date.now(),
             });
@@ -55,20 +66,24 @@ export async function resolveCloudConflict(
           await syncDB.outbox.delete(key);
           return;
         }
-        await syncDB.archive.add({ ...item, key: crypto.randomUUID(), archivedAt: Date.now() });
-        if (choice === 'local') {
+        await syncDB.archive.add({
+          ...item,
+          key: crypto.randomUUID(),
+          archivedAt: Date.now(),
+        });
+        if (choice === "local") {
           // A changed expected revision is a new mutation, never reuse its receipt ID.
           await syncDB.outbox.add({
             ...item,
             key: crypto.randomUUID(),
             expectedRevision: next,
-            state: 'pending',
+            state: "pending",
             attempts: 0,
             nextAt: Date.now(),
           });
           await syncDB.outbox.delete(key);
         } else {
-          await syncDB.outbox.update(key, { state: 'paused' });
+          await syncDB.outbox.update(key, { state: "paused" });
         }
       },
     ),

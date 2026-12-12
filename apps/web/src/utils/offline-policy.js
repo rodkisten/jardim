@@ -4,7 +4,9 @@ export async function navigation(request, network, readShell) {
   } catch {
     return (
       (await readShell()) ||
-      new Response('Conecte-se para preparar o Jardim offline.', { status: 503 })
+      new Response("Conecte-se para preparar o Jardim offline.", {
+        status: 503,
+      })
     );
   }
 }
@@ -15,9 +17,9 @@ export async function logout(request, network, storage, unregister) {
       (await storage.keys())
         .filter(
           (key) =>
-            key.startsWith('workbox-precache') ||
-            key.startsWith('jardim-shell-') ||
-            key.startsWith('jardim-assets-'),
+            key.startsWith("workbox-precache") ||
+            key.startsWith("jardim-shell-") ||
+            key.startsWith("jardim-assets-"),
         )
         .map((key) => storage.delete(key)),
     );

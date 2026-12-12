@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { reportDuration } from './performance';
+import { useEffect, useRef } from "react";
+import { reportDuration } from "./performance";
 
-export function useMountTiming(operation: 'timeline.render' | 'garden.mount', ready: boolean) {
+export function useMountTiming(
+  operation: "timeline.render" | "garden.mount",
+  ready: boolean,
+) {
   const start = useRef<number | null>(null);
   const reported = useRef(false);
   if (start.current === null) start.current = performance.now();

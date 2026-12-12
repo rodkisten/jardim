@@ -1,22 +1,27 @@
-import { useDiaryCloudSync } from '../hooks/useDiaryCloudSync';
-import { DiaryRecoveryAlerts } from '../components/DiaryRecoveryAlerts';
-import { recoverDiaryDraft } from '../lib/recover-diary-draft';
-import { useDiaryPublication } from '../hooks/useDiaryPublication';
-import { useDiaryDraftPersistence } from '../hooks/useDiaryDraftPersistence';
-import { inlineMediaIds } from '../../../utils/inline-media';
-import { useDiaryMedia } from '../hooks/useDiaryMedia';
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { Button } from '@rodkisten/girassol/react';
-import { combineNotes, newNote, type Note } from '../../../utils/notes';
-import { DiaryComposerPanels } from '../components/DiaryComposerPanels';
-import { DiaryDraftStatus } from '../components/DiaryDraftStatus';
+import { useDiaryCloudSync } from "../hooks/useDiaryCloudSync";
+import { DiaryRecoveryAlerts } from "../components/DiaryRecoveryAlerts";
+import { recoverDiaryDraft } from "../lib/recover-diary-draft";
+import { useDiaryPublication } from "../hooks/useDiaryPublication";
+import { useDiaryDraftPersistence } from "../hooks/useDiaryDraftPersistence";
+import { inlineMediaIds } from "../../../utils/inline-media";
+import { useDiaryMedia } from "../hooks/useDiaryMedia";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@rodkisten/girassol/react";
+import { combineNotes, newNote, type Note } from "../../../utils/notes";
+import { DiaryComposerPanels } from "../components/DiaryComposerPanels";
+import { DiaryDraftStatus } from "../components/DiaryDraftStatus";
 export function Diary() {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState("");
   const mounted = useRef(false);
-  const { cloudStatus, setCloudStatus, publishing, cloudAllowed, cloudScheduler } =
-    useDiaryCloudSync(mounted);
+  const {
+    cloudStatus,
+    setCloudStatus,
+    publishing,
+    cloudAllowed,
+    cloudScheduler,
+  } = useDiaryCloudSync(mounted);
   const {
     snapshot,
     setSnapshot,
@@ -56,29 +61,38 @@ export function Diary() {
     recoverDiaryDraft({
       cloudAllowed: () => active && cloudAllowed(),
       onRemoteFailure: () => {
-        if (active) setCloudStatus('Recuperação remota indisponível');
+        if (active) setCloudStatus("Recuperação remota indisponível");
       },
     })
       .then((value) => {
         if (active) {
           const restored = {
             ...value,
-            attachments: value.attachments.map((a) => ({ ...a, id: a.id ?? crypto.randomUUID() })),
+            attachments: value.attachments.map((a) => ({
+              ...a,
+              id: a.id ?? crypto.randomUUID(),
+            })),
             notes: value.notes?.length
               ? value.notes
-              : [{ ...newNote(), body: value.draft.body, document: value.draft.document }],
+              : [
+                  {
+                    ...newNote(),
+                    body: value.draft.body,
+                    document: value.draft.document,
+                  },
+                ],
           };
           revision.current = restored.revision;
           current.current = restored;
           setSnapshot(restored);
           const interrupted = restored.attachments.filter(
-            (a) => a.optimizing && a.blob.type.startsWith('image/'),
+            (a) => a.optimizing && a.blob.type.startsWith("image/"),
           );
           if (interrupted.length) void queueImages(interrupted);
         }
       })
       .catch(() => {
-        if (active) setError('Não foi possível recuperar o rascunho.');
+        if (active) setError("Não foi possível recuperar o rascunho.");
       });
     return () => {
       active = false;
@@ -89,7 +103,8 @@ export function Diary() {
   const changeNotes = useCallback(
     (notes: Note[]) => {
       const latest = current.current;
-      if (latest) change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+      if (latest)
+        change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
     },
     [change],
   );
@@ -106,9 +121,9 @@ export function Diary() {
     pendingImports,
     flushDraft,
     cancelCloud: () => cloudScheduler.current.cancel(),
-    onPublished: () => navigate({ to: '/timeline' }),
+    onPublished: () => navigate({ to: "/timeline" }),
   });
-  if (!snapshot) return <p role="status">{error || 'Recuperando rascunho…'}</p>;
+  if (!snapshot) return <p role="status">{error || "Recuperando rascunho…"}</p>;
   const { draft } = snapshot;
   return (
     <form
@@ -122,7 +137,7 @@ export function Diary() {
         }
       }}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
       }}
       onDrop={(e) => {
         const files = Array.from(e.dataTransfer.files);
@@ -135,7 +150,11 @@ export function Diary() {
       <header className="space-y-1 pb-1">
         <h1 className="jardim-editorial text-2xl sm:text-3xl">Nova memória</h1>
       </header>
-      <DiaryDraftStatus storageError={storageError} pending={pending} cloudStatus={cloudStatus} />
+      <DiaryDraftStatus
+        storageError={storageError}
+        pending={pending}
+        cloudStatus={cloudStatus}
+      />
       <DiaryComposerPanels
         snapshot={snapshot}
         busy={busy}
@@ -143,7 +162,9 @@ export function Diary() {
         results={results}
         progress={progress}
         processing={processing}
-        onTitleChange={(title) => change({ ...snapshot, draft: { ...draft, title } })}
+        onTitleChange={(title) =>
+          change({ ...snapshot, draft: { ...draft, title } })
+        }
         onNotesChange={changeNotes}
         onFiles={importFiles}
         onReplaceMedia={replaceMedia}
@@ -160,12 +181,14 @@ export function Diary() {
           if (!latest) return;
           const id = latest.attachments[index]?.id;
           if (id && inlineMediaIds(latest.draft.document).has(id)) {
-            setError('Remova primeiro os blocos que utilizam este anexo.');
+            setError("Remova primeiro os blocos que utilizam este anexo.");
             return;
           }
           change({
             ...latest,
-            attachments: latest.attachments.filter((_, itemIndex) => itemIndex !== index),
+            attachments: latest.attachments.filter(
+              (_, itemIndex) => itemIndex !== index,
+            ),
           });
         }}
       />
@@ -179,8 +202,12 @@ export function Diary() {
         retry={() => change(snapshot)}
       />
       <div className="border-t border-border pt-3">
-        <Button type="submit" disabled={busy || processing || conflict} className="w-full">
-          {busy ? 'Salvando…' : 'Plantar memória'}
+        <Button
+          type="submit"
+          disabled={busy || processing || conflict}
+          className="w-full"
+        >
+          {busy ? "Salvando…" : "Plantar memória"}
         </Button>
       </div>
     </form>

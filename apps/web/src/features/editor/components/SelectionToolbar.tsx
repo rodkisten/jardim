@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import type { Editor } from '@tiptap/core';
-import { Bold, Italic, Underline, Strikethrough, Highlighter } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/core";
+import {
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Highlighter,
+} from "lucide-react";
 
 export function SelectionToolbar({ editor }: { editor: Editor }) {
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(
+    null,
+  );
   useEffect(() => {
     const update = () => {
       const { from, to, empty } = editor.state.selection;
@@ -19,53 +27,56 @@ export function SelectionToolbar({ editor }: { editor: Editor }) {
       const width = viewport?.width ?? window.innerWidth;
       const top = viewport?.offsetTop ?? 0;
       setPosition({
-        x: Math.max(left + 8, Math.min((start.left + end.right) / 2 - 110, left + width - 228)),
+        x: Math.max(
+          left + 8,
+          Math.min((start.left + end.right) / 2 - 110, left + width - 228),
+        ),
         y: Math.max(top + 8, start.top - 48),
       });
     };
-    editor.on('selectionUpdate', update);
-    editor.on('transaction', update);
-    editor.on('blur', update);
-    window.addEventListener('scroll', update, true);
-    window.visualViewport?.addEventListener('resize', update);
+    editor.on("selectionUpdate", update);
+    editor.on("transaction", update);
+    editor.on("blur", update);
+    window.addEventListener("scroll", update, true);
+    window.visualViewport?.addEventListener("resize", update);
     return () => {
-      editor.off('selectionUpdate', update);
-      editor.off('transaction', update);
-      editor.off('blur', update);
-      window.removeEventListener('scroll', update, true);
-      window.visualViewport?.removeEventListener('resize', update);
+      editor.off("selectionUpdate", update);
+      editor.off("transaction", update);
+      editor.off("blur", update);
+      window.removeEventListener("scroll", update, true);
+      window.visualViewport?.removeEventListener("resize", update);
     };
   }, [editor]);
   if (!position) return null;
   const actions = [
     {
-      label: 'Negrito',
+      label: "Negrito",
       Icon: Bold,
-      mark: 'bold',
+      mark: "bold",
       run: () => editor.chain().focus().toggleBold().run(),
     },
     {
-      label: 'Itálico',
+      label: "Itálico",
       Icon: Italic,
-      mark: 'italic',
+      mark: "italic",
       run: () => editor.chain().focus().toggleItalic().run(),
     },
     {
-      label: 'Sublinhado',
+      label: "Sublinhado",
       Icon: Underline,
-      mark: 'underline',
+      mark: "underline",
       run: () => editor.chain().focus().toggleUnderline().run(),
     },
     {
-      label: 'Riscado',
+      label: "Riscado",
       Icon: Strikethrough,
-      mark: 'strike',
+      mark: "strike",
       run: () => editor.chain().focus().toggleStrike().run(),
     },
     {
-      label: 'Realce',
+      label: "Realce",
       Icon: Highlighter,
-      mark: 'highlight',
+      mark: "highlight",
       run: () => editor.chain().focus().toggleHighlight().run(),
     },
   ];

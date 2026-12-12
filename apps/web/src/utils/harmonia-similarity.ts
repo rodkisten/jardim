@@ -2,8 +2,8 @@ import {
   acousticDimensions,
   type AcousticDimension,
   type AcousticFeature,
-} from './harmonia-features';
-import type { HarmoniaTrack } from './harmonia-catalog';
+} from "./harmonia-features";
+import type { HarmoniaTrack } from "./harmonia-catalog";
 
 type Evidence = {
   dimension: AcousticDimension;
@@ -17,13 +17,22 @@ type Evidence = {
 function comparableKey(feature: AcousticFeature) {
   return (
     feature.model &&
-    JSON.stringify([feature.dimension, feature.provider, feature.model, feature.method])
+    JSON.stringify([
+      feature.dimension,
+      feature.provider,
+      feature.model,
+      feature.method,
+    ])
   );
 }
 
-function pairSimilarity(dimension: AcousticDimension, left: number, right: number) {
+function pairSimilarity(
+  dimension: AcousticDimension,
+  left: number,
+  right: number,
+) {
   // BPM uses a relative distance. Normalized descriptors use absolute distance.
-  return dimension === 'bpm'
+  return dimension === "bpm"
     ? 1 - Math.abs(left - right) / Math.max(left, right)
     : 1 - Math.abs(left - right);
 }
@@ -41,9 +50,9 @@ export function acousticSimilarity(left: HarmoniaTrack, right: HarmoniaTrack) {
   for (const feature of left.features) {
     // Tonal and loudness descriptors are shown in the profile, but not scored.
     if (
-      feature.dimension === 'key' ||
-      feature.dimension === 'mode' ||
-      feature.dimension === 'loudness'
+      feature.dimension === "key" ||
+      feature.dimension === "mode" ||
+      feature.dimension === "loudness"
     )
       continue;
     const id = comparableKey(feature);
@@ -54,8 +63,12 @@ export function acousticSimilarity(left: HarmoniaTrack, right: HarmoniaTrack) {
     // Selection must be symmetric: choose the latest common observation pair,
     // after explicit manual precedence, with a deterministic tie-breaker.
     const rank = (value: typeof pair) =>
-      Math.min(Date.parse(value.left.observedAt), Date.parse(value.right.observedAt));
-    const manual = (value: typeof pair) => Number(value.left.provider === 'manual');
+      Math.min(
+        Date.parse(value.left.observedAt),
+        Date.parse(value.right.observedAt),
+      );
+    const manual = (value: typeof pair) =>
+      Number(value.left.provider === "manual");
     if (
       !prior ||
       manual(pair) > manual(prior) ||
@@ -76,13 +89,18 @@ export function acousticSimilarity(left: HarmoniaTrack, right: HarmoniaTrack) {
         right: pair.right.value,
         provider: pair.left.provider,
         model: pair.left.model,
-        similarity: pairSimilarity(dimension, pair.left.value, pair.right.value),
+        similarity: pairSimilarity(
+          dimension,
+          pair.left.value,
+          pair.right.value,
+        ),
       },
     ];
   });
   const score =
     evidence.length >= 3
-      ? evidence.reduce((sum, item) => sum + item.similarity, 0) / evidence.length
+      ? evidence.reduce((sum, item) => sum + item.similarity, 0) /
+        evidence.length
       : null;
   return { score, evidence, dimensions: acousticDimensions.length - 3 };
 }
@@ -96,7 +114,9 @@ export function acousticNeighbors(
     .filter((track) => track.id !== anchor.id)
     .flatMap((track) => {
       const match = acousticSimilarity(anchor, track);
-      return match.score === null ? [] : [{ track, score: match.score, evidence: match.evidence }];
+      return match.score === null
+        ? []
+        : [{ track, score: match.score, evidence: match.evidence }];
     })
     .sort(
       (a, b) =>

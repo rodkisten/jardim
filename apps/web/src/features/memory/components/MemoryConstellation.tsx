@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { constellation } from '../../../utils/constellation';
+import { useMemo } from "react";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { constellation } from "../../../utils/constellation";
 
 export function MemoryConstellation({
   memories,
@@ -14,9 +14,12 @@ export function MemoryConstellation({
   const graph = useMemo(() => constellation(memories, tag), [memories, tag]);
   const positions = graph.nodes.map((node, i) => {
     const center = !!tag && node.tag === tag;
-    const ringCount = graph.nodes.length - (tag && graph.nodes.some((n) => n.tag === tag) ? 1 : 0);
+    const ringCount =
+      graph.nodes.length -
+      (tag && graph.nodes.some((n) => n.tag === tag) ? 1 : 0);
     const angle =
-      ((i - (tag && graph.nodes[0]?.tag === tag ? 1 : 0)) * 2 * Math.PI) / Math.max(1, ringCount) -
+      ((i - (tag && graph.nodes[0]?.tag === tag ? 1 : 0)) * 2 * Math.PI) /
+        Math.max(1, ringCount) -
       Math.PI / 2;
     return {
       ...node,
@@ -39,11 +42,23 @@ export function MemoryConstellation({
       <div>
         <h2 className="jardim-editorial text-lg">Constelação</h2>
         <p className="text-xs text-muted-foreground">
-          {positions.length} de {graph.totalTags} temas · conexões por memórias compartilhadas
+          {positions.length} de {graph.totalTags} temas · conexões por memórias
+          compartilhadas
         </p>
       </div>
-      <svg viewBox="0 0 320 290" className="mx-auto w-full max-w-md" aria-hidden="true">
-        <circle cx="160" cy="145" r="108" fill="none" stroke="currentColor" opacity=".08" />
+      <svg
+        viewBox="0 0 320 290"
+        className="mx-auto w-full max-w-md"
+        aria-hidden="true"
+      >
+        <circle
+          cx="160"
+          cy="145"
+          r="108"
+          fill="none"
+          stroke="currentColor"
+          opacity=".08"
+        />
         {graph.edges.map((edge) => {
           const a = byTag.get(edge.a)!,
             b = byTag.get(edge.b)!;
@@ -62,7 +77,11 @@ export function MemoryConstellation({
           );
         })}
         {positions.map((n) => (
-          <g key={n.tag} onClick={() => onSelect(n.tag)} className="cursor-pointer">
+          <g
+            key={n.tag}
+            onClick={() => onSelect(n.tag)}
+            className="cursor-pointer"
+          >
             <title>
               #{n.tag}: {n.count} memórias
             </title>
@@ -71,11 +90,17 @@ export function MemoryConstellation({
               cx={n.x}
               cy={n.y}
               r={Math.min(17, 7 + Math.sqrt(n.count) * 2)}
-              className={n.tag === tag ? 'fill-primary' : 'fill-primary/40'}
+              className={n.tag === tag ? "fill-primary" : "fill-primary/40"}
               stroke="currentColor"
               strokeWidth="1"
             />
-            <text x={n.x} y={n.y + 3} textAnchor="middle" fontSize="9" className="fill-foreground">
+            <text
+              x={n.x}
+              y={n.y + 3}
+              textAnchor="middle"
+              fontSize="9"
+              className="fill-foreground"
+            >
               {n.count}
             </text>
             <text
@@ -85,7 +110,7 @@ export function MemoryConstellation({
               fontSize="8"
               className="fill-muted-foreground"
             >
-              {n.tag.length > 12 ? n.tag.slice(0, 11) + '…' : n.tag}
+              {n.tag.length > 12 ? n.tag.slice(0, 11) + "…" : n.tag}
             </text>
           </g>
         ))}
@@ -99,13 +124,16 @@ export function MemoryConstellation({
             onClick={() => onSelect(n.tag)}
             className="min-h-11 rounded-lg border border-border px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary/10"
           >
-            #{n.tag} <span className="text-xs text-muted-foreground">{n.count}</span>
+            #{n.tag}{" "}
+            <span className="text-xs text-muted-foreground">{n.count}</span>
           </button>
         ))}
       </div>
       {tag && (
         <div className="space-y-1">
-          <h3 className="text-xs font-medium text-muted-foreground">Temas relacionados</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">
+            Temas relacionados
+          </h3>
           {graph.edges
             .filter((e) => e.a === tag || e.b === tag)
             .map((e) => (
@@ -116,7 +144,9 @@ export function MemoryConstellation({
                 className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-sm hover:bg-muted"
               >
                 <span>#{e.a === tag ? e.b : e.a}</span>
-                <span className="text-xs text-muted-foreground">{e.count} em comum</span>
+                <span className="text-xs text-muted-foreground">
+                  {e.count} em comum
+                </span>
               </button>
             ))}
         </div>

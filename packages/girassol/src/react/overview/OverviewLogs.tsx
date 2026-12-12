@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import type { OverviewComponent } from './types';
-import { filterLogs } from './filters';
+import { useState } from "react";
+import type { OverviewComponent } from "./types";
+import { filterLogs } from "./filters";
 export function OverviewLogs({
   component: c,
 }: {
-  component: Extract<OverviewComponent, { type: 'log-viewer' }>;
+  component: Extract<OverviewComponent, { type: "log-viewer" }>;
 }) {
-  const [query, setQuery] = useState('');
-  const [level, setLevel] = useState('all');
+  const [query, setQuery] = useState("");
+  const [level, setLevel] = useState("all");
   const rows = filterLogs(c.events, query, level);
   const levels = Array.from(
-    new Set(c.events.flatMap((e) => (typeof e.level === 'string' ? [e.level] : []))),
+    new Set(
+      c.events.flatMap((e) => (typeof e.level === "string" ? [e.level] : [])),
+    ),
   );
   return (
     <div className="space-y-2">
@@ -35,23 +37,24 @@ export function OverviewLogs({
         ))}
       </select>
       <p className="text-xs text-muted-foreground">
-        {rows.length} de {c.events.length} eventos{c.truncated ? ' · Logs truncados' : ''}
+        {rows.length} de {c.events.length} eventos
+        {c.truncated ? " · Logs truncados" : ""}
       </p>
       <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs">
         {rows.map((e, i) => (
           <span
             key={i}
             className={
-              e.level === 'error'
-                ? 'text-red-500'
-                : e.level === 'warning'
-                  ? 'text-amber-500'
-                  : e.level === 'success'
-                    ? 'text-emerald-500'
-                    : 'text-foreground'
+              e.level === "error"
+                ? "text-red-500"
+                : e.level === "warning"
+                  ? "text-amber-500"
+                  : e.level === "success"
+                    ? "text-emerald-500"
+                    : "text-foreground"
             }
           >
-            {String(e.text ?? '').replace(/\n?$/, '\n')}
+            {String(e.text ?? "").replace(/\n?$/, "\n")}
           </span>
         ))}
       </pre>

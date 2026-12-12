@@ -1,7 +1,7 @@
-import { Skeleton } from './ui/skeleton';
-import { Squircle } from './ui/squircle';
-import { useEffect, useState, type ReactNode } from 'react';
-import { AlertCircle, Flower2 } from 'lucide-react';
+import { Skeleton } from "./ui/skeleton";
+import { Squircle } from "./ui/squircle";
+import { useEffect, useState, type ReactNode } from "react";
+import { AlertCircle, Flower2 } from "lucide-react";
 
 export function SurfaceState({
   title,
@@ -17,18 +17,20 @@ export function SurfaceState({
   const Icon = error ? AlertCircle : Flower2;
   return (
     <section
-      role={error ? 'alert' : undefined}
+      role={error ? "alert" : undefined}
       className="jardim-motion-reveal flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center"
     >
       <span className="grid size-12 place-items-center rounded-2xl bg-muted">
         <Icon
           aria-hidden="true"
-          className={'size-6 ' + (error ? 'text-destructive' : 'text-primary')}
+          className={"size-6 " + (error ? "text-destructive" : "text-primary")}
         />
       </span>
       <h2 className="jardim-editorial text-xl">{title}</h2>
       {description && (
-        <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{description}</p>
+        <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       )}
       {action}
     </section>
@@ -36,7 +38,7 @@ export function SurfaceState({
 }
 
 export function SurfaceLoading({
-  label = 'Carregando…',
+  label = "Carregando…",
   compact = false,
   count = 3,
   media = false,
@@ -47,7 +49,12 @@ export function SurfaceLoading({
   media?: boolean;
 }) {
   return (
-    <div role="status" aria-label={label} aria-busy="true" className="space-y-3">
+    <div
+      role="status"
+      aria-label={label}
+      aria-busy="true"
+      className="space-y-3"
+    >
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, i) => i).map((index) => (
         <Squircle
@@ -98,7 +105,9 @@ export function SurfaceReveal({
       {loading ? (
         <SurfaceLoading label={label} />
       ) : (
-        <div className={retained ? 'jardim-reveal-content' : undefined}>{children}</div>
+        <div className={retained ? "jardim-reveal-content" : undefined}>
+          {children}
+        </div>
       )}
       {!loading && retained && (
         <div aria-hidden="true" className="jardim-reveal-placeholder">

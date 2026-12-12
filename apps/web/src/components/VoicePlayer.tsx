@@ -1,21 +1,21 @@
-import { mediaCache, cacheMetadata, pruneMetadata } from '../utils/media-cache';
-import { useEffect, useRef, useState } from 'react';
-import { Play, Pause } from 'lucide-react';
-import { Button } from '@rodkisten/girassol/react';
-import { waveform, mediaTime } from '../utils/waveform';
+import { mediaCache, cacheMetadata, pruneMetadata } from "../utils/media-cache";
+import { useEffect, useRef, useState } from "react";
+import { Play, Pause } from "lucide-react";
+import { Button } from "@rodkisten/girassol/react";
+import { waveform, mediaTime } from "../utils/waveform";
 export function VoicePlayer({ id, url }: { id: string; url: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [peaks, setPeaks] = useState<number[]>([]),
     [time, setTime] = useState(0),
     [duration, setDuration] = useState(0),
     [playing, setPlaying] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState("");
   useEffect(() => {
     setPeaks([]);
     setTime(0);
     setDuration(0);
     setPlaying(false);
-    setError('');
+    setError("");
     let active = true;
     void mediaCache.metadata
       .get(id)
@@ -33,7 +33,7 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
     try {
       context = new AudioContext();
       const response = await fetch(url);
-      if (!response.ok) throw Error('Áudio indisponível');
+      if (!response.ok) throw Error("Áudio indisponível");
       const buffer = await response.arrayBuffer();
       if (buffer.byteLength > 12 * 1024 * 1024) return;
       const decoded = await context.decodeAudioData(buffer);
@@ -57,7 +57,7 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
         void analyze();
       } else el.pause();
     } catch {
-      setError('Não foi possível reproduzir o áudio.');
+      setError("Não foi possível reproduzir o áudio.");
     }
   }
   return (
@@ -77,7 +77,7 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
         <Button
           type="button"
           size="icon"
-          aria-label={playing ? 'Pausar' : 'Reproduzir'}
+          aria-label={playing ? "Pausar" : "Reproduzir"}
           onClick={() => void toggle()}
         >
           {playing ? <Pause /> : <Play />}
@@ -90,10 +90,10 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
                   key={i}
                   className={
                     i / peaks.length < time / duration
-                      ? 'flex-1 rounded bg-primary'
-                      : 'flex-1 rounded bg-muted-foreground/40'
+                      ? "flex-1 rounded bg-primary"
+                      : "flex-1 rounded bg-muted-foreground/40"
                   }
-                  style={{ height: Math.max(8, p * 100) + '%' }}
+                  style={{ height: Math.max(8, p * 100) + "%" }}
                 />
               ))}
             </div>
@@ -106,7 +106,8 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
             step={0.1}
             value={time}
             onChange={(e) => {
-              if (audio.current) audio.current.currentTime = Number(e.target.value);
+              if (audio.current)
+                audio.current.currentTime = Number(e.target.value);
             }}
             className="w-full accent-primary"
           />

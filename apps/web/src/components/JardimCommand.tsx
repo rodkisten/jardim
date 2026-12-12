@@ -1,25 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Search, ArrowUpRight, BookOpen, X, Star } from 'lucide-react';
-import { useCommandHistory } from '../features/command/hooks/useCommandHistory';
-import { useCommandEntries } from '../features/command/hooks/useCommandEntries';
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Search, ArrowUpRight, BookOpen, X, Star } from "lucide-react";
+import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
+import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
 export function JardimCommand() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const open = useSearch({ from: '__root__', select: (search) => search.overlay === 'command' });
+  const open = useSearch({
+    from: "__root__",
+    select: (search) => search.overlay === "command",
+  });
   const overlayNavigate = useNavigate();
   const setOpen = (value: boolean | ((previous: boolean) => boolean)) =>
     void overlayNavigate({
-      to: '.',
+      to: ".",
       search: (old) => ({
         ...old,
-        overlay: (typeof value === 'function' ? value(old.overlay === 'command') : value)
-          ? ('command' as const)
+        overlay: (
+          typeof value === "function" ? value(old.overlay === "command") : value
+        )
+          ? ("command" as const)
           : undefined,
       }),
     });
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
@@ -28,7 +33,7 @@ export function JardimCommand() {
     if (open)
       dialog.current
         ?.querySelector('[data-command-current="true"]')
-        ?.scrollIntoView({ block: 'nearest' });
+        ?.scrollIntoView({ block: "nearest" });
   }, [open, current]);
   function activate(index: number) {
     const entry = entries[index];
@@ -38,13 +43,13 @@ export function JardimCommand() {
   }
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen((value) => !value);
       }
     }
-    window.addEventListener('keydown', keyboard);
-    return () => window.removeEventListener('keydown', keyboard);
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
   }, []);
   useEffect(() => {
     const element = dialog.current;
@@ -64,7 +69,9 @@ export function JardimCommand() {
         className="ml-auto flex items-center gap-2 rounded-lg p-2 text-muted-foreground"
       >
         <Search className="size-5" />
-        <kbd className="hidden rounded border border-border px-1 text-xs sm:inline">⌘K</kbd>
+        <kbd className="hidden rounded border border-border px-1 text-xs sm:inline">
+          ⌘K
+        </kbd>
       </button>
       <dialog
         ref={dialog}
@@ -73,7 +80,7 @@ export function JardimCommand() {
           setOpen(false);
         }}
         onClose={() => {
-          setQuery('');
+          setQuery("");
           setSelected(0);
         }}
         className="jardim-command-dialog fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60"
@@ -92,16 +99,19 @@ export function JardimCommand() {
             placeholder="O que você procura?"
             className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
             onKeyDown={(event) => {
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setSelected(
                   Math.max(
                     0,
-                    Math.min(entries.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1)),
+                    Math.min(
+                      entries.length - 1,
+                      current + (event.key === "ArrowDown" ? 1 : -1),
+                    ),
                   ),
                 );
               }
-              if (event.key === 'Enter') {
+              if (event.key === "Enter") {
                 event.preventDefault();
                 activate(current);
               }
@@ -129,13 +139,15 @@ export function JardimCommand() {
                 data-command-current={index === current}
                 onClick={() => activate(index)}
                 className={
-                  'flex w-full items-center gap-3 rounded-xl p-3 text-left ' +
-                  (index === current ? 'bg-muted' : '')
+                  "flex w-full items-center gap-3 rounded-xl p-3 text-left " +
+                  (index === current ? "bg-muted" : "")
                 }
               >
                 <BookOpen className="size-4 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{entry.label}</span>
+                  <span className="block truncate text-sm font-medium">
+                    {entry.label}
+                  </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {entry.description}
                   </span>
@@ -144,8 +156,10 @@ export function JardimCommand() {
               </button>
               <button
                 type="button"
-                aria-label={'Favoritar ' + entry.label}
-                aria-pressed={!!history.find((item) => item.key === entry.key)?.favorite}
+                aria-label={"Favoritar " + entry.label}
+                aria-pressed={
+                  !!history.find((item) => item.key === entry.key)?.favorite
+                }
                 onClick={() =>
                   void remember(
                     entry.key,
@@ -156,8 +170,10 @@ export function JardimCommand() {
               >
                 <Star
                   className={
-                    'size-4 ' +
-                    (history.find((item) => item.key === entry.key)?.favorite ? 'fill-current' : '')
+                    "size-4 " +
+                    (history.find((item) => item.key === entry.key)?.favorite
+                      ? "fill-current"
+                      : "")
                   }
                 />
               </button>

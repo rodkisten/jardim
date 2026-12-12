@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Input } from '@rodkisten/girassol/react';
-import { atlasDB, savePeriod, type AtlasPeriod } from '../../../utils/music-atlas';
+import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Button, Input } from "@rodkisten/girassol/react";
+import {
+  atlasDB,
+  savePeriod,
+  type AtlasPeriod,
+} from "../../../utils/music-atlas";
 export function MusicAtlas({
   enabled,
   onEnabled,
@@ -9,15 +13,18 @@ export function MusicAtlas({
   enabled: boolean;
   onEnabled: (value: boolean) => void;
 }) {
-  const periods = useLiveQuery(() => atlasDB.periods.orderBy('from').toArray(), []);
-  const [name, setName] = useState(''),
-    [from, setFrom] = useState(''),
-    [to, setTo] = useState(''),
-    [zone, setZone] = useState(''),
-    [lat, setLat] = useState(''),
-    [lon, setLon] = useState(''),
-    [editing, setEditing] = useState(''),
-    [status, setStatus] = useState(''),
+  const periods = useLiveQuery(
+    () => atlasDB.periods.orderBy("from").toArray(),
+    [],
+  );
+  const [name, setName] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [zone, setZone] = useState(""),
+    [lat, setLat] = useState(""),
+    [lon, setLon] = useState(""),
+    [editing, setEditing] = useState(""),
+    [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   function edit(p: AtlasPeriod) {
     setEditing(p.id);
@@ -25,17 +32,17 @@ export function MusicAtlas({
     setFrom(p.from.slice(0, 16));
     setTo(p.to.slice(0, 16));
     setZone(p.timezone);
-    setLat(p.latitude === undefined ? '' : String(p.latitude));
-    setLon(p.longitude === undefined ? '' : String(p.longitude));
+    setLat(p.latitude === undefined ? "" : String(p.latitude));
+    setLon(p.longitude === undefined ? "" : String(p.longitude));
   }
   function reset() {
-    setEditing('');
-    setName('');
-    setFrom('');
-    setTo('');
-    setZone('');
-    setLat('');
-    setLon('');
+    setEditing("");
+    setName("");
+    setFrom("");
+    setTo("");
+    setZone("");
+    setLat("");
+    setLon("");
   }
   async function save() {
     setBusy(true);
@@ -43,16 +50,16 @@ export function MusicAtlas({
       await savePeriod({
         id: editing || crypto.randomUUID(),
         name: name.trim(),
-        from: from + ':00Z',
-        to: to + ':00Z',
+        from: from + ":00Z",
+        to: to + ":00Z",
         timezone: zone.trim(),
         latitude: lat ? Number(lat) : undefined,
         longitude: lon ? Number(lon) : undefined,
       });
       reset();
-      setStatus('Período salvo localmente.');
+      setStatus("Período salvo localmente.");
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Falha ao salvar.');
+      setStatus(e instanceof Error ? e.message : "Falha ao salvar.");
     } finally {
       setBusy(false);
     }
@@ -61,11 +68,15 @@ export function MusicAtlas({
     <section className="space-y-3 border-t border-border pt-4">
       <h3 className="jardim-editorial text-xl">Atlas · Lugares e períodos</h3>
       <p className="text-xs text-muted-foreground">
-        Histórico informado por você. Nenhum rastreamento ou consulta externa. Os limites são UTC,
-        início inclusivo e fim exclusivo.
+        Histórico informado por você. Nenhum rastreamento ou consulta externa.
+        Os limites são UTC, início inclusivo e fim exclusivo.
       </p>
       <label className="flex gap-2 text-sm">
-        <input type="checkbox" checked={enabled} onChange={(e) => onEnabled(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => onEnabled(e.target.checked)}
+        />
         Aplicar fusos históricos nesta sessão
       </label>
       <form
@@ -133,7 +144,7 @@ export function MusicAtlas({
           />
         </div>
         <Button type="submit" disabled={busy}>
-          {editing ? 'Atualizar' : 'Adicionar período'}
+          {editing ? "Atualizar" : "Adicionar período"}
         </Button>
         {editing && (
           <Button type="button" variant="ghost" onClick={reset}>
@@ -147,12 +158,20 @@ export function MusicAtlas({
         </p>
       )}
       {periods?.map((p) => (
-        <article key={p.id} className="rounded-lg border border-border p-3 space-y-1">
+        <article
+          key={p.id}
+          className="rounded-lg border border-border p-3 space-y-1"
+        >
           <strong className="text-sm">{p.name}</strong>
           <p className="text-xs text-muted-foreground">
             {p.from.slice(0, 16)}Z até {p.to.slice(0, 16)}Z · {p.timezone}
           </p>
-          <Button type="button" variant="ghost" size="sm" onClick={() => edit(p)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => edit(p)}
+          >
             Editar
           </Button>
           <Button
@@ -160,7 +179,9 @@ export function MusicAtlas({
             variant="ghost"
             size="sm"
             onClick={() => {
-              void atlasDB.periods.delete(p.id).catch(() => setStatus('Falha ao excluir.'));
+              void atlasDB.periods
+                .delete(p.id)
+                .catch(() => setStatus("Falha ao excluir."));
             }}
           >
             Excluir

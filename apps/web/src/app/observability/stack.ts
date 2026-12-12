@@ -10,12 +10,12 @@ const ASSET_PATH_RE = /^\/assets\/[a-zA-Z0-9_.-]+\.js$/;
 const FRAME_URL_RE = /(https?:\/\/[^\s)@]+?):(\d+)(?::(\d+))?\)?\s*$/;
 
 export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
-  if (!(error instanceof Error) || typeof error.stack !== 'string') return [];
+  if (!(error instanceof Error) || typeof error.stack !== "string") return [];
 
   const frames: SafeFrame[] = [];
 
   // Não use slice(1): Safari/Firefox começam o stack trace na linha 0.
-  for (const line of error.stack.split('\n').slice(0, 40)) {
+  for (const line of error.stack.split("\n").slice(0, 40)) {
     const match = FRAME_URL_RE.exec(line);
     if (!match) continue;
 
@@ -30,7 +30,7 @@ export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
       frames.push({
         // app:// permite que o Sentry resolva Source Maps sem expor o domínio real
         filename: `app://${url.pathname}`,
-        function: '?',
+        function: "?",
         lineno,
         ...(colno !== undefined && Number.isFinite(colno) ? { colno } : {}),
         in_app: true,

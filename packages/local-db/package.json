@@ -3,17 +3,17 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "dependencies": {
-    "dexie": "4.4.7",
-    "@rodkisten/jardim-contracts": "workspace:*"
-  },
-  "scripts": {
-    "build": "tsc --noEmit -p tsconfig.json"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./retry": "./src/retry.ts",
     "./transport": "./src/transport.ts",
     "./revisions": "./src/revisions.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rodkisten/jardim-contracts": "workspace:*",
+    "dexie": "4.4.7"
   }
 }

@@ -1,1 +1,1 @@
-export * from '@rodkisten/girassol/overview/OverviewWidget';
+export * from "@rodkisten/girassol/overview/OverviewWidget";

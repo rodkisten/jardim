@@ -1,16 +1,21 @@
-import 'photoswipe/style.css';
-import { useEffect, useState } from 'react';
-import type { ComposerAttachment } from '../../../utils/composer-store';
-import { VoicePlayer } from '../../../components/VoicePlayer';
-export function MediaPreview({ attachment }: { attachment: ComposerAttachment }) {
-  const [url, setUrl] = useState('');
+import "photoswipe/style.css";
+import { useEffect, useState } from "react";
+import type { ComposerAttachment } from "../../../utils/composer-store";
+import { VoicePlayer } from "../../../components/VoicePlayer";
+export function MediaPreview({
+  attachment,
+}: {
+  attachment: ComposerAttachment;
+}) {
+  const [url, setUrl] = useState("");
   const [fallback, setFallback] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setFallback(false);
     setFailed(false);
   }, [attachment.blob]);
-  const blob = fallback && attachment.original ? attachment.original : attachment.blob;
+  const blob =
+    fallback && attachment.original ? attachment.original : attachment.blob;
   useEffect(() => {
     const next = URL.createObjectURL(blob);
     setUrl(next);
@@ -24,7 +29,7 @@ export function MediaPreview({ attachment }: { attachment: ComposerAttachment })
     );
   if (!url) return null;
   const type = attachment.blob.type;
-  if (type.startsWith('image/'))
+  if (type.startsWith("image/"))
     return (
       <img
         src={url}
@@ -38,7 +43,7 @@ export function MediaPreview({ attachment }: { attachment: ComposerAttachment })
           const img = event.currentTarget;
           const width = img.naturalWidth || 1200;
           const height = img.naturalHeight || 900;
-          void import('photoswipe').then(({ default: PhotoSwipe }) => {
+          void import("photoswipe").then(({ default: PhotoSwipe }) => {
             const viewer = new PhotoSwipe({
               dataSource: [{ src: url, width, height, alt: attachment.name }],
               index: 0,
@@ -49,7 +54,7 @@ export function MediaPreview({ attachment }: { attachment: ComposerAttachment })
         }}
       />
     );
-  if (type.startsWith('video/'))
+  if (type.startsWith("video/"))
     return (
       <video
         src={url}
@@ -59,9 +64,12 @@ export function MediaPreview({ attachment }: { attachment: ComposerAttachment })
         className="h-28 w-full rounded-lg bg-black object-contain"
       />
     );
-  if (type.startsWith('audio/'))
+  if (type.startsWith("audio/"))
     return (
-      <VoicePlayer id={attachment.id ?? attachment.name + attachment.lastModified} url={url} />
+      <VoicePlayer
+        id={attachment.id ?? attachment.name + attachment.lastModified}
+        url={url}
+      />
     );
   return null;
 }

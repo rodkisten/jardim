@@ -1,1 +1,7 @@
-export const kinds = ['citação', 'versículo', 'poema', 'livro', 'pensamento'] as const;
+export const kinds = [
+  "citação",
+  "versículo",
+  "poema",
+  "livro",
+  "pensamento",
+] as const;

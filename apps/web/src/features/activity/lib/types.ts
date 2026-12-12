@@ -1,6 +1,10 @@
-import type { MediaBatchResult } from '@rodkisten/jardim-capture';
+import type { MediaBatchResult } from "@rodkisten/jardim-capture";
 
-export type Source = 'google_my_activity' | 'youtube_history' | 'imdb' | 'netflix';
+export type Source =
+  | "google_my_activity"
+  | "youtube_history"
+  | "imdb"
+  | "netflix";
 export type ActivityRecord = {
   id: string;
   source: Source;
@@ -10,13 +14,13 @@ export type ActivityRecord = {
   receivedAt: string;
   url: string;
   device: string | null;
-  mediaMetadata?: MediaBatchResult['records'][number]['metadata'];
+  mediaMetadata?: MediaBatchResult["records"][number]["metadata"];
 };
 export type CaptureLog = {
   id: string;
   eventId: string;
   activityId: string;
-  status: 'accepted' | 'duplicate';
+  status: "accepted" | "duplicate";
   source: Source;
   receivedAt: string;
   device: string | null;
@@ -32,4 +36,7 @@ export type Overview = {
   logs: CaptureLog[];
   products: { product: string; count: number }[];
 };
-export type ActivityPageData = { items: ActivityRecord[]; nextCursor: string | null };
+export type ActivityPageData = {
+  items: ActivityRecord[];
+  nextCursor: string | null;
+};

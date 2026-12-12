@@ -1,67 +1,95 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, useSearch } from '@tanstack/react-router';
-import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from 'lucide-react';
-import { DropdownMenu } from 'radix-ui';
-import { moduleForPath, useModules } from '../hooks/useModules';
-import { faithDestinations } from '../features/faith/lib/destinations';
-import { useMemories } from '../hooks/useMemories';
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearch } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { moduleForPath, useModules } from "../hooks/useModules";
+import { faithDestinations } from "../features/faith/lib/destinations";
+import { useMemories } from "../hooks/useMemories";
 
 const labels = {
-  '/timeline': 'Timeline',
-  '/diary': 'Diário',
-  '/capsules': 'Cápsulas',
-  '/search': 'Busca',
-  '/conflicts': 'Conflitos',
-  '/faith': 'Santuário',
-  '/acervo': 'Acervo',
-  '/astro': 'Astrologia',
-  '/herbarium': 'Herbário',
-  '/mood': 'Humor',
-  '/insights': 'Insights',
-  '/settings': 'Configurações',
-  '/integrations': 'Integrações',
-  '/inbox': 'Inbox',
-  '/activity': 'Atividades',
-  '/vault': 'Cofre',
-  '/lab': 'Laboratório',
+  "/timeline": "Timeline",
+  "/diary": "Diário",
+  "/capsules": "Cápsulas",
+  "/search": "Busca",
+  "/conflicts": "Conflitos",
+  "/faith": "Santuário",
+  "/acervo": "Acervo",
+  "/astro": "Astrologia",
+  "/herbarium": "Herbário",
+  "/mood": "Humor",
+  "/insights": "Insights",
+  "/settings": "Configurações",
+  "/integrations": "Integrações",
+  "/inbox": "Inbox",
+  "/activity": "Atividades",
+  "/vault": "Cofre",
+  "/lab": "Laboratório",
 } as const;
 
 function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
   const { memories } = useMemories();
-  const { context } = useSearch({ from: '/memories/$id' });
-  const memory = memories.find((item) => '/memories/' + encodeURIComponent(item.id) === pathname);
-  return <BreadcrumbTrail label={memory?.title?.trim() || 'Memória'} memory context={context} />;
+  const { context } = useSearch({ from: "/memories/$id" });
+  const memory = memories.find(
+    (item) => "/memories/" + encodeURIComponent(item.id) === pathname,
+  );
+  return (
+    <BreadcrumbTrail
+      label={memory?.title?.trim() || "Memória"}
+      memory
+      context={context}
+    />
+  );
 }
 
 function FaithBreadcrumbs() {
-  const { view, date, work } = useSearch({ from: '/faith' });
-  const selected = (view === 'library' || view === 'scripture') && work;
+  const { view, date, work } = useSearch({ from: "/faith" });
+  const selected = (view === "library" || view === "scripture") && work;
   const catalog = useQuery({
-    queryKey: ['scriptorium', 'catalog'],
+    queryKey: ["scriptorium", "catalog"],
     enabled: Boolean(selected),
-    queryFn: async ({ signal }): Promise<{ edition_id: string; title: string }[]> => {
-      const response = await fetch('/faith/scriptorium', { signal, credentials: 'same-origin' });
-      if (!response.ok) throw new Error('Biblioteca indisponível');
+    queryFn: async ({
+      signal,
+    }): Promise<{ edition_id: string; title: string }[]> => {
+      const response = await fetch("/faith/scriptorium", {
+        signal,
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("Biblioteca indisponível");
       return (await response.json()).items;
     },
   });
-  const title = selected ? catalog.data?.find((item) => item.edition_id === work)?.title : undefined;
-  const destination = faithDestinations({ type: '' }).find((item) => item.id === view);
-  return <BreadcrumbTrail label={title ?? destination?.title ?? 'Santuário'} faithSection={title ? destination?.title : undefined} faithView={view} faithDate={date} faithChild={Boolean(destination)} />;
+  const title = selected
+    ? catalog.data?.find((item) => item.edition_id === work)?.title
+    : undefined;
+  const destination = faithDestinations({ type: "" }).find(
+    (item) => item.id === view,
+  );
+  return (
+    <BreadcrumbTrail
+      label={title ?? destination?.title ?? "Santuário"}
+      faithSection={title ? destination?.title : undefined}
+      faithView={view}
+      faithDate={date}
+      faithChild={Boolean(destination)}
+    />
+  );
 }
 
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
-  if (pathname === '/faith') return <FaithBreadcrumbs />;
-  if (pathname.startsWith('/memories/')) return <MemoryBreadcrumbs pathname={pathname} />;
+  if (pathname === "/faith") return <FaithBreadcrumbs />;
+  if (pathname.startsWith("/memories/"))
+    return <MemoryBreadcrumbs pathname={pathname} />;
   return <BreadcrumbTrail label={labels[pathname as keyof typeof labels]} />;
 }
 
 function BreadcrumbModuleMenu() {
   const preferences = useModules();
-  const visible = (Object.keys(labels) as (keyof typeof labels)[]).filter((to) => {
-    const module = moduleForPath(to);
-    return !module || preferences.modules[module.id];
-  });
+  const visible = (Object.keys(labels) as (keyof typeof labels)[]).filter(
+    (to) => {
+      const module = moduleForPath(to);
+      return !module || preferences.modules[module.id];
+    },
+  );
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -81,7 +109,10 @@ function BreadcrumbModuleMenu() {
         >
           {visible.map((to) => (
             <DropdownMenu.Item key={to} asChild>
-              <Link to={to} className="block rounded-md px-3 py-2 text-sm outline-none transition-colors focus:bg-muted">
+              <Link
+                to={to}
+                className="block rounded-md px-3 py-2 text-sm outline-none transition-colors focus:bg-muted"
+              >
                 {labels[to]}
               </Link>
             </DropdownMenu.Item>
@@ -92,22 +123,36 @@ function BreadcrumbModuleMenu() {
   );
 }
 
-function BreadcrumbTrail({ label, memory = false, context, faithChild = false, faithDate, faithSection, faithView }: {
+function BreadcrumbTrail({
+  label,
+  memory = false,
+  context,
+  faithChild = false,
+  faithDate,
+  faithSection,
+  faithView,
+}: {
   label?: string;
   faithChild?: boolean;
   faithDate?: string;
   faithSection?: string;
   faithView?: string;
   memory?: boolean;
-  context?: import('../utils/timeline-context').TimelineSearch;
+  context?: import("../utils/timeline-context").TimelineSearch;
 }) {
   if (!label) return null;
 
   return (
-    <nav aria-label="Localização no Jardim" className="min-w-0 px-4 py-2 sm:px-8">
+    <nav
+      aria-label="Localização no Jardim"
+      className="min-w-0 px-4 py-2 sm:px-8"
+    >
       <ol className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <li className="shrink-0">
-          <Link to="/" className="flex items-center gap-1.5 rounded-sm transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-ring">
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 rounded-sm transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-ring"
+          >
             <Flower2 aria-hidden="true" className="size-3.5" />
             <span className="hidden sm:inline">Jardim</span>
           </Link>
@@ -115,13 +160,25 @@ function BreadcrumbTrail({ label, memory = false, context, faithChild = false, f
         {faithChild && (
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
-            <Link to="/faith" search={{ date: faithDate }} className="transition-colors hover:text-foreground">Santuário</Link>
+            <Link
+              to="/faith"
+              search={{ date: faithDate }}
+              className="transition-colors hover:text-foreground"
+            >
+              Santuário
+            </Link>
           </li>
         )}
         {faithSection && (
           <li className="flex min-w-0 shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
-            <Link to="/faith" search={{ view: faithView, date: faithDate }} className="max-w-24 truncate transition-colors hover:text-foreground sm:max-w-none">{faithSection}</Link>
+            <Link
+              to="/faith"
+              search={{ view: faithView, date: faithDate }}
+              className="max-w-24 truncate transition-colors hover:text-foreground sm:max-w-none"
+            >
+              {faithSection}
+            </Link>
           </li>
         )}
         {memory && (
@@ -151,7 +208,11 @@ function BreadcrumbTrail({ label, memory = false, context, faithChild = false, f
                   className="z-50 min-w-36 rounded-lg border border-border bg-card p-1 shadow-lg"
                 >
                   <DropdownMenu.Item asChild>
-                    <Link to="/timeline" search={context ?? {}} className="block rounded px-3 py-2 outline-none focus:bg-muted">
+                    <Link
+                      to="/timeline"
+                      search={context ?? {}}
+                      className="block rounded px-3 py-2 outline-none focus:bg-muted"
+                    >
                       Timeline
                     </Link>
                   </DropdownMenu.Item>
@@ -161,8 +222,17 @@ function BreadcrumbTrail({ label, memory = false, context, faithChild = false, f
           </li>
         )}
         <li className="flex min-w-0 items-center gap-2">
-          <ChevronRight aria-hidden="true" className="size-3 shrink-0 opacity-50" />
-          <span aria-current="page" title={label} className="truncate font-medium text-foreground">{label}</span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-3 shrink-0 opacity-50"
+          />
+          <span
+            aria-current="page"
+            title={label}
+            className="truncate font-medium text-foreground"
+          >
+            {label}
+          </span>
           {!memory && !faithChild && <BreadcrumbModuleMenu />}
         </li>
       </ol>

@@ -1,14 +1,14 @@
-import { getInsightSettings } from '../hooks/useInsightSettings';
-import { analyzeNoteEmotions } from './sentio';
-import { GardenDB } from '@rodkisten/jardim-local-db';
-import { liveQuery } from 'dexie';
-import { reconcileCulturalNote, removeCulturalNote } from './cultural-notes';
-import { culturalRegistry } from './cultural-registry';
+import { getInsightSettings } from "../hooks/useInsightSettings";
+import { analyzeNoteEmotions } from "./sentio";
+import { GardenDB } from "@rodkisten/jardim-local-db";
+import { liveQuery } from "dexie";
+import { reconcileCulturalNote, removeCulturalNote } from "./cultural-notes";
+import { culturalRegistry } from "./cultural-registry";
 
 export const db = new GardenDB();
 
 // Observe committed snapshots, including remote sync and restored memories.
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   const indexedContent = new Map<string, string>();
   const analyzedContent = new Map<string, string>();
   let pending = Promise.resolve();
@@ -20,19 +20,28 @@ if (typeof window !== 'undefined') {
         .then(async () => {
           if (current !== generation) return;
           const ids = new Set(memories.map((memory) => memory.id));
-          const indexed = await culturalRegistry.interactions.where('memoryId').above('').toArray();
-          const emotions = await culturalRegistry.emotions.toCollection().primaryKeys();
+          const indexed = await culturalRegistry.interactions
+            .where("memoryId")
+            .above("")
+            .toArray();
+          const emotions = await culturalRegistry.emotions
+            .toCollection()
+            .primaryKeys();
           const removed = new Set([
             ...indexed.flatMap((item) =>
-              item.kind === 'mention' && item.memoryId && !ids.has(item.memoryId)
+              item.kind === "mention" &&
+              item.memoryId &&
+              !ids.has(item.memoryId)
                 ? [item.memoryId]
                 : [],
             ),
             ...emotions.filter((id) => !ids.has(id)),
           ]);
           for (const id of removed) await removeCulturalNote(id);
-          for (const id of indexedContent.keys()) if (!ids.has(id)) indexedContent.delete(id);
-          for (const id of analyzedContent.keys()) if (!ids.has(id)) analyzedContent.delete(id);
+          for (const id of indexedContent.keys())
+            if (!ids.has(id)) indexedContent.delete(id);
+          for (const id of analyzedContent.keys())
+            if (!ids.has(id)) analyzedContent.delete(id);
           for (const memory of memories) {
             if (current !== generation) return;
             const fingerprint = JSON.stringify([
@@ -55,12 +64,13 @@ if (typeof window !== 'undefined') {
           }
         })
         .catch((error) => {
-          console.error('Cultural index reconciliation failed', error);
+          console.error("Cultural index reconciliation failed", error);
         });
     },
     error(error) {
-      console.error('Cultural memory observation failed', error);
+      console.error("Cultural memory observation failed", error);
     },
   });
-  if (import.meta.hot) import.meta.hot.dispose(() => subscription.unsubscribe());
+  if (import.meta.hot)
+    import.meta.hot.dispose(() => subscription.unsubscribe());
 }

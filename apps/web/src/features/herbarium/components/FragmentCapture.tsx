@@ -1,8 +1,12 @@
-import { Button, Input } from '@rodkisten/girassol/react';
-import { Heart, Check } from 'lucide-react';
-import { kinds } from '../lib/kinds';
-import type { useHerbarium } from '../hooks/useHerbarium';
-export function FragmentCapture({ model }: { model: ReturnType<typeof useHerbarium> }) {
+import { Button, Input } from "@rodkisten/girassol/react";
+import { Heart, Check } from "lucide-react";
+import { kinds } from "../lib/kinds";
+import type { useHerbarium } from "../hooks/useHerbarium";
+export function FragmentCapture({
+  model,
+}: {
+  model: ReturnType<typeof useHerbarium>;
+}) {
   const {
     kind,
     setKind,
@@ -82,7 +86,7 @@ export function FragmentCapture({ model }: { model: ReturnType<typeof useHerbari
         Marcar como favorito
       </button>
       <Button disabled={!fragment.trim() || save.isPending}>
-        {save.isPending ? 'Guardando…' : 'Guardar fragmento'}
+        {save.isPending ? "Guardando…" : "Guardar fragmento"}
       </Button>
       {save.isError && <p role="alert">{save.error.message}</p>}
       {save.isSuccess && (
@@ -95,7 +99,8 @@ export function FragmentCapture({ model }: { model: ReturnType<typeof useHerbari
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Fragmentos são memórias do Jardim e seguem suas configurações de sincronização.
+        Fragmentos são memórias do Jardim e seguem suas configurações de
+        sincronização.
       </p>
     </form>
   );

@@ -1,10 +1,14 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { useEffect, useRef, useState } from 'react';
-import { Button } from '@rodkisten/girassol/react';
-import { Mic, Pause, Play, Square, X } from 'lucide-react';
-import { setUpdateBlocker } from '../../../utils/update-guard';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@rodkisten/girassol/react";
+import { Mic, Pause, Play, Square, X } from "lucide-react";
+import { setUpdateBlocker } from "../../../utils/update-guard";
 
-import { saveVoiceDraft, deleteVoiceDraft, listVoiceDrafts } from './voiceRecovery';
+import {
+  saveVoiceDraft,
+  deleteVoiceDraft,
+  listVoiceDrafts,
+} from "./voiceRecovery";
 
 type Props = {
   onFiles: (files: File[]) => void;
@@ -27,24 +31,30 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   useEffect(() => {
     callbacks.current = { onFiles, onError };
   }, [onFiles, onError]);
-  const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'paused' | 'stopping'>(
-    'idle',
-  );
+  const [state, setState] = useState<
+    "idle" | "starting" | "recording" | "paused" | "stopping"
+  >("idle");
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [quality, setQuality] = useState(128000);
-  const [recovered, setRecovered] = useState<Awaited<ReturnType<typeof listVoiceDrafts>>>([]);
+  const [recovered, setRecovered] = useState<
+    Awaited<ReturnType<typeof listVoiceDrafts>>
+  >([]);
   useEffect(() => {
     void listVoiceDrafts()
       .then(setRecovered)
       .catch(() => undefined);
   }, []);
   function recover(draft: (typeof recovered)[number]) {
-    const type = draft.mime.split(';')[0];
+    const type = draft.mime.split(";")[0];
     onFiles([
-      new File(draft.chunks, 'voz-' + draft.id + (type === 'audio/mp4' ? '.m4a' : '.webm'), {
-        type,
-      }),
+      new File(
+        draft.chunks,
+        "voz-" + draft.id + (type === "audio/mp4" ? ".m4a" : ".webm"),
+        {
+          type,
+        },
+      ),
     ]);
     setRecovered((old) => old.filter((item) => item.id !== draft.id));
   }
@@ -54,7 +64,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     s.stream.getTracks().forEach((t) => t.stop());
     void s.context?.close().catch(() => undefined);
     if (session.current === s) session.current = null;
-    setUpdateBlocker('voice-recording', false);
+    setUpdateBlocker("voice-recording", false);
   }
   useEffect(() => {
     mounted.current = true;
@@ -63,31 +73,36 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       const s = session.current;
       if (s) {
         s.cancelled = true;
-        if (s.recorder.state !== 'inactive') s.recorder.stop();
+        if (s.recorder.state !== "inactive") s.recorder.stop();
         release(s);
       }
     };
   }, []);
   async function start() {
     if (starting.current || session.current) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
       onFallback();
       return;
     }
     starting.current = true;
-    setState('starting');
-    setUpdateBlocker('voice-recording', true);
+    setState("starting");
+    setUpdateBlocker("voice-recording", true);
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
-        setUpdateBlocker('voice-recording', false);
+        setUpdateBlocker("voice-recording", false);
         return;
       }
-      const mimeType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) =>
-        MediaRecorder.isTypeSupported(t),
-      );
+      const mimeType = [
+        "audio/mp4",
+        "audio/webm;codecs=opus",
+        "audio/webm",
+      ].find((t) => MediaRecorder.isTypeSupported(t));
       const recorder = new MediaRecorder(stream, {
         ...(mimeType ? { mimeType } : {}),
         audioBitsPerSecond: quality,
@@ -115,30 +130,43 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           })
           .catch(() => {
             if (!storageFailed)
-              callbacks.current.onError('Não foi possível salvar a recuperação local do áudio.');
+              callbacks.current.onError(
+                "Não foi possível salvar a recuperação local do áudio.",
+              );
             storageFailed = true;
           });
-        if (bytes > 11 * 1024 * 1024 && recorder.state !== 'inactive') {
-          setState('stopping');
+        if (bytes > 11 * 1024 * 1024 && recorder.state !== "inactive") {
+          setState("stopping");
           recorder.stop();
         }
       };
       recorder.onerror = () => {
-        callbacks.current.onError('Falha na gravação. Tentando preservar o áudio capturado.');
-        if (recorder.state !== 'inactive') recorder.stop();
+        callbacks.current.onError(
+          "Falha na gravação. Tentando preservar o áudio capturado.",
+        );
+        if (recorder.state !== "inactive") recorder.stop();
       };
       recorder.onstop = () => {
-        const type = (recorder.mimeType || chunks[0]?.type || 'audio/mp4').split(';')[0];
+        const type = (
+          recorder.mimeType ||
+          chunks[0]?.type ||
+          "audio/mp4"
+        ).split(";")[0];
         const blob = new Blob(chunks, { type });
         release(s);
         if (!mounted.current) return;
-        if (s.cancelled) void writes.then(() => deleteVoiceDraft(draftId)).catch(() => undefined);
-        setState('idle');
+        if (s.cancelled)
+          void writes
+            .then(() => deleteVoiceDraft(draftId))
+            .catch(() => undefined);
+        setState("idle");
         if (!s.cancelled && blob.size)
           callbacks.current.onFiles([
             new File(
               [blob],
-              'voz-' + crypto.randomUUID() + (type === 'audio/mp4' ? '.m4a' : '.webm'),
+              "voz-" +
+                crypto.randomUUID() +
+                (type === "audio/mp4" ? ".m4a" : ".webm"),
               { type },
             ),
           ]);
@@ -146,9 +174,9 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       recorder.start(500);
       setSeconds(0);
       setPeaks([]);
-      setState('recording');
+      setState("recording");
       s.timer = setInterval(() => {
-        if (recorder.state === 'recording') setSeconds((v) => v + 1);
+        if (recorder.state === "recording") setSeconds((v) => v + 1);
       }, 1000);
       try {
         const context = new AudioContext();
@@ -161,7 +189,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         let last = 0;
         const sample = (now: number) => {
           if (session.current !== s) return;
-          if (recorder.state === 'recording' && now - last > 80) {
+          if (recorder.state === "recording" && now - last > 80) {
             analyzer.getFloatTimeDomainData(data);
             let sum = 0;
             for (const value of data) sum += value * value;
@@ -179,10 +207,10 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       if (session.current) release(session.current);
       else {
         stream?.getTracks().forEach((t) => t.stop());
-        setUpdateBlocker('voice-recording', false);
+        setUpdateBlocker("voice-recording", false);
       }
       if (mounted.current) {
-        setState('idle');
+        setState("idle");
         callbacks.current.onError(String(cause));
       }
     } finally {
@@ -191,17 +219,22 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   }
   function stop(cancel = false) {
     const s = session.current;
-    if (!s || s.recorder.state === 'inactive') return;
+    if (!s || s.recorder.state === "inactive") return;
     s.cancelled = cancel;
-    setState('stopping');
+    setState("stopping");
     s.recorder.stop();
   }
-  if (state === 'idle')
+  if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
         {recovered.map((draft) => (
-          <div key={draft.id} className="basis-full rounded border border-border p-2 text-sm">
-            <p>Gravação recuperável · {<DisplayDate value={draft.updated} />}</p>
+          <div
+            key={draft.id}
+            className="basis-full rounded border border-border p-2 text-sm"
+          >
+            <p>
+              Gravação recuperável · {<DisplayDate value={draft.updated} />}
+            </p>
             <Button type="button" size="sm" onClick={() => recover(draft)}>
               Recuperar áudio
             </Button>
@@ -210,17 +243,28 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
               size="sm"
               variant="ghost"
               onClick={() => {
-                if (window.confirm('Excluir gravação local?'))
+                if (window.confirm("Excluir gravação local?"))
                   void deleteVoiceDraft(draft.id)
-                    .then(() => setRecovered((old) => old.filter((item) => item.id !== draft.id)))
-                    .catch(() => onError('Não foi possível excluir a gravação.'));
+                    .then(() =>
+                      setRecovered((old) =>
+                        old.filter((item) => item.id !== draft.id),
+                      ),
+                    )
+                    .catch(() =>
+                      onError("Não foi possível excluir a gravação."),
+                    );
               }}
             >
               Excluir cópia local
             </Button>
           </div>
         ))}
-        <Button type="button" variant="outline" size="sm" onClick={() => void start()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void start()}
+        >
           <Mic className="size-4" /> Gravar áudio
         </Button>
         <select
@@ -239,16 +283,16 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     <div className="basis-full space-y-3 rounded-xl border border-border bg-card p-3">
       <div className="flex justify-between text-sm">
         <span role="status">
-          {state === 'paused'
-            ? 'Pausado'
-            : state === 'starting'
-              ? 'Abrindo microfone…'
-              : state === 'stopping'
-                ? 'Finalizando…'
-                : 'Gravando'}
+          {state === "paused"
+            ? "Pausado"
+            : state === "starting"
+              ? "Abrindo microfone…"
+              : state === "stopping"
+                ? "Finalizando…"
+                : "Gravando"}
         </span>
         <span className="tabular-nums">
-          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         </span>
       </div>
       <div aria-hidden="true" className="flex h-14 items-center gap-0.5">
@@ -256,7 +300,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <span
             key={i}
             className="flex-1 rounded bg-primary"
-            style={{ height: Math.max(3, p * 100) + '%' }}
+            style={{ height: Math.max(3, p * 100) + "%" }}
           />
         ))}
       </div>
@@ -264,24 +308,24 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         <Button
           type="button"
           variant="outline"
-          disabled={state !== 'recording' && state !== 'paused'}
+          disabled={state !== "recording" && state !== "paused"}
           onClick={() => {
             const r = session.current?.recorder;
-            if (r?.state === 'recording') {
+            if (r?.state === "recording") {
               r.pause();
-              setState('paused');
-            } else if (r?.state === 'paused') {
+              setState("paused");
+            } else if (r?.state === "paused") {
               r.resume();
-              setState('recording');
+              setState("recording");
             }
           }}
         >
-          {state === 'paused' ? <Play /> : <Pause />}
-          {state === 'paused' ? 'Continuar' : 'Pausar'}
+          {state === "paused" ? <Play /> : <Pause />}
+          {state === "paused" ? "Continuar" : "Pausar"}
         </Button>
         <Button
           type="button"
-          disabled={state !== 'recording' && state !== 'paused'}
+          disabled={state !== "recording" && state !== "paused"}
           onClick={() => stop()}
         >
           <Square /> Finalizar
@@ -289,9 +333,9 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         <Button
           type="button"
           variant="ghost"
-          disabled={state !== 'recording' && state !== 'paused'}
+          disabled={state !== "recording" && state !== "paused"}
           onClick={() => {
-            if (window.confirm('Descartar esta gravação?')) stop(true);
+            if (window.confirm("Descartar esta gravação?")) stop(true);
           }}
         >
           <X /> Cancelar

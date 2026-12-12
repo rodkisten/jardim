@@ -14,7 +14,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
       - run: pnpm --filter @rodkisten/jardim-web add posthog-js@1 @posthog/react@1
       - run: |
           git config user.name 'github-actions[bot]'

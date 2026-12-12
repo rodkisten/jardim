@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Film } from 'lucide-react';
-import { imdbId, loadTmdb } from '../lib/tmdb-cache';
-import { isPreview } from '../../../utils/preview';
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Film } from "lucide-react";
+import { imdbId, loadTmdb } from "../lib/tmdb-cache";
+import { isPreview } from "../../../utils/preview";
 
 export function TmdbCard({ url }: { url: string }) {
   const id = imdbId(url);
@@ -10,7 +10,7 @@ export function TmdbCard({ url }: { url: string }) {
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!id || near || !ref.current || isPreview) return;
-    if (typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === "undefined") {
       setNear(true);
       return;
     }
@@ -21,16 +21,16 @@ export function TmdbCard({ url }: { url: string }) {
           observer.disconnect();
         }
       },
-      { rootMargin: '240px' },
+      { rootMargin: "240px" },
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [id, near]);
   const query = useQuery({
-    queryKey: ['tmdb-imdb', id],
+    queryKey: ["tmdb-imdb", id],
     queryFn: ({ signal }) => loadTmdb(id!, signal),
     enabled: Boolean(id && near && !isPreview),
-    networkMode: 'always',
+    networkMode: "always",
     staleTime: 300000,
     retry: false,
     refetchOnWindowFocus: false,
@@ -56,16 +56,18 @@ export function TmdbCard({ url }: { url: string }) {
             )}
             <div className="min-w-0 space-y-1">
               <h3 className="text-sm font-semibold">{title.title}</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">{title.description}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {title.description}
+              </p>
             </div>
           </div>
           {!!title.cast.length && (
             <p className="text-xs text-muted-foreground">
-              Elenco: {title.cast.map((person) => person.name).join(', ')}
+              Elenco: {title.cast.map((person) => person.name).join(", ")}
             </p>
           )}
           <a
-            href={'https://www.themoviedb.org/' + title.type + '/' + title.id}
+            href={"https://www.themoviedb.org/" + title.type + "/" + title.id}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-muted-foreground underline"

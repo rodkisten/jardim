@@ -1,7 +1,11 @@
-import { Button } from '@rodkisten/girassol/react';
-import { ScriptureText } from './ScriptureText';
-import type { useFaithPage } from '../hooks/useFaithPage';
-export function FaithReader({ state }: { state: ReturnType<typeof useFaithPage> }) {
+import { Button } from "@rodkisten/girassol/react";
+import { ScriptureText } from "./ScriptureText";
+import type { useFaithPage } from "../hooks/useFaithPage";
+export function FaithReader({
+  state,
+}: {
+  state: ReturnType<typeof useFaithPage>;
+}) {
   const {
     immersive,
     setImmersive,
@@ -16,23 +20,27 @@ export function FaithReader({ state }: { state: ReturnType<typeof useFaithPage> 
     <article
       className={
         immersive
-          ? 'fixed inset-0 z-50 overflow-y-auto bg-background px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))]'
-          : 'space-y-6'
+          ? "fixed inset-0 z-50 overflow-y-auto bg-background px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))]"
+          : "space-y-6"
       }
     >
       <div className="mx-auto mb-4 flex max-w-prose justify-end">
-        <Button variant="outline" aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>
-          {immersive ? 'Sair do modo leitura' : 'Modo leitura'}
+        <Button
+          variant="outline"
+          aria-pressed={immersive}
+          onClick={() => setImmersive(!immersive)}
+        >
+          {immersive ? "Sair do modo leitura" : "Modo leitura"}
         </Button>
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Leituras do dia">
         {passages.map((entry, i) => (
           <Button
             key={i}
-            variant={readingIndex === i ? 'default' : 'outline'}
+            variant={readingIndex === i ? "default" : "outline"}
             onClick={() => setReadingIndex(i)}
           >
-            {entry.label.length > 28 ? 'Leitura ' + (i + 1) : entry.label}
+            {entry.label.length > 28 ? "Leitura " + (i + 1) : entry.label}
           </Button>
         ))}
       </div>
@@ -56,16 +64,20 @@ export function FaithReader({ state }: { state: ReturnType<typeof useFaithPage> 
       </div>
       {passages[readingIndex] ? (
         <div className="mx-auto max-w-prose space-y-5">
-          <h2 className="jardim-editorial text-2xl">{passages[readingIndex].label}</h2>
+          <h2 className="jardim-editorial text-2xl">
+            {passages[readingIndex].label}
+          </h2>
           <ScriptureText
-            key={date + ':' + readingIndex}
-            id={date + ':' + readingIndex}
+            key={date + ":" + readingIndex}
+            id={date + ":" + readingIndex}
             content={passages[readingIndex].content}
             fontSize={fontSize}
           />
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Leituras indisponíveis nesta data.</p>
+        <p className="text-sm text-muted-foreground">
+          Leituras indisponíveis nesta data.
+        </p>
       )}
     </article>
   );

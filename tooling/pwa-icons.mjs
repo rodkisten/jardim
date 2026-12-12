@@ -1,6 +1,6 @@
-import { deflateSync } from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
-const dir = new URL('../apps/web/public/', import.meta.url);
+import { deflateSync } from "node:zlib";
+import { mkdirSync, writeFileSync } from "node:fs";
+const dir = new URL("../apps/web/public/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 function crc(buffer) {
   let c = 0xffffffff;
@@ -34,7 +34,12 @@ for (const size of [180, 192, 512]) {
         Math.pow((Math.abs(dx) - 0.1) / 0.12, 2) +
           Math.pow((py - 0.72 + Math.abs(dx) * 0.35) / 0.045, 2) <
         1;
-      const color = r < 0.1 ? [73, 55, 26] : petals || stem || leaf ? [255, 203, 50] : [16, 17, 19];
+      const color =
+        r < 0.1
+          ? [73, 55, 26]
+          : petals || stem || leaf
+            ? [255, 203, 50]
+            : [16, 17, 19];
       const offset = y * (size * 3 + 1) + 1 + x * 3;
       pixels.set(color, offset);
     }
@@ -44,12 +49,12 @@ for (const size of [180, 192, 512]) {
   header[8] = 8;
   header[9] = 2;
   writeFileSync(
-    new URL('icon-' + size + '.png', dir),
+    new URL("icon-" + size + ".png", dir),
     Buffer.concat([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', header),
-      chunk('IDAT', deflateSync(pixels)),
-      chunk('IEND', Buffer.alloc(0)),
+      chunk("IHDR", header),
+      chunk("IDAT", deflateSync(pixels)),
+      chunk("IEND", Buffer.alloc(0)),
     ]),
   );
 }

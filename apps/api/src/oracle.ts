@@ -1,34 +1,34 @@
-import { reserveOracleRequest } from './oracle-usage';
-import { generateOracle, type OracleBinding } from './oracle-core';
-import { z } from '@rodkisten/jardim-contracts';
+import { reserveOracleRequest } from "./oracle-usage";
+import { generateOracle, type OracleBinding } from "./oracle-core";
+import { z } from "@rodkisten/jardim-contracts";
 const Positions = z
   .array(
     z.object({
       name: z.enum([
-        'Sol',
-        'Lua',
-        'Mercúrio',
-        'Vênus',
-        'Marte',
-        'Júpiter',
-        'Saturno',
-        'Urano',
-        'Netuno',
-        'Plutão',
+        "Sol",
+        "Lua",
+        "Mercúrio",
+        "Vênus",
+        "Marte",
+        "Júpiter",
+        "Saturno",
+        "Urano",
+        "Netuno",
+        "Plutão",
       ]),
       sign: z.enum([
-        'Áries',
-        'Touro',
-        'Gêmeos',
-        'Câncer',
-        'Leão',
-        'Virgem',
-        'Libra',
-        'Escorpião',
-        'Sagitário',
-        'Capricórnio',
-        'Aquário',
-        'Peixes',
+        "Áries",
+        "Touro",
+        "Gêmeos",
+        "Câncer",
+        "Leão",
+        "Virgem",
+        "Libra",
+        "Escorpião",
+        "Sagitário",
+        "Capricórnio",
+        "Aquário",
+        "Peixes",
       ]),
       degree: z.number().min(0).lt(30),
       retrograde: z.boolean(),
@@ -37,18 +37,18 @@ const Positions = z
   .length(10);
 const Input = z.object({
   consent: z.literal(true),
-  model: z.enum(['advanced', 'fast']).default('advanced'),
+  model: z.enum(["advanced", "fast"]).default("advanced"),
   positions: Positions,
   natal: Positions.optional(),
   natalDetails: z
     .object({
-      system: z.enum(['equal', 'whole']),
+      system: z.enum(["equal", "whole"]),
       planets: z
         .array(
           z.object({
             name: z.string().max(20),
-            element: z.enum(['Fogo', 'Terra', 'Ar', 'Água']),
-            modality: z.enum(['Cardinal', 'Fixa', 'Mutável']),
+            element: z.enum(["Fogo", "Terra", "Ar", "Água"]),
+            modality: z.enum(["Cardinal", "Fixa", "Mutável"]),
             house: z.number().int().min(1).max(12).optional(),
           }),
         )
@@ -67,7 +67,13 @@ const Input = z.object({
           z.object({
             a: z.string().max(20),
             b: z.string().max(20),
-            name: z.enum(['Conjunção', 'Sextil', 'Quadratura', 'Trígono', 'Oposição']),
+            name: z.enum([
+              "Conjunção",
+              "Sextil",
+              "Quadratura",
+              "Trígono",
+              "Oposição",
+            ]),
             deviation: z.number().min(0).max(8),
           }),
         )
@@ -75,7 +81,7 @@ const Input = z.object({
       elements: z
         .array(
           z.object({
-            name: z.enum(['Fogo', 'Terra', 'Ar', 'Água']),
+            name: z.enum(["Fogo", "Terra", "Ar", "Água"]),
             count: z.number().int().min(0).max(10),
           }),
         )
@@ -83,7 +89,7 @@ const Input = z.object({
       modalities: z
         .array(
           z.object({
-            name: z.enum(['Cardinal', 'Fixa', 'Mutável']),
+            name: z.enum(["Cardinal", "Fixa", "Mutável"]),
             count: z.number().int().min(0).max(10),
           }),
         )
@@ -93,35 +99,46 @@ const Input = z.object({
   focus: z
     .object({
       kind: z.enum([
-        'planet',
-        'sign',
-        'house',
-        'aspect',
-        'element',
-        'modality',
-        'axis',
-        'overview',
+        "planet",
+        "sign",
+        "house",
+        "aspect",
+        "element",
+        "modality",
+        "axis",
+        "overview",
       ]),
       label: z.string().min(1).max(100),
     })
     .optional(),
   instant: z.iso.datetime().optional(),
   instructions: z.string().max(3000).optional(),
-  tone: z.enum(['reflexivo', 'poetico', 'tecnico', 'acolhedor', 'direto']).default('reflexivo'),
+  tone: z
+    .enum(["reflexivo", "poetico", "tecnico", "acolhedor", "direto"])
+    .default("reflexivo"),
   maxOutputTokens: z.number().int().min(256).max(8192).default(2500),
   transits: z
     .array(
       z.object({
         transit: z.string().max(20),
         natal: z.string().max(20),
-        aspect: z.enum(['Conjunção', 'Sextil', 'Quadratura', 'Trígono', 'Oposição']),
+        aspect: z.enum([
+          "Conjunção",
+          "Sextil",
+          "Quadratura",
+          "Trígono",
+          "Oposição",
+        ]),
         deviation: z.number().min(0).max(8),
       }),
     )
     .max(20)
     .optional(),
   lunar: z
-    .object({ phase: z.number().min(0).max(360), illumination: z.number().min(0).max(1) })
+    .object({
+      phase: z.number().min(0).max(360),
+      illumination: z.number().min(0).max(1),
+    })
     .optional(),
 });
 export async function oracle(
@@ -133,22 +150,27 @@ export async function oracle(
   try {
     input = JSON.parse(body);
   } catch {
-    return Response.json({ error: 'JSON inválido' }, { status: 400 });
+    return Response.json({ error: "JSON inválido" }, { status: 400 });
   }
   const parsed = Input.safeParse(input);
   if (
     !parsed.success ||
     new Set(parsed.data.positions.map((p) => p.name)).size !== 10 ||
-    (parsed.data.natal && new Set(parsed.data.natal.map((p) => p.name)).size !== 10)
+    (parsed.data.natal &&
+      new Set(parsed.data.natal.map((p) => p.name)).size !== 10)
   )
-    return Response.json({ error: 'Posições inválidas' }, { status: 400 });
-  if (!binding) return Response.json({ error: 'IA indisponível' }, { status: 503 });
+    return Response.json({ error: "Posições inválidas" }, { status: 400 });
+  if (!binding)
+    return Response.json({ error: "IA indisponível" }, { status: 503 });
   try {
     if (!(await reserveOracleRequest(db)))
-      return Response.json({ error: 'Limite diário do Oráculo atingido' }, { status: 429 });
+      return Response.json(
+        { error: "Limite diário do Oráculo atingido" },
+        { status: 429 },
+      );
     return await generateOracle(
       binding,
-      'astro',
+      "astro",
       {
         current: parsed.data.positions,
         natal: parsed.data.natal,
@@ -164,6 +186,6 @@ export async function oracle(
       parsed.data.maxOutputTokens,
     );
   } catch {
-    return Response.json({ error: 'IA indisponível' }, { status: 502 });
+    return Response.json({ error: "IA indisponível" }, { status: 502 });
   }
 }

@@ -1,1 +1,4 @@
-export type { OverviewPayload, OverviewComponent } from '../../../../contracts/src/overview';
+export type {
+  OverviewPayload,
+  OverviewComponent,
+} from "../../../../contracts/src/overview";

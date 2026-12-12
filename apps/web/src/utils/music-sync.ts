@@ -1,25 +1,29 @@
-import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
-import { ingestProviderHistory } from './music-providers';
-import { musicDB } from './music-insights-local';
-import { z } from 'zod';
+import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { ingestProviderHistory } from "./music-providers";
+import { musicDB } from "./music-insights-local";
+import { z } from "zod";
 
-type Provider = 'spotify' | 'lastfm';
-type Mode = 'recent' | 'backfill';
+type Provider = "spotify" | "lastfm";
+type Mode = "recent" | "backfill";
 const active = new Set<Provider>();
 
-export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent') {
-  if (active.has(provider)) throw Error('Sincronização em andamento');
+export async function syncMusicHistory(
+  provider: Provider,
+  mode: Mode = "recent",
+) {
+  if (active.has(provider)) throw Error("Sincronização em andamento");
   active.add(provider);
   try {
     const checkpoint = await musicDB.syncCheckpoints.get(provider);
-    if (mode === 'backfill' && checkpoint?.complete)
+    if (mode === "backfill" && checkpoint?.complete)
       return { added: 0, duplicates: 0, pages: 0, complete: true };
     const backfillTo = checkpoint?.backfillTo ?? Math.floor(Date.now() / 1000);
-    const windowTo = mode === 'backfill' ? backfillTo : Math.floor(Date.now() / 1000);
+    const windowTo =
+      mode === "backfill" ? backfillTo : Math.floor(Date.now() / 1000);
     const watermark = checkpoint?.recentWatermark;
     let newest = watermark;
     let cursor =
-      mode === 'backfill' && (provider !== 'lastfm' || checkpoint?.backfillTo)
+      mode === "backfill" && (provider !== "lastfm" || checkpoint?.backfillTo)
         ? checkpoint?.cursor
         : undefined;
     let added = 0,
@@ -30,15 +34,19 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
     const signal = AbortSignal.timeout(60000);
     for (let i = 0; i < 5; i++) {
       const params = new URLSearchParams();
-      if (cursor) params.set(provider === 'spotify' ? 'before' : 'page', cursor);
-      if (provider === 'lastfm') {
-        params.set('to', String(windowTo));
-        if (mode === 'recent' && watermark)
-          params.set('from', String(Math.max(0, Math.floor(Date.parse(watermark) / 1000) - 60)));
+      if (cursor)
+        params.set(provider === "spotify" ? "before" : "page", cursor);
+      if (provider === "lastfm") {
+        params.set("to", String(windowTo));
+        if (mode === "recent" && watermark)
+          params.set(
+            "from",
+            String(Math.max(0, Math.floor(Date.parse(watermark) / 1000) - 60)),
+          );
       }
-      const path = '/v2/' + provider + '/history?' + params.toString();
+      const path = "/v2/" + provider + "/history?" + params.toString();
       const response = await fetchProtocol(path, { signal });
-      if (!response.ok) throw Error('Provider indisponível');
+      if (!response.ok) throw Error("Provider indisponível");
       const raw: unknown = await response.json();
       const next = z
         .object({
@@ -48,7 +56,7 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
         .parse(raw);
       const result = await ingestProviderHistory(provider, raw);
       const timestamps =
-        provider === 'spotify'
+        provider === "spotify"
           ? z
               .object({ items: z.array(z.object({ played_at: z.string() })) })
               .parse(raw)
@@ -56,26 +64,37 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
           : z
               .object({
                 recenttracks: z.object({
-                  track: z.array(z.object({ date: z.object({ uts: z.string() }).optional() })),
+                  track: z.array(
+                    z.object({
+                      date: z.object({ uts: z.string() }).optional(),
+                    }),
+                  ),
                 }),
               })
               .parse(raw)
               .recenttracks.track.flatMap((item) =>
-                item.date ? [new Date(Number(item.date.uts) * 1000).toISOString()] : [],
+                item.date
+                  ? [new Date(Number(item.date.uts) * 1000).toISOString()]
+                  : [],
               );
-      for (const timestamp of timestamps) if (!newest || timestamp > newest) newest = timestamp;
+      for (const timestamp of timestamps)
+        if (!newest || timestamp > newest) newest = timestamp;
       added += result.added;
       duplicates += result.duplicates;
       pages++;
       cursor =
-        provider === 'spotify' ? next.before : next.nextPage ? String(next.nextPage) : undefined;
+        provider === "spotify"
+          ? next.before
+          : next.nextPage
+            ? String(next.nextPage)
+            : undefined;
       complete =
         !cursor ||
-        (mode === 'recent' &&
+        (mode === "recent" &&
           !!watermark &&
           timestamps.some((timestamp) => timestamp <= watermark));
-      if (cursor && visited.has(cursor)) throw Error('Cursor repetido');
-      if (mode === 'backfill') {
+      if (cursor && visited.has(cursor)) throw Error("Cursor repetido");
+      if (mode === "backfill") {
         await musicDB.syncCheckpoints.put({
           ...checkpoint,
           provider,
@@ -88,7 +107,7 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
       if (complete) break;
       if (cursor) visited.add(cursor);
     }
-    if (mode === 'recent') {
+    if (mode === "recent") {
       await musicDB.syncCheckpoints.put({
         ...checkpoint,
         provider,
@@ -106,6 +125,6 @@ export async function syncMusicHistory(provider: Provider, mode: Mode = 'recent'
 }
 
 export async function resetMusicBackfill(provider: Provider) {
-  if (active.has(provider)) throw Error('Sincronização em andamento');
+  if (active.has(provider)) throw Error("Sincronização em andamento");
   await musicDB.syncCheckpoints.delete(provider);
 }

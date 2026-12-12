@@ -12,13 +12,13 @@
   pointer-events: none;
   background: linear-gradient(#315e83, #8caaa9);
 }
-.daylight-scene[data-scene='sunset'] {
+.daylight-scene[data-scene="sunset"] {
   background: linear-gradient(#40334e, #b67861);
 }
-.daylight-scene[data-scene='night'] {
+.daylight-scene[data-scene="night"] {
   background: linear-gradient(#11152c, #343a58);
 }
-.daylight-scene[data-scene='rain'] {
+.daylight-scene[data-scene="rain"] {
   background: linear-gradient(#263644, #50636b);
 }
 .daylight-scene svg {
@@ -29,10 +29,10 @@
   fill: #fff0b6;
   filter: drop-shadow(0 0 22px #ffe3a5);
 }
-[data-scene='rain'] .daylight-orb {
+[data-scene="rain"] .daylight-orb {
   opacity: 0;
 }
-[data-scene='night'] .daylight-orb {
+[data-scene="night"] .daylight-orb {
   fill: #e2e1d0;
 }
 .daylight-clouds {
@@ -48,7 +48,7 @@
   animation: daylight-fall 1.2s linear infinite;
 }
 .daylight-hero::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -90,17 +90,17 @@
   }
 }
 
-.daylight-scene[data-scene='sunrise'] {
+.daylight-scene[data-scene="sunrise"] {
   background: linear-gradient(#465778, #d49b83);
 }
-.daylight-scene[data-scene='cloudy'] {
+.daylight-scene[data-scene="cloudy"] {
   background: linear-gradient(#405b70, #879ba0);
 }
-.daylight-scene[data-scene='fog'] {
+.daylight-scene[data-scene="fog"] {
   background: linear-gradient(#46595e, #9daaa4);
 }
-[data-scene='cloudy'] .daylight-orb,
-[data-scene='fog'] .daylight-orb {
+[data-scene="cloudy"] .daylight-orb,
+[data-scene="fog"] .daylight-orb {
   opacity: 0.3;
 }
 .daylight-depth {
@@ -205,7 +205,7 @@
   scale: none;
 }
 .daylight-hero .jardim-editorial {
-  font-family: 'Fraunces', serif;
+  font-family: "Fraunces", serif;
 }
 @media (prefers-reduced-motion: reduce) {
   .daylight-depth {

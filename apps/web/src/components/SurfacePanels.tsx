@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import { LayoutSortable, LayoutItem } from './LayoutSortable';
-import { LayoutEditToggle } from './LayoutEditToggle';
-import { useLayoutEditing } from '../hooks/useLayoutEditing';
-import { useSurfaceLayout, reorderSurface, type Surface } from '../hooks/useSurfaceLayout';
+import { useState, type ReactNode } from "react";
+import { LayoutSortable, LayoutItem } from "./LayoutSortable";
+import { LayoutEditToggle } from "./LayoutEditToggle";
+import { useLayoutEditing } from "../hooks/useLayoutEditing";
+import {
+  useSurfaceLayout,
+  reorderSurface,
+  type Surface,
+} from "../hooks/useSurfaceLayout";
 export function SurfacePanels({
   surface,
   panels,
@@ -16,8 +20,8 @@ export function SurfacePanels({
   const order = useSurfaceLayout(surface).filter(
     (id) => panels[id] != null && panels[id] !== false,
   );
-  const [error, setError] = useState('');
-  if (surface === 'diary') {
+  const [error, setError] = useState("");
+  if (surface === "diary") {
     return (
       <div className="min-w-0 max-w-full space-y-5">
         {panels.title}
@@ -60,14 +64,19 @@ export function SurfacePanels({
         onChange={(next) => {
           try {
             reorderSurface(surface, next);
-            setError('');
+            setError("");
           } catch {
-            setError('Não foi possível salvar o layout.');
+            setError("Não foi possível salvar o layout.");
           }
         }}
       >
         {order.map((id) => (
-          <LayoutItem key={id} id={id} label={labels[id] ?? id} enabled={editing}>
+          <LayoutItem
+            key={id}
+            id={id}
+            label={labels[id] ?? id}
+            enabled={editing}
+          >
             {panels[id]}
           </LayoutItem>
         ))}

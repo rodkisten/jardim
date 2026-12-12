@@ -6,13 +6,20 @@ let snapshot: readonly PerformanceSample[] = [];
 const LIMIT = 200;
 
 export function recordPerformance(name: string, started: number) {
-  samples.push({ name, duration: Math.max(0, performance.now() - started), at: Date.now() });
+  samples.push({
+    name,
+    duration: Math.max(0, performance.now() - started),
+    at: Date.now(),
+  });
   if (samples.length > LIMIT) samples.shift();
   snapshot = [...samples];
   for (const listener of listeners) listener();
 }
 
-export async function measureAsync<T>(name: string, run: () => Promise<T>): Promise<T> {
+export async function measureAsync<T>(
+  name: string,
+  run: () => Promise<T>,
+): Promise<T> {
   const started = performance.now();
   try {
     return await run();
@@ -52,7 +59,11 @@ export function endInputSample(started: number | undefined) {
   const ended = performance.now();
   setTimeout(() => {
     if (!listeners.size) return;
-    samples.push({ name: 'codemirror.callback', duration: ended - started, at: Date.now() });
+    samples.push({
+      name: "codemirror.callback",
+      duration: ended - started,
+      at: Date.now(),
+    });
     if (samples.length > LIMIT) samples.shift();
     snapshot = [...samples];
     for (const listener of listeners) listener();

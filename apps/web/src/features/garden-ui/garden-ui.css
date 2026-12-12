@@ -1,5 +1,7 @@
 /* Garden Atmosphere: neutral mineral surfaces, chromatic light and solid accents. */
-.garden-feed-preview .garden-feed-intro :is(h1, h2, h3, h4, h5, h6, p, blockquote, ul, ol) {
+.garden-feed-preview
+  .garden-feed-intro
+  :is(h1, h2, h3, h4, h5, h6, p, blockquote, ul, ol) {
   margin-block: 0;
   font-size: inherit;
   line-height: inherit;
@@ -15,29 +17,34 @@
 }
 
 @property --garden-preview-accent {
-  syntax: '<color>';
+  syntax: "<color>";
   inherits: true;
   initial-value: #888888;
 }
 @property --garden-atmosphere-intensity {
-  syntax: '<percentage>';
+  syntax: "<percentage>";
   inherits: true;
   initial-value: 12%;
 }
 @property --garden-atmosphere-grain {
-  syntax: '<number>';
+  syntax: "<number>";
   inherits: true;
   initial-value: 0.04;
 }
 @media (prefers-reduced-motion: no-preference) {
   .garden-theme-preview .garden-theme-scope[style] {
-    transition: --garden-preview-accent 240ms ease, --garden-atmosphere-intensity 180ms ease, --garden-atmosphere-grain 180ms ease;
+    transition:
+      --garden-preview-accent 240ms ease,
+      --garden-atmosphere-intensity 180ms ease,
+      --garden-atmosphere-grain 180ms ease;
   }
   .garden-theme-preview .garden-ui-card {
-    transition: color 240ms ease, border-color 240ms ease;
+    transition:
+      color 240ms ease,
+      border-color 240ms ease;
   }
 }
-.garden-theme-studio input[type='range'] {
+.garden-theme-studio input[type="range"] {
   min-height: 44px;
 }
 :root {
@@ -47,7 +54,7 @@
   --garden-atmosphere-muted: #292a2f;
   --garden-atmosphere-border: #38393e;
 }
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   --garden-atmosphere-base: #fafafa;
   --garden-atmosphere-ink: #18191c;
   --garden-atmosphere-secondary: #52545b;
@@ -55,30 +62,50 @@
   --garden-atmosphere-border: #dbdce0;
 }
 .garden-ui-card,
-[data-garden-atmosphere='true'] {
+[data-garden-atmosphere="true"] {
   position: relative;
   isolation: isolate;
 }
 .garden-ui-card::before,
-[data-garden-atmosphere='true']::before {
-  content: '';
+[data-garden-atmosphere="true"]::before {
+  content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--garden-atmosphere-grain, .04);
+  opacity: var(--garden-atmosphere-grain, 0.04);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }
 @media (forced-colors: active) {
   .garden-ui-card::before,
-  [data-garden-atmosphere='true']::before { display: none; }
+  [data-garden-atmosphere="true"]::before {
+    display: none;
+  }
 }
-[data-garden-atmosphere='true'] {
+[data-garden-atmosphere="true"] {
   background: var(--garden-atmosphere-base, var(--card));
   background:
-    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-atmosphere-secondary, #888888) var(--garden-atmosphere-intensity, 12%), var(--garden-atmosphere-base, var(--card))), transparent 65%),
-    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-atmosphere-secondary, #888888) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-atmosphere-base, var(--card))), transparent 65%),
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(
+        in oklab,
+        var(--garden-atmosphere-secondary, #888888)
+          var(--garden-atmosphere-intensity, 12%),
+        var(--garden-atmosphere-base, var(--card))
+      ),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      color-mix(
+        in oklab,
+        var(--garden-atmosphere-secondary, #888888)
+          calc(var(--garden-atmosphere-intensity, 12%) * 0.65),
+        var(--garden-atmosphere-base, var(--card))
+      ),
+      transparent 65%
+    ),
     var(--garden-atmosphere-base, var(--card));
   color: var(--garden-foreground, var(--foreground));
 }
@@ -94,8 +121,26 @@
   border-radius: 20px;
   background: var(--garden-card, var(--card));
   background:
-    radial-gradient(ellipse at 0% 0%, color-mix(in oklab, var(--garden-primary, var(--primary)) var(--garden-atmosphere-intensity, 12%), var(--garden-card, var(--card))), transparent 65%),
-    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--garden-primary, var(--primary)) calc(var(--garden-atmosphere-intensity, 12%) * .65), var(--garden-card, var(--card))), transparent 65%),
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(
+        in oklab,
+        var(--garden-primary, var(--primary))
+          var(--garden-atmosphere-intensity, 12%),
+        var(--garden-card, var(--card))
+      ),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      color-mix(
+        in oklab,
+        var(--garden-primary, var(--primary))
+          calc(var(--garden-atmosphere-intensity, 12%) * 0.65),
+        var(--garden-card, var(--card))
+      ),
+      transparent 65%
+    ),
     var(--garden-card, var(--card));
   color: var(--garden-foreground, var(--foreground));
   font-family: var(--jardim-font-interface, system-ui, sans-serif);
@@ -173,11 +218,11 @@
   padding: 10px;
   min-width: 0;
 }
-.garden-ui-card [data-slot='progress'] {
+.garden-ui-card [data-slot="progress"] {
   height: 6px;
   background: var(--garden-muted, var(--muted));
 }
-.garden-ui-card [data-slot='progress-indicator'] {
+.garden-ui-card [data-slot="progress-indicator"] {
   background: var(--garden-primary, var(--primary));
   border-radius: inherit;
   transition: transform 220ms ease;
@@ -186,11 +231,11 @@
   outline: 2px solid var(--ring, var(--garden-primary, var(--primary)));
   outline-offset: 2px;
 }
-.garden-ui-card [data-slot='button'][data-variant='outline'] {
+.garden-ui-card [data-slot="button"][data-variant="outline"] {
   border-color: var(--garden-line);
   background: var(--garden-subtle);
 }
-.garden-ui-card [data-slot='button'] {
+.garden-ui-card [data-slot="button"] {
   min-height: 36px;
   border-radius: 8px;
 }
@@ -226,17 +271,17 @@
   margin: 0;
 }
 @container (min-width: 300px) {
-  .garden-ui-grid-inner:not([data-columns='1']) {
+  .garden-ui-grid-inner:not([data-columns="1"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container (min-width: 490px) {
-  .garden-ui-grid-inner:is([data-columns='3'], [data-columns='4']) {
+  .garden-ui-grid-inner:is([data-columns="3"], [data-columns="4"]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @container (min-width: 660px) {
-  .garden-ui-grid-inner[data-columns='4'] {
+  .garden-ui-grid-inner[data-columns="4"] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -270,10 +315,14 @@
   flex: none;
   border-radius: 5px;
   border: 1px solid
-    color-mix(in oklab, var(--garden-foreground, var(--foreground)) 35%, var(--garden-line));
+    color-mix(
+      in oklab,
+      var(--garden-foreground, var(--foreground)) 35%,
+      var(--garden-line)
+    );
   background: var(--background);
 }
-.garden-ui-card .garden-ui-checkbox[data-state='checked'] {
+.garden-ui-card .garden-ui-checkbox[data-state="checked"] {
   background: var(--garden-primary, var(--primary));
   color: var(--garden-primary-foreground, var(--primary-foreground));
   border-color: var(--garden-primary, var(--primary));
@@ -372,7 +421,7 @@
   font-variant-numeric: tabular-nums;
   padding: 2px;
 }
-.garden-ui-card .garden-ui-day[aria-pressed='true'] {
+.garden-ui-card .garden-ui-day[aria-pressed="true"] {
   background: var(--garden-primary, var(--primary));
   color: var(--garden-primary-foreground, var(--primary-foreground));
   font-weight: 650;
@@ -394,14 +443,14 @@
   min-width: 0;
   gap: 12px;
 }
-.garden-ui-card .garden-ui-tabs [data-slot='tabs-list'] {
+.garden-ui-card .garden-ui-tabs [data-slot="tabs-list"] {
   max-width: 100%;
   width: max-content;
   height: auto;
   min-height: 38px;
   border: 1px solid var(--garden-line);
 }
-.garden-ui-card .garden-ui-tabs [data-slot='tabs-trigger'] {
+.garden-ui-card .garden-ui-tabs [data-slot="tabs-trigger"] {
   min-height: 34px;
   min-width: 64px;
   padding-inline: 10px;
@@ -422,7 +471,7 @@
   color: var(--garden-muted-foreground, var(--muted-foreground));
   transition: transform 180ms ease;
 }
-.garden-ui-card .garden-ui-accordion-trigger[data-state='open'] svg {
+.garden-ui-card .garden-ui-accordion-trigger[data-state="open"] svg {
   transform: rotate(180deg);
 }
 .garden-ui-card .garden-ui-table {
@@ -475,43 +524,48 @@
 }
 .garden-ui-card .garden-ui-badge {
   color: var(--garden-tone);
-  background: color-mix(in oklab, var(--garden-tone) 11%, var(--garden-card, var(--card)));
-  border: 1px solid color-mix(in oklab, var(--garden-tone) 22%, var(--garden-line));
+  background: color-mix(
+    in oklab,
+    var(--garden-tone) 11%,
+    var(--garden-card, var(--card))
+  );
+  border: 1px solid
+    color-mix(in oklab, var(--garden-tone) 22%, var(--garden-line));
 }
 .garden-ui-card,
 .garden-ui-card [data-tone] {
   --garden-tone: var(--garden-muted-foreground, var(--muted-foreground));
 }
-.garden-ui-card[data-tone='info'],
-.garden-ui-card [data-tone='info'] {
+.garden-ui-card[data-tone="info"],
+.garden-ui-card [data-tone="info"] {
   --garden-tone: #708eb7;
 }
-.garden-ui-card[data-tone='success'],
-.garden-ui-card [data-tone='success'] {
+.garden-ui-card[data-tone="success"],
+.garden-ui-card [data-tone="success"] {
   --garden-tone: #4a9271;
 }
-.garden-ui-card[data-tone='warning'],
-.garden-ui-card [data-tone='warning'] {
+.garden-ui-card[data-tone="warning"],
+.garden-ui-card [data-tone="warning"] {
   --garden-tone: #ad812c;
 }
-.garden-ui-card[data-tone='error'],
-.garden-ui-card [data-tone='error'] {
+.garden-ui-card[data-tone="error"],
+.garden-ui-card [data-tone="error"] {
   --garden-tone: #c35c63;
 }
-:root:not([data-theme='light']) .garden-ui-card[data-tone='info'],
-:root:not([data-theme='light']) .garden-ui-card [data-tone='info'] {
+:root:not([data-theme="light"]) .garden-ui-card[data-tone="info"],
+:root:not([data-theme="light"]) .garden-ui-card [data-tone="info"] {
   --garden-tone: #9db8de;
 }
-:root:not([data-theme='light']) .garden-ui-card[data-tone='success'],
-:root:not([data-theme='light']) .garden-ui-card [data-tone='success'] {
+:root:not([data-theme="light"]) .garden-ui-card[data-tone="success"],
+:root:not([data-theme="light"]) .garden-ui-card [data-tone="success"] {
   --garden-tone: #8bcfa9;
 }
-:root:not([data-theme='light']) .garden-ui-card[data-tone='warning'],
-:root:not([data-theme='light']) .garden-ui-card [data-tone='warning'] {
+:root:not([data-theme="light"]) .garden-ui-card[data-tone="warning"],
+:root:not([data-theme="light"]) .garden-ui-card [data-tone="warning"] {
   --garden-tone: #e7bf70;
 }
-:root:not([data-theme='light']) .garden-ui-card[data-tone='error'],
-:root:not([data-theme='light']) .garden-ui-card [data-tone='error'] {
+:root:not([data-theme="light"]) .garden-ui-card[data-tone="error"],
+:root:not([data-theme="light"]) .garden-ui-card [data-tone="error"] {
   --garden-tone: #f29b9f;
 }
 .garden-ui-card[data-tone] {
@@ -556,7 +610,7 @@
   color: var(--garden-muted-foreground, var(--muted-foreground));
   text-align: left;
 }
-.garden-ui-card .garden-ui-chart-choice[aria-pressed='true'] {
+.garden-ui-card .garden-ui-chart-choice[aria-pressed="true"] {
   border-color: var(--garden-line);
   background: var(--garden-subtle);
   color: var(--garden-foreground, var(--foreground));
@@ -580,7 +634,7 @@
   min-width: 0;
   padding-bottom: 22px;
 }
-.garden-ui-card .garden-ui-timeline-event[data-last='true'] {
+.garden-ui-card .garden-ui-timeline-event[data-last="true"] {
   padding-bottom: 0;
 }
 .garden-ui-card .garden-ui-timeline-date {
@@ -609,7 +663,7 @@
   position: relative;
 }
 .garden-ui-card .garden-ui-timeline-marker::before {
-  content: '';
+  content: "";
   width: 8px;
   height: 8px;
   margin-top: 5px;
@@ -617,16 +671,20 @@
   background: var(--garden-primary, var(--primary));
   z-index: 1;
 }
-.garden-ui-card .garden-ui-timeline-marker:not([data-last='true'])::after {
-  content: '';
+.garden-ui-card .garden-ui-timeline-marker:not([data-last="true"])::after {
+  content: "";
   position: absolute;
   top: 13px;
   bottom: -5px;
   width: 1px;
-  background: color-mix(in oklab, var(--garden-primary, var(--primary)) 28%, var(--garden-line));
+  background: color-mix(
+    in oklab,
+    var(--garden-primary, var(--primary)) 28%,
+    var(--garden-line)
+  );
 }
 @media (hover: hover) and (pointer: fine) {
-  .garden-ui-card .garden-ui-day:not([aria-pressed='true']):hover,
+  .garden-ui-card .garden-ui-day:not([aria-pressed="true"]):hover,
   .garden-ui-card .garden-ui-chart-choice:hover,
   .garden-ui-card .garden-ui-check-row:hover {
     background: var(--garden-subtle);
@@ -644,14 +702,27 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .garden-ui-card:not(.garden-ui-card .garden-ui-card) {
-    animation: garden-widget-enter 240ms cubic-bezier(.2, .75, .25, 1) both;
+    animation: garden-widget-enter 240ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
   }
-  .garden-ui-card :is(.garden-ui-checkbox, .garden-ui-day, .garden-ui-chart-choice, [data-slot='button']) {
-    transition: scale 120ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  .garden-ui-card
+    :is(
+      .garden-ui-checkbox,
+      .garden-ui-day,
+      .garden-ui-chart-choice,
+      [data-slot="button"]
+    ) {
+    transition:
+      scale 120ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
   }
-  .garden-ui-card :is(.garden-ui-day, .garden-ui-chart-choice, [data-slot='button']):not(:disabled):active,
+  .garden-ui-card
+    :is(.garden-ui-day, .garden-ui-chart-choice, [data-slot="button"]):not(
+      :disabled
+    ):active,
   .garden-ui-card .garden-ui-check-row:active .garden-ui-checkbox {
-    scale: .96;
+    scale: 0.96;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -708,6 +779,6 @@
   color: var(--garden-foreground, var(--foreground));
 }
 
-:root:not([data-theme='light']) .garden-ui-card {
+:root:not([data-theme="light"]) .garden-ui-card {
   --garden-success: #8bcfa9;
 }

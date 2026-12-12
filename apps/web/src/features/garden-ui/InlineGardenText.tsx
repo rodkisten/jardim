@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef } from "react";
 
 export function InlineGardenText({
   value,
@@ -9,7 +9,7 @@ export function InlineGardenText({
   value: string;
   label: string;
   onSave?: (value: string) => void;
-  inputMode?: 'decimal';
+  inputMode?: "decimal";
 }) {
   const cancelled = useRef(false);
   if (!onSave) return <>{value}</>;
@@ -29,14 +29,14 @@ export function InlineGardenText({
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape' || event.key === 'Enter') {
+        if (event.key === "Escape" || event.key === "Enter") {
           event.preventDefault();
-          cancelled.current = event.key === 'Escape';
+          cancelled.current = event.key === "Escape";
           event.currentTarget.blur();
         }
       }}
       onBlur={(event) => {
-        const next = event.currentTarget.textContent ?? '';
+        const next = event.currentTarget.textContent ?? "";
         event.currentTarget.textContent = value;
         if (!cancelled.current && next !== value) onSave(next);
       }}

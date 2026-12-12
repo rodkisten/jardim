@@ -1,28 +1,28 @@
-import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
-import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
+import { LayoutSortable, LayoutItem } from "../../../components/LayoutSortable";
+import { Button, Card, CardContent, Input } from "@rodkisten/girassol/react";
 import {
   useInsightSettings,
   updateInsights,
   resetInsights,
   exportInsightSettings,
   importInsightSettings,
-} from '../../../hooks/useInsightSettings';
-import { useState } from 'react';
+} from "../../../hooks/useInsightSettings";
+import { useState } from "react";
 const labels = {
-  metadata: 'Identificação musical',
-  atlas: 'Atlas',
-  atmosphere: 'Atmosfera',
-  helios: 'Hélios',
-  sophia: 'Sophia Studio',
-  discoveries: 'Descobertas',
-  constellations: 'Constelações',
-  chronos: 'Chronos',
-  harmonia: 'Harmonia',
-  explorer: 'Explorer',
+  metadata: "Identificação musical",
+  atlas: "Atlas",
+  atmosphere: "Atmosfera",
+  helios: "Hélios",
+  sophia: "Sophia Studio",
+  discoveries: "Descobertas",
+  constellations: "Constelações",
+  chronos: "Chronos",
+  harmonia: "Harmonia",
+  explorer: "Explorer",
 };
 export function InsightSettingsPanel() {
   const settings = useInsightSettings();
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [pending, setPending] = useState<unknown>(null);
   function move(index: number, delta: number) {
     const order = [...settings.order];
@@ -34,9 +34,9 @@ export function InsightSettingsPanel() {
   function change(next: typeof settings) {
     try {
       updateInsights(next);
-      setError('');
+      setError("");
     } catch {
-      setError('Não foi possível salvar a preferência.');
+      setError("Não foi possível salvar a preferência.");
     }
   }
   return (
@@ -44,10 +44,13 @@ export function InsightSettingsPanel() {
       <CardContent className="space-y-3">
         <h2 className="font-semibold">Jardim Insights</h2>
         <p className="text-xs text-muted-foreground">
-          Escolha as ferramentas visíveis. Desativar não exclui dados. Consentimentos externos
-          continuam separados.
+          Escolha as ferramentas visíveis. Desativar não exclui dados.
+          Consentimentos externos continuam separados.
         </p>
-        <LayoutSortable order={settings.order} onChange={(order) => change({ ...settings, order })}>
+        <LayoutSortable
+          order={settings.order}
+          onChange={(order) => change({ ...settings, order })}
+        >
           {settings.order.map((id, index) => (
             <LayoutItem key={id} id={id} label={labels[id]}>
               <div className="flex items-center gap-1">
@@ -55,7 +58,7 @@ export function InsightSettingsPanel() {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-label={'Subir ' + labels[id]}
+                  aria-label={"Subir " + labels[id]}
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
                 >
@@ -65,13 +68,16 @@ export function InsightSettingsPanel() {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-label={'Descer ' + labels[id]}
+                  aria-label={"Descer " + labels[id]}
                   disabled={index === settings.order.length - 1}
                   onClick={() => move(index, 1)}
                 >
                   ↓
                 </Button>
-                <label key={id} className="flex flex-1 items-center justify-between gap-2 text-sm">
+                <label
+                  key={id}
+                  className="flex flex-1 items-center justify-between gap-2 text-sm"
+                >
                   {labels[id]}
                   <input
                     type="checkbox"
@@ -79,7 +85,10 @@ export function InsightSettingsPanel() {
                     onChange={(e) =>
                       change({
                         ...settings,
-                        sections: { ...settings.sections, [id]: e.target.checked },
+                        sections: {
+                          ...settings.sections,
+                          [id]: e.target.checked,
+                        },
                       })
                     }
                   />
@@ -96,7 +105,8 @@ export function InsightSettingsPanel() {
             onChange={(e) =>
               change({
                 ...settings,
-                density: e.target.value === 'compact' ? 'compact' : 'comfortable',
+                density:
+                  e.target.value === "compact" ? "compact" : "comfortable",
               })
             }
           >
@@ -124,7 +134,10 @@ export function InsightSettingsPanel() {
             className="block w-full rounded-lg border border-border bg-background p-2 text-base"
             value={settings.hemisphere}
             onChange={(e) =>
-              change({ ...settings, hemisphere: e.target.value as typeof settings.hemisphere })
+              change({
+                ...settings,
+                hemisphere: e.target.value as typeof settings.hemisphere,
+              })
             }
           >
             <option value="">Desconhecido</option>
@@ -136,16 +149,16 @@ export function InsightSettingsPanel() {
           <summary className="font-medium">Parâmetros analíticos</summary>
           {(
             [
-              ['moodHours', 'Janela de humor (horas)', 3, 1, 24, 1],
-              ['entityMin', 'Escutas da entidade', 10, 5, 100, 1],
-              ['baselineMin', 'Escutas externas', 30, 10, 500, 1],
-              ['contextMin', 'Ocorrências por grupo', 5, 3, 100, 1],
-              ['liftMin', 'Razão mínima', 1.5, 1, 5, 0.1],
-              ['differenceMin', 'Diferença mínima (p.p.)', 10, 1, 100, 1],
-              ['nodeMin', 'Escutas por música', 5, 3, 100, 1],
-              ['sharedMin', 'Dimensões compartilhadas', 2, 1, 4, 1],
-              ['similarityMin', 'Similaridade mínima (%)', 65, 0, 100, 1],
-              ['neighborLimit', 'Vizinhas', 8, 1, 20, 1],
+              ["moodHours", "Janela de humor (horas)", 3, 1, 24, 1],
+              ["entityMin", "Escutas da entidade", 10, 5, 100, 1],
+              ["baselineMin", "Escutas externas", 30, 10, 500, 1],
+              ["contextMin", "Ocorrências por grupo", 5, 3, 100, 1],
+              ["liftMin", "Razão mínima", 1.5, 1, 5, 0.1],
+              ["differenceMin", "Diferença mínima (p.p.)", 10, 1, 100, 1],
+              ["nodeMin", "Escutas por música", 5, 3, 100, 1],
+              ["sharedMin", "Dimensões compartilhadas", 2, 1, 4, 1],
+              ["similarityMin", "Similaridade mínima (%)", 65, 0, 100, 1],
+              ["neighborLimit", "Vizinhas", 8, 1, 20, 1],
             ] as const
           ).map(([key, label, _default, min, max, step]) => (
             <label key={key} className="block text-sm">
@@ -172,21 +185,27 @@ export function InsightSettingsPanel() {
           ))}
         </details>
         <details className="space-y-2">
-          <summary className="font-medium">Contexto e inteligência artificial</summary>
+          <summary className="font-medium">
+            Contexto e inteligência artificial
+          </summary>
           <label className="block text-sm">
             Fuso padrão Chronos
             <Input
               key={settings.chronosZone}
               defaultValue={settings.chronosZone}
               placeholder="America/Sao_Paulo"
-              onBlur={(e) => change({ ...settings, chronosZone: e.target.value.trim() })}
+              onBlur={(e) =>
+                change({ ...settings, chronosZone: e.target.value.trim() })
+              }
             />
           </label>
           <label className="flex gap-2 text-sm">
             <input
               type="checkbox"
               checked={settings.sophiaAI}
-              onChange={(e) => change({ ...settings, sophiaAI: e.target.checked })}
+              onChange={(e) =>
+                change({ ...settings, sophiaAI: e.target.checked })
+              }
             />
             Permitir interpretação por IA (consentimento por consulta)
           </label>
@@ -198,7 +217,7 @@ export function InsightSettingsPanel() {
               onChange={(e) =>
                 change({
                   ...settings,
-                  sophiaModel: e.target.value === 'fast' ? 'fast' : 'advanced',
+                  sophiaModel: e.target.value === "fast" ? "fast" : "advanced",
                 })
               }
             >
@@ -208,8 +227,8 @@ export function InsightSettingsPanel() {
           </label>
           {(
             [
-              ['slowBpm', 'BPM de música lenta', 500],
-              ['sophiaLimit', 'Resultados Sophia', 100],
+              ["slowBpm", "BPM de música lenta", 500],
+              ["sophiaLimit", "Resultados Sophia", 100],
             ] as const
           ).map(([key, label, max]) => (
             <label key={key} className="block text-sm">
@@ -220,17 +239,27 @@ export function InsightSettingsPanel() {
                 min={1}
                 max={max}
                 defaultValue={settings[key]}
-                onBlur={(e) => change({ ...settings, [key]: Number(e.target.value) })}
+                onBlur={(e) =>
+                  change({ ...settings, [key]: Number(e.target.value) })
+                }
               />
             </label>
           ))}
           <p className="text-sm font-medium">Limites solares (graus)</p>
           <p className="text-xs text-muted-foreground">
-            Quatro limites crescentes, de noite até dia. Ajuste e saia do campo para salvar.
+            Quatro limites crescentes, de noite até dia. Ajuste e saia do campo
+            para salvar.
           </p>
           {settings.solar.map((value, i) => (
             <label key={i} className="block text-sm">
-              {['Noite / crepúsculo', 'Crepúsculo / azul', 'Azul / dourada', 'Dourada / dia'][i]}
+              {
+                [
+                  "Noite / crepúsculo",
+                  "Crepúsculo / azul",
+                  "Azul / dourada",
+                  "Dourada / dia",
+                ][i]
+              }
               <Input
                 key={value}
                 type="number"
@@ -249,19 +278,21 @@ export function InsightSettingsPanel() {
         <details className="space-y-2">
           <summary className="font-medium">Backup de preferências</summary>
           <p className="text-xs text-muted-foreground">
-            Somente configurações do Insights, sem histórico, locais, consultas salvas ou
-            consentimentos.
+            Somente configurações do Insights, sem histórico, locais, consultas
+            salvas ou consentimentos.
           </p>
           <Button
             type="button"
             variant="outline"
             onClick={() => {
               const url = URL.createObjectURL(
-                new Blob([exportInsightSettings()], { type: 'application/json' }),
+                new Blob([exportInsightSettings()], {
+                  type: "application/json",
+                }),
               );
-              const a = document.createElement('a');
+              const a = document.createElement("a");
               a.href = url;
-              a.download = 'jardim-insights-settings.json';
+              a.download = "jardim-insights-settings.json";
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 1000);
             }}
@@ -276,37 +307,43 @@ export function InsightSettingsPanel() {
               className="block w-full text-xs"
               onChange={async (e) => {
                 const file = e.target.files?.[0];
-                e.target.value = '';
+                e.target.value = "";
                 setPending(null);
                 if (!file) return;
                 try {
                   if (file.size > 65536) throw Error();
                   setPending(JSON.parse(await file.text()));
-                  setError('');
+                  setError("");
                 } catch {
-                  setError('Arquivo inválido.');
+                  setError("Arquivo inválido.");
                 }
               }}
             />
           </label>
           {pending !== null && (
             <div className="space-y-2">
-              <p className="text-xs">Substituir preferências atuais pelo arquivo?</p>
+              <p className="text-xs">
+                Substituir preferências atuais pelo arquivo?
+              </p>
               <Button
                 type="button"
                 onClick={() => {
                   try {
                     importInsightSettings(pending);
                     setPending(null);
-                    setError('');
+                    setError("");
                   } catch {
-                    setError('Backup incompatível.');
+                    setError("Backup incompatível.");
                   }
                 }}
               >
                 Confirmar importação
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setPending(null)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setPending(null)}
+              >
                 Cancelar
               </Button>
             </div>
@@ -318,9 +355,9 @@ export function InsightSettingsPanel() {
           onClick={() => {
             try {
               resetInsights();
-              setError('');
+              setError("");
             } catch {
-              setError('Falha ao restaurar.');
+              setError("Falha ao restaurar.");
             }
           }}
         >

@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { searchCities, type AstroCity } from '../../../utils/astro-geography';
-export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => void }) {
-  const [text, setText] = useState(''),
-    [query, setQuery] = useState('');
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { searchCities, type AstroCity } from "../../../utils/astro-geography";
+export function AstroCityPicker({
+  onSelect,
+}: {
+  onSelect: (city: AstroCity) => void;
+}) {
+  const [text, setText] = useState(""),
+    [query, setQuery] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setQuery(text.trim()), 400);
     return () => clearTimeout(timer);
   }, [text]);
   const result = useQuery({
-    queryKey: ['astro-cities', query],
+    queryKey: ["astro-cities", query],
     queryFn: ({ signal }) => searchCities(query, signal),
     enabled: query.length >= 3,
     staleTime: 86400000,
@@ -24,7 +28,7 @@ export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => v
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            setQuery('');
+            setQuery("");
           }}
           placeholder="Cidade de nascimento"
           autoCapitalize="off"
@@ -41,9 +45,13 @@ export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => v
       >
         Buscar no Open-Meteo
       </button>
-      <p className="text-xs">Somente o nome pesquisado será enviado ao serviço externo.</p>
+      <p className="text-xs">
+        Somente o nome pesquisado será enviado ao serviço externo.
+      </p>
       {query && result.isFetching && <p>Buscando…</p>}
-      {query && result.isError && <p role="alert">Busca indisponível. Use os campos manuais.</p>}
+      {query && result.isError && (
+        <p role="alert">Busca indisponível. Use os campos manuais.</p>
+      )}
       {query &&
         result.data?.map((c) => (
           <button
@@ -52,8 +60,8 @@ export function AstroCityPicker({ onSelect }: { onSelect: (city: AstroCity) => v
             className="block w-full rounded-lg border border-violet-400/30 p-2 text-left text-sm"
             onClick={() => {
               onSelect(c);
-              setQuery('');
-              setText('');
+              setQuery("");
+              setText("");
             }}
           >
             {c.label}

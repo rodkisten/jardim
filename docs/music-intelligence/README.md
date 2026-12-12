@@ -97,7 +97,7 @@ Entidades propostas: MusicTrack, MusicArtist, MusicAlbum, MusicPlaylist, Listeni
 interface MusicFeature<T> {
   value: T;
   provider: string;
-  method: 'analysis' | 'catalog' | 'inference' | 'manual';
+  method: "analysis" | "catalog" | "inference" | "manual";
   confidence?: number;
   modelVersion?: string;
   updatedAt: string;

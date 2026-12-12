@@ -1,16 +1,18 @@
-import { aspectTypes, calculateSky, signs } from './astro-engine';
-import { natalAxes, type HouseSystem } from './astro-houses';
-export const elements = ['Fogo', 'Terra', 'Ar', 'Água'] as const;
-export const modalities = ['Cardinal', 'Fixa', 'Mutável'] as const;
+import { aspectTypes, calculateSky, signs } from "./astro-engine";
+import { natalAxes, type HouseSystem } from "./astro-houses";
+export const elements = ["Fogo", "Terra", "Ar", "Água"] as const;
+export const modalities = ["Cardinal", "Fixa", "Mutável"] as const;
 export function natalDetails(
   instant: string,
   latitude?: number | null,
   longitude?: number | null,
-  system: HouseSystem = 'equal',
+  system: HouseSystem = "equal",
 ) {
   const sky = calculateSky(instant);
   const axes =
-    latitude != null && longitude != null ? natalAxes(instant, latitude, longitude, system) : null;
+    latitude != null && longitude != null
+      ? natalAxes(instant, latitude, longitude, system)
+      : null;
   const planets = sky.positions.map((p) => ({
     name: p.name,
     element: elements[signs.indexOf(p.sign) % 4],
@@ -21,9 +23,20 @@ export function natalDetails(
     system,
     planets,
     axes: axes
-      ? { asc: axes.asc, mc: axes.mc, desc: axes.desc, ic: axes.ic, cusps: axes.cusps }
+      ? {
+          asc: axes.asc,
+          mc: axes.mc,
+          desc: axes.desc,
+          ic: axes.ic,
+          cusps: axes.cusps,
+        }
       : undefined,
-    aspects: sky.aspects.map((a) => ({ a: a.a, b: a.b, name: a.name, deviation: a.deviation })),
+    aspects: sky.aspects.map((a) => ({
+      a: a.a,
+      b: a.b,
+      name: a.name,
+      deviation: a.deviation,
+    })),
     elements: elements.map((name) => ({
       name,
       count: planets.filter((p) => p.element === name).length,
@@ -35,12 +48,16 @@ export function natalDetails(
   };
 }
 type Position = { name: string; longitude: number };
-export function transitAspects(natal: readonly Position[], current: readonly Position[]) {
+export function transitAspects(
+  natal: readonly Position[],
+  current: readonly Position[],
+) {
   return current
     .flatMap((transit) =>
       natal.flatMap((birth) => {
         const distance = Math.abs(
-          ((((transit.longitude - birth.longitude + 180) % 360) + 360) % 360) - 180,
+          ((((transit.longitude - birth.longitude + 180) % 360) + 360) % 360) -
+            180,
         );
         return aspectTypes
           .filter((type) => Math.abs(distance - type.angle) <= type.orb)
@@ -59,12 +76,17 @@ export function astroContext(
   natalInstant?: string,
   latitude?: number | null,
   longitude?: number | null,
-  system: HouseSystem = 'equal',
+  system: HouseSystem = "equal",
 ) {
   const current = calculateSky(instant);
   const natal = natalInstant ? calculateSky(natalInstant) : undefined;
   const positions = (sky: ReturnType<typeof calculateSky>) =>
-    sky.positions.map(({ name, sign, degree, retrograde }) => ({ name, sign, degree, retrograde }));
+    sky.positions.map(({ name, sign, degree, retrograde }) => ({
+      name,
+      sign,
+      degree,
+      retrograde,
+    }));
   return {
     instant,
     positions: positions(current),
@@ -72,7 +94,9 @@ export function astroContext(
     natalDetails: natalInstant
       ? natalDetails(natalInstant, latitude, longitude, system)
       : undefined,
-    transits: natal ? transitAspects(natal.positions, current.positions).slice(0, 20) : [],
+    transits: natal
+      ? transitAspects(natal.positions, current.positions).slice(0, 20)
+      : [],
     lunar: { phase: current.phase, illumination: current.illumination },
   };
 }

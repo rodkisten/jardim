@@ -83,7 +83,7 @@
 
 /* Shared selection surface, with no layout changes during animation. */
 .jardim-timeline .timeline-modes::before {
-  content: '';
+  content: "";
   position: absolute;
   inset-block: 4px;
   left: 4px;

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { openEpubZip } from './epub-zip';
+import { describe, expect, it } from "vitest";
+import { openEpubZip } from "./epub-zip";
 
 /** Minimal stored ZIP fixture with a central directory and local header. */
 function fixture(path: string, body: string) {
@@ -9,8 +9,10 @@ function fixture(path: string, body: string) {
   const end = central + 46 + name.length;
   const bytes = new Uint8Array(end + 22);
   const view = new DataView(bytes.buffer);
-  const u16 = (offset: number, value: number) => view.setUint16(offset, value, true);
-  const u32 = (offset: number, value: number) => view.setUint32(offset, value, true);
+  const u16 = (offset: number, value: number) =>
+    view.setUint16(offset, value, true);
+  const u32 = (offset: number, value: number) =>
+    view.setUint32(offset, value, true);
   u32(0, 0x04034b50);
   u16(4, 20);
   u32(18, data.length);
@@ -32,15 +34,21 @@ function fixture(path: string, body: string) {
   return bytes;
 }
 
-describe('EPUB ZIP integration', () => {
-  it('reads a stored XHTML chapter from a binary archive', async () => {
-    const archive = openEpubZip(fixture('OPS/chapter.xhtml', '<p>Fé e razão</p>'));
-    expect(await archive.readText('OPS/chapter.xhtml')).toBe('<p>Fé e razão</p>');
+describe("EPUB ZIP integration", () => {
+  it("reads a stored XHTML chapter from a binary archive", async () => {
+    const archive = openEpubZip(
+      fixture("OPS/chapter.xhtml", "<p>Fé e razão</p>"),
+    );
+    expect(await archive.readText("OPS/chapter.xhtml")).toBe(
+      "<p>Fé e razão</p>",
+    );
   });
-  it('rejects traversal in binary archive entries', () => {
-    expect(() => openEpubZip(fixture('../chapter.xhtml', 'text'))).toThrow();
+  it("rejects traversal in binary archive entries", () => {
+    expect(() => openEpubZip(fixture("../chapter.xhtml", "text"))).toThrow();
   });
-  it('rejects truncated archives', () => {
-    expect(() => openEpubZip(fixture('chapter.xhtml', 'text').slice(0, -1))).toThrow();
+  it("rejects truncated archives", () => {
+    expect(() =>
+      openEpubZip(fixture("chapter.xhtml", "text").slice(0, -1)),
+    ).toThrow();
   });
 });

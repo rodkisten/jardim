@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Button, Input } from '@rodkisten/girassol/react';
+import { useState } from "react";
+import { Button, Input } from "@rodkisten/girassol/react";
 import {
   findRecordings,
   spotifyTrack,
   type RecordingCandidate,
-} from '../../../utils/music-metadata';
+} from "../../../utils/music-metadata";
 export function MusicMetadata({
   title,
   artist,
@@ -14,21 +14,25 @@ export function MusicMetadata({
   artist: string;
   onSelect: (title: string, artist: string) => void;
 }) {
-  const [link, setLink] = useState(''),
+  const [link, setLink] = useState(""),
     [results, setResults] = useState<RecordingCandidate[]>([]),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState("");
   const id = spotifyTrack(link);
   async function lookup() {
     setBusy(true);
-    setError('');
+    setError("");
     setResults([]);
     try {
-      const rows = await findRecordings(title, artist, AbortSignal.timeout(15000));
+      const rows = await findRecordings(
+        title,
+        artist,
+        AbortSignal.timeout(15000),
+      );
       setResults(rows);
-      if (!rows.length) setError('Nenhuma gravação encontrada.');
+      if (!rows.length) setError("Nenhuma gravação encontrada.");
     } catch {
-      setError('Consulta indisponível. Tente novamente.');
+      setError("Consulta indisponível. Tente novamente.");
     } finally {
       setBusy(false);
     }
@@ -45,18 +49,23 @@ export function MusicMetadata({
       {id ? (
         <a
           className="block break-all text-xs text-primary"
-          href={'https://open.spotify.com/track/' + id}
+          href={"https://open.spotify.com/track/" + id}
           target="_blank"
           rel="noreferrer"
         >
           Abrir faixa identificada · {id}
         </a>
       ) : (
-        link && <p className="text-xs text-muted-foreground">Informe um link de faixa válido.</p>
+        link && (
+          <p className="text-xs text-muted-foreground">
+            Informe um link de faixa válido.
+          </p>
+        )
       )}
       <p className="text-xs text-muted-foreground">
-        Consultar MusicBrainz envia somente o nome da música e do artista ao serviço externo.
-        Escolha a gravação correta; nenhuma associação é automática.
+        Consultar MusicBrainz envia somente o nome da música e do artista ao
+        serviço externo. Escolha a gravação correta; nenhuma associação é
+        automática.
       </p>
       <Button
         type="button"
@@ -64,7 +73,7 @@ export function MusicMetadata({
         disabled={busy || !title.trim() || !artist.trim()}
         onClick={() => void lookup()}
       >
-        {busy ? 'Consultando…' : 'Consultar MusicBrainz'}
+        {busy ? "Consultando…" : "Consultar MusicBrainz"}
       </Button>
       {error && (
         <p role="status" className="text-xs">
@@ -75,13 +84,13 @@ export function MusicMetadata({
         <div key={row.id} className="space-y-1 border-t border-border py-2">
           <p className="text-sm font-medium">{row.title}</p>
           <p className="text-xs text-muted-foreground">
-            {row['artist-credit']?.map((a) => a.name).join(', ')} ·{' '}
-            {row['first-release-date'] ?? 'Data desconhecida'}
-            {row.length ? ' · ' + Math.round(row.length / 1000) + 's' : ''}
+            {row["artist-credit"]?.map((a) => a.name).join(", ")} ·{" "}
+            {row["first-release-date"] ?? "Data desconhecida"}
+            {row.length ? " · " + Math.round(row.length / 1000) + "s" : ""}
           </p>
           <a
             className="block text-xs text-primary"
-            href={'https://musicbrainz.org/recording/' + row.id}
+            href={"https://musicbrainz.org/recording/" + row.id}
             target="_blank"
             rel="noreferrer"
           >
@@ -91,7 +100,10 @@ export function MusicMetadata({
             type="button"
             variant="ghost"
             onClick={() =>
-              onSelect(row.title, row['artist-credit']?.map((a) => a.name).join(', ') || artist)
+              onSelect(
+                row.title,
+                row["artist-credit"]?.map((a) => a.name).join(", ") || artist,
+              )
             }
           >
             Usar título e artista

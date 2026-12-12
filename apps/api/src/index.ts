@@ -996,7 +996,7 @@ export async function limitedBody(request: Request, limit: number) {
   return new TextDecoder().decode(joined);
 }
 
-import { runImageOcr } from './image-ocr-runner';
+import { runImageOcr } from "./image-ocr-runner";
 
 export default {
   async scheduled(
@@ -1018,7 +1018,7 @@ export default {
     try {
       await runImageOcr(env);
     } catch {
-      console.warn('image.ocr_scheduled_failed');
+      console.warn("image.ocr_scheduled_failed");
     }
     const connected = await env.DB.prepare(
       "SELECT 1 FROM integration_tokens WHERE provider=?",

@@ -1,11 +1,11 @@
-import { readCsv } from './csv';
+import { readCsv } from "./csv";
 import {
   isNetflixHistory,
   isSpotifyHistory,
   parseNetflixPlay,
   parseSpotifyPlay,
   type CulturalPlay,
-} from './parsers';
+} from "./parsers";
 
 type Request = { id: string; path: string; file: Blob; profiles?: string[] };
 const scope = self as unknown as {
@@ -18,13 +18,20 @@ const BATCH_SIZE = 500;
 scope.onmessage = async ({ data }) => {
   const { id, path, file, profiles } = data;
   try {
-    if (file.size > MAX_BYTES) throw new Error('History entry exceeds size limit');
+    if (file.size > MAX_BYTES)
+      throw new Error("History entry exceeds size limit");
     const spotify = isSpotifyHistory(path);
-    if (!spotify && !isNetflixHistory(path)) throw new Error('Unsupported history entry');
+    if (!spotify && !isNetflixHistory(path))
+      throw new Error("Unsupported history entry");
     const source = await file.text();
-    const parsed: unknown = spotify ? JSON.parse(source.replace(/^\uFEFF/, '')) : null;
-    if (spotify && !Array.isArray(parsed)) throw new Error('Expected Spotify history array');
-    const rows: Iterable<unknown> = spotify ? (parsed as unknown[]) : readCsv(source);
+    const parsed: unknown = spotify
+      ? JSON.parse(source.replace(/^\uFEFF/, ""))
+      : null;
+    if (spotify && !Array.isArray(parsed))
+      throw new Error("Expected Spotify history array");
+    const rows: Iterable<unknown> = spotify
+      ? (parsed as unknown[])
+      : readCsv(source);
     const batch: CulturalPlay[] = [];
     const foundProfiles = new Set<string>();
     let accepted = 0;
@@ -50,7 +57,7 @@ scope.onmessage = async ({ data }) => {
       if (batch.length >= BATCH_SIZE) {
         scope.postMessage({
           id,
-          type: 'batch',
+          type: "batch",
           records: batch.splice(0),
           accepted,
           rejected,
@@ -59,10 +66,17 @@ scope.onmessage = async ({ data }) => {
       }
     }
     if (batch.length)
-      scope.postMessage({ id, type: 'batch', records: batch, accepted, rejected, skipped });
+      scope.postMessage({
+        id,
+        type: "batch",
+        records: batch,
+        accepted,
+        rejected,
+        skipped,
+      });
     scope.postMessage({
       id,
-      type: 'complete',
+      type: "complete",
       accepted,
       rejected,
       skipped,
@@ -71,8 +85,8 @@ scope.onmessage = async ({ data }) => {
   } catch (error) {
     scope.postMessage({
       id,
-      type: 'error',
-      message: error instanceof Error ? error.message : 'Import failed',
+      type: "error",
+      message: error instanceof Error ? error.message : "Import failed",
     });
   }
 };

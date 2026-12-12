@@ -1,6 +1,6 @@
-import { WeatherCard } from '../../../components/WeatherCard';
-import { Link } from '@tanstack/react-router';
-import { Flower2, Plus } from 'lucide-react';
+import { WeatherCard } from "../../../components/WeatherCard";
+import { Link } from "@tanstack/react-router";
+import { Flower2, Plus } from "lucide-react";
 export function HomeHero({
   now,
   diary,
@@ -13,10 +13,18 @@ export function HomeHero({
   const heading = (
     <div className="relative z-10">
       <p className="text-xs opacity-80">
-        {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        {now.toLocaleDateString("pt-BR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })}
       </p>
-      <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">O jardim do Rod</h1>
-      <p className="mt-1 text-xs italic opacity-80">Todas as minhas eras florescem aqui.</p>
+      <h1 className="jardim-editorial mt-1 text-2xl sm:text-3xl">
+        O jardim do Rod
+      </h1>
+      <p className="mt-1 text-xs italic opacity-80">
+        Todas as minhas eras florescem aqui.
+      </p>
       {diary && !weather && (
         <Link
           to="/diary"

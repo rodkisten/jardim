@@ -1,8 +1,8 @@
-import { enqueueMedia } from './media-enrichment';
-import { readPreferences } from './preferences';
-import { z } from '@rodkisten/jardim-contracts';
-import { hash } from './auth';
-import { externalJson } from './external';
+import { enqueueMedia } from "./media-enrichment";
+import { readPreferences } from "./preferences";
+import { z } from "@rodkisten/jardim-contracts";
+import { hash } from "./auth";
+import { externalJson } from "./external";
 export type IntegrationEnv = Env & {
   SPOTIFY_CLIENT_ID?: string;
   LASTFM_API_KEY?: string;
@@ -22,40 +22,47 @@ const TokenResponse = z.object({
 });
 const random = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(32)), (value) =>
-    value.toString(16).padStart(2, '0'),
-  ).join('');
+    value.toString(16).padStart(2, "0"),
+  ).join("");
 function base64(bytes: Uint8Array) {
-  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 }
 async function key(env: IntegrationEnv) {
   if (!env.INTEGRATION_KEY || !/^[a-f0-9]{64}$/.test(env.INTEGRATION_KEY))
-    throw Error('Integração não configurada.');
+    throw Error("Integração não configurada.");
   return crypto.subtle.importKey(
-    'raw',
-    Uint8Array.from(env.INTEGRATION_KEY.match(/../g)!, (byte) => parseInt(byte, 16)),
-    'AES-GCM',
+    "raw",
+    Uint8Array.from(env.INTEGRATION_KEY.match(/../g)!, (byte) =>
+      parseInt(byte, 16),
+    ),
+    "AES-GCM",
     false,
-    ['encrypt', 'decrypt'],
+    ["encrypt", "decrypt"],
   );
 }
 async function encode(env: IntegrationEnv, token: z.infer<typeof Token>) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
+    { name: "AES-GCM", iv },
     await key(env),
     new TextEncoder().encode(JSON.stringify(token)),
   );
-  return JSON.stringify({ iv: base64(iv), data: base64(new Uint8Array(encrypted)) });
+  return JSON.stringify({
+    iv: base64(iv),
+    data: base64(new Uint8Array(encrypted)),
+  });
 }
 async function decode(env: IntegrationEnv, text: string) {
-  const input = z.object({ iv: z.string(), data: z.string() }).parse(JSON.parse(text));
+  const input = z
+    .object({ iv: z.string(), data: z.string() })
+    .parse(JSON.parse(text));
   const bytes = (text: string) =>
     Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
   return Token.parse(
     JSON.parse(
       new TextDecoder().decode(
         await crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: bytes(input.iv) },
+          { name: "AES-GCM", iv: bytes(input.iv) },
           await key(env),
           bytes(input.data),
         ),
@@ -65,9 +72,9 @@ async function decode(env: IntegrationEnv, text: string) {
 }
 async function storeToken(env: IntegrationEnv, token: z.infer<typeof Token>) {
   await env.DB.prepare(
-    'INSERT INTO integration_tokens(provider,encrypted,expires_at) VALUES(?,?,?) ON CONFLICT(provider) DO UPDATE SET encrypted=excluded.encrypted,expires_at=excluded.expires_at',
+    "INSERT INTO integration_tokens(provider,encrypted,expires_at) VALUES(?,?,?) ON CONFLICT(provider) DO UPDATE SET encrypted=excluded.encrypted,expires_at=excluded.expires_at",
   )
-    .bind('spotify', await encode(env, token), token.expires_at)
+    .bind("spotify", await encode(env, token), token.expires_at)
     .run();
 }
 async function configuredEnv(env: IntegrationEnv): Promise<IntegrationEnv> {
@@ -75,26 +82,28 @@ async function configuredEnv(env: IntegrationEnv): Promise<IntegrationEnv> {
   return {
     ...env,
     SPOTIFY_CLIENT_ID:
-      typeof settings.spotifyClientId === 'string'
+      typeof settings.spotifyClientId === "string"
         ? settings.spotifyClientId
         : env.SPOTIFY_CLIENT_ID,
   };
 }
 export async function integrationStatus(env: IntegrationEnv) {
   env = await configuredEnv(env);
-  const row = await env.DB.prepare('SELECT expires_at FROM integration_tokens WHERE provider=?')
-    .bind('spotify')
+  const row = await env.DB.prepare(
+    "SELECT expires_at FROM integration_tokens WHERE provider=?",
+  )
+    .bind("spotify")
     .first();
   return Response.json({
     spotify: {
       configured: !!env.SPOTIFY_CLIENT_ID && !!env.INTEGRATION_KEY,
       connected: !!row,
-      clientId: env.SPOTIFY_CLIENT_ID || '',
-      redirectUri: env.APP_ORIGIN + '/v2/spotify/callback',
+      clientId: env.SPOTIFY_CLIENT_ID || "",
+      redirectUri: env.APP_ORIGIN + "/v2/spotify/callback",
       missing: !env.SPOTIFY_CLIENT_ID
-        ? 'client_id'
+        ? "client_id"
         : !env.INTEGRATION_KEY
-          ? 'encryption_key'
+          ? "encryption_key"
           : null,
     },
     lastfm: { configured: !!env.LASTFM_API_KEY && !!env.LASTFM_USERNAME },
@@ -105,33 +114,35 @@ export async function spotifyStart(env: IntegrationEnv) {
   env = await configuredEnv(env);
   if (!env.SPOTIFY_CLIENT_ID || !env.INTEGRATION_KEY)
     return Response.json(
-      { error: 'A aplicação Spotify precisa ser configurada.' },
+      { error: "A aplicação Spotify precisa ser configurada." },
       { status: 503 },
     );
   const state = random(),
     verifier = random();
   const challenge = base64(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))),
-  )
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM oauth_pending WHERE expires_at<?').bind(Date.now()),
-    env.DB.prepare('INSERT INTO oauth_pending(state_hash,verifier,expires_at) VALUES(?,?,?)').bind(
-      await hash(state),
-      verifier,
-      Date.now() + 600000,
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
     ),
+  )
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM oauth_pending WHERE expires_at<?").bind(
+      Date.now(),
+    ),
+    env.DB.prepare(
+      "INSERT INTO oauth_pending(state_hash,verifier,expires_at) VALUES(?,?,?)",
+    ).bind(await hash(state), verifier, Date.now() + 600000),
   ]);
-  const url = new URL('https://accounts.spotify.com/authorize');
+  const url = new URL("https://accounts.spotify.com/authorize");
   url.search = new URLSearchParams({
     client_id: env.SPOTIFY_CLIENT_ID,
-    response_type: 'code',
-    redirect_uri: env.APP_ORIGIN + '/v2/spotify/callback',
-    scope: 'user-read-recently-played',
+    response_type: "code",
+    redirect_uri: env.APP_ORIGIN + "/v2/spotify/callback",
+    scope: "user-read-recently-played",
     state,
-    code_challenge_method: 'S256',
+    code_challenge_method: "S256",
     code_challenge: challenge,
   }).toString();
   return Response.json({ url: url.href });
@@ -142,13 +153,13 @@ export async function spotifyCallback(
   fetcher: typeof fetch = fetch,
 ) {
   env = await configuredEnv(env);
-  if (url.searchParams.has('error'))
+  if (url.searchParams.has("error"))
     return new Response(null, {
       status: 303,
-      headers: { Location: '/?spotify=denied#integracoes' },
+      headers: { Location: "/?spotify=denied#integracoes" },
     });
-  const state = url.searchParams.get('state') || '',
-    code = url.searchParams.get('code') || '';
+  const state = url.searchParams.get("state") || "",
+    code = url.searchParams.get("code") || "";
   if (
     !env.SPOTIFY_CLIENT_ID ||
     !env.INTEGRATION_KEY ||
@@ -156,26 +167,32 @@ export async function spotifyCallback(
     !code ||
     code.length > 2048
   )
-    return new Response('Conexão inválida. Volte ao Jardim e tente novamente.', { status: 400 });
+    return new Response(
+      "Conexão inválida. Volte ao Jardim e tente novamente.",
+      { status: 400 },
+    );
   // Consume a one-use state before exchanging the code. The callback is public because Strict cookies do not cross OAuth sites.
   const pending = await env.DB.prepare(
-    'DELETE FROM oauth_pending WHERE state_hash=? AND expires_at>? RETURNING verifier',
+    "DELETE FROM oauth_pending WHERE state_hash=? AND expires_at>? RETURNING verifier",
   )
     .bind(await hash(state), Date.now())
     .first<{ verifier: string }>();
   if (!pending)
-    return new Response('Conexão expirada. Abra o Jardim para tentar novamente.', { status: 400 });
+    return new Response(
+      "Conexão expirada. Abra o Jardim para tentar novamente.",
+      { status: 400 },
+    );
   try {
     const response = TokenResponse.parse(
       await externalJson(
-        'https://accounts.spotify.com/api/token',
+        "https://accounts.spotify.com/api/token",
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
-            grant_type: 'authorization_code',
+            grant_type: "authorization_code",
             code,
-            redirect_uri: env.APP_ORIGIN + '/v2/spotify/callback',
+            redirect_uri: env.APP_ORIGIN + "/v2/spotify/callback",
             client_id: env.SPOTIFY_CLIENT_ID,
             code_verifier: pending.verifier,
           }),
@@ -183,7 +200,7 @@ export async function spotifyCallback(
         fetcher,
       ),
     );
-    if (!response.refresh_token) throw Error('Spotify não forneceu renovação.');
+    if (!response.refresh_token) throw Error("Spotify não forneceu renovação.");
     await storeToken(env, {
       access_token: response.access_token,
       refresh_token: response.refresh_token,
@@ -192,34 +209,41 @@ export async function spotifyCallback(
   } catch {
     return new Response(null, {
       status: 303,
-      headers: { Location: '/?spotify=failed#integracoes' },
+      headers: { Location: "/?spotify=failed#integracoes" },
     });
   }
-  return new Response(null, { status: 303, headers: { Location: '/#integracoes' } });
+  return new Response(null, {
+    status: 303,
+    headers: { Location: "/#integracoes" },
+  });
 }
 export async function disconnectSpotify(env: IntegrationEnv) {
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM integration_tokens WHERE provider=?').bind('spotify'),
-    env.DB.prepare('DELETE FROM oauth_pending'),
+    env.DB.prepare("DELETE FROM integration_tokens WHERE provider=?").bind(
+      "spotify",
+    ),
+    env.DB.prepare("DELETE FROM oauth_pending"),
   ]);
   return Response.json({ ok: true });
 }
 async function spotifyAccess(env: IntegrationEnv, fetcher: typeof fetch) {
   env = await configuredEnv(env);
-  const row = await env.DB.prepare('SELECT encrypted FROM integration_tokens WHERE provider=?')
-    .bind('spotify')
+  const row = await env.DB.prepare(
+    "SELECT encrypted FROM integration_tokens WHERE provider=?",
+  )
+    .bind("spotify")
     .first<{ encrypted: string }>();
-  if (!row || !env.SPOTIFY_CLIENT_ID) throw Error('Conecte o Spotify.');
+  if (!row || !env.SPOTIFY_CLIENT_ID) throw Error("Conecte o Spotify.");
   let token = await decode(env, row.encrypted);
   if (token.expires_at < Date.now() + 60000) {
     const next = TokenResponse.parse(
       await externalJson(
-        'https://accounts.spotify.com/api/token',
+        "https://accounts.spotify.com/api/token",
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
-            grant_type: 'refresh_token',
+            grant_type: "refresh_token",
             refresh_token: token.refresh_token,
             client_id: env.SPOTIFY_CLIENT_ID,
           }),
@@ -246,27 +270,27 @@ export async function lastfmRecentHistory(
   fetcher: typeof fetch = fetch,
 ) {
   if (!env.LASTFM_API_KEY || !env.LASTFM_USERNAME)
-    return Response.json({ error: 'Last.fm não configurado' }, { status: 503 });
-  const page = Number(url.searchParams.get('page') ?? '1');
+    return Response.json({ error: "Last.fm não configurado" }, { status: 503 });
+  const page = Number(url.searchParams.get("page") ?? "1");
   if (!Number.isInteger(page) || page < 1 || page > 10000)
-    return Response.json({ error: 'Página inválida' }, { status: 400 });
-  const upstream = new URL('https://ws.audioscrobbler.com/2.0/');
+    return Response.json({ error: "Página inválida" }, { status: 400 });
+  const upstream = new URL("https://ws.audioscrobbler.com/2.0/");
   upstream.search = new URLSearchParams({
-    method: 'user.getrecenttracks',
+    method: "user.getrecenttracks",
     user: env.LASTFM_USERNAME,
     api_key: env.LASTFM_API_KEY,
-    format: 'json',
-    limit: '200',
+    format: "json",
+    limit: "200",
     page: String(page),
   }).toString();
-  const to = url.searchParams.get('to');
-  const from = url.searchParams.get('from');
+  const to = url.searchParams.get("to");
+  const from = url.searchParams.get("from");
   if ([to, from].some((value) => value !== null && !/^\d{1,10}$/.test(value)))
-    return Response.json({ error: 'Janela inválida' }, { status: 400 });
+    return Response.json({ error: "Janela inválida" }, { status: 400 });
   if (to && from && Number(from) > Number(to))
-    return Response.json({ error: 'Janela inválida' }, { status: 400 });
-  if (to) upstream.searchParams.set('to', to);
-  if (from) upstream.searchParams.set('from', from);
+    return Response.json({ error: "Janela inválida" }, { status: 400 });
+  if (to) upstream.searchParams.set("to", to);
+  if (from) upstream.searchParams.set("from", from);
   try {
     const result = z
       .object({
@@ -275,25 +299,30 @@ export async function lastfmRecentHistory(
             .array(
               z.object({
                 name: z.string(),
-                artist: z.object({ '#text': z.string() }),
-                album: z.object({ '#text': z.string() }).optional(),
+                artist: z.object({ "#text": z.string() }),
+                album: z.object({ "#text": z.string() }).optional(),
                 date: z.object({ uts: z.string().regex(/^\d+$/) }).optional(),
               }),
             )
             .max(201),
-          '@attr': z.object({ totalPages: z.coerce.number().int().nonnegative() }),
+          "@attr": z.object({
+            totalPages: z.coerce.number().int().nonnegative(),
+          }),
         }),
       })
       .parse(await externalJson(upstream.toString(), {}, fetcher));
     return Response.json(
       {
         recenttracks: { track: result.recenttracks.track },
-        nextPage: page < Math.min(result.recenttracks['@attr'].totalPages, 10000) ? page + 1 : null,
+        nextPage:
+          page < Math.min(result.recenttracks["@attr"].totalPages, 10000)
+            ? page + 1
+            : null,
       },
-      { headers: { 'Cache-Control': 'private, no-store' } },
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch {
-    return Response.json({ error: 'Last.fm indisponível' }, { status: 502 });
+    return Response.json({ error: "Last.fm indisponível" }, { status: 502 });
   }
 }
 
@@ -302,13 +331,15 @@ export async function spotifyRecentHistory(
   url: URL,
   fetcher: typeof fetch = fetch,
 ) {
-  const before = url.searchParams.get('before');
+  const before = url.searchParams.get("before");
   if (before !== null && !/^\d{1,15}$/.test(before))
-    return Response.json({ error: 'Cursor inválido' }, { status: 400 });
+    return Response.json({ error: "Cursor inválido" }, { status: 400 });
   const token = await spotifyAccess(env, fetcher);
-  const upstream = new URL('https://api.spotify.com/v1/me/player/recently-played');
-  upstream.searchParams.set('limit', '50');
-  if (before) upstream.searchParams.set('before', before);
+  const upstream = new URL(
+    "https://api.spotify.com/v1/me/player/recently-played",
+  );
+  upstream.searchParams.set("limit", "50");
+  if (before) upstream.searchParams.set("before", before);
   const page = z
     .object({
       items: z
@@ -319,32 +350,42 @@ export async function spotifyRecentHistory(
               id: z.string().nullable(),
               name: z.string(),
               artists: z.array(z.object({ name: z.string() })),
-              album: z.object({ name: z.string(), id: z.string().optional() }).optional(),
+              album: z
+                .object({ name: z.string(), id: z.string().optional() })
+                .optional(),
             }),
             context: z.object({ uri: z.string().optional() }).nullish(),
           }),
         )
         .max(50),
-      cursors: z.object({ before: z.string().optional() }).nullable().optional(),
+      cursors: z
+        .object({ before: z.string().optional() })
+        .nullable()
+        .optional(),
       next: z.string().nullable().optional(),
     })
     .parse(
       await externalJson(
         upstream.toString(),
-        { headers: { Authorization: 'Bearer ' + token } },
+        { headers: { Authorization: "Bearer " + token } },
         fetcher,
       ),
     );
   return Response.json(
     {
-      items: page.items.filter((item) => item.track.id && item.track.artists.length),
+      items: page.items.filter(
+        (item) => item.track.id && item.track.artists.length,
+      ),
       before: page.next ? page.cursors?.before : undefined,
     },
-    { headers: { 'Cache-Control': 'private, no-store' } },
+    { headers: { "Cache-Control": "private, no-store" } },
   );
 }
 
-export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = fetch) {
+export async function syncSpotify(
+  env: IntegrationEnv,
+  fetcher: typeof fetch = fetch,
+) {
   const token = await spotifyAccess(env, fetcher);
   const data = z
     .object({
@@ -359,7 +400,13 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
                 .nullable(),
               name: z.string(),
               artists: z.array(z.object({ name: z.string() })),
-              album: z.object({ id: z.string(), name: z.string(), images: z.array(z.object({url: z.string()})).optional() }).optional(),
+              album: z
+                .object({
+                  id: z.string(),
+                  name: z.string(),
+                  images: z.array(z.object({ url: z.string() })).optional(),
+                })
+                .optional(),
             }),
             context: z.object({ uri: z.string().optional() }).nullish(),
           }),
@@ -368,8 +415,8 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
     })
     .parse(
       await externalJson(
-        'https://api.spotify.com/v1/me/player/recently-played?limit=50',
-        { headers: { Authorization: 'Bearer ' + token } },
+        "https://api.spotify.com/v1/me/player/recently-played?limit=50",
+        { headers: { Authorization: "Bearer " + token } },
         fetcher,
       ),
     );
@@ -377,21 +424,21 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
   let count = 0;
   for (const event of data.items) {
     if (!event.track.id) continue;
-    const sourceKey = event.played_at + ':' + event.track.id,
-      id = await stableId('spotify:' + sourceKey),
+    const sourceKey = event.played_at + ":" + event.track.id,
+      id = await stableId("spotify:" + sourceKey),
       title = event.track.name.slice(0, 160),
       body = `${event.track.artists
         .slice(0, 10)
         .map((artist) => artist.name)
         .join(
-          ', ',
+          ", ",
         )}\nOuvida em: ${event.played_at}\nhttps://open.spotify.com/track/${event.track.id}`;
     statements.push(
       env.DB.prepare(
-        'INSERT INTO integration_events(id,source,source_key,payload,received_at) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',
+        "INSERT INTO integration_events(id,source,source_key,payload,received_at) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
       ).bind(
         id,
-        'spotify',
+        "spotify",
         sourceKey,
         JSON.stringify({
           trackId: event.track.id,
@@ -404,28 +451,43 @@ export async function syncSpotify(env: IntegrationEnv, fetcher: typeof fetch = f
         new Date().toISOString(),
       ),
       env.DB.prepare(
-        'INSERT INTO memories(id,operation_id,title,body,tags,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+        "INSERT INTO memories(id,operation_id,title,body,tags,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
       ).bind(id, id, title, body, '["spotify","música"]', event.played_at),
     );
     count++;
   }
   if (statements.length) await env.DB.batch(statements);
   try {
-    const ids = new Set(data.items.flatMap(event => event.track.id ? [event.track.id] : []));
-    const jobs = [...ids].flatMap(id => { const job = enqueueMedia(env,'https://open.spotify.com/track/'+id); return job ? [job] : []; });
+    const ids = new Set(
+      data.items.flatMap((event) => (event.track.id ? [event.track.id] : [])),
+    );
+    const jobs = [...ids].flatMap((id) => {
+      const job = enqueueMedia(env, "https://open.spotify.com/track/" + id);
+      return job ? [job] : [];
+    });
     if (jobs.length) await env.DB.batch(jobs);
-  } catch { console.warn('media.enqueue_spotify_failed'); }
+  } catch {
+    console.warn("media.enqueue_spotify_failed");
+  }
   return Response.json({
     processed: count,
-    coverage: 'Até 50 músicas recentes; não é histórico completo nem histórico de podcasts.',
+    coverage:
+      "Até 50 músicas recentes; não é histórico completo nem histórico de podcasts.",
   });
 }
-export async function searchTmdb(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+export async function searchTmdb(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
   if (!env.TMDB_TOKEN)
-    return Response.json({ error: 'A conexão TMDB precisa ser configurada.' }, { status: 503 });
-  const query = (url.searchParams.get('q') || '').trim();
+    return Response.json(
+      { error: "A conexão TMDB precisa ser configurada." },
+      { status: 503 },
+    );
+  const query = (url.searchParams.get("q") || "").trim();
   if (query.length < 2 || query.length > 100)
-    return Response.json({ error: 'Busca inválida' }, { status: 400 });
+    return Response.json({ error: "Busca inválida" }, { status: 400 });
   const data = z
     .object({
       results: z
@@ -445,24 +507,24 @@ export async function searchTmdb(env: IntegrationEnv, url: URL, fetcher: typeof 
     })
     .parse(
       await externalJson(
-        'https://api.themoviedb.org/3/search/multi?language=pt-BR&query=' +
+        "https://api.themoviedb.org/3/search/multi?language=pt-BR&query=" +
           encodeURIComponent(query),
-        { headers: { Authorization: 'Bearer ' + env.TMDB_TOKEN } },
+        { headers: { Authorization: "Bearer " + env.TMDB_TOKEN } },
         fetcher,
       ),
     );
   return Response.json({
     results: data.results
-      .filter((item) => ['movie', 'tv'].includes(item.media_type))
+      .filter((item) => ["movie", "tv"].includes(item.media_type))
       .map((item) => ({
         id: item.id,
         type: item.media_type,
-        title: item.title || item.name || 'Sem título',
-        description: item.overview || '',
-        year: (item.release_date || item.first_air_date || '').slice(0, 4),
+        title: item.title || item.name || "Sem título",
+        description: item.overview || "",
+        year: (item.release_date || item.first_air_date || "").slice(0, 4),
         poster:
           item.poster_path && /^\/[a-zA-Z0-9_.-]+$/.test(item.poster_path)
-            ? 'https://image.tmdb.org/t/p/w342' + item.poster_path
+            ? "https://image.tmdb.org/t/p/w342" + item.poster_path
             : undefined,
       })),
   });
@@ -473,9 +535,9 @@ export async function spotifyTrackMetadata(
   url: URL,
   fetcher: typeof fetch = fetch,
 ) {
-  const id = url.searchParams.get('id') ?? '';
+  const id = url.searchParams.get("id") ?? "";
   if (!/^[A-Za-z0-9]{22}$/.test(id))
-    return Response.json({ error: 'Faixa inválida' }, { status: 400 });
+    return Response.json({ error: "Faixa inválida" }, { status: 400 });
   const token = await spotifyAccess(env, fetcher);
   const track = z
     .object({
@@ -484,15 +546,21 @@ export async function spotifyTrackMetadata(
       duration_ms: z.number().nonnegative(),
       explicit: z.boolean().optional(),
       artists: z.array(z.object({ id: z.string(), name: z.string() })),
-      album: z.object({ id: z.string(), name: z.string(), release_date: z.string().optional() }),
+      album: z.object({
+        id: z.string(),
+        name: z.string(),
+        release_date: z.string().optional(),
+      }),
       external_ids: z.object({ isrc: z.string().optional() }).optional(),
     })
     .parse(
       await externalJson(
-        'https://api.spotify.com/v1/tracks/' + id,
-        { headers: { Authorization: 'Bearer ' + token } },
+        "https://api.spotify.com/v1/tracks/" + id,
+        { headers: { Authorization: "Bearer " + token } },
         fetcher,
       ),
     );
-  return Response.json(track, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json(track, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

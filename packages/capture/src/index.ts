@@ -1,8 +1,12 @@
-import { stripControlCharacters } from './sanitize';
+import { stripControlCharacters } from "./sanitize";
 
-export { parseTakeoutJson } from './takeout';
-export { parseMediaCsv, parseMediaExport, parseMediaExportBatch } from './media-csv';
-export type { MediaBatchResult, MediaExportRecord } from './media-csv';
+export { parseTakeoutJson } from "./takeout";
+export {
+  parseMediaCsv,
+  parseMediaExport,
+  parseMediaExportBatch,
+} from "./media-csv";
+export type { MediaBatchResult, MediaExportRecord } from "./media-csv";
 
 export interface MyActivityRecord {
   readonly day: string;
@@ -37,17 +41,22 @@ const SAFE_MAX_PRODUCT_LEN = 120;
 const SAFE_MAX_DETAIL_LEN = 4096;
 const SAFE_MAX_URL_LEN = 2048;
 const MAX_CARDS_PER_BATCH = 50_000;
-const DEFAULT_ACTIVITY_URL = 'https://myactivity.google.com/myactivity';
+const DEFAULT_ACTIVITY_URL = "https://myactivity.google.com/myactivity";
 
 /** Remove caracteres de controle invisíveis e normaliza espaços sem cortar o conteúdo. */
 function sanitizeText(raw: string | null | undefined, maxLen: number): string {
-  if (!raw) return '';
-  return stripControlCharacters(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  if (!raw) return "";
+  return stripControlCharacters(raw)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
 }
 
 /** Keep only the canonical video ID; URLs may contain private search, account or playlist data. */
-export function youtubeVideo(url: string): { readonly id: string; readonly url: string } | null {
-  if (typeof url !== 'string' || url.length > SAFE_MAX_URL_LEN) return null;
+export function youtubeVideo(
+  url: string,
+): { readonly id: string; readonly url: string } | null {
+  if (typeof url !== "string" || url.length > SAFE_MAX_URL_LEN) return null;
 
   let parsed: URL;
   try {
@@ -56,18 +65,28 @@ export function youtubeVideo(url: string): { readonly id: string; readonly url: 
     return null;
   }
 
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) {
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    parsed.port
+  ) {
     return null;
   }
 
-  const allowedHosts = new Set(['www.youtube.com', 'm.youtube.com', 'youtube.com', 'youtu.be']);
+  const allowedHosts = new Set([
+    "www.youtube.com",
+    "m.youtube.com",
+    "youtube.com",
+    "youtu.be",
+  ]);
   if (!allowedHosts.has(parsed.hostname.toLowerCase())) return null;
 
   const id =
-    parsed.pathname === '/watch'
-      ? parsed.searchParams.get('v')
+    parsed.pathname === "/watch"
+      ? parsed.searchParams.get("v")
       : parsed.pathname.match(
-          parsed.hostname === 'youtu.be'
+          parsed.hostname === "youtu.be"
             ? /^\/([^/]+)\/?$/
             : /^\/(?:shorts|live|embed)\/([^/]+)\/?$/,
         )?.[1];
@@ -82,49 +101,61 @@ export function youtubeVideo(url: string): { readonly id: string; readonly url: 
 
 /** Sanitiza e valida URLs externas evitando open-redirects, credenciais embutidas e truncamento indevido. */
 function sanitizeActivityUrl(rawHref: string | null): string {
-  if (!rawHref || rawHref.length > SAFE_MAX_URL_LEN) return DEFAULT_ACTIVITY_URL;
+  if (!rawHref || rawHref.length > SAFE_MAX_URL_LEN)
+    return DEFAULT_ACTIVITY_URL;
 
   try {
     let link = new URL(rawHref.trim(), DEFAULT_ACTIVITY_URL);
 
     if (
-      (link.hostname === 'www.google.com' || link.hostname === 'google.com') &&
-      link.pathname === '/url'
+      (link.hostname === "www.google.com" || link.hostname === "google.com") &&
+      link.pathname === "/url"
     ) {
-      const target = link.searchParams.get('q') || link.searchParams.get('url');
-      if (!target || target.length > SAFE_MAX_URL_LEN) return DEFAULT_ACTIVITY_URL;
+      const target = link.searchParams.get("q") || link.searchParams.get("url");
+      if (!target || target.length > SAFE_MAX_URL_LEN)
+        return DEFAULT_ACTIVITY_URL;
       link = new URL(target);
     }
 
-    if (link.protocol !== 'https:' || link.username || link.password || link.port) {
+    if (
+      link.protocol !== "https:" ||
+      link.username ||
+      link.password ||
+      link.port
+    ) {
       return DEFAULT_ACTIVITY_URL;
     }
 
     const yt = youtubeVideo(link.href);
     if (yt) return yt.url;
 
-    link.search = '';
-    link.hash = '';
+    link.search = "";
+    link.hash = "";
 
     const cleanUrl = `${link.origin}${link.pathname}`;
-    return cleanUrl.length <= SAFE_MAX_URL_LEN ? cleanUrl : DEFAULT_ACTIVITY_URL;
+    return cleanUrl.length <= SAFE_MAX_URL_LEN
+      ? cleanUrl
+      : DEFAULT_ACTIVITY_URL;
   } catch {
     return DEFAULT_ACTIVITY_URL;
   }
 }
 
 /** Extract only visible Google My Activity card metadata, preventing truncated items. */
-export function myActivityCard(card: Element, now = Date.now()): MyActivityRecord | null {
+export function myActivityCard(
+  card: Element,
+  now = Date.now(),
+): MyActivityRecord | null {
   if (
     !card ||
     card.nodeType !== 1 ||
-    typeof card.closest !== 'function' ||
-    typeof card.querySelector !== 'function'
+    typeof card.closest !== "function" ||
+    typeof card.querySelector !== "function"
   )
     return null;
 
-  const dayContainer = card.closest('[data-date]');
-  const day = dayContainer?.getAttribute('data-date')?.trim() || '';
+  const dayContainer = card.closest("[data-date]");
+  const day = dayContainer?.getAttribute("data-date")?.trim() || "";
   if (!/^\d{8}$/.test(day)) return null;
 
   const timeEl = card.querySelector('[jsname="vjl09e"]');
@@ -137,22 +168,27 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
   if (!match) return null;
 
   const product = sanitizeText(
-    productEl.getAttribute('aria-label') || productEl.textContent,
+    productEl.getAttribute("aria-label") || productEl.textContent,
     SAFE_MAX_PRODUCT_LEN,
   );
 
   const visibleDetail = sanitizeText(detailEl.textContent, SAFE_MAX_DETAIL_LEN);
   const fullLabelDetail = sanitizeText(
-    detailEl.getAttribute('aria-label') || detailEl.getAttribute('title'),
+    detailEl.getAttribute("aria-label") || detailEl.getAttribute("title"),
     SAFE_MAX_DETAIL_LEN,
   );
 
-  const detail = fullLabelDetail.length > visibleDetail.length ? fullLabelDetail : visibleDetail;
+  const detail =
+    fullLabelDetail.length > visibleDetail.length
+      ? fullLabelDetail
+      : visibleDetail;
 
   if (!product || !detail) return null;
 
   const isPotentiallyTruncated =
-    detail.endsWith('...') || detail.endsWith('…') || detail.length >= SAFE_MAX_DETAIL_LEN;
+    detail.endsWith("...") ||
+    detail.endsWith("…") ||
+    detail.length >= SAFE_MAX_DETAIL_LEN;
 
   const year = Number(day.slice(0, 4));
   const month = Number(day.slice(4, 6));
@@ -171,17 +207,18 @@ export function myActivityCard(card: Element, now = Date.now()): MyActivityRecor
     return null;
   }
 
-  const rawHref = card.querySelector('[jsname="eLJrl"][href]')?.getAttribute('href') ?? null;
+  const rawHref =
+    card.querySelector('[jsname="eLJrl"][href]')?.getAttribute("href") ?? null;
   const url =
-    product.toLowerCase() === 'youtube'
-      ? (Array.from(detailEl.querySelectorAll('a[href]'), (anchor) =>
-          sanitizeActivityUrl(anchor.getAttribute('href')),
+    product.toLowerCase() === "youtube"
+      ? (Array.from(detailEl.querySelectorAll("a[href]"), (anchor) =>
+          sanitizeActivityUrl(anchor.getAttribute("href")),
         ).find((href) => youtubeVideo(href)) ?? sanitizeActivityUrl(rawHref))
       : sanitizeActivityUrl(rawHref);
 
   return Object.freeze({
     day,
-    time: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`,
+    time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
     product,
     detail,
     url,
@@ -195,7 +232,7 @@ function buildRecordFingerprint(record: MyActivityRecord): string {
 }
 
 function resolveCardContainer(anchorNode: Element): Element | null {
-  const dayBlock = anchorNode.closest('[data-date]');
+  const dayBlock = anchorNode.closest("[data-date]");
   if (!dayBlock) return null;
 
   let current: Element | null = anchorNode.parentElement;
@@ -216,12 +253,12 @@ function resolveCardContainer(anchorNode: Element): Element | null {
 
 /** Coleta todos os cartões visíveis sem duplicatas e valida a integridade do lote. */
 export function extractAllActivityCards(
-  root: Pick<ParentNode, 'querySelectorAll'> = document,
+  root: Pick<ParentNode, "querySelectorAll"> = document,
   now = Date.now(),
 ): ActivityBatchResult {
   const warnings: string[] = [];
 
-  if (!root || typeof root.querySelectorAll !== 'function') {
+  if (!root || typeof root.querySelectorAll !== "function") {
     return Object.freeze({
       records: Object.freeze([]),
       diagnostics: Object.freeze({
@@ -230,14 +267,19 @@ export function extractAllActivityCards(
         skippedMalformedCount: 0,
         duplicatesRemovedCount: 0,
         truncatedRecordsCount: 0,
-        dateRange: Object.freeze({ oldestObservedAt: null, newestObservedAt: null }),
+        dateRange: Object.freeze({
+          oldestObservedAt: null,
+          newestObservedAt: null,
+        }),
         isIntegrityValid: false,
-        warnings: Object.freeze(['O nó raiz fornecido é inválido.']),
+        warnings: Object.freeze(["O nó raiz fornecido é inválido."]),
       }),
     });
   }
 
-  const detailAnchors = Array.from(root.querySelectorAll('[data-date] [jsname="r4nke"]'));
+  const detailAnchors = Array.from(
+    root.querySelectorAll('[data-date] [jsname="r4nke"]'),
+  );
 
   if (detailAnchors.length > MAX_CARDS_PER_BATCH) {
     warnings.push(
@@ -285,11 +327,11 @@ export function extractAllActivityCards(
 
   validRecords.sort((a, b) => b.observedAt.localeCompare(a.observedAt));
 
-  const totalDayHeaders = root.querySelectorAll('[data-date]').length;
+  const totalDayHeaders = root.querySelectorAll("[data-date]").length;
 
   if (totalDayHeaders > 0 && validRecords.length === 0) {
     warnings.push(
-      'Cabeçalhos de data foram encontrados, mas nenhum cartão válido foi extraído. Os seletores jsname podem ter mudado.',
+      "Cabeçalhos de data foram encontrados, mas nenhum cartão válido foi extraído. Os seletores jsname podem ter mudado.",
     );
   }
 
@@ -305,14 +347,21 @@ export function extractAllActivityCards(
     );
   }
 
-  const newestObservedAt = validRecords.length > 0 ? validRecords[0].observedAt : null;
+  const newestObservedAt =
+    validRecords.length > 0 ? validRecords[0].observedAt : null;
   const oldestObservedAt =
-    validRecords.length > 0 ? validRecords[validRecords.length - 1].observedAt : null;
+    validRecords.length > 0
+      ? validRecords[validRecords.length - 1].observedAt
+      : null;
 
   const malformedRatio =
-    uniqueCardElements.size > 0 ? skippedMalformedCount / uniqueCardElements.size : 0;
+    uniqueCardElements.size > 0
+      ? skippedMalformedCount / uniqueCardElements.size
+      : 0;
   const isIntegrityValid =
-    validRecords.length > 0 && malformedRatio < 0.1 && unresolvedContainers === 0;
+    validRecords.length > 0 &&
+    malformedRatio < 0.1 &&
+    unresolvedContainers === 0;
 
   return Object.freeze({
     records: Object.freeze(validRecords),

@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { musicDB } from '../../../utils/music-insights-local';
-import { filterListening } from '../../../utils/insights';
+import { useMemo } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { musicDB } from "../../../utils/music-insights-local";
+import { filterListening } from "../../../utils/insights";
 export function useListeningSummary() {
   const rows = useLiveQuery(() => musicDB.listening.toArray(), []);
   const summary = useMemo(() => {
@@ -12,11 +12,17 @@ export function useListeningSummary() {
     let ms = 0,
       known = 0;
     for (const row of rows ?? []) {
-      if (row.source === 'reference') continue;
+      if (row.source === "reference") continue;
       const t = tracks.get(row.trackId);
-      tracks.set(row.trackId, { name: row.title + ' · ' + row.artist, count: (t?.count ?? 0) + 1 });
+      tracks.set(row.trackId, {
+        name: row.title + " · " + row.artist,
+        count: (t?.count ?? 0) + 1,
+      });
       for (const id of new Set(row.artistIds)) {
-        artists.set(id, { name: row.artist, count: (artists.get(id)?.count ?? 0) + 1 });
+        artists.set(id, {
+          name: row.artist,
+          count: (artists.get(id)?.count ?? 0) + 1,
+        });
       }
       days.set(row.localDate, (days.get(row.localDate) ?? 0) + 1);
       if (row.playedMs !== undefined) {
@@ -26,7 +32,10 @@ export function useListeningSummary() {
     }
     const rank = (map: Map<string, { name: string; count: number }>) =>
       [...map.entries()]
-        .sort((a, b) => b[1].count - a[1].count || a[1].name.localeCompare(b[1].name))
+        .sort(
+          (a, b) =>
+            b[1].count - a[1].count || a[1].name.localeCompare(b[1].name),
+        )
         .slice(0, 10);
     return {
       total: events.length,

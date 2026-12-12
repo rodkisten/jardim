@@ -1,4 +1,4 @@
-import { Sun } from 'lucide-react';
+import { Sun } from "lucide-react";
 export function AstroHeader({
   needsProfile,
   onCreateProfile,
@@ -21,8 +21,13 @@ export function AstroHeader({
           O céu, seus ciclos e suas conexões.
         </p>
         {needsProfile && (
-          <button type="button" className="astro-quick-link" onClick={onCreateProfile}>
-            <Sun aria-hidden="true" className="size-4" /> Completar meu perfil natal
+          <button
+            type="button"
+            className="astro-quick-link"
+            onClick={onCreateProfile}
+          >
+            <Sun aria-hidden="true" className="size-4" /> Completar meu perfil
+            natal
           </button>
         )}
       </div>

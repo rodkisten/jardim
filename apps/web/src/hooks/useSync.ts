@@ -1,20 +1,27 @@
-import { isPreview } from '../utils/preview';
-import { useEffect, useState, useCallback } from 'react';
-import { liveQuery } from 'dexie';
-import { synchronizeDiary } from '@rodkisten/jardim-local-db/revisions';
-import { fetchProtocol } from '@rodkisten/jardim-local-db/transport';
-import { RetryBackoff } from '@rodkisten/jardim-local-db/retry';
-import { db } from '../utils/db';
+import { isPreview } from "../utils/preview";
+import { useEffect, useState, useCallback } from "react";
+import { liveQuery } from "dexie";
+import { synchronizeDiary } from "@rodkisten/jardim-local-db/revisions";
+import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { RetryBackoff } from "@rodkisten/jardim-local-db/retry";
+import { db } from "../utils/db";
 export function useSync() {
-  const [status, setStatus] = useState('Preparando sincronização…'),
+  const [status, setStatus] = useState("Preparando sincronização…"),
     [pending, setPending] = useState(0),
     [conflicts, setConflicts] = useState(0),
     [busy, setBusy] = useState(false);
-  const [queues, setQueues] = useState({ outbox: 0, mutations: 0, attachments: 0, capsules: 0 });
-  const [request, setRequest] = useState<((manual?: boolean) => void) | null>(null);
+  const [queues, setQueues] = useState({
+    outbox: 0,
+    mutations: 0,
+    attachments: 0,
+    capsules: 0,
+  });
+  const [request, setRequest] = useState<((manual?: boolean) => void) | null>(
+    null,
+  );
   useEffect(() => {
     if (isPreview) {
-      setStatus('Preview · armazenamento local');
+      setStatus("Preview · armazenamento local");
       return;
     }
     let disposed = false,
@@ -23,13 +30,14 @@ export function useSync() {
       manualQueued = false;
     const retry = new RetryBackoff();
     const count = async () => {
-      const [outbox, mutations, attachments, capsules, conflicts] = await Promise.all([
-        db.outbox.count(),
-        db.mutations.count(),
-        db.attachments.where('uploaded').equals(0).count(),
-        db.capsules.where('uploaded').equals(0).count(),
-        db.conflicts.count(),
-      ]);
+      const [outbox, mutations, attachments, capsules, conflicts] =
+        await Promise.all([
+          db.outbox.count(),
+          db.mutations.count(),
+          db.attachments.where("uploaded").equals(0).count(),
+          db.capsules.where("uploaded").equals(0).count(),
+          db.conflicts.count(),
+        ]);
       return {
         pending: outbox + mutations + attachments + capsules,
         conflicts,
@@ -44,13 +52,13 @@ export function useSync() {
         return;
       }
       if (!navigator.onLine) {
-        setStatus('Offline · memórias neste dispositivo');
+        setStatus("Offline · memórias neste dispositivo");
         return;
       }
       if (!manual && !retry.ready()) return;
       running = true;
       setBusy(true);
-      setStatus('Sincronizando…');
+      setStatus("Sincronizando…");
       try {
         await synchronizeDiary(db, fetchProtocol);
         retry.success();
@@ -58,14 +66,17 @@ export function useSync() {
         if (!disposed)
           setStatus(
             result.conflicts
-              ? 'Conflitos para revisar'
+              ? "Conflitos para revisar"
               : result.pending
-                ? 'Alterações aguardando envio'
-                : 'Tudo sincronizado',
+                ? "Alterações aguardando envio"
+                : "Tudo sincronizado",
           );
       } catch (error) {
         retry.fail();
-        if (!disposed) setStatus(error instanceof Error ? error.message : 'Falha na sincronização');
+        if (!disposed)
+          setStatus(
+            error instanceof Error ? error.message : "Falha na sincronização",
+          );
       } finally {
         running = false;
         if (!disposed) {
@@ -91,26 +102,26 @@ export function useSync() {
         previous = result.pending;
       },
       error: () => {
-        if (!disposed) setStatus('Não foi possível ler a fila local.');
+        if (!disposed) setStatus("Não foi possível ler a fila local.");
       },
     });
     const online = () => void sync(true),
-      offline = () => setStatus('Offline · memórias neste dispositivo'),
+      offline = () => setStatus("Offline · memórias neste dispositivo"),
       visible = () => {
-        if (document.visibilityState === 'visible') void sync();
+        if (document.visibilityState === "visible") void sync();
       };
-    window.addEventListener('online', online);
-    window.addEventListener('offline', offline);
-    document.addEventListener('visibilitychange', visible);
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    document.addEventListener("visibilitychange", visible);
     const timer = window.setInterval(() => void sync(), 30000);
     void sync();
     return () => {
       disposed = true;
       sub.unsubscribe();
       window.clearInterval(timer);
-      window.removeEventListener('online', online);
-      window.removeEventListener('offline', offline);
-      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, []);
   const syncNow = useCallback(() => request?.(true), [request]);

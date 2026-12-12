@@ -1,11 +1,11 @@
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { buildHashtagIndex, memoryHashtags } from './hashtags';
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { buildHashtagIndex, memoryHashtags } from "./hashtags";
 
 // Bound the visual graph, not the underlying search results.
 export function constellation(memories: readonly Memory[], focus?: string) {
   const index = buildHashtagIndex(memories);
   const tags = [...index].sort(
-    (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt-BR'),
+    (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "pt-BR"),
   );
   const selected = tags.filter(([tag]) => tag !== focus).slice(0, 11);
   if (focus && index.has(focus)) selected.unshift([focus, index.get(focus)!]);

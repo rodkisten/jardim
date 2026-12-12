@@ -1,6 +1,6 @@
 import { liveQuery } from "dexie";
-import { CloudOcrDiscovery } from './image-ocr-cloud-discovery';
-import { hydrateCloudOcr } from './image-ocr-cloud-cache';
+import { CloudOcrDiscovery } from "./image-ocr-cloud-discovery";
+import { hydrateCloudOcr } from "./image-ocr-cloud-cache";
 import { db } from "./db";
 import {
   imageOcrIndex,
@@ -19,12 +19,15 @@ async function source(id: string): Promise<OcrSource> {
   if (navigator.onLine) {
     try {
       if (await hydrateCloudOcr(id)) return null;
-      const response = await fetch('/v2/ocr/' + encodeURIComponent(id), {
-        credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000),
+      const response = await fetch("/v2/ocr/" + encodeURIComponent(id), {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
       });
       if (response.ok) {
-        const result = await response.json() as { state?: unknown };
-        if (result.state === 'pending' || result.state === 'running') return null;
+        const result = (await response.json()) as { state?: unknown };
+        if (result.state === "pending" || result.state === "running")
+          return null;
       } else await response.body?.cancel();
     } catch {
       // Local recognition remains available during cloud outages.
@@ -82,7 +85,12 @@ export function startImageOcr() {
     running = true;
     if (!cloudRunning) {
       cloudRunning = true;
-      void cloud.reconcile(current).catch(() => {}).finally(() => { cloudRunning = false; });
+      void cloud
+        .reconcile(current)
+        .catch(() => {})
+        .finally(() => {
+          cloudRunning = false;
+        });
     }
     try {
       if (dirty || Date.now() - lastReconciled > 60000) {

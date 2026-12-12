@@ -1,65 +1,77 @@
-import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
-import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
-import { useLayoutEditing } from '../../../hooks/useLayoutEditing';
-import { useInsightSettings, updateInsights } from '../../../hooks/useInsightSettings';
-import { MusicSophia } from '../../music/components/MusicSophia';
-import { MusicHelios } from '../../music/components/MusicHelios';
-import { MusicAtlas } from '../../music/components/MusicAtlas';
-import { applyAtlas, atlasDB } from '../../../utils/music-atlas';
-import { MusicAtmosphere } from '../../music/components/MusicAtmosphere';
-import { applyAtmosphere, type AtmosphereSnapshot } from '../../../utils/music-atmosphere';
-import { MusicChronos } from '../../music/components/MusicChronos';
-import { MusicConstellations } from '../../music/components/MusicConstellations';
-import { MusicDiscoveries } from '../../music/components/MusicDiscoveries';
-import { HarmoniaPanel } from '../../music/components/HarmoniaPanel';
-import { MusicExplorer } from '../../music/components/MusicExplorer';
-import { deriveContext } from '../../../utils/music-context';
-import { useMoodEntries } from '../../../utils/mood-db';
-import { MusicMetadata } from '../../music/components/MusicMetadata';
-import { importSpotifyArchive } from '../../../utils/spotify-archive';
-import { importSpotify } from '../../../utils/spotify-history';
-import { syncMusicHistory } from '../../../utils/music-sync';
-import { MusicProviderCenter } from '../../music/components/MusicProviderCenter';
-import { reconcileSpotifyPlayback } from '../../../utils/music-reconciliation';
-import { useMemo, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Input } from '@rodkisten/girassol/react';
+import { LayoutSortable, LayoutItem } from "../../../components/LayoutSortable";
+import { LayoutEditToggle } from "../../../components/LayoutEditToggle";
+import { useLayoutEditing } from "../../../hooks/useLayoutEditing";
+import {
+  useInsightSettings,
+  updateInsights,
+} from "../../../hooks/useInsightSettings";
+import { MusicSophia } from "../../music/components/MusicSophia";
+import { MusicHelios } from "../../music/components/MusicHelios";
+import { MusicAtlas } from "../../music/components/MusicAtlas";
+import { applyAtlas, atlasDB } from "../../../utils/music-atlas";
+import { MusicAtmosphere } from "../../music/components/MusicAtmosphere";
+import {
+  applyAtmosphere,
+  type AtmosphereSnapshot,
+} from "../../../utils/music-atmosphere";
+import { MusicChronos } from "../../music/components/MusicChronos";
+import { MusicConstellations } from "../../music/components/MusicConstellations";
+import { MusicDiscoveries } from "../../music/components/MusicDiscoveries";
+import { HarmoniaPanel } from "../../music/components/HarmoniaPanel";
+import { MusicExplorer } from "../../music/components/MusicExplorer";
+import { deriveContext } from "../../../utils/music-context";
+import { useMoodEntries } from "../../../utils/mood-db";
+import { MusicMetadata } from "../../music/components/MusicMetadata";
+import { importSpotifyArchive } from "../../../utils/spotify-archive";
+import { importSpotify } from "../../../utils/spotify-history";
+import { syncMusicHistory } from "../../../utils/music-sync";
+import { MusicProviderCenter } from "../../music/components/MusicProviderCenter";
+import { reconcileSpotifyPlayback } from "../../../utils/music-reconciliation";
+import { useMemo, useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Button, Input } from "@rodkisten/girassol/react";
 import {
   musicDB,
   manualListening,
   saveListening,
   importListening,
-} from '../../../utils/music-insights-local';
+} from "../../../utils/music-insights-local";
 export function MusicInsights() {
   const settings = useInsightSettings();
   const [section, setSection] = useState<
-    'overview' | 'library' | 'discoveries' | 'harmonia' | 'settings'
-  >('overview');
+    "overview" | "library" | "discoveries" | "harmonia" | "settings"
+  >("overview");
   const groups = {
-    overview: ['helios', 'chronos', 'constellations'],
-    library: ['explorer'],
-    discoveries: ['discoveries', 'sophia'],
-    harmonia: ['harmonia'],
-    settings: ['metadata', 'atlas', 'atmosphere'],
+    overview: ["helios", "chronos", "constellations"],
+    library: ["explorer"],
+    discoveries: ["discoveries", "sophia"],
+    harmonia: ["harmonia"],
+    settings: ["metadata", "atlas", "atmosphere"],
   };
   const editing = useLayoutEditing();
   const rawRows = useLiveQuery(
-    () => musicDB.listening.orderBy('occurredAt').reverse().toArray(),
+    () => musicDB.listening.orderBy("occurredAt").reverse().toArray(),
     [],
   );
-  const rows = useMemo(() => rawRows && reconcileSpotifyPlayback(rawRows), [rawRows]);
-  const [title, setTitle] = useState(''),
-    [artist, setArtist] = useState(''),
-    [bpm, setBpm] = useState(''),
-    [mood, setMood] = useState(''),
-    [status, setStatus] = useState(''),
+  const rows = useMemo(
+    () => rawRows && reconcileSpotifyPlayback(rawRows),
+    [rawRows],
+  );
+  const [title, setTitle] = useState(""),
+    [artist, setArtist] = useState(""),
+    [bpm, setBpm] = useState(""),
+    [mood, setMood] = useState(""),
+    [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const archiveAbort = useRef<AbortController | null>(null);
   const { entries } = useMoodEntries();
   const [enrich, setEnrich] = useState(false);
   const hemisphere = settings.hemisphere;
   const [atmosphere, setAtmosphere] = useState<AtmosphereSnapshot | null>(null);
-  const periods = useLiveQuery(() => atlasDB.periods.orderBy('from').toArray(), []);
+  const periods = useLiveQuery(
+    () => atlasDB.periods.orderBy("from").toArray(),
+    [],
+  );
   const [atlasEnabled, setAtlasEnabled] = useState(false);
   const locatedRows = useMemo(
     () =>
@@ -73,27 +85,41 @@ export function MusicInsights() {
       enrich
         ? locatedRows.map((row) => ({
             ...row,
-            context: deriveContext(row, entries, hemisphere || undefined, settings.moodHours),
+            context: deriveContext(
+              row,
+              entries,
+              hemisphere || undefined,
+              settings.moodHours,
+            ),
           }))
         : locatedRows,
     [locatedRows, entries, enrich, hemisphere, settings.moodHours],
   );
   const contextualRows = useMemo(
-    () => applyAtmosphere(baseRows, settings.sections.atmosphere ? atmosphere : null),
+    () =>
+      applyAtmosphere(
+        baseRows,
+        settings.sections.atmosphere ? atmosphere : null,
+      ),
     [baseRows, atmosphere, settings.sections.atmosphere],
   );
   async function syncRecent(
-    provider: 'spotify' | 'lastfm' = 'spotify',
-    mode: 'recent' | 'backfill' = 'recent',
+    provider: "spotify" | "lastfm" = "spotify",
+    mode: "recent" | "backfill" = "recent",
   ) {
     setBusy(true);
-    setStatus('');
+    setStatus("");
     try {
       const result = await syncMusicHistory(provider, mode);
-      setStatus(result.added + ' novas escutas · ' + result.duplicates + ' já registradas');
+      setStatus(
+        result.added +
+          " novas escutas · " +
+          result.duplicates +
+          " já registradas",
+      );
     } catch {
       setStatus(
-        'Não foi possível sincronizar. Confira a configuração do provider nas integrações.',
+        "Não foi possível sincronizar. Confira a configuração do provider nas integrações.",
       );
     } finally {
       setBusy(false);
@@ -101,20 +127,24 @@ export function MusicInsights() {
   }
   async function capture() {
     setBusy(true);
-    setStatus('');
+    setStatus("");
     try {
-      const event = manualListening(title, artist, bpm ? Number(bpm) : undefined);
+      const event = manualListening(
+        title,
+        artist,
+        bpm ? Number(bpm) : undefined,
+      );
       await saveListening({
         ...event,
         context: { ...event.context, mood: mood.trim() || undefined },
       });
-      setTitle('');
-      setArtist('');
-      setBpm('');
-      setMood('');
-      setStatus('Escuta registrada.');
+      setTitle("");
+      setArtist("");
+      setBpm("");
+      setMood("");
+      setStatus("Escuta registrada.");
     } catch {
-      setStatus('Não foi possível registrar. Verifique os campos.');
+      setStatus("Não foi possível registrar. Verifique os campos.");
     } finally {
       setBusy(false);
     }
@@ -122,9 +152,9 @@ export function MusicInsights() {
   return (
     <section
       className={
-        settings.density === 'compact'
-          ? 'space-y-2 rounded-2xl border border-border bg-card p-2'
-          : 'space-y-4 rounded-2xl border border-border bg-card p-4'
+        settings.density === "compact"
+          ? "space-y-2 rounded-2xl border border-border bg-card p-2"
+          : "space-y-4 rounded-2xl border border-border bg-card p-4"
       }
     >
       <div>
@@ -139,11 +169,11 @@ export function MusicInsights() {
       >
         {(
           [
-            { id: 'overview', label: 'Visão geral' },
-            { id: 'library', label: 'Biblioteca' },
-            { id: 'discoveries', label: 'Descobertas' },
-            { id: 'harmonia', label: 'Harmonia' },
-            { id: 'settings', label: 'Ajustes' },
+            { id: "overview", label: "Visão geral" },
+            { id: "library", label: "Biblioteca" },
+            { id: "discoveries", label: "Descobertas" },
+            { id: "harmonia", label: "Harmonia" },
+            { id: "settings", label: "Ajustes" },
           ] as const
         ).map((item) => (
           <button
@@ -157,7 +187,7 @@ export function MusicInsights() {
           </button>
         ))}
       </nav>
-      <div hidden={section !== 'settings'} className="space-y-3">
+      <div hidden={section !== "settings"} className="space-y-3">
         <MusicProviderCenter busy={busy} sync={syncRecent} />
         <form
           className="space-y-2"
@@ -198,7 +228,10 @@ export function MusicInsights() {
             onChange={(e) => setMood(e.target.value)}
             maxLength={100}
           />
-          <Button type="submit" disabled={busy || !title.trim() || !artist.trim()}>
+          <Button
+            type="submit"
+            disabled={busy || !title.trim() || !artist.trim()}
+          >
             Registrar escuta
           </Button>
         </form>
@@ -211,14 +244,18 @@ export function MusicInsights() {
             className="block w-full text-xs"
             onChange={async (e) => {
               const file = e.target.files?.[0];
-              e.target.value = '';
+              e.target.value = "";
               if (!file) return;
               setBusy(true);
               try {
-                if (file.name.toLowerCase().endsWith('.zip')) {
+                if (file.name.toLowerCase().endsWith(".zip")) {
                   const controller = new AbortController();
                   archiveAbort.current = controller;
-                  const result = await importSpotifyArchive(file, setStatus, controller.signal);
+                  const result = await importSpotifyArchive(
+                    file,
+                    setStatus,
+                    controller.signal,
+                  );
                   setStatus(
                     `${result.added} novas escutas · ${result.duplicates} duplicadas · ${result.skipped} ignoradas.`,
                   );
@@ -228,28 +265,33 @@ export function MusicInsights() {
                 const raw: unknown = JSON.parse(await file.text());
                 if (
                   Array.isArray(raw) &&
-                  raw.some((r) => r && typeof r === 'object' && ('ts' in r || 'endTime' in r))
+                  raw.some(
+                    (r) =>
+                      r &&
+                      typeof r === "object" &&
+                      ("ts" in r || "endTime" in r),
+                  )
                 ) {
                   const result = await importSpotify(raw);
                   setStatus(
                     result.added +
-                      ' novas escutas · ' +
+                      " novas escutas · " +
                       result.duplicates +
-                      ' duplicadas · ' +
+                      " duplicadas · " +
                       result.skipped +
-                      ' ignoradas.',
+                      " ignoradas.",
                   );
                 } else {
                   const count = await importListening(raw);
-                  setStatus(count + ' registros processados.');
+                  setStatus(count + " registros processados.");
                 }
               } catch (error) {
                 setStatus(
                   archiveAbort.current?.signal.aborted
-                    ? 'Importação interrompida. Os lotes concluídos foram preservados.'
+                    ? "Importação interrompida. Os lotes concluídos foram preservados."
                     : error instanceof Error
                       ? error.message
-                      : 'Arquivo inválido.',
+                      : "Arquivo inválido.",
                 );
               } finally {
                 archiveAbort.current = null;
@@ -259,7 +301,11 @@ export function MusicInsights() {
           />
         </label>
         {busy && archiveAbort.current && (
-          <Button type="button" variant="outline" onClick={() => archiveAbort.current?.abort()}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => archiveAbort.current?.abort()}
+          >
             Cancelar importação
           </Button>
         )}
@@ -270,14 +316,19 @@ export function MusicInsights() {
         )}
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={enrich} onChange={(e) => setEnrich(e.target.checked)} />{' '}
+            <input
+              type="checkbox"
+              checked={enrich}
+              onChange={(e) => setEnrich(e.target.checked)}
+            />{" "}
             Cruzar contexto local (humor e Lua)
           </label>
           {enrich && (
             <>
               <p className="text-xs text-muted-foreground">
-                Humor: último check-in até {settings.moodHours} horas antes da escuta. Lua: posição
-                tropical calculada no instante. Nenhum dado é enviado ou gravado pelo cruzamento.
+                Humor: último check-in até {settings.moodHours} horas antes da
+                escuta. Lua: posição tropical calculada no instante. Nenhum dado
+                é enviado ou gravado pelo cruzamento.
               </p>
               <label className="block text-sm">
                 Hemisfério para estação meteorológica
@@ -285,7 +336,10 @@ export function MusicInsights() {
                   className="block w-full rounded-lg border border-border bg-background p-2 text-base"
                   value={hemisphere}
                   onChange={(e) =>
-                    updateInsights({ ...settings, hemisphere: e.target.value as typeof hemisphere })
+                    updateInsights({
+                      ...settings,
+                      hemisphere: e.target.value as typeof hemisphere,
+                    })
                   }
                 >
                   <option value="">Desconhecido</option>
@@ -298,7 +352,7 @@ export function MusicInsights() {
         </div>
       </div>
       <div className="space-y-2">
-        <div hidden={section !== 'settings'}>
+        <div hidden={section !== "settings"}>
           <LayoutEditToggle />
         </div>
         <LayoutSortable
@@ -309,10 +363,12 @@ export function MusicInsights() {
               let i = 0;
               updateInsights({
                 ...settings,
-                order: settings.order.map((id) => (visible.has(id) ? next[i++] : id)),
+                order: settings.order.map((id) =>
+                  visible.has(id) ? next[i++] : id,
+                ),
               });
             } catch {
-              setStatus('Não foi possível salvar o layout.');
+              setStatus("Não foi possível salvar o layout.");
             }
           }}
         >
@@ -320,7 +376,11 @@ export function MusicInsights() {
             .filter((id) => settings.sections[id])
             .map((id) => (
               <div key={id} hidden={!groups[section].includes(id)}>
-                <LayoutItem id={id} label={id} enabled={editing && section === 'settings'}>
+                <LayoutItem
+                  id={id}
+                  label={id}
+                  enabled={editing && section === "settings"}
+                >
                   {
                     {
                       metadata: (
@@ -333,17 +393,28 @@ export function MusicInsights() {
                           }}
                         />
                       ),
-                      atlas: <MusicAtlas enabled={atlasEnabled} onEnabled={setAtlasEnabled} />,
+                      atlas: (
+                        <MusicAtlas
+                          enabled={atlasEnabled}
+                          onEnabled={setAtlasEnabled}
+                        />
+                      ),
                       atmosphere: <MusicAtmosphere onApply={setAtmosphere} />,
                       helios: (
                         <MusicHelios
                           rows={contextualRows}
-                          periods={atlasEnabled && settings.sections.atlas ? (periods ?? []) : []}
+                          periods={
+                            atlasEnabled && settings.sections.atlas
+                              ? (periods ?? [])
+                              : []
+                          }
                         />
                       ),
                       sophia: <MusicSophia rows={contextualRows} />,
                       discoveries: <MusicDiscoveries rows={contextualRows} />,
-                      constellations: <MusicConstellations rows={contextualRows} />,
+                      constellations: (
+                        <MusicConstellations rows={contextualRows} />
+                      ),
                       chronos: <MusicChronos rows={contextualRows} />,
                       harmonia: <HarmoniaPanel rows={rows ?? []} />,
                       explorer: <MusicExplorer rows={contextualRows} />,
@@ -354,7 +425,7 @@ export function MusicInsights() {
             ))}
         </LayoutSortable>
       </div>
-      <div hidden={section !== 'settings'} className="space-y-3">
+      <div hidden={section !== "settings"} className="space-y-3">
         <details>
           <summary className="text-sm">Histórico local</summary>
           {(rows ?? []).slice(0, settings.historyLimit).map((row) => (
@@ -369,7 +440,9 @@ export function MusicInsights() {
                 variant="ghost"
                 type="button"
                 onClick={() => {
-                  void musicDB.listening.delete(row.id).catch(() => setStatus('Falha ao excluir.'));
+                  void musicDB.listening
+                    .delete(row.id)
+                    .catch(() => setStatus("Falha ao excluir."));
                 }}
               >
                 Excluir
@@ -383,11 +456,13 @@ export function MusicInsights() {
           disabled={!rows?.length}
           onClick={() => {
             const url = URL.createObjectURL(
-              new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }),
+              new Blob([JSON.stringify(rows, null, 2)], {
+                type: "application/json",
+              }),
             );
-            const a = document.createElement('a');
+            const a = document.createElement("a");
             a.href = url;
-            a.download = 'jardim-listening.json';
+            a.download = "jardim-listening.json";
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
           }}

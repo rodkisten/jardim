@@ -1,8 +1,12 @@
-import { Node, mergeAttributes } from '@tiptap/core';
-import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
-import { CulturalCard } from '../../../components/CulturalCard';
-import { Dialog, DropdownMenu } from 'radix-ui';
-import { useState } from 'react';
+import { Node, mergeAttributes } from "@tiptap/core";
+import {
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  type NodeViewProps,
+} from "@tiptap/react";
+import { CulturalCard } from "../../../components/CulturalCard";
+import { Dialog, DropdownMenu } from "radix-ui";
+import { useState } from "react";
 import {
   GripVertical,
   MoreHorizontal,
@@ -11,23 +15,29 @@ import {
   Link2,
   LayoutPanelTop,
   Play,
-} from 'lucide-react';
-import { Plugin, TextSelection } from '@tiptap/pm/state';
-import { safeWebUrl } from '../../../utils/link-preview';
-import { LinkCard } from '../../../components/LinkPreviews';
-import { embedUrl, culturalLink } from '../../../utils/cultural-link';
+} from "lucide-react";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { safeWebUrl } from "../../../utils/link-preview";
+import { LinkCard } from "../../../components/LinkPreviews";
+import { embedUrl, culturalLink } from "../../../utils/cultural-link";
 
 import {
   socialMarkerPrefix,
   parseSocialMarker,
   serializeSocialMarker,
-} from '../../../utils/social-marker';
-export { culturalMarker } from '../../../utils/social-marker';
+} from "../../../utils/social-marker";
+export { culturalMarker } from "../../../utils/social-marker";
 
-export function SocialPreview({ href, mode }: { href: string; mode?: unknown }) {
+export function SocialPreview({
+  href,
+  mode,
+}: {
+  href: string;
+  mode?: unknown;
+}) {
   const url = safeWebUrl(href);
   if (!url) return null;
-  if (mode === 'link')
+  if (mode === "link")
     return (
       <a
         href={url.href}
@@ -38,13 +48,14 @@ export function SocialPreview({ href, mode }: { href: string; mode?: unknown }) 
         {url.href}
       </a>
     );
-  if (mode !== 'card' && culturalLink(url.href)) return <CulturalCard value={url.href} />;
+  if (mode !== "card" && culturalLink(url.href))
+    return <CulturalCard value={url.href} />;
   return <LinkCard value={url.href} />;
 }
 
 function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
-  const url = String(node.attrs.href ?? '');
-  const mode = String(node.attrs.mode ?? 'embed');
+  const url = String(node.attrs.href ?? "");
+  const mode = String(node.attrs.mode ?? "embed");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(url);
   const [choosing, setChoosing] = useState(Boolean(node.attrs.chooseMode));
@@ -59,15 +70,22 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
       contentEditable={false}
     >
       <div className="mb-1 flex items-center gap-1 font-sans text-xs text-muted-foreground">
-        <span data-drag-handle className="cursor-grab touch-none p-2" aria-label="Arrastar bloco">
+        <span
+          data-drag-handle
+          className="cursor-grab touch-none p-2"
+          aria-label="Arrastar bloco"
+        >
           <GripVertical className="size-4" />
         </span>
-        <span className="min-w-0 flex-1 truncate">{safeWebUrl(url)?.hostname}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {safeWebUrl(url)?.hostname}
+        </span>
         <DropdownMenu.Root
           open={choosing}
           onOpenChange={(open) => {
             setChoosing(open);
-            if (!open && node.attrs.chooseMode) updateAttributes({ chooseMode: false });
+            if (!open && node.attrs.chooseMode)
+              updateAttributes({ chooseMode: false });
           }}
         >
           <DropdownMenu.Trigger asChild>
@@ -88,15 +106,15 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
               <DropdownMenu.RadioGroup value={mode} onValueChange={choose}>
                 {(
                   [
-                    { value: 'link', label: 'Link', Icon: Link2 },
-                    { value: 'card', label: 'Card', Icon: LayoutPanelTop },
-                    { value: 'embed', label: 'Embed', Icon: Play },
+                    { value: "link", label: "Link", Icon: Link2 },
+                    { value: "card", label: "Card", Icon: LayoutPanelTop },
+                    { value: "embed", label: "Embed", Icon: Play },
                   ] as const
                 ).map(({ value, label, Icon }) => (
                   <DropdownMenu.RadioItem
                     key={value}
                     value={value}
-                    disabled={value === 'embed' && !embedUrl(url)}
+                    disabled={value === "embed" && !embedUrl(url)}
                     className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary data-[disabled]:opacity-40"
                   >
                     <Icon className="size-4" />
@@ -118,7 +136,7 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
                 className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
                 onSelect={() => {
                   const href = safeWebUrl(url)?.href;
-                  if (href) window.open(href, '_blank', 'noopener,noreferrer');
+                  if (href) window.open(href, "_blank", "noopener,noreferrer");
                 }}
               >
                 <ExternalLink className="size-4" />
@@ -140,7 +158,9 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[110] bg-black/50" />
           <Dialog.Content className="fixed inset-x-3 top-1/3 z-[111] mx-auto max-w-md rounded-xl border border-border bg-card p-4 font-sans shadow-xl">
-            <Dialog.Title className="text-sm font-medium">Editar endereço</Dialog.Title>
+            <Dialog.Title className="text-sm font-medium">
+              Editar endereço
+            </Dialog.Title>
             <Dialog.Description className="mb-2 text-xs text-muted-foreground">
               Altere o link sem mover o bloco.
             </Dialog.Description>
@@ -150,7 +170,8 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
                 if (!valid) return;
                 updateAttributes({
                   href: valid.href,
-                  mode: mode === 'embed' && !embedUrl(valid.href) ? 'card' : mode,
+                  mode:
+                    mode === "embed" && !embedUrl(valid.href) ? "card" : mode,
                 });
                 setEditing(false);
               }}
@@ -167,7 +188,10 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
               />
               <div className="mt-3 flex justify-end gap-2">
                 <Dialog.Close asChild>
-                  <button type="button" className="rounded-md px-3 py-2 text-sm">
+                  <button
+                    type="button"
+                    className="rounded-md px-3 py-2 text-sm"
+                  >
                     Cancelar
                   </button>
                 </Dialog.Close>
@@ -188,43 +212,54 @@ function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
 }
 
 export const CulturalEmbedNode = Node.create({
-  name: 'jardimCulturalEmbed',
-  group: 'block',
+  name: "jardimCulturalEmbed",
+  group: "block",
   atom: true,
   draggable: true,
   addAttributes() {
     return {
-      href: { default: '' },
-      mode: { default: 'embed' },
+      href: { default: "" },
+      mode: { default: "embed" },
       chooseMode: { default: false, rendered: false },
     };
   },
   parseHTML() {
-    return [{ tag: 'div[data-jardim-embed]' }];
+    return [{ tag: "div[data-jardim-embed]" }];
   },
   renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-jardim-embed': '' })];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-jardim-embed": "" }),
+    ];
   },
   markdownTokenizer: {
-    name: 'jardimCulturalEmbed',
-    level: 'block',
+    name: "jardimCulturalEmbed",
+    level: "block",
     start(source) {
       return source.indexOf(socialMarkerPrefix);
     },
     tokenize(source) {
-      const raw = source.split('\n')[0];
+      const raw = source.split("\n")[0];
       const parsed = parseSocialMarker(raw);
-      return parsed ? { type: 'jardimCulturalEmbed', raw, ...parsed } : undefined;
+      return parsed
+        ? { type: "jardimCulturalEmbed", raw, ...parsed }
+        : undefined;
     },
   },
   parseMarkdown(token, helpers) {
-    return helpers.createNode('jardimCulturalEmbed', { href: token.href, mode: token.mode });
+    return helpers.createNode("jardimCulturalEmbed", {
+      href: token.href,
+      mode: token.mode,
+    });
   },
   renderMarkdown(node) {
-    return serializeSocialMarker(String(node.attrs?.href ?? ''), node.attrs?.mode) + '\n\n';
+    return (
+      serializeSocialMarker(String(node.attrs?.href ?? ""), node.attrs?.mode) +
+      "\n\n"
+    );
   },
   renderText({ node }) {
-    return String(node.attrs.href ?? '');
+    return String(node.attrs.href ?? "");
   },
   addProseMirrorPlugins() {
     return [
@@ -232,7 +267,7 @@ export const CulturalEmbedNode = Node.create({
         props: {
           handleKeyDown: (view, event) => {
             if (
-              event.key !== 'Enter' ||
+              event.key !== "Enter" ||
               event.shiftKey ||
               event.isComposing ||
               !view.state.selection.empty
@@ -241,7 +276,7 @@ export const CulturalEmbedNode = Node.create({
             const { $from } = view.state.selection;
             if (
               $from.depth !== 1 ||
-              $from.parent.type.name !== 'paragraph' ||
+              $from.parent.type.name !== "paragraph" ||
               $from.parentOffset !== $from.parent.content.size
             )
               return false;
@@ -254,18 +289,21 @@ export const CulturalEmbedNode = Node.create({
             const from = $from.before();
             const replacement = block.create({
               href: url.href,
-              mode: embedUrl(url.href) ? 'embed' : 'card',
+              mode: embedUrl(url.href) ? "embed" : "card",
             });
             const tr = view.state.tr.replaceWith(from, $from.after(), [
               replacement,
               paragraph.create(),
             ]);
-            tr.setSelection(TextSelection.create(tr.doc, from + replacement.nodeSize + 1));
+            tr.setSelection(
+              TextSelection.create(tr.doc, from + replacement.nodeSize + 1),
+            );
             view.dispatch(tr.scrollIntoView());
             return true;
           },
           handlePaste: (view, event) => {
-            const text = event.clipboardData?.getData('text/plain').trim() ?? '';
+            const text =
+              event.clipboardData?.getData("text/plain").trim() ?? "";
             if (
               !/^https?:\/\/\S+$/i.test(text) ||
               view.state.selection.$from.parent.type.spec.code ||
@@ -278,8 +316,8 @@ export const CulturalEmbedNode = Node.create({
               type: this.name,
               attrs: {
                 href: url.href,
-                mode: embedUrl(url.href) ? 'embed' : 'card',
-                chooseMode: culturalLink(url.href)?.provider !== 'Spotify',
+                mode: embedUrl(url.href) ? "embed" : "card",
+                chooseMode: culturalLink(url.href)?.provider !== "Spotify",
               },
             });
           },

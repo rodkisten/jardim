@@ -1,16 +1,32 @@
-import { SurfacePanels } from '../../../components/SurfacePanels';
-import { CultureDiscovery } from '../components/CultureDiscovery';
-import { Link } from '@tanstack/react-router';
-import { BookOpen, Film, Headphones, Music, Palette, ArrowUpRight } from 'lucide-react';
-import { DimensionNotes } from '../../faith/components/DimensionNotes';
-import { useMemories } from '../../../hooks/useMemories';
-import { MemoryList } from '../../../features/timeline/components/MemoryList';
+import { SurfacePanels } from "../../../components/SurfacePanels";
+import { CultureDiscovery } from "../components/CultureDiscovery";
+import { Link } from "@tanstack/react-router";
+import {
+  BookOpen,
+  Film,
+  Headphones,
+  Music,
+  Palette,
+  ArrowUpRight,
+} from "lucide-react";
+import { DimensionNotes } from "../../faith/components/DimensionNotes";
+import { useMemories } from "../../../hooks/useMemories";
+import { MemoryList } from "../../../features/timeline/components/MemoryList";
 
-const kinds = ['filme', 'série', 'livro', 'música', 'podcast', 'arte', 'artigo', 'vídeo'] as const;
+const kinds = [
+  "filme",
+  "série",
+  "livro",
+  "música",
+  "podcast",
+  "arte",
+  "artigo",
+  "vídeo",
+] as const;
 export function Acervo() {
   const state = useMemories();
   const imported = state.memories.filter(
-    (m) => m.tags.includes('spotify') && !m.tags.includes('cultura'),
+    (m) => m.tags.includes("spotify") && !m.tags.includes("cultura"),
   );
   return (
     <div className="space-y-6">
@@ -31,10 +47,10 @@ export function Acervo() {
       <SurfacePanels
         surface="acervo"
         labels={{
-          integrations: 'Integrações',
-          discovery: 'Descobertas',
-          notes: 'Anotações',
-          history: 'Histórico Spotify',
+          integrations: "Integrações",
+          discovery: "Descobertas",
+          notes: "Anotações",
+          history: "Histórico Spotify",
         }}
         panels={{
           integrations: (
@@ -43,9 +59,12 @@ export function Acervo() {
               className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex-1">
-                <h2 className="jardim-editorial text-xl">Descobrir e importar</h2>
+                <h2 className="jardim-editorial text-xl">
+                  Descobrir e importar
+                </h2>
                 <p className="text-sm text-muted-foreground">
-                  Buscar filmes e séries no TMDB, conectar Spotify ou importar histórico.
+                  Buscar filmes e séries no TMDB, conectar Spotify ou importar
+                  histórico.
                 </p>
               </div>
               <ArrowUpRight className="size-5" />

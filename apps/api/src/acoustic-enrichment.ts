@@ -5,11 +5,11 @@ import {
   validAcousticValue,
   type AcousticBatchResponse,
   type AcousticDimension,
-} from '@rodkisten/jardim-contracts';
+} from "@rodkisten/jardim-contracts";
 
 const RETRY_MS = 60_000;
 const MAX_RESPONSE_SIZE = 64 * 1024;
-const endpoint = 'https://api.reccobeats.com/v1/audio-features';
+const endpoint = "https://api.reccobeats.com/v1/audio-features";
 
 function retryAfter(header: string | null, now: number) {
   const value =
@@ -18,21 +18,23 @@ function retryAfter(header: string | null, now: number) {
       : header
         ? Date.parse(header)
         : NaN;
-  return Number.isSafeInteger(value) ? Math.max(now + RETRY_MS, value) : now + RETRY_MS;
+  return Number.isSafeInteger(value)
+    ? Math.max(now + RETRY_MS, value)
+    : now + RETRY_MS;
 }
 
 async function boundedJson(response: Response) {
   const reader = response.body?.getReader();
-  if (!reader) throw Error('Empty provider response');
+  if (!reader) throw Error("Empty provider response");
   const decoder = new TextDecoder();
   let size = 0;
-  let body = '';
+  let body = "";
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_RESPONSE_SIZE) throw Error('Provider response too large');
+      if (size > MAX_RESPONSE_SIZE) throw Error("Provider response too large");
       body += decoder.decode(value, { stream: true });
     }
     return JSON.parse(body + decoder.decode()) as unknown;
@@ -43,66 +45,96 @@ async function boundedJson(response: Response) {
 }
 
 /** Normalize only measurements associated with an exact requested Spotify URL. */
-export function normalizeReccoBeats(raw: unknown, ids: readonly string[], observedAt: string) {
-  if (!raw || typeof raw !== 'object' || !('content' in raw) || !Array.isArray(raw.content))
-    throw Error('Invalid provider response');
-  if (raw.content.length > ids.length) throw Error('Too many provider rows');
+export function normalizeReccoBeats(
+  raw: unknown,
+  ids: readonly string[],
+  observedAt: string,
+) {
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    !("content" in raw) ||
+    !Array.isArray(raw.content)
+  )
+    throw Error("Invalid provider response");
+  if (raw.content.length > ids.length) throw Error("Too many provider rows");
   const tracks: {
     spotifyId: string;
     measurements: { dimension: AcousticDimension; value: number }[];
   }[] = [];
   for (const item of raw.content) {
-    if (!item || typeof item !== 'object') throw Error('Invalid provider row');
-    const href = typeof item.href === 'string' ? item.href : '';
-    const match = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href);
-    if (!match || !ids.includes(match[1])) throw Error('Unexpected provider identity');
+    if (!item || typeof item !== "object") throw Error("Invalid provider row");
+    const href = typeof item.href === "string" ? item.href : "";
+    const match =
+      /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/.exec(href);
+    if (!match || !ids.includes(match[1]))
+      throw Error("Unexpected provider identity");
     const measurements = acousticDimensions.flatMap((dimension) => {
-      const value: unknown = item[dimension === 'bpm' ? 'tempo' : dimension];
-      return typeof value === 'number' && validAcousticValue(dimension, value)
+      const value: unknown = item[dimension === "bpm" ? "tempo" : dimension];
+      return typeof value === "number" && validAcousticValue(dimension, value)
         ? [{ dimension, value }]
         : [];
     });
     if (measurements.length) tracks.push({ spotifyId: match[1], measurements });
   }
-  return acousticBatchResponse.parse({ status: 'ok', observedAt, tracks });
+  return acousticBatchResponse.parse({ status: "ok", observedAt, tracks });
 }
 
 /** Authenticated callers supply only catalog IDs; no listening context or credentials leave Jardim. */
-export async function acousticEnrichment(body: string, fetcher: typeof fetch = fetch) {
+export async function acousticEnrichment(
+  body: string,
+  fetcher: typeof fetch = fetch,
+) {
   let ids: string[];
   try {
     ids = acousticBatchRequest.parse(JSON.parse(body)).ids;
   } catch {
-    return Response.json({ ok: false, code: 'INVALID_ACOUSTIC_BATCH' }, { status: 400 });
+    return Response.json(
+      { ok: false, code: "INVALID_ACOUSTIC_BATCH" },
+      { status: 400 },
+    );
   }
   const reply = (value: AcousticBatchResponse) =>
     Response.json(value, {
-      headers: { 'Cache-Control': 'no-store' },
+      headers: { "Cache-Control": "no-store" },
     });
   try {
     const url = new URL(endpoint);
-    url.searchParams.set('ids', ids.join(','));
+    url.searchParams.set("ids", ids.join(","));
     const response = await fetcher(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      redirect: 'error',
+      method: "GET",
+      headers: { Accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(12_000),
     });
     if (response.status === 429 || response.status >= 500) {
-      const retryAt = retryAfter(response.headers.get('Retry-After'), Date.now());
+      const retryAt = retryAfter(
+        response.headers.get("Retry-After"),
+        Date.now(),
+      );
       await response.body?.cancel();
-      return reply({ status: 'retry', retryAt });
+      return reply({ status: "retry", retryAt });
     }
     if (response.status === 404) {
       await response.body?.cancel();
-      return reply({ status: 'ok', observedAt: new Date().toISOString(), tracks: [] });
+      return reply({
+        status: "ok",
+        observedAt: new Date().toISOString(),
+        tracks: [],
+      });
     }
     if (!response.ok) {
       await response.body?.cancel();
-      return reply({ status: 'blocked' });
+      return reply({ status: "blocked" });
     }
-    return reply(normalizeReccoBeats(await boundedJson(response), ids, new Date().toISOString()));
+    return reply(
+      normalizeReccoBeats(
+        await boundedJson(response),
+        ids,
+        new Date().toISOString(),
+      ),
+    );
   } catch {
-    return reply({ status: 'retry', retryAt: Date.now() + RETRY_MS });
+    return reply({ status: "retry", retryAt: Date.now() + RETRY_MS });
   }
 }

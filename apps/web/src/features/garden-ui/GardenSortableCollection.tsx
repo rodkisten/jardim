@@ -5,18 +5,18 @@ import {
   closestCenter,
   useSensor,
   useSensors,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   SortableContext,
   rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useGardenInline } from './inline-editing';
-import { collectionItemId, reorderCollection } from './collection-reorder';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
+import type { ReactNode } from "react";
+import { useGardenInline } from "./inline-editing";
+import { collectionItemId, reorderCollection } from "./collection-reorder";
 
 export function GardenSortableCollection<T>({
   items,
@@ -30,7 +30,9 @@ export function GardenSortableCollection<T>({
   const editor = useGardenInline();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
   if (!editor) return <>{children}</>;
   const ids = items.map(collectionItemId);
@@ -41,7 +43,7 @@ export function GardenSortableCollection<T>({
       accessibility={{
         screenReaderInstructions: {
           draggable:
-            'Pressione espaço para pegar o item, use as setas para mover e espaço para soltar. Escape cancela.',
+            "Pressione espaço para pegar o item, use as setas para mover e espaço para soltar. Escape cancela.",
         },
       }}
       onDragEnd={({ active, over }) => {
@@ -63,14 +65,14 @@ type SortableItemProps = {
   id: string;
   className?: string;
   children: ReactNode;
-  as?: 'div' | 'li' | 'tr';
+  as?: "div" | "li" | "tr";
   actions?: ReactNode;
 };
 
 export function GardenSortableItem(props: SortableItemProps) {
   const editor = useGardenInline();
   if (editor) return <EditableSortableItem {...props} />;
-  const { as: Tag = 'div', className, children } = props;
+  const { as: Tag = "div", className, children } = props;
   return <Tag className={className}>{children}</Tag>;
 }
 
@@ -78,7 +80,7 @@ function EditableSortableItem({
   id,
   className,
   children,
-  as: Tag = 'div',
+  as: Tag = "div",
   actions,
 }: SortableItemProps) {
   const {
@@ -111,11 +113,11 @@ function EditableSortableItem({
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.75 : undefined,
-        position: 'relative',
+        position: "relative",
         zIndex: isDragging ? 1 : undefined,
       }}
     >
-      {Tag === 'tr' ? (
+      {Tag === "tr" ? (
         <>
           {children}
           <td>

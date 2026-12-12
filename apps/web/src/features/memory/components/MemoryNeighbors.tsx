@@ -1,9 +1,13 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
-import { memoryTransitionEnabled } from '../../../utils/memory-transition';
-import type { useMemoryDetail } from '../hooks/useMemoryDetail';
-export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryDetail> }) {
+import { DisplayDate } from "../../../components/DisplayDate";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { memoryTransitionEnabled } from "../../../utils/memory-transition";
+import type { useMemoryDetail } from "../hooks/useMemoryDetail";
+export function MemoryNeighbors({
+  model,
+}: {
+  model: ReturnType<typeof useMemoryDetail>;
+}) {
   const { newer, older, context, reader, index, memories } = model;
   return (
     <>
@@ -14,12 +18,12 @@ export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryD
         {[
           {
             item: newer,
-            label: context?.sort === 'oldest' ? 'Mais antiga' : 'Mais recente',
+            label: context?.sort === "oldest" ? "Mais antiga" : "Mais recente",
             Icon: ChevronLeft,
           },
           {
             item: older,
-            label: context?.sort === 'oldest' ? 'Mais recente' : 'Mais antiga',
+            label: context?.sort === "oldest" ? "Mais recente" : "Mais antiga",
             Icon: ChevronRight,
           },
         ].map(({ item, label, Icon }) =>
@@ -28,7 +32,10 @@ export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryD
               key={label}
               to="/memories/$id"
               params={{ id: item.id }}
-              search={{ context, reader: reader === 'focus' ? reader : undefined }}
+              search={{
+                context,
+                reader: reader === "focus" ? reader : undefined,
+              }}
               viewTransition={memoryTransitionEnabled()}
               resetScroll
               className="min-w-0 rounded-xl border border-border bg-card p-3 focus-visible:outline-primary"
@@ -37,8 +44,13 @@ export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryD
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                 {label}
               </span>
-              <span className="mt-1 block truncate text-sm font-medium">{item.title}</span>
-              <time className="text-xs text-muted-foreground" dateTime={item.createdAt}>
+              <span className="mt-1 block truncate text-sm font-medium">
+                {item.title}
+              </span>
+              <time
+                className="text-xs text-muted-foreground"
+                dateTime={item.createdAt}
+              >
                 {<DisplayDate value={item.createdAt} />}
               </time>
             </Link>
@@ -47,7 +59,9 @@ export function MemoryNeighbors({ model }: { model: ReturnType<typeof useMemoryD
               key={label}
               className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground"
             >
-              {Icon === ChevronLeft ? 'Início dos registros' : 'Fim dos registros'}
+              {Icon === ChevronLeft
+                ? "Início dos registros"
+                : "Fim dos registros"}
             </div>
           ),
         )}

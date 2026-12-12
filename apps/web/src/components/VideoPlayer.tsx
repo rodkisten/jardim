@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
-import { mediaCache, cacheMetadata, pruneMetadata } from '../utils/media-cache';
+import { useEffect, useState } from "react";
+import { mediaCache, cacheMetadata, pruneMetadata } from "../utils/media-cache";
 export function VideoPlayer({ id, url }: { id: string; url: string }) {
-  const [poster, setPoster] = useState('');
+  const [poster, setPoster] = useState("");
   useEffect(() => {
     let active = true,
-      objectUrl = '',
+      objectUrl = "",
       timer: ReturnType<typeof setTimeout> | undefined;
-    const video = document.createElement('video');
+    const video = document.createElement("video");
     video.muted = true;
     video.playsInline = true;
-    video.preload = 'metadata';
+    video.preload = "metadata";
     function show(blob: Blob) {
       if (!active) return;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -19,7 +19,7 @@ export function VideoPlayer({ id, url }: { id: string; url: string }) {
     function release() {
       video.onloadedmetadata = null;
       video.onseeked = null;
-      video.removeAttribute('src');
+      video.removeAttribute("src");
       video.load();
     }
     async function load() {
@@ -30,16 +30,22 @@ export function VideoPlayer({ id, url }: { id: string; url: string }) {
         return;
       }
       video.onloadedmetadata = () => {
-        video.currentTime = Math.min(1, Number.isFinite(video.duration) ? video.duration / 3 : 0);
+        video.currentTime = Math.min(
+          1,
+          Number.isFinite(video.duration) ? video.duration / 3 : 0,
+        );
       };
       video.onseeked = () => {
         if (!active || !video.videoWidth) return;
         try {
-          const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(
+            1,
+            480 / Math.max(video.videoWidth, video.videoHeight),
+          );
           canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
           canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-          const ctx = canvas.getContext('2d');
+          const ctx = canvas.getContext("2d");
           if (!ctx) return;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           canvas.toBlob(
@@ -52,7 +58,7 @@ export function VideoPlayer({ id, url }: { id: string; url: string }) {
               }
               release();
             },
-            'image/jpeg',
+            "image/jpeg",
             0.75,
           );
         } catch {
@@ -62,7 +68,7 @@ export function VideoPlayer({ id, url }: { id: string; url: string }) {
       video.src = url;
       timer = setTimeout(release, 12000);
     }
-    setPoster('');
+    setPoster("");
     void load();
     return () => {
       active = false;

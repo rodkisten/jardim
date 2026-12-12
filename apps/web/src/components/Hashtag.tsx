@@ -1,16 +1,23 @@
-import { DisplayDate } from '../components/DisplayDate';
-import { createContext, useContext, useEffect, useRef, useId } from 'react';
-import { Popover } from 'radix-ui';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { hashtagParts } from '../utils/hashtags';
+import { DisplayDate } from "../components/DisplayDate";
+import { createContext, useContext, useEffect, useRef, useId } from "react";
+import { Popover } from "radix-ui";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { hashtagParts } from "../utils/hashtags";
 
-export const HashtagMemories = createContext<ReadonlyMap<string, Memory[]> | null>(null);
+export const HashtagMemories = createContext<ReadonlyMap<
+  string,
+  Memory[]
+> | null>(null);
 export function HashtagText({ text }: { text: string }) {
   const memories = useContext(HashtagMemories);
   if (!memories) return text;
   return hashtagParts(text).map((part, i) =>
-    part.tag ? <Hashtag key={i} tag={part.tag} label={part.value} index={memories} /> : part.value,
+    part.tag ? (
+      <Hashtag key={i} tag={part.tag} label={part.value} index={memories} />
+    ) : (
+      part.value
+    ),
   );
 }
 export function Hashtag({
@@ -22,9 +29,9 @@ export function Hashtag({
   label: string;
   index: ReadonlyMap<string, Memory[]>;
 }) {
-  const navigate = useNavigate({ from: '/memories/$id' });
+  const navigate = useNavigate({ from: "/memories/$id" });
   const instance = useId();
-  const { hashtag, hashtagInstance } = useSearch({ from: '/memories/$id' });
+  const { hashtag, hashtagInstance } = useSearch({ from: "/memories/$id" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const held = useRef(false);
@@ -35,7 +42,7 @@ export function Hashtag({
   useEffect(() => () => clearTimeout(timer.current), []);
   const open = hashtag === tag && hashtagInstance === instance;
   const related = open ? (index.get(tag) ?? []) : [];
-  const explore = () => void navigate({ to: '/search', search: { tag } });
+  const explore = () => void navigate({ to: "/search", search: { tag } });
   return (
     <Popover.Root
       open={open}
@@ -67,7 +74,12 @@ export function Hashtag({
             }, 500);
           }}
           onPointerMove={(event) => {
-            if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 8)
+            if (
+              Math.hypot(
+                event.clientX - origin.current.x,
+                event.clientY - origin.current.y,
+              ) > 8
+            )
               clear();
           }}
           onPointerUp={clear}
@@ -106,7 +118,9 @@ export function Hashtag({
                 search={{}}
                 className="block min-h-11 rounded-lg p-2 hover:bg-muted"
               >
-                <span className="block truncate text-sm font-medium">{memory.title}</span>
+                <span className="block truncate text-sm font-medium">
+                  {memory.title}
+                </span>
                 <time className="text-xs text-muted-foreground">
                   {<DisplayDate value={memory.createdAt} />}
                 </time>
@@ -115,7 +129,7 @@ export function Hashtag({
           </div>
           <Link
             to="/search"
-            search={{ tag, view: 'constellation' }}
+            search={{ tag, view: "constellation" }}
             className="mb-2 flex min-h-11 items-center justify-center rounded-lg border border-border px-2 text-sm font-medium"
           >
             Ver constelação

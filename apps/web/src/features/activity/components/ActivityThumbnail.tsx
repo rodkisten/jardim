@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import {
   FileCode,
   Film,
@@ -9,8 +9,8 @@ import {
   Music2,
   Play,
   Search,
-} from 'lucide-react';
-import type { ActivityPresentation } from '../lib/presentation';
+} from "lucide-react";
+import type { ActivityPresentation } from "../lib/presentation";
 
 const icons = {
   repository: GitBranch,
@@ -34,7 +34,7 @@ export function ActivityThumbnail({
   imageAsset,
   iconAsset,
 }: {
-  kind: ActivityPresentation['kind'];
+  kind: ActivityPresentation["kind"];
   wide?: boolean;
   image?: Blob;
   loading: boolean;
@@ -42,10 +42,10 @@ export function ActivityThumbnail({
   imageAsset?: string;
   iconAsset?: string;
 }) {
-  const [src, setSrc] = useState('');
+  const [src, setSrc] = useState("");
   useEffect(() => {
     if (!image) {
-      setSrc('');
+      setSrc("");
       return;
     }
     const objectUrl = URL.createObjectURL(image);
@@ -53,15 +53,16 @@ export function ActivityThumbnail({
     return () => URL.revokeObjectURL(objectUrl);
   }, [image]);
 
-  const [failedRemote, setFailedRemote] = useState('');
-  const remote = navigator.onLine && imageAsset ? imageAsset + '?preset=preview' : '';
+  const [failedRemote, setFailedRemote] = useState("");
+  const remote =
+    navigator.onLine && imageAsset ? imageAsset + "?preset=preview" : "";
   const source = remote && failedRemote !== remote ? remote : src;
   const Icon = icons[kind];
-  const [failedIcon, setFailedIcon] = useState('');
-  const [favicon, setFavicon] = useState('');
+  const [failedIcon, setFailedIcon] = useState("");
+  const [favicon, setFavicon] = useState("");
   useEffect(() => {
     if (!icon) {
-      setFavicon('');
+      setFavicon("");
       return;
     }
     const url = URL.createObjectURL(icon);
@@ -69,14 +70,16 @@ export function ActivityThumbnail({
     return () => URL.revokeObjectURL(url);
   }, [icon]);
   const size = wide
-    ? 'aspect-video w-full'
-    : kind === 'poster'
-      ? 'aspect-[2/3] w-20 sm:w-24'
-      : kind === 'music'
-        ? 'aspect-square w-24 sm:w-28'
-        : 'aspect-video w-28 sm:w-40';
-  const remoteIcon = navigator.onLine && iconAsset ? iconAsset + '?preset=favicon' : '';
-  const iconSource = remoteIcon && failedIcon !== remoteIcon ? remoteIcon : favicon;
+    ? "aspect-video w-full"
+    : kind === "poster"
+      ? "aspect-[2/3] w-20 sm:w-24"
+      : kind === "music"
+        ? "aspect-square w-24 sm:w-28"
+        : "aspect-video w-28 sm:w-40";
+  const remoteIcon =
+    navigator.onLine && iconAsset ? iconAsset + "?preset=favicon" : "";
+  const iconSource =
+    remoteIcon && failedIcon !== remoteIcon ? remoteIcon : favicon;
   if (!source && !loading) {
     return (
       <span
@@ -111,9 +114,9 @@ export function ActivityThumbnail({
           decoding="async"
           onError={() => {
             if (source === remote) setFailedRemote(remote);
-            else setSrc('');
+            else setSrc("");
           }}
-          className={`size-full ${kind === 'poster' || kind === 'video' ? 'object-contain' : 'object-cover'}`}
+          className={`size-full ${kind === "poster" || kind === "video" ? "object-contain" : "object-cover"}`}
         />
       ) : (
         <Icon
@@ -121,8 +124,11 @@ export function ActivityThumbnail({
           aria-hidden="true"
         />
       )}
-      {source && kind === 'video' && (
-        <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+      {source && kind === "video" && (
+        <span
+          className="absolute inset-0 grid place-items-center"
+          aria-hidden="true"
+        >
           <span className="grid size-8 place-items-center rounded-full bg-black/65 text-white">
             <Play className="size-4 fill-current" />
           </span>

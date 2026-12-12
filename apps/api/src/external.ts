@@ -27,7 +27,13 @@ export async function fetchBoundedBytes(
   url: string,
   options: BoundedFetchOptions,
 ): Promise<{ response: Response; bytes: Uint8Array }> {
-  const { init = {}, fetcher = fetch, maxBytes, timeoutMs, truncate = false } = options;
+  const {
+    init = {},
+    fetcher = fetch,
+    maxBytes,
+    timeoutMs,
+    truncate = false,
+  } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -39,15 +45,15 @@ export async function fetchBoundedBytes(
     }
 
     if (!truncate) {
-      const contentLength = Number(response.headers.get('content-length') ?? 0);
+      const contentLength = Number(response.headers.get("content-length") ?? 0);
       if (contentLength > maxBytes) {
         await response.body?.cancel().catch(() => undefined);
-        throw Error('Resposta externa muito grande.');
+        throw Error("Resposta externa muito grande.");
       }
     }
 
     const reader = response.body?.getReader();
-    if (!reader) throw Error('Resposta vazia.');
+    if (!reader) throw Error("Resposta vazia.");
 
     let size = 0;
     const chunks: Uint8Array[] = [];
@@ -67,7 +73,7 @@ export async function fetchBoundedBytes(
           break;
         }
         await reader.cancel().catch(() => undefined);
-        throw Error('Resposta externa muito grande.');
+        throw Error("Resposta externa muito grande.");
       }
 
       size += value.length;

@@ -1,42 +1,52 @@
-import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
-import { type GardenBlock } from './schema';
+import { useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { type GardenBlock } from "./schema";
 
-import { Frame } from './widget-shared';
-export function Calendar({ block }: { block: Extract<GardenBlock, { type: 'calendar' }> }) {
+import { Frame } from "./widget-shared";
+export function Calendar({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "calendar" }>;
+}) {
   const [selectedDate, setSelected] = useState(
-    block.events.find((e) => e.date.startsWith(block.month))?.date ?? block.month + '-01',
+    block.events.find((e) => e.date.startsWith(block.month))?.date ??
+      block.month + "-01",
   );
-  const selected = selectedDate.startsWith(block.month) ? selectedDate : block.month + '-01';
-  const start = new Date(block.month + '-01T12:00:00Z');
+  const selected = selectedDate.startsWith(block.month)
+    ? selectedDate
+    : block.month + "-01";
+  const start = new Date(block.month + "-01T12:00:00Z");
   const end = new Date(start);
   end.setUTCMonth(end.getUTCMonth() + 1, 0);
   return (
     <Frame
-      title={new Intl.DateTimeFormat('pt-BR', {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
+      title={new Intl.DateTimeFormat("pt-BR", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
       }).format(start)}
       icon={<CalendarDays />}
     >
       <div className="garden-ui-calendar">
-        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((day, i) => (
+        {["D", "S", "T", "Q", "Q", "S", "S"].map((day, i) => (
           <span key={i} className="garden-ui-caption">
             {day}
           </span>
         ))}
         {Array.from({ length: start.getUTCDay() }, (_, i) => (
-          <span key={'blank' + i} />
+          <span key={"blank" + i} />
         ))}
         {Array.from({ length: end.getUTCDate() }, (_, i) => {
-          const date = block.month + '-' + String(i + 1).padStart(2, '0');
+          const date = block.month + "-" + String(i + 1).padStart(2, "0");
           return (
             <button
               type="button"
               key={date}
               aria-label={
-                date + (block.events.some((e) => e.date === date) ? ' · com registros' : '')
+                date +
+                (block.events.some((e) => e.date === date)
+                  ? " · com registros"
+                  : "")
               }
               aria-pressed={date === selected}
               onClick={() => setSelected(date)}
@@ -52,11 +62,11 @@ export function Calendar({ block }: { block: Extract<GardenBlock, { type: 'calen
       </div>
       <div aria-live="polite" className="garden-ui-inset">
         <div className="garden-ui-caption mb-1">
-          {new Intl.DateTimeFormat('pt-BR', {
-            day: 'numeric',
-            month: 'short',
-            timeZone: 'UTC',
-          }).format(new Date(selected + 'T12:00:00Z'))}
+          {new Intl.DateTimeFormat("pt-BR", {
+            day: "numeric",
+            month: "short",
+            timeZone: "UTC",
+          }).format(new Date(selected + "T12:00:00Z"))}
         </div>
         {block.events
           .filter((e) => e.date === selected)

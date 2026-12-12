@@ -9,7 +9,9 @@ export function feedStacks<T>(
     const id = key(item);
     const group = id ? latest.get(id) : undefined;
     const gap = group
-      ? Math.abs(Date.parse(time(item)) - Date.parse(time(group[group.length - 1]!)))
+      ? Math.abs(
+          Date.parse(time(item)) - Date.parse(time(group[group.length - 1]!)),
+        )
       : Infinity;
     if (group && gap <= 30 * 60_000) {
       group.push(item);

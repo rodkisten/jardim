@@ -1,10 +1,17 @@
-import { useState, type MutableRefObject, type FormEvent } from 'react';
-import { exportComposerRecovery } from '../../../utils/composer-recovery';
-import { saveComposer, clearComposer, type ComposerSnapshot } from '../../../utils/composer-store';
-import { db } from '../../../utils/db';
-import { DRAFT_KEY } from '../../../utils/draft';
-import { setUpdateBlocker, hasMarkdownBlockers } from '../../../utils/update-guard';
-import { prepareMemoryInput } from '../lib/prepare-memory-input';
+import { useState, type MutableRefObject, type FormEvent } from "react";
+import { exportComposerRecovery } from "../../../utils/composer-recovery";
+import {
+  saveComposer,
+  clearComposer,
+  type ComposerSnapshot,
+} from "../../../utils/composer-store";
+import { db } from "../../../utils/db";
+import { DRAFT_KEY } from "../../../utils/draft";
+import {
+  setUpdateBlocker,
+  hasMarkdownBlockers,
+} from "../../../utils/update-guard";
+import { prepareMemoryInput } from "../lib/prepare-memory-input";
 
 type PublicationOptions = {
   busy: boolean;
@@ -45,15 +52,15 @@ export function useDiaryPublication({
     try {
       const blob = await exportComposerRecovery(value);
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.download = 'jardim-rascunho-' + Date.now() + '.json';
+      link.download = "jardim-rascunho-" + Date.now() + ".json";
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (cause) {
-      setError('Não foi possível exportar: ' + String(cause));
+      setError("Não foi possível exportar: " + String(cause));
     } finally {
       setExporting(false);
     }
@@ -61,11 +68,11 @@ export function useDiaryPublication({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (conflicted.current) {
-      setError('Exporte o rascunho conflitante antes de continuar.');
+      setError("Exporte o rascunho conflitante antes de continuar.");
       return;
     }
     if (hasMarkdownBlockers()) {
-      setError('Corrija o Markdown antes de publicar.');
+      setError("Corrija o Markdown antes de publicar.");
       return;
     }
     if (
@@ -79,17 +86,23 @@ export function useDiaryPublication({
     publishing.current = true;
     cancelCloud();
     setBusy(true);
-    setUpdateBlocker('composer-submit', true);
-    setError('');
+    setUpdateBlocker("composer-submit", true);
+    setError("");
     const value = current.current;
     try {
       // A durable revision is required before publishing so interrupted retries share an identity.
       await flushDraft();
       if (current.current !== value) {
-        throw new Error('O rascunho mudou durante o salvamento. Publique novamente.');
+        throw new Error(
+          "O rascunho mudou durante o salvamento. Publique novamente.",
+        );
       }
       if (!revision.current)
-        revision.current = await saveComposer(value, undefined, revision.current);
+        revision.current = await saveComposer(
+          value,
+          undefined,
+          revision.current,
+        );
       const publishedRevision = revision.current;
       const input = prepareMemoryInput(value);
       await db.plant(
@@ -105,7 +118,7 @@ export function useDiaryPublication({
       );
       if (current.current !== value) {
         throw new Error(
-          'A versão anterior foi publicada. As alterações recentes foram preservadas.',
+          "A versão anterior foi publicada. As alterações recentes foram preservadas.",
         );
       }
       await clearComposer(undefined, publishedRevision);
@@ -117,14 +130,14 @@ export function useDiaryPublication({
       } catch {
         /* Legacy draft cleanup is best effort. */
       }
-      setUpdateBlocker('composer', false);
+      setUpdateBlocker("composer", false);
       await onPublished();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível salvar.');
+      setError(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       publishing.current = false;
       setBusy(false);
-      setUpdateBlocker('composer-submit', false);
+      setUpdateBlocker("composer-submit", false);
     }
   }
   return { exporting, exportRecovery, submit };

@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
-import { integrationRequest } from '../utils/integrations';
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { integrationRequest } from "../utils/integrations";
 export function OracleUsage() {
   const query = useQuery({
-    queryKey: ['oracle', 'usage'],
+    queryKey: ["oracle", "usage"],
     queryFn: async () =>
       z
         .object({
@@ -11,7 +11,7 @@ export function OracleUsage() {
           used: z.number().int().nonnegative(),
           limit: z.number().int().positive(),
         })
-        .parse(await integrationRequest('/v2/oracle/usage')),
+        .parse(await integrationRequest("/v2/oracle/usage")),
     refetchInterval: 30000,
     retry: false,
   });
@@ -20,7 +20,11 @@ export function OracleUsage() {
     <section className="space-y-2 rounded-xl border border-border p-3">
       <div className="flex items-center justify-between">
         <h3 className="font-medium">Consumo diário</h3>
-        <button type="button" className="text-xs underline" onClick={() => void query.refetch()}>
+        <button
+          type="button"
+          className="text-xs underline"
+          onClick={() => void query.refetch()}
+        >
           Atualizar
         </button>
       </div>
@@ -43,8 +47,8 @@ export function OracleUsage() {
               aria-label="Solicitações utilizadas"
             />
             <p className="text-xs text-muted-foreground">
-              {Math.max(0, data.limit - data.used)} restantes · Renova à meia-noite UTC. Tentativas
-              canceladas também contam.
+              {Math.max(0, data.limit - data.used)} restantes · Renova à
+              meia-noite UTC. Tentativas canceladas também contam.
             </p>
           </>
         )

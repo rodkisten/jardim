@@ -1,50 +1,66 @@
-import { useEffect, useState } from 'react';
-import { Copy, Download, GitBranch, Minus, Plus, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from "react";
+import {
+  Copy,
+  Download,
+  GitBranch,
+  Minus,
+  Plus,
+  RotateCcw,
+} from "lucide-react";
 
 let renderQueue = Promise.resolve();
 
 export function MermaidDiagram({ source }: { source: string }) {
-  const [svg, setSvg] = useState('');
+  const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setSvg('');
+    setSvg("");
     setFailed(source.length > 12000);
     setCopied(false);
     if (source.length > 12000) return;
     renderQueue = renderQueue
       .then(async () => {
         if (cancelled) return;
-        const { default: mermaid } = await import('mermaid');
+        const { default: mermaid } = await import("mermaid");
         mermaid.initialize({
           startOnLoad: false,
-          securityLevel: 'strict',
-          theme: 'base',
+          securityLevel: "strict",
+          theme: "base",
           maxTextSize: 12000,
           maxEdges: 100,
           suppressErrorRendering: true,
-          fontFamily: 'Inter, system-ui, sans-serif',
+          fontFamily: "Inter, system-ui, sans-serif",
           themeVariables: {
             darkMode: true,
-            background: '#17191e',
-            primaryColor: '#292e3a',
-            primaryTextColor: '#edf0f6',
-            primaryBorderColor: '#626e88',
-            secondaryColor: '#253b36',
-            tertiaryColor: '#352d45',
-            lineColor: '#8995ac',
-            edgeLabelBackground: '#20242d',
-            clusterBkg: '#20242d',
-            clusterBorder: '#454d60',
-            fontSize: '14px',
+            background: "#17191e",
+            primaryColor: "#292e3a",
+            primaryTextColor: "#edf0f6",
+            primaryBorderColor: "#626e88",
+            secondaryColor: "#253b36",
+            tertiaryColor: "#352d45",
+            lineColor: "#8995ac",
+            edgeLabelBackground: "#20242d",
+            clusterBkg: "#20242d",
+            clusterBorder: "#454d60",
+            fontSize: "14px",
           },
-          flowchart: { htmlLabels: false, curve: 'basis', nodeSpacing: 36, rankSpacing: 48 },
-          themeCSS: '.node rect { rx: 10px; ry: 10px; } .flowchart-link { stroke-width: 1.5px; }',
+          flowchart: {
+            htmlLabels: false,
+            curve: "basis",
+            nodeSpacing: 36,
+            rankSpacing: 48,
+          },
+          themeCSS:
+            ".node rect { rx: 10px; ry: 10px; } .flowchart-link { stroke-width: 1.5px; }",
         });
-        const result = await mermaid.render('jardim-' + crypto.randomUUID(), source);
+        const result = await mermaid.render(
+          "jardim-" + crypto.randomUUID(),
+          source,
+        );
         if (!cancelled) setSvg(result.svg);
       })
       .catch(() => {
@@ -57,10 +73,12 @@ export function MermaidDiagram({ source }: { source: string }) {
 
   function downloadSvg() {
     if (!svg) return;
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-    const anchor = document.createElement('a');
+    const url = URL.createObjectURL(
+      new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = 'jardim-diagram.svg';
+    anchor.download = "jardim-diagram.svg";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -138,27 +156,29 @@ export function MermaidDiagram({ source }: { source: string }) {
       <div
         className="overflow-auto overscroll-contain bg-[#17191e] p-4"
         style={{
-          backgroundImage: 'radial-gradient(#343946 0.7px, transparent 0.7px)',
-          backgroundSize: '16px 16px',
+          backgroundImage: "radial-gradient(#343946 0.7px, transparent 0.7px)",
+          backgroundSize: "16px 16px",
         }}
       >
         {svg ? (
           <img
             alt="Diagrama Mermaid"
             className="mx-auto block max-w-none"
-            style={{ width: zoom + '%' }}
-            src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)}
+            style={{ width: zoom + "%" }}
+            src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)}
           />
         ) : (
           <p role="status" className="py-8 text-center text-sm text-slate-300">
             {failed
-              ? 'Não foi possível renderizar o diagrama. Confira o código fonte.'
-              : 'Renderizando diagrama…'}
+              ? "Não foi possível renderizar o diagrama. Confira o código fonte."
+              : "Renderizando diagrama…"}
           </p>
         )}
       </div>
       <details className="border-t border-border px-3 py-2">
-        <summary className="cursor-pointer text-xs text-muted-foreground">Código fonte</summary>
+        <summary className="cursor-pointer text-xs text-muted-foreground">
+          Código fonte
+        </summary>
         <pre className="overflow-auto text-xs">{source}</pre>
       </details>
     </section>

@@ -1,7 +1,7 @@
-import { measureAsync } from '../app/observability/performance';
-import Dexie, { type Table } from 'dexie';
-import { BoundedRequestPool, isFresh } from './request-pool';
-import { decodePreviewImage } from './preview-image';
+import { measureAsync } from "../app/observability/performance";
+import Dexie, { type Table } from "dexie";
+import { BoundedRequestPool, isFresh } from "./request-pool";
+import { decodePreviewImage } from "./preview-image";
 
 export type LinkMetadata = {
   url: string;
@@ -19,8 +19,8 @@ export type LinkMetadata = {
 class LinkCache extends Dexie {
   entries!: Table<LinkMetadata, string>;
   constructor() {
-    super('jardim-link-cache');
-    this.version(1).stores({ entries: 'url,updatedAt' });
+    super("jardim-link-cache");
+    this.version(1).stores({ entries: "url,updatedAt" });
   }
 }
 
@@ -57,7 +57,7 @@ function isEntryFresh(entry: LinkMetadata): boolean {
 export function getCachedLinkSync(url: string): LinkMetadata | undefined {
   try {
     const parsed = new URL(url);
-    parsed.hash = '';
+    parsed.hash = "";
     return memoryCache.get(parsed.href);
   } catch {
     return undefined;
@@ -75,7 +75,7 @@ export async function loadLink(
   let key: string;
   try {
     const parsed = new URL(url);
-    parsed.hash = '';
+    parsed.hash = "";
     key = parsed.href;
   } catch {
     return undefined;
@@ -102,13 +102,17 @@ async function refreshLink(
     return cached;
   }
 
-  if (!navigator.onLine || (!force && (retryAfter.get(url) ?? 0) > Date.now())) {
+  if (
+    !navigator.onLine ||
+    (!force && (retryAfter.get(url) ?? 0) > Date.now())
+  ) {
     return cached;
   }
 
   const fetchTask = remotePool.run(
     url,
-    (sharedSignal) => measureAsync('preview.fetch', () => fetchLink(url, cached, sharedSignal)),
+    (sharedSignal) =>
+      measureAsync("preview.fetch", () => fetchLink(url, cached, sharedSignal)),
     signal,
     force ? 10 : 0,
   );
@@ -126,25 +130,25 @@ async function refreshLink(
 }
 
 function warmAssetCache(imageAsset?: string) {
-  if (!imageAsset || typeof Image === 'undefined') return;
+  if (!imageAsset || typeof Image === "undefined") return;
   // Inicia o download das duas variantes assim que a URL chega no JSON
   const mainImg = new Image();
-  mainImg.decoding = 'async';
+  mainImg.decoding = "async";
   mainImg.src = imageAsset;
 
   const ambientImg = new Image();
-  ambientImg.decoding = 'async';
+  ambientImg.decoding = "async";
   ambientImg.src = `${imageAsset}?preset=ambient`;
 }
 
 function persistEntryAsync(entry: LinkMetadata) {
   void linkCache
-    .transaction('rw', linkCache.entries, async () => {
+    .transaction("rw", linkCache.entries, async () => {
       await linkCache.entries.put(entry);
       const count = await linkCache.entries.count();
       if (count > 200) {
         const oldestKeys = await linkCache.entries
-          .orderBy('updatedAt')
+          .orderBy("updatedAt")
           .limit(count - 200)
           .primaryKeys();
         await linkCache.entries.bulkDelete(oldestKeys);
@@ -159,35 +163,44 @@ async function fetchLink(
   signal: AbortSignal,
 ): Promise<LinkMetadata | undefined> {
   const deferRetry = () => {
-    if (retryAfter.size >= 200) retryAfter.delete(retryAfter.keys().next().value!);
+    if (retryAfter.size >= 200)
+      retryAfter.delete(retryAfter.keys().next().value!);
     retryAfter.set(url, Date.now() + 60_000);
   };
 
   try {
-    const response = await fetch('/v2/link-preview?url=' + encodeURIComponent(url), {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
-    });
+    const response = await fetch(
+      "/v2/link-preview?url=" + encodeURIComponent(url),
+      {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+      },
+    );
 
     if (!response.ok) {
       deferRetry();
       return cached;
     }
 
-    const data = (await response.json()) as Omit<Partial<LinkMetadata>, 'image'> & {
+    const data = (await response.json()) as Omit<
+      Partial<LinkMetadata>,
+      "image"
+    > & {
       image?: string;
     };
 
     if (
-      typeof data.title !== 'string' ||
-      typeof data.description !== 'string' ||
-      typeof data.host !== 'string'
+      typeof data.title !== "string" ||
+      typeof data.description !== "string" ||
+      typeof data.host !== "string"
     ) {
       deferRetry();
       return cached;
     }
 
     const parseAsset = (value: unknown) =>
-      typeof value === 'string' && ASSET_PATH_RE.test(value) ? value : undefined;
+      typeof value === "string" && ASSET_PATH_RE.test(value)
+        ? value
+        : undefined;
 
     const imageAsset = parseAsset(data.imageAsset);
     const iconAsset = parseAsset(data.iconAsset);
@@ -198,19 +211,22 @@ async function fetchLink(
     let image = decodePreviewImage(data.image);
     if (!image && !imageAsset) {
       try {
-        const thumbnail = await fetch('/v2/link-thumbnail?url=' + encodeURIComponent(url), {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-          cache: 'no-store',
-        });
+        const thumbnail = await fetch(
+          "/v2/link-thumbnail?url=" + encodeURIComponent(url),
+          {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+            cache: "no-store",
+          },
+        );
         if (
           thumbnail.ok &&
-          IMAGE_MIME_RE.test(thumbnail.headers.get('content-type') ?? '')
+          IMAGE_MIME_RE.test(thumbnail.headers.get("content-type") ?? "")
         ) {
           const blob = await thumbnail.blob();
           if (blob.size > 0 && blob.size <= 1_048_576) image = blob;
         }
       } catch {
-        console.warn('preview.thumbnail: binary fallback failed');
+        console.warn("preview.thumbnail: binary fallback failed");
       }
     }
 

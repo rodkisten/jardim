@@ -1,36 +1,53 @@
-import { beginInputSample, endInputSample } from '../../../utils/editor-performance';
-import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
-import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
-import { syntaxTree } from '@codemirror/language';
-import { transferFiles } from '../../../utils/transfer-files';
-import { DropdownMenu } from 'radix-ui';
-import { ChevronDown } from 'lucide-react';
-import { culturalLink } from '../../../utils/cultural-link';
-import { culturalMarker } from './CulturalEmbedNode';
-import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
-import { diagnoseInWorker, formatInWorker } from '../../../utils/markdown-worker-client';
-import { Button } from '@rodkisten/girassol/react';
-import { LanguageDescription } from '@codemirror/language';
-import { markdownCommands, formatSelection } from '../../../utils/markdown-commands';
-import { useEffect, useRef, useState } from 'react';
-import { Compartment, EditorState } from '@codemirror/state';
+import {
+  beginInputSample,
+  endInputSample,
+} from "../../../utils/editor-performance";
+import { useHashtagCatalog } from "../../../hooks/useHashtagCatalog";
+import {
+  inlineHashtagAtCursor,
+  suggestHashtags,
+} from "../../../utils/hashtag-suggestions";
+import { syntaxTree } from "@codemirror/language";
+import { transferFiles } from "../../../utils/transfer-files";
+import { DropdownMenu } from "radix-ui";
+import { ChevronDown } from "lucide-react";
+import { culturalLink } from "../../../utils/cultural-link";
+import { culturalMarker } from "./CulturalEmbedNode";
+import { linter, lintGutter, type Diagnostic } from "@codemirror/lint";
+import {
+  diagnoseInWorker,
+  formatInWorker,
+} from "../../../utils/markdown-worker-client";
+import { Button } from "@rodkisten/girassol/react";
+import { LanguageDescription } from "@codemirror/language";
+import {
+  markdownCommands,
+  formatSelection,
+} from "../../../utils/markdown-commands";
+import { useEffect, useRef, useState } from "react";
+import { Compartment, EditorState } from "@codemirror/state";
 import {
   EditorView,
   keymap,
   lineNumbers,
   highlightActiveLine,
   drawSelection,
-} from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { markdown } from '@codemirror/lang-markdown';
-import { languages } from '@codemirror/language-data';
-import { themes, type Theme, themeExtension, initialTheme } from '../lib/markdown-theme';
-export { themes } from '../lib/markdown-theme';
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { markdown } from "@codemirror/lang-markdown";
+import { languages } from "@codemirror/language-data";
+import {
+  themes,
+  type Theme,
+  themeExtension,
+  initialTheme,
+} from "../lib/markdown-theme";
+export { themes } from "../lib/markdown-theme";
 export function MarkdownEditor({
   value,
   onChange,
   insert,
-  language = 'markdown',
+  language = "markdown",
   readOnly = false,
   onFiles,
 }: {
@@ -51,9 +68,9 @@ export function MarkdownEditor({
     readonlyCompartment = useRef(new Compartment());
   const [font, setFont] = useState(() => {
     try {
-      return localStorage.getItem('jardim:editor-font') ?? 'monospace';
+      return localStorage.getItem("jardim:editor-font") ?? "monospace";
     } catch {
-      return 'monospace';
+      return "monospace";
     }
   });
   const fontCompartment = useRef(new Compartment());
@@ -61,9 +78,13 @@ export function MarkdownEditor({
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const { candidates } = useHashtagCatalog();
-  const [hashtag, setHashtag] = useState<{ from: number; to: number; query: string } | null>(null);
+  const [hashtag, setHashtag] = useState<{
+    from: number;
+    to: number;
+    query: string;
+  } | null>(null);
   const suggestions =
-    language === 'markdown' && !readOnly && hashtag
+    language === "markdown" && !readOnly && hashtag
       ? suggestHashtags(candidates, hashtag.query)
       : [];
   const emitted = useRef(value);
@@ -94,12 +115,15 @@ export function MarkdownEditor({
                 filesCallback.current(files);
                 return true;
               }
-              if (language !== 'markdown') return false;
-              const value = event.clipboardData?.getData('text/plain').trim() ?? '';
+              if (language !== "markdown") return false;
+              const value =
+                event.clipboardData?.getData("text/plain").trim() ?? "";
               const link = culturalLink(value);
               if (!link) return false;
               event.preventDefault();
-              currentView.dispatch(currentView.state.replaceSelection(culturalMarker(link.href)));
+              currentView.dispatch(
+                currentView.state.replaceSelection(culturalMarker(link.href)),
+              );
               return true;
             },
             drop: (event, currentView) => {
@@ -107,23 +131,35 @@ export function MarkdownEditor({
               if (!files.length || !filesCallback.current) return false;
               event.preventDefault();
               event.stopPropagation();
-              const position = currentView.posAtCoords({ x: event.clientX, y: event.clientY });
-              if (position !== null) currentView.dispatch({ selection: { anchor: position } });
+              const position = currentView.posAtCoords({
+                x: event.clientX,
+                y: event.clientY,
+              });
+              if (position !== null)
+                currentView.dispatch({ selection: { anchor: position } });
               filesCallback.current(files);
               return true;
             },
           }),
           fontCompartment.current.of([]),
           EditorView.contentAttributes.of({
-            'aria-label': 'Editor de código',
-            autocapitalize: 'off',
-            autocorrect: 'off',
-            spellcheck: 'false',
+            "aria-label": "Editor de código",
+            autocapitalize: "off",
+            autocorrect: "off",
+            spellcheck: "false",
           }),
           EditorView.theme({
-            '&': { maxWidth: '100%', minWidth: '0', fontSize: '16px' },
-            '.cm-content': { fontSize: '16px', minHeight: '260px', overflowWrap: 'anywhere' },
-            '.cm-scroller': { overflow: 'auto', minWidth: '0', maxHeight: '65dvh' },
+            "&": { maxWidth: "100%", minWidth: "0", fontSize: "16px" },
+            ".cm-content": {
+              fontSize: "16px",
+              minHeight: "260px",
+              overflowWrap: "anywhere",
+            },
+            ".cm-scroller": {
+              overflow: "auto",
+              minWidth: "0",
+              maxHeight: "65dvh",
+            },
           }),
           compartment.current.of(themeExtension(initialTheme())),
           EditorView.updateListener.of((update) => {
@@ -137,7 +173,11 @@ export function MarkdownEditor({
                 endInputSample(started);
               }
             }
-            if (update.docChanged || update.selectionSet || update.focusChanged) {
+            if (
+              update.docChanged ||
+              update.selectionSet ||
+              update.focusChanged
+            ) {
               const state = update.state;
               const cursor = state.selection.main;
               if (!update.view.hasFocus || state.readOnly || !cursor.empty) {
@@ -145,7 +185,9 @@ export function MarkdownEditor({
                 return;
               }
               const line = state.doc.lineAt(cursor.head);
-              const match = inlineHashtagAtCursor(state.sliceDoc(line.from, cursor.head));
+              const match = inlineHashtagAtCursor(
+                state.sliceDoc(line.from, cursor.head),
+              );
               if (!match) {
                 setHashtag(null);
                 return;
@@ -184,11 +226,13 @@ export function MarkdownEditor({
   }, []);
   useEffect(() => {
     let active = true;
-    const apply = (extension: import('@codemirror/state').Extension) => {
+    const apply = (extension: import("@codemirror/state").Extension) => {
       if (active)
-        view.current?.dispatch({ effects: languageCompartment.current.reconfigure(extension) });
+        view.current?.dispatch({
+          effects: languageCompartment.current.reconfigure(extension),
+        });
     };
-    if (language === 'markdown') {
+    if (language === "markdown") {
       apply([
         markdown({ codeLanguages: languages }),
         lintGutter(),
@@ -196,14 +240,19 @@ export function MarkdownEditor({
           async (editor) => {
             const source = editor.state.doc.toString();
             const next = await diagnoseInWorker(source);
-            if (active && editor.state.doc.toString() === source) setDiagnostics(next);
+            if (active && editor.state.doc.toString() === source)
+              setDiagnostics(next);
             return next;
           },
           { delay: 500 },
         ),
       ]);
     } else {
-      const description = LanguageDescription.matchLanguageName(languages, language, true);
+      const description = LanguageDescription.matchLanguageName(
+        languages,
+        language,
+        true,
+      );
       if (description)
         void description
           .load()
@@ -224,27 +273,31 @@ export function MarkdownEditor({
     });
   }, [readOnly]);
   useEffect(() => {
-    view.current?.dispatch({ effects: compartment.current.reconfigure(themeExtension(theme)) });
+    view.current?.dispatch({
+      effects: compartment.current.reconfigure(themeExtension(theme)),
+    });
     try {
-      localStorage.setItem('jardim:markdown-theme', theme);
+      localStorage.setItem("jardim:markdown-theme", theme);
     } catch {
       /* Optional preference. */
     }
   }, [theme]);
   useEffect(() => {
     const families: Record<string, string> = {
-      monospace: 'ui-monospace, monospace',
-      serif: 'Fraunces Variable, Georgia, serif',
-      sans: 'Inter Variable, system-ui, sans-serif',
-      georgia: 'Georgia, serif',
+      monospace: "ui-monospace, monospace",
+      serif: "Fraunces Variable, Georgia, serif",
+      sans: "Inter Variable, system-ui, sans-serif",
+      georgia: "Georgia, serif",
     };
     view.current?.dispatch({
       effects: fontCompartment.current.reconfigure(
-        EditorView.theme({ '.cm-scroller': { fontFamily: families[font] ?? families.monospace } }),
+        EditorView.theme({
+          ".cm-scroller": { fontFamily: families[font] ?? families.monospace },
+        }),
       ),
     });
     try {
-      localStorage.setItem('jardim:editor-font', font);
+      localStorage.setItem("jardim:editor-font", font);
     } catch {
       /* optional */
     }
@@ -253,20 +306,24 @@ export function MarkdownEditor({
     const editor = view.current;
     if (editor && emitted.current !== value) {
       emitted.current = value;
-      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: value },
+      });
     }
   }, [value]);
   useEffect(() => {
     const editor = view.current;
     if (!editor || !insert) return;
-    editor.dispatch(editor.state.replaceSelection('\n\n' + insert.text + '\n\n'));
+    editor.dispatch(
+      editor.state.replaceSelection("\n\n" + insert.text + "\n\n"),
+    );
     editor.focus();
   }, [insert]);
   return (
     <div className="min-w-0 max-w-full overflow-hidden">
       <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 py-1">
         <label className="flex min-w-0 items-center gap-2 text-xs">
-          Tema{' '}
+          Tema{" "}
           <select
             className="rounded border border-border bg-card p-2 text-base"
             value={theme}
@@ -291,7 +348,7 @@ export function MarkdownEditor({
           </select>
         </label>
       </div>
-      {language === 'markdown' && !readOnly && (
+      {language === "markdown" && !readOnly && (
         <div className="flex flex-wrap gap-1 border-b border-border p-1">
           <Button
             type="button"
@@ -302,8 +359,14 @@ export function MarkdownEditor({
               if (!editor) return;
               const source = editor.state.doc.toString();
               const formatted = await formatInWorker(source);
-              if (view.current !== editor || editor.state.doc.toString() !== source) return;
-              editor.dispatch({ changes: { from: 0, to: source.length, insert: formatted } });
+              if (
+                view.current !== editor ||
+                editor.state.doc.toString() !== source
+              )
+                return;
+              editor.dispatch({
+                changes: { from: 0, to: source.length, insert: formatted },
+              });
             }}
           >
             Formatar
@@ -332,7 +395,10 @@ export function MarkdownEditor({
                       const result = formatSelection(selected, command);
                       editor.dispatch({
                         changes: { from, to, insert: result.text },
-                        selection: { anchor: from + result.start, head: from + result.end },
+                        selection: {
+                          anchor: from + result.start,
+                          head: from + result.end,
+                        },
                       });
                       editor.focus();
                     }}
@@ -345,7 +411,10 @@ export function MarkdownEditor({
           </DropdownMenu.Root>
         </div>
       )}
-      <div ref={host} className="min-w-0 max-w-full overflow-hidden rounded-b-xl" />
+      <div
+        ref={host}
+        className="min-w-0 max-w-full overflow-hidden rounded-b-xl"
+      />
       {hashtag && suggestions.length > 0 && (
         <div
           className="flex flex-wrap gap-2 border-t border-border p-2"
@@ -362,10 +431,11 @@ export function MarkdownEditor({
                 if (
                   !editor ||
                   editor.state.readOnly ||
-                  editor.state.sliceDoc(hashtag.from, hashtag.to) !== '#' + hashtag.query
+                  editor.state.sliceDoc(hashtag.from, hashtag.to) !==
+                    "#" + hashtag.query
                 )
                   return;
-                const insert = '#' + item.tag + ' ';
+                const insert = "#" + item.tag + " ";
                 editor.dispatch({
                   changes: { from: hashtag.from, to: hashtag.to, insert },
                   selection: { anchor: hashtag.from + insert.length },
@@ -374,12 +444,15 @@ export function MarkdownEditor({
                 editor.focus();
               }}
             >
-              #{item.tag} <span className="text-xs text-muted-foreground">{item.count}</span>
+              #{item.tag}{" "}
+              <span className="text-xs text-muted-foreground">
+                {item.count}
+              </span>
             </button>
           ))}
         </div>
       )}
-      {language === 'markdown' && (
+      {language === "markdown" && (
         <section className="border-t border-border p-2 text-xs">
           <button
             type="button"
@@ -389,20 +462,24 @@ export function MarkdownEditor({
           >
             <span className="font-medium">Diagnósticos Markdown</span>
             <span className="text-muted-foreground">
-              {diagnostics.filter((item) => item.severity === 'error').length} erros ·{' '}
-              {diagnostics.filter((item) => item.severity === 'warning').length} avisos
+              {diagnostics.filter((item) => item.severity === "error").length}{" "}
+              erros ·{" "}
+              {diagnostics.filter((item) => item.severity === "warning").length}{" "}
+              avisos
             </span>
           </button>
           {diagnosticsOpen && (
             <div className="max-h-56 space-y-1 overflow-y-auto">
               {diagnostics.length === 0 && (
-                <p className="p-2 text-muted-foreground">Nenhum diagnóstico encontrado.</p>
+                <p className="p-2 text-muted-foreground">
+                  Nenhum diagnóstico encontrado.
+                </p>
               )}
               {diagnostics.map((item, index) => {
                 const offset = Math.min(value.length, item.from);
                 const prefix = value.slice(0, offset);
-                const line = prefix.split('\n').length;
-                const column = offset - prefix.lastIndexOf('\n');
+                const line = prefix.split("\n").length;
+                const column = offset - prefix.lastIndexOf("\n");
                 return (
                   <button
                     key={index}
@@ -421,10 +498,15 @@ export function MarkdownEditor({
                     }}
                   >
                     <span className="block font-medium text-primary">
-                      {item.severity === 'error' ? 'Erro' : 'Aviso'} · {line}:{column}
+                      {item.severity === "error" ? "Erro" : "Aviso"} · {line}:
+                      {column}
                     </span>
                     <span className="block break-words">{item.message}</span>
-                    {item.source && <span className="text-muted-foreground">{item.source}</span>}
+                    {item.source && (
+                      <span className="text-muted-foreground">
+                        {item.source}
+                      </span>
+                    )}
                   </button>
                 );
               })}

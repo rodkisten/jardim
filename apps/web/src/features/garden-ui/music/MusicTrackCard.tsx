@@ -1,8 +1,12 @@
-import { EditableText, EditableNumber, EditableImage } from '../inline-editing';
-import { Frame } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText, EditableNumber, EditableImage } from "../inline-editing";
+import { Frame } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function MusicTrackCard({ block }: { block: MusicBlockOf<'music-track-card'> }) {
+export function MusicTrackCard({
+  block,
+}: {
+  block: MusicBlockOf<"music-track-card">;
+}) {
   return (
     <Frame title={block.title}>
       <div className="flex items-center gap-3">
@@ -18,8 +22,8 @@ export function MusicTrackCard({ block }: { block: MusicBlockOf<'music-track-car
             <EditableText path="track.title" value={block.track.title} />
           </strong>
           <p className="text-muted-foreground">
-            <EditableText path="track.artist" value={block.track.artist} /> ·{' '}
-            <EditableText path="track.album" value={block.track.album ?? ''} />
+            <EditableText path="track.artist" value={block.track.artist} /> ·{" "}
+            <EditableText path="track.album" value={block.track.album ?? ""} />
           </p>
           {block.plays !== undefined && (
             <p>

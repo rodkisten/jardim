@@ -5,5 +5,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/react", "src/components", "src/hooks", "src/utils", "src/pages"]
+  "include": [
+    "src/react",
+    "src/components",
+    "src/hooks",
+    "src/utils",
+    "src/pages"
+  ]
 }

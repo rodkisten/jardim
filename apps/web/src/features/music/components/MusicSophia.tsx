@@ -1,22 +1,25 @@
-import { useInsightSettings } from '../../../hooks/useInsightSettings';
-import { useMemo, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { z } from 'zod';
-import { Button, Input } from '@rodkisten/girassol/react';
-import type { LocalListening } from '../../../utils/music-insights-local';
-import { Plan, type QueryPlan, emptyPlan, fields } from '../lib/sophia-plan';
-import { db } from '../lib/sophia-storage';
-import { evaluateSophia } from '../lib/sophia-results';
+import { useInsightSettings } from "../../../hooks/useInsightSettings";
+import { useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { z } from "zod";
+import { Button, Input } from "@rodkisten/girassol/react";
+import type { LocalListening } from "../../../utils/music-insights-local";
+import { Plan, type QueryPlan, emptyPlan, fields } from "../lib/sophia-plan";
+import { db } from "../lib/sophia-storage";
+import { evaluateSophia } from "../lib/sophia-results";
 export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
   const settings = useInsightSettings();
-  const [query, setQuery] = useState(''),
+  const [query, setQuery] = useState(""),
     [consent, setConsent] = useState(false),
     [busy, setBusy] = useState(false),
-    [status, setStatus] = useState(''),
+    [status, setStatus] = useState(""),
     [plan, setPlan] = useState<QueryPlan | null>(null),
     [approved, setApproved] = useState(false);
-  const saved = useLiveQuery(() => db.queries.orderBy('createdAt').reverse().toArray(), []);
-  const [name, setName] = useState('');
+  const saved = useLiveQuery(
+    () => db.queries.orderBy("createdAt").reverse().toArray(),
+    [],
+  );
+  const [name, setName] = useState("");
   function edit(next: QueryPlan) {
     setPlan(next);
     setApproved(false);
@@ -37,10 +40,10 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
         plan,
         createdAt: new Date().toISOString(),
       });
-      setName('');
-      setStatus('Consulta salva neste dispositivo.');
+      setName("");
+      setStatus("Consulta salva neste dispositivo.");
     } catch {
-      setStatus('Falha ao salvar consulta.');
+      setStatus("Falha ao salvar consulta.");
     }
   }
   async function interpret() {
@@ -49,12 +52,12 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
     setConsent(false);
     setPlan(null);
     setApproved(false);
-    setStatus('');
+    setStatus("");
     try {
-      const response = await fetch('/v2/intelligence/plan', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/v2/intelligence/plan", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           consent: true,
           query,
@@ -65,11 +68,13 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
       });
       if (!response.ok)
         throw Error(
-          response.status === 429 ? 'Quota diária atingida.' : 'Interpretação indisponível.',
+          response.status === 429
+            ? "Quota diária atingida."
+            : "Interpretação indisponível.",
         );
       setPlan(z.object({ plan: Plan }).parse(await response.json()).plan);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Falha na interpretação.');
+      setStatus(e instanceof Error ? e.message : "Falha na interpretação.");
     } finally {
       setBusy(false);
     }
@@ -79,17 +84,21 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
     [rows, plan, approved, settings.sophiaLimit],
   );
   const valid =
-    !!plan && Plan.safeParse(plan).success && !(plan.from && plan.to && plan.from > plan.to);
+    !!plan &&
+    Plan.safeParse(plan).success &&
+    !(plan.from && plan.to && plan.from > plan.to);
   return (
     <section className="space-y-3 border-t border-border pt-4">
       <h3 className="jardim-editorial text-xl">Sophia Studio</h3>
       <p className="text-xs text-muted-foreground">
-        A pergunta e os parâmetros de interpretação serão enviados à Cloudflare Workers AI. O
-        histórico e o contexto são consultados localmente. A pergunta pode conter informações
-        pessoais.
+        A pergunta e os parâmetros de interpretação serão enviados à Cloudflare
+        Workers AI. O histórico e o contexto são consultados localmente. A
+        pergunta pode conter informações pessoais.
       </p>
       {!settings.sophiaAI && (
-        <p className="text-xs">IA desativada nos Settings. Consultas manuais disponíveis.</p>
+        <p className="text-xs">
+          IA desativada nos Settings. Consultas manuais disponíveis.
+        </p>
       )}
       <Input
         maxLength={500}
@@ -114,10 +123,12 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
       </label>
       <Button
         type="button"
-        disabled={!settings.sophiaAI || busy || !consent || query.trim().length < 3}
+        disabled={
+          !settings.sophiaAI || busy || !consent || query.trim().length < 3
+        }
         onClick={() => void interpret()}
       >
-        {busy ? 'Interpretando…' : 'Interpretar pergunta'}
+        {busy ? "Interpretando…" : "Interpretar pergunta"}
       </Button>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -129,8 +140,8 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
           Consulta manual
         </Button>
         {[
-          ['Chuva', 'Chuva'],
-          ['Céu limpo', 'Céu limpo'],
+          ["Chuva", "Chuva"],
+          ["Céu limpo", "Céu limpo"],
         ].map(([label, weather]) => (
           <Button
             key={label}
@@ -144,7 +155,9 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
         ))}
       </div>
       <details>
-        <summary className="text-sm">Consultas salvas ({saved?.length ?? 0})</summary>
+        <summary className="text-sm">
+          Consultas salvas ({saved?.length ?? 0})
+        </summary>
         {saved?.map((item) => (
           <div key={item.id} className="flex items-center gap-2 py-1">
             <Button
@@ -154,7 +167,7 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
               onClick={() => {
                 const parsed = Plan.safeParse(item.plan);
                 if (parsed.success) edit(parsed.data);
-                else setStatus('Consulta incompatível.');
+                else setStatus("Consulta incompatível.");
               }}
             >
               {item.name}
@@ -163,7 +176,9 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
               type="button"
               variant="ghost"
               onClick={() =>
-                void db.queries.delete(item.id).catch(() => setStatus('Falha ao excluir.'))
+                void db.queries
+                  .delete(item.id)
+                  .catch(() => setStatus("Falha ao excluir."))
               }
             >
               Excluir
@@ -179,8 +194,8 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
       {plan &&
         (!plan.supported ? (
           <p>
-            Esta pergunta ainda não é suportada. Tente filtros de música, artista, humor, clima,
-            estação, Lua, BPM ou datas explícitas.
+            Esta pergunta ainda não é suportada. Tente filtros de música,
+            artista, humor, clima, estação, Lua, BPM ou datas explícitas.
           </p>
         ) : (
           <div className="space-y-2 rounded-lg border border-border p-3">
@@ -191,10 +206,12 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
                   {label}
                   <Input
                     disabled={busy}
-                    type={key === 'from' || key === 'to' ? 'date' : 'text'}
-                    maxLength={key === 'artist' || key === 'track' ? 200 : 100}
-                    value={plan[key] ?? ''}
-                    onChange={(e) => edit({ ...plan, [key]: e.target.value || null })}
+                    type={key === "from" || key === "to" ? "date" : "text"}
+                    maxLength={key === "artist" || key === "track" ? 200 : 100}
+                    value={plan[key] ?? ""}
+                    onChange={(e) =>
+                      edit({ ...plan, [key]: e.target.value || null })
+                    }
                   />
                 </label>
               ))}
@@ -204,9 +221,12 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
                   type="number"
                   min={1}
                   max={500}
-                  value={plan.maxBpm ?? ''}
+                  value={plan.maxBpm ?? ""}
                   onChange={(e) =>
-                    edit({ ...plan, maxBpm: e.target.value ? Number(e.target.value) : null })
+                    edit({
+                      ...plan,
+                      maxBpm: e.target.value ? Number(e.target.value) : null,
+                    })
                   }
                 />
               </label>
@@ -216,7 +236,10 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
                   className="block w-full rounded-lg border border-border bg-background p-2 text-base"
                   value={plan.group}
                   onChange={(e) =>
-                    edit({ ...plan, group: e.target.value === 'artist' ? 'artist' : 'track' })
+                    edit({
+                      ...plan,
+                      group: e.target.value === "artist" ? "artist" : "track",
+                    })
                   }
                 >
                   <option value="track">Músicas</option>
@@ -242,17 +265,21 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Confira os filtros antes de executar. Música lenta usa limite configurado de{' '}
-              {settings.slowBpm} BPM.
+              Confira os filtros antes de executar. Música lenta usa limite
+              configurado de {settings.slowBpm} BPM.
             </p>
-            <Button type="button" disabled={!valid} onClick={() => setApproved(true)}>
+            <Button
+              type="button"
+              disabled={!valid}
+              onClick={() => setApproved(true)}
+            >
               Executar localmente
             </Button>
             {approved && (
               <>
                 <p className="text-sm">
-                  {result.matched} escutas encontradas · {result.unknown} excluídas por contexto
-                  desconhecido.
+                  {result.matched} escutas encontradas · {result.unknown}{" "}
+                  excluídas por contexto desconhecido.
                 </p>
                 {result.ranked.map(([id, g]) => (
                   <div key={id} className="flex justify-between gap-2 text-sm">
@@ -263,15 +290,17 @@ export function MusicSophia({ rows }: { rows: readonly LocalListening[] }) {
                         className="h-1 rounded bg-primary"
                         style={{
                           width:
-                            (100 * g.count) / Math.max(1, result.ranked[0]?.[1].count ?? 1) + '%',
+                            (100 * g.count) /
+                              Math.max(1, result.ranked[0]?.[1].count ?? 1) +
+                            "%",
                         }}
                       />
                     </div>
                   </div>
                 ))}
                 <p className="text-xs text-muted-foreground">
-                  Até {settings.sophiaLimit} resultados, ordenados por contagem. Não encontrar
-                  registros não prova ausência de escutas.
+                  Até {settings.sophiaLimit} resultados, ordenados por contagem.
+                  Não encontrar registros não prova ausência de escutas.
                 </p>
               </>
             )}

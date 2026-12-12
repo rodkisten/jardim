@@ -1,10 +1,10 @@
-import { Dialog } from 'radix-ui';
-import { Button } from '../../components/ui/button';
-import { GardenProperties } from './GardenProperties';
-import { useState, useRef, type CSSProperties } from 'react';
-import { GardenWidget } from './GardenWidget';
-import { parseGardenBlock } from './schema';
-import { readTheme, themeStyle } from './GardenMarkdown';
+import { Dialog } from "radix-ui";
+import { Button } from "../../components/ui/button";
+import { GardenProperties } from "./GardenProperties";
+import { useState, useRef, type CSSProperties } from "react";
+import { GardenWidget } from "./GardenWidget";
+import { parseGardenBlock } from "./schema";
+import { readTheme, themeStyle } from "./GardenMarkdown";
 
 export function GardenInspector({
   source,
@@ -26,30 +26,32 @@ export function GardenInspector({
         if (next) {
           setDraft(source);
           setJson(false);
-          const style = trigger.current ? getComputedStyle(trigger.current) : null;
+          const style = trigger.current
+            ? getComputedStyle(trigger.current)
+            : null;
           const tokens: Record<string, string> = {};
           for (const key of [
-            'primary',
-            'primary-foreground',
-            'foreground',
-            'card',
-            'card-foreground',
-            'muted',
-            'muted-foreground',
-            'border',
-            'ring',
-            'chart-1',
-            'chart-2',
-            'chart-3',
-            'chart-4',
-            'chart-5',
+            "primary",
+            "primary-foreground",
+            "foreground",
+            "card",
+            "card-foreground",
+            "muted",
+            "muted-foreground",
+            "border",
+            "ring",
+            "chart-1",
+            "chart-2",
+            "chart-3",
+            "chart-4",
+            "chart-5",
           ]) {
             const value =
-              style?.getPropertyValue('--garden-' + key).trim() ||
-              style?.getPropertyValue('--' + key).trim();
+              style?.getPropertyValue("--garden-" + key).trim() ||
+              style?.getPropertyValue("--" + key).trim();
             if (value) {
-              tokens['--' + key] = value;
-              tokens['--garden-' + key] = value;
+              tokens["--" + key] = value;
+              tokens["--garden-" + key] = value;
             }
           }
           setPalette(tokens as CSSProperties);
@@ -68,9 +70,16 @@ export function GardenInspector({
         <Dialog.Overlay className="fixed inset-0 z-[110] bg-black/50" />
         <Dialog.Content className="fixed inset-x-0 bottom-0 z-[111] mx-auto flex max-h-[85dvh] max-w-xl flex-col rounded-t-2xl border border-border bg-background shadow-xl">
           <div className="flex items-center justify-between border-b border-border p-4">
-            <Dialog.Title className="text-base font-semibold">Propriedades</Dialog.Title>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setJson((v) => !v)}>
-              {json ? 'Formulário' : 'JSON'}
+            <Dialog.Title className="text-base font-semibold">
+              Propriedades
+            </Dialog.Title>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setJson((v) => !v)}
+            >
+              {json ? "Formulário" : "JSON"}
             </Button>
           </div>
           <Dialog.Description className="sr-only">
@@ -78,7 +87,9 @@ export function GardenInspector({
           </Dialog.Description>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <section aria-label="Prévia ao vivo" className="mb-4 space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Prévia ao vivo</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                Prévia ao vivo
+              </p>
               {parseGardenBlock(draft).ok ? (
                 <div className="not-prose" style={palette}>
                   <GardenWidget source={draft} />
@@ -91,7 +102,9 @@ export function GardenInspector({
                       style={themeStyle(result.data)}
                       className="rounded-lg border border-border bg-card p-3 text-foreground"
                     >
-                      <span className="text-primary font-semibold">Amostra da paleta</span>
+                      <span className="text-primary font-semibold">
+                        Amostra da paleta
+                      </span>
                       <p>Texto do componente</p>
                     </div>
                   ) : null;

@@ -1,24 +1,30 @@
-import { useEffect, useState, type ReactNode, type CSSProperties } from 'react';
-import { Popover } from 'radix-ui';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
+import { Popover } from "radix-ui";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   readerDb,
   readerDefaults,
   normalizeReader,
   type ReaderPreferences,
-} from '../utils/reader-preferences';
-import './petalas-reader.css';
+} from "../utils/reader-preferences";
+import "./petalas-reader.css";
 
-export function PetalasReader({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function PetalasReader({
+  children,
+  actions,
+}: {
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   const [prefs, setPrefs] = useState(readerDefaults);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
-  const { reader } = useSearch({ from: '/memories/$id' });
-  const navigate = useNavigate({ from: '/memories/$id' });
+  const { reader } = useSearch({ from: "/memories/$id" });
+  const navigate = useNavigate({ from: "/memories/$id" });
   useEffect(() => {
     let active = true;
     readerDb.preferences
-      .get('default')
+      .get("default")
       .then((value) => {
         if (active) {
           setPrefs(normalizeReader(value));
@@ -38,15 +44,20 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
   function update(patch: Partial<ReaderPreferences>) {
     const next = normalizeReader({ ...prefs, ...patch });
     setPrefs(next);
-    void readerDb.preferences.put({ id: 'default', ...next }).catch(() => setError(true));
+    void readerDb.preferences
+      .put({ id: "default", ...next })
+      .catch(() => setError(true));
   }
   return (
     <section className="petalas-reader-wrap relative">
       <Popover.Root
-        open={reader === 'settings'}
+        open={reader === "settings"}
         onOpenChange={(open) =>
           void navigate({
-            search: (old) => ({ ...old, reader: open ? 'settings' : undefined }),
+            search: (old) => ({
+              ...old,
+              reader: open ? "settings" : undefined,
+            }),
             replace: true,
           })
         }
@@ -68,7 +79,11 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
                 <select
                   className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-2 text-base"
                   value={prefs.font}
-                  onChange={(e) => update({ font: e.target.value as ReaderPreferences['font'] })}
+                  onChange={(e) =>
+                    update({
+                      font: e.target.value as ReaderPreferences["font"],
+                    })
+                  }
                 >
                   <option value="editorial">Fraunces</option>
                   <option value="sans">Inter</option>
@@ -102,7 +117,9 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
               <fieldset>
                 <legend className="mb-2 text-sm">Papel</legend>
                 <div className="grid grid-cols-3 gap-2">
-                  {(['system', 'graphite', 'sepia', 'ivory', 'oled'] as const).map((paper, i) => (
+                  {(
+                    ["system", "graphite", "sepia", "ivory", "oled"] as const
+                  ).map((paper, i) => (
                     <button
                       key={paper}
                       type="button"
@@ -111,7 +128,7 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
                       className="petalas-paper min-h-11 rounded-lg border p-2 text-xs"
                       onClick={() => update({ paper })}
                     >
-                      {['Sistema', 'Grafite', 'Sépia', 'Marfim', 'OLED'][i]}
+                      {["Sistema", "Grafite", "Sépia", "Marfim", "OLED"][i]}
                     </button>
                   ))}
                 </div>
@@ -126,7 +143,8 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
             </fieldset>
             {error && (
               <p role="status" className="text-xs">
-                Preferências locais indisponíveis; alterações podem não persistir.
+                Preferências locais indisponíveis; alterações podem não
+                persistir.
               </p>
             )}
             <Popover.Close className="min-h-11 w-full rounded-lg bg-primary text-primary-foreground text-sm">
@@ -140,9 +158,12 @@ export function PetalasReader({ children, actions }: { children: ReactNode; acti
         className="petalas-reader petalas-paper"
         data-paper={prefs.paper}
         data-font={prefs.font}
-        data-focus={reader === 'focus'}
+        data-focus={reader === "focus"}
         style={
-          { '--reader-size': prefs.size + 'px', '--reader-leading': prefs.leading } as CSSProperties
+          {
+            "--reader-size": prefs.size + "px",
+            "--reader-leading": prefs.leading,
+          } as CSSProperties
         }
       >
         {children}

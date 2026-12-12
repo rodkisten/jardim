@@ -1,8 +1,8 @@
-import { measureAsync } from '../app/observability/performance';
-import { db } from '../utils/db';
-import { liveQuery } from 'dexie';
-import { useSyncExternalStore } from 'react';
-import type { Memory } from '@rodkisten/jardim-contracts';
+import { measureAsync } from "../app/observability/performance";
+import { db } from "../utils/db";
+import { liveQuery } from "dexie";
+import { useSyncExternalStore } from "react";
+import type { Memory } from "@rodkisten/jardim-contracts";
 
 type State = { memories: Memory[]; loading: boolean; error: string | null };
 let snapshot: State = { memories: [], loading: true, error: null };
@@ -17,14 +17,19 @@ function publish(next: State) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   subscription ??= liveQuery(() =>
-    measureAsync('dexie.query', () => db.memories.orderBy('createdAt').reverse().toArray()),
+    measureAsync("dexie.query", () =>
+      db.memories.orderBy("createdAt").reverse().toArray(),
+    ),
   ).subscribe({
     next: (memories) => publish({ memories, loading: false, error: null }),
     error: (error: unknown) =>
       publish({
         ...snapshot,
         loading: false,
-        error: error instanceof Error ? error.message : 'Não foi possível abrir suas memórias.',
+        error:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível abrir suas memórias.",
       }),
   });
   return () => {

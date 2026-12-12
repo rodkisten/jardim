@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @source "./";
 @theme inline {
   --color-background: var(--background);
@@ -26,7 +26,7 @@
 @layer base {
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter Variable', system-ui, sans-serif;
+    font-family: "Inter Variable", system-ui, sans-serif;
   }
   input,
   textarea,
@@ -35,7 +35,7 @@
   }
 }
 
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   color-scheme: light;
   --background: #fafafa;
   --foreground: #18181b;
@@ -51,12 +51,12 @@
   h1,
   h2,
   h3 {
-    font-family: 'Fraunces Variable', Georgia, serif;
+    font-family: "Fraunces Variable", Georgia, serif;
   }
-  input:not([type='range']):not([type='checkbox']),
+  input:not([type="range"]):not([type="checkbox"]),
   textarea,
   select,
-  [contenteditable='true'] {
+  [contenteditable="true"] {
     font-size: max(16px, 1em);
   }
   fieldset {
@@ -64,7 +64,7 @@
   }
 }
 .jardim-rich-content {
-  font-family: 'Fraunces Variable', Georgia, serif;
+  font-family: "Fraunces Variable", Georgia, serif;
   overflow-wrap: anywhere;
 }
 .jardim-rich-content pre,

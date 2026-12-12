@@ -1,26 +1,35 @@
-import { useMemo } from 'react';
-import { gardenMarkdownParts } from '../../utils/markdown-engine';
-import { readTheme, themeStyle } from './GardenMarkdown';
-import { GardenWidget } from './GardenWidget';
-import { parseGardenBlock } from './schema';
+import { useMemo } from "react";
+import { gardenMarkdownParts } from "../../utils/markdown-engine";
+import { readTheme, themeStyle } from "./GardenMarkdown";
+import { GardenWidget } from "./GardenWidget";
+import { parseGardenBlock } from "./schema";
 
-export function GardenTimelinePreview({ source, scope }: { source: string; scope?: string }) {
+export function GardenTimelinePreview({
+  source,
+  scope,
+}: {
+  source: string;
+  scope?: string;
+}) {
   const parts = useMemo(() => gardenMarkdownParts(source), [source]);
   const theme = parts.flatMap((part) => {
-    if (part.type !== 'garden') return [];
+    if (part.type !== "garden") return [];
     const result = readTheme(part.source);
     return result?.success ? [result.data] : [];
   })[0];
   const widgets = parts.flatMap((part) => {
-    if (part.type !== 'garden' || readTheme(part.source)?.success) return [];
+    if (part.type !== "garden" || readTheme(part.source)?.success) return [];
     const result = parseGardenBlock(part.source);
     return result.ok ? [part.source] : [];
   });
-  const intro = parts.find((part) => part.type === 'html');
+  const intro = parts.find((part) => part.type === "html");
   return (
     <div className="garden-feed-preview space-y-2 font-sans text-sm">
-      {intro?.type === 'html' && (
-        <div className="garden-feed-intro line-clamp-3" dangerouslySetInnerHTML={{ __html: intro.html }} />
+      {intro?.type === "html" && (
+        <div
+          className="garden-feed-intro line-clamp-3"
+          dangerouslySetInnerHTML={{ __html: intro.html }}
+        />
       )}
       {widgets.length > 0 && (
         <div
@@ -34,7 +43,9 @@ export function GardenTimelinePreview({ source, scope }: { source: string; scope
       )}
       {widgets.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {widgets.length === 1 ? '1 bloco interativo' : `${widgets.length} blocos interativos`}
+          {widgets.length === 1
+            ? "1 bloco interativo"
+            : `${widgets.length} blocos interativos`}
         </p>
       )}
     </div>

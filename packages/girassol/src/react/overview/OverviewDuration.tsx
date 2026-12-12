@@ -1,8 +1,8 @@
-import type { OverviewComponent } from './types';
+import type { OverviewComponent } from "./types";
 export function OverviewDuration({
   component,
 }: {
-  component: Extract<OverviewComponent, { type: 'duration-chart' }>;
+  component: Extract<OverviewComponent, { type: "duration-chart" }>;
 }) {
   const max = Math.max(0, ...component.items.map((item) => item.duration_ms));
   return (
@@ -18,7 +18,9 @@ export function OverviewDuration({
           <div className="h-2 rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-blue-500"
-              style={{ width: (max ? (item.duration_ms / max) * 100 : 0) + '%' }}
+              style={{
+                width: (max ? (item.duration_ms / max) * 100 : 0) + "%",
+              }}
             />
           </div>
         </div>

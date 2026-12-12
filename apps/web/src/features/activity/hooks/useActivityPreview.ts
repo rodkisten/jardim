@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { loadLink } from '../../../utils/link-cache';
-import { isPreview } from '../../../utils/preview';
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { loadLink } from "../../../utils/link-cache";
+import { isPreview } from "../../../utils/preview";
 
 export function useActivityPreview(url: string | undefined, enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null);
@@ -11,7 +11,7 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
     if (!enabled || !url || near || isPreview) return;
     const element = ref.current;
     if (!element) return;
-    if (typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === "undefined") {
       setNear(true);
       return;
     }
@@ -22,7 +22,7 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
           observer.disconnect();
         }
       },
-      { rootMargin: '240px 0px' },
+      { rootMargin: "240px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -30,12 +30,13 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
 
   // The shared loader deduplicates URLs and stores binary thumbnails in Dexie.
   const query = useQuery({
-    queryKey: ['activity-preview', url],
-    queryFn: async ({ signal }) => (url ? ((await loadLink(url, signal)) ?? null) : null),
+    queryKey: ["activity-preview", url],
+    queryFn: async ({ signal }) =>
+      url ? ((await loadLink(url, signal)) ?? null) : null,
     enabled: Boolean(enabled && near && url && !isPreview),
     staleTime: 300_000,
     gcTime: 300_000,
-    networkMode: 'always',
+    networkMode: "always",
     retry: false,
     refetchOnWindowFocus: false,
   });

@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
-import { createBlockMenuEntries } from './block-menu-entries';
-import { BlockActions } from './BlockActions';
-import type { Editor } from '@tiptap/core';
-import { useEditorState } from '@tiptap/react';
-import { Button } from '@rodkisten/girassol/react';
-import { Plus, ImagePlus } from 'lucide-react';
-import { Popover } from 'radix-ui';
-import type { ComposerAttachment } from '../../../utils/composer-store';
+import { useEffect, useState } from "react";
+import { createBlockMenuEntries } from "./block-menu-entries";
+import { BlockActions } from "./BlockActions";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { Button } from "@rodkisten/girassol/react";
+import { Plus, ImagePlus } from "lucide-react";
+import { Popover } from "radix-ui";
+import type { ComposerAttachment } from "../../../utils/composer-store";
 export function BlockMenu({
   editor,
   attachments,
@@ -17,24 +17,27 @@ export function BlockMenu({
   onPhoto?: () => void;
 }) {
   const [manual, setManual] = useState(false),
-    [filter, setFilter] = useState(''),
+    [filter, setFilter] = useState(""),
     [index, setIndex] = useState(0);
   const slash = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       if (!e || !e.isEditable || !e.state.selection.empty) return null;
       const p = e.state.selection.$from;
-      if (!p.parent.isTextblock || p.parent.type.name === 'codeBlock') return null;
+      if (!p.parent.isTextblock || p.parent.type.name === "codeBlock")
+        return null;
       const text = p.parent.textBetween(0, p.parentOffset);
       const match = text.match(/^\/([^\s/]*)$/);
       return match ? { query: match[1], from: p.start(), to: p.pos } : null;
     },
   });
-  const query = manual ? filter : (slash?.query ?? '');
+  const query = manual ? filter : (slash?.query ?? "");
 
   const entries = createBlockMenuEntries(editor, attachments, query, onPhoto);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const slashKey = slash ? slash.from + ':' + slash.to + ':' + slash.query : null;
+  const slashKey = slash
+    ? slash.from + ":" + slash.to + ":" + slash.query
+    : null;
   useEffect(() => {
     if (!slashKey) setDismissed(null);
   }, [slashKey]);
@@ -43,11 +46,15 @@ export function BlockMenu({
     const entry = entries[i];
     if (!entry || entry.disabled) return;
     if (slash && !manual)
-      editor.chain().focus().deleteRange({ from: slash.from, to: slash.to }).run();
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: slash.from, to: slash.to })
+        .run();
     entry.preload?.();
     entry.run();
     setManual(false);
-    setFilter('');
+    setFilter("");
     setIndex(0);
   }
   useEffect(() => {
@@ -57,25 +64,28 @@ export function BlockMenu({
     if (!open) return;
     const key = (e: KeyboardEvent) => {
       if (!editor.view.dom.contains(e.target as globalThis.Node)) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         e.stopPropagation();
         setIndex((i) =>
-          Math.max(0, Math.min(entries.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))),
+          Math.max(
+            0,
+            Math.min(entries.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)),
+          ),
         );
-      } else if (e.key === 'Enter' && entries.length) {
+      } else if (e.key === "Enter" && entries.length) {
         e.preventDefault();
         e.stopPropagation();
         choose(index);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === "Escape") {
         setManual(false);
         e.preventDefault();
         e.stopPropagation();
         setDismissed(slashKey);
       }
     };
-    editor.view.dom.addEventListener('keydown', key, true);
-    return () => editor.view.dom.removeEventListener('keydown', key, true);
+    editor.view.dom.addEventListener("keydown", key, true);
+    return () => editor.view.dom.removeEventListener("keydown", key, true);
   });
   return (
     <div className="relative shrink-0">
@@ -94,16 +104,24 @@ export function BlockMenu({
               variant="outline"
               onClick={() => {
                 setManual((v) => !v);
-                setFilter('');
+                setFilter("");
               }}
             >
-              <Plus className="size-4" /> <span className="hidden sm:inline">Inserir</span>
+              <Plus className="size-4" />{" "}
+              <span className="hidden sm:inline">Inserir</span>
             </Button>
           </Popover.Anchor>
           <BlockActions editor={editor} />
           {onPhoto && (
-            <Button type="button" size="sm" variant="ghost" onClick={onPhoto} aria-label="Foto aqui">
-              <ImagePlus className="size-4" /> <span className="hidden sm:inline">Foto aqui</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onPhoto}
+              aria-label="Foto aqui"
+            >
+              <ImagePlus className="size-4" />{" "}
+              <span className="hidden sm:inline">Foto aqui</span>
             </Button>
           )}
         </div>
@@ -133,19 +151,24 @@ export function BlockMenu({
                 type="button"
                 disabled={entry.disabled}
                 className={
-                  'flex w-full items-center gap-2.5 rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed ' +
-                  (i === index ? 'bg-muted' : '')
+                  "flex w-full items-center gap-2.5 rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed " +
+                  (i === index ? "bg-muted" : "")
                 }
                 onFocus={entry.preload}
                 onPointerDown={entry.preload}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
               >
-                <entry.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <entry.icon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
                 <span className="min-w-0 break-words">{entry.label}</span>
               </button>
             ))}
-            {!entries.length && <p className="p-2 text-sm">Nenhum bloco encontrado.</p>}
+            {!entries.length && (
+              <p className="p-2 text-sm">Nenhum bloco encontrado.</p>
+            )}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>

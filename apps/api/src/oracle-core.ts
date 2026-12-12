@@ -1,23 +1,23 @@
-import { createAI } from 'agents/models/ai-sdk';
-import { streamText } from 'ai';
-import { LECTIO_MODEL } from './lectio';
+import { createAI } from "agents/models/ai-sdk";
+import { streamText } from "ai";
+import { LECTIO_MODEL } from "./lectio";
 
-export type OracleBinding = Parameters<typeof createAI>[0]['binding'];
+export type OracleBinding = Parameters<typeof createAI>[0]["binding"];
 
 export const oracleModels = {
   advanced: LECTIO_MODEL,
-  fast: '@cf/meta/llama-3.1-8b-instruct-fast',
+  fast: "@cf/meta/llama-3.1-8b-instruct-fast",
 } as const;
 
 export type OracleModel = keyof typeof oracleModels;
 
 export const oracleProviders = [
-  { id: 'workers-ai', label: 'Cloudflare Workers AI', model: LECTIO_MODEL },
+  { id: "workers-ai", label: "Cloudflare Workers AI", model: LECTIO_MODEL },
 ] as const;
 
 export const oraclePrompts = {
   astro: {
-    version: '3',
+    version: "3",
     system: `Você é um astrólogo profissional e oráculo simbólico, com linguagem eloquente, acolhedora, profunda e prática. Escreva sempre em português brasileiro.
 
 Diretrizes fundamentais:
@@ -41,9 +41,14 @@ export async function generateOracle(
   binding: NonNullable<OracleBinding>,
   feature: keyof typeof oraclePrompts,
   context: unknown,
-  selection: OracleModel = 'advanced',
-  instructions = '',
-  tone: 'reflexivo' | 'poetico' | 'tecnico' | 'acolhedor' | 'direto' = 'reflexivo',
+  selection: OracleModel = "advanced",
+  instructions = "",
+  tone:
+    | "reflexivo"
+    | "poetico"
+    | "tecnico"
+    | "acolhedor"
+    | "direto" = "reflexivo",
   maxOutputTokens = 2500,
 ) {
   const config = oraclePrompts[feature];
@@ -51,25 +56,30 @@ export async function generateOracle(
 
   const provider = createAI({
     binding,
-    id: 'jardim',
+    id: "jardim",
     cacheTtl: 0,
-    metadata: { feature: 'oracle-' + feature, version: config.version },
+    metadata: { feature: "oracle-" + feature, version: config.version },
   });
 
   const userPreferences = instructions.trim()
     ? `\n\nPreferências e foco adicional solicitados pelo consulente (subordinadas às regras de rigor técnico):\n${instructions}`
-    : '';
+    : "";
 
   const toneGuides = {
-    reflexivo: 'Use um tom reflexivo e profundo.',
-    poetico: 'Use um tom poético e contemplativo, sem perder precisão.',
-    tecnico: 'Use um tom técnico e analítico, com explicações claras.',
-    acolhedor: 'Use um tom acolhedor e intimista, sem conclusões deterministas.',
-    direto: 'Use um tom direto, objetivo e conciso.',
+    reflexivo: "Use um tom reflexivo e profundo.",
+    poetico: "Use um tom poético e contemplativo, sem perder precisão.",
+    tecnico: "Use um tom técnico e analítico, com explicações claras.",
+    acolhedor:
+      "Use um tom acolhedor e intimista, sem conclusões deterministas.",
+    direto: "Use um tom direto, objetivo e conciso.",
   } as const;
   const result = streamText({
     model: provider(model),
-    system: config.system + '\n\nPreferência de tom: ' + toneGuides[tone] + userPreferences,
+    system:
+      config.system +
+      "\n\nPreferência de tom: " +
+      toneGuides[tone] +
+      userPreferences,
     prompt: JSON.stringify(context),
     maxOutputTokens: Math.max(256, Math.min(8192, maxOutputTokens)),
     temperature: 0.65,
@@ -77,6 +87,6 @@ export async function generateOracle(
   });
 
   return result.toTextStreamResponse({
-    headers: { 'Cache-Control': 'no-store', 'X-Oracle-Model': model },
+    headers: { "Cache-Control": "no-store", "X-Oracle-Model": model },
   });
 }

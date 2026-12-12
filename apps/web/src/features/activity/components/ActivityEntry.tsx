@@ -1,9 +1,9 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import type { ActivityRecord } from '../lib/types';
-import { describeActivity, kindLabels } from '../lib/presentation';
-import { ActivityContent } from './ActivityContent';
-import { TmdbCard } from './TmdbCard';
-import { MediaMetadata } from './MediaMetadata';
+import { DisplayDate } from "../../../components/DisplayDate";
+import type { ActivityRecord } from "../lib/types";
+import { describeActivity, kindLabels } from "../lib/presentation";
+import { ActivityContent } from "./ActivityContent";
+import { TmdbCard } from "./TmdbCard";
+import { MediaMetadata } from "./MediaMetadata";
 
 export function ActivityEntry({ item }: { item: ActivityRecord }) {
   const presentation = describeActivity(item);
@@ -23,7 +23,7 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
 
       <ActivityContent key={item.url} item={item} presentation={presentation} />
       <MediaMetadata item={item} />
-      {item.source === 'imdb' && <TmdbCard key={item.url} url={item.url} />}
+      {item.source === "imdb" && <TmdbCard key={item.url} url={item.url} />}
     </article>
   );
 }

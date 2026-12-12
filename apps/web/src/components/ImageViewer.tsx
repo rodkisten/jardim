@@ -1,7 +1,7 @@
-import './media-motion.css';
-import { useRef, useState } from 'react';
-import { X, Maximize2 } from 'lucide-react';
-import { Button } from '@rodkisten/girassol/react';
+import "./media-motion.css";
+import { useRef, useState } from "react";
+import { X, Maximize2 } from "lucide-react";
+import { Button } from "@rodkisten/girassol/react";
 export function ImageViewer({
   url,
   name,
@@ -54,12 +54,15 @@ export function ImageViewer({
         className="jardim-image-stage relative block w-full overflow-hidden rounded-lg"
         style={
           dimensions
-            ? { aspectRatio: `${dimensions.width} / ${dimensions.height}`, maxHeight: '20rem' }
+            ? {
+                aspectRatio: `${dimensions.width} / ${dimensions.height}`,
+                maxHeight: "20rem",
+              }
             : undefined
         }
         aria-busy={!loaded && !failed}
         disabled={failed || !loaded}
-        aria-label={'Ampliar ' + name}
+        aria-label={"Ampliar " + name}
         onClick={() => {
           setExpanded(true);
           dialog.current?.showModal();
@@ -68,30 +71,39 @@ export function ImageViewer({
         <img
           key={attempt}
           className={
-            'jardim-image-preview max-h-80 w-full rounded-lg object-contain ' +
-            (loaded ? 'is-loaded' : '')
+            "jardim-image-preview max-h-80 w-full rounded-lg object-contain " +
+            (loaded ? "is-loaded" : "")
           }
           onLoad={(event) => {
             setLoaded(true);
-            onDimensions?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
+            onDimensions?.(
+              event.currentTarget.naturalWidth,
+              event.currentTarget.naturalHeight,
+            );
           }}
           onError={() => {
             setLoaded(false);
-            if (!fallback && fallbackUrl && fallbackUrl !== url) setFallback(true);
+            if (!fallback && fallbackUrl && fallbackUrl !== url)
+              setFallback(true);
             else setFailed(true);
           }}
           decoding="async"
           width={dimensions?.width}
           height={dimensions?.height}
           style={
-            dimensions ? { height: '100%', position: 'absolute', inset: 0 } : { height: 'auto' }
+            dimensions
+              ? { height: "100%", position: "absolute", inset: 0 }
+              : { height: "auto" }
           }
           src={source}
           alt={name}
           loading="lazy"
         />
         {!loaded && !failed && (
-          <span aria-hidden="true" className="jardim-skeleton absolute inset-0 rounded-lg" />
+          <span
+            aria-hidden="true"
+            className="jardim-skeleton absolute inset-0 rounded-lg"
+          />
         )}
         <span
           hidden={!loaded || failed}

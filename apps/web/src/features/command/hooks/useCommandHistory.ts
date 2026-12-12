@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { commandDB, type CommandPreference } from '../lib/storage';
+import { useEffect, useState } from "react";
+import { commandDB, type CommandPreference } from "../lib/storage";
 
 export function useCommandHistory(open: boolean) {
   const [history, setHistory] = useState<CommandPreference[]>([]);
@@ -13,7 +13,7 @@ export function useCommandHistory(open: boolean) {
   }, [open]);
   async function remember(key: string, favorite?: boolean) {
     try {
-      await commandDB.transaction('rw', commandDB.preferences, async () => {
+      await commandDB.transaction("rw", commandDB.preferences, async () => {
         const old = await commandDB.preferences.get(key);
         await commandDB.preferences.put({
           key,

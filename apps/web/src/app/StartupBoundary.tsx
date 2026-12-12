@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface StartupBoundaryProps {
   children: ReactNode;
@@ -9,7 +9,10 @@ interface StartupBoundaryState {
   errorMessage: string | null;
 }
 
-export class StartupBoundary extends Component<StartupBoundaryProps, StartupBoundaryState> {
+export class StartupBoundary extends Component<
+  StartupBoundaryProps,
+  StartupBoundaryState
+> {
   override state: StartupBoundaryState = {
     hasError: false,
     errorMessage: null,
@@ -24,7 +27,7 @@ export class StartupBoundary extends Component<StartupBoundaryProps, StartupBoun
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(
-      '[StartupBoundary] Falha crítica ao inicializar o Jardim:',
+      "[StartupBoundary] Falha crítica ao inicializar o Jardim:",
       error,
       info.componentStack,
     );
@@ -46,7 +49,9 @@ export class StartupBoundary extends Component<StartupBoundaryProps, StartupBoun
       >
         <section className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
           <div className="space-y-1.5">
-            <p className="jardim-eyebrow text-muted-foreground">Erro de inicialização</p>
+            <p className="jardim-eyebrow text-muted-foreground">
+              Erro de inicialização
+            </p>
             <h1 className="jardim-editorial text-2xl text-foreground">
               Não foi possível abrir o Jardim
             </h1>

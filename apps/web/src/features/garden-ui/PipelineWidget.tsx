@@ -1,17 +1,32 @@
-import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
-import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
-import { EditableText } from './inline-editing';
-import type { GardenBlock } from './schema';
+import {
+  GardenSortableCollection,
+  GardenSortableItem,
+} from "./GardenSortableCollection";
+import {
+  GardenCollectionAdd,
+  GardenCollectionControls,
+} from "./GardenCollectionControls";
+import { EditableText } from "./inline-editing";
+import type { GardenBlock } from "./schema";
 
 const statuses = {
-  pending: { label: 'Pendente', color: 'bg-muted-foreground' },
-  running: { label: 'Executando', color: 'bg-blue-500 motion-safe:animate-pulse' },
-  success: { label: 'Concluído', color: 'bg-emerald-500' },
-  error: { label: 'Falhou', color: 'bg-red-500' },
+  pending: { label: "Pendente", color: "bg-muted-foreground" },
+  running: {
+    label: "Executando",
+    color: "bg-blue-500 motion-safe:animate-pulse",
+  },
+  success: { label: "Concluído", color: "bg-emerald-500" },
+  error: { label: "Falhou", color: "bg-red-500" },
 };
 
-export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 'pipeline' }> }) {
-  const completed = block.steps.filter((step) => step.status === 'success').length;
+export function PipelineWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "pipeline" }>;
+}) {
+  const completed = block.steps.filter(
+    (step) => step.status === "success",
+  ).length;
   return (
     <section className="space-y-3 rounded-xl border border-border p-3">
       <header className="flex justify-between gap-2">
@@ -37,18 +52,31 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
             >
               <span
                 aria-hidden="true"
-                className={'mt-1.5 size-2 shrink-0 rounded-full ' + statuses[step.status].color}
+                className={
+                  "mt-1.5 size-2 shrink-0 rounded-full " +
+                  statuses[step.status].color
+                }
               />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-medium">
-                  <EditableText path={`steps.${index}.label`} value={step.label} />
+                  <EditableText
+                    path={`steps.${index}.label`}
+                    value={step.label}
+                  />
                 </p>
-                <p className="text-xs text-muted-foreground">{statuses[step.status].label}</p>
+                <p className="text-xs text-muted-foreground">
+                  {statuses[step.status].label}
+                </p>
               </div>
-              <GardenCollectionControls path="steps" items={block.steps} index={index} min={1} />
+              <GardenCollectionControls
+                path="steps"
+                items={block.steps}
+                index={index}
+                min={1}
+              />
               {step.durationMs !== undefined && (
                 <span className="text-xs tabular-nums text-muted-foreground">
-                  {(step.durationMs / 1000).toLocaleString('pt-BR')} s
+                  {(step.durationMs / 1000).toLocaleString("pt-BR")} s
                 </span>
               )}
             </GardenSortableItem>
@@ -61,8 +89,8 @@ export function PipelineWidget({ block }: { block: Extract<GardenBlock, { type: 
         label="Adicionar etapa"
         create={() => ({
           id: crypto.randomUUID(),
-          label: 'Nova etapa',
-          status: 'pending' as const,
+          label: "Nova etapa",
+          status: "pending" as const,
         })}
       />
     </section>

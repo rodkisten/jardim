@@ -1,23 +1,31 @@
-import { isPreview } from '../../../utils/preview';
-import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
-import { LayoutSortable, LayoutItem } from '../../../components/LayoutSortable';
-import { reorderWidgets, widgets as widgetDefinitions } from '../../../hooks/useModules';
-import { Link } from '@tanstack/react-router';
-import { useHomeDashboard } from '../hooks/useHomeDashboard';
-import { homePanels } from '../components/HomePanels';
-import { HomeHero } from '../components/HomeHero';
+import { isPreview } from "../../../utils/preview";
+import { LayoutEditToggle } from "../../../components/LayoutEditToggle";
+import { LayoutSortable, LayoutItem } from "../../../components/LayoutSortable";
+import {
+  reorderWidgets,
+  widgets as widgetDefinitions,
+} from "../../../hooks/useModules";
+import { Link } from "@tanstack/react-router";
+import { useHomeDashboard } from "../hooks/useHomeDashboard";
+import { homePanels } from "../components/HomePanels";
+import { HomeHero } from "../components/HomeHero";
 export function Home() {
   const dashboard = useHomeDashboard();
-  const { now, modules, order, sizes, editing, layoutError, setLayoutError } = dashboard;
+  const { now, modules, order, sizes, editing, layoutError, setLayoutError } =
+    dashboard;
   const panels = homePanels(dashboard);
   return (
     <div className="space-y-4">
-      <HomeHero now={now} diary={modules.diary} weather={dashboard.widgets.weather && !isPreview} />
+      <HomeHero
+        now={now}
+        diary={modules.diary}
+        weather={dashboard.widgets.weather && !isPreview}
+      />
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
         <Link
           to="/settings"
-          search={{ section: 'organization' }}
+          search={{ section: "organization" }}
           className="text-xs text-muted-foreground underline"
         >
           Personalizar dashboard
@@ -30,10 +38,12 @@ export function Home() {
           try {
             const visible = new Set(next);
             let index = 0;
-            reorderWidgets(order.map((id) => (visible.has(id) ? next[index++] : id)));
-            setLayoutError('');
+            reorderWidgets(
+              order.map((id) => (visible.has(id) ? next[index++] : id)),
+            );
+            setLayoutError("");
           } catch {
-            setLayoutError('Não foi possível salvar o layout.');
+            setLayoutError("Não foi possível salvar o layout.");
           }
         }}
       >
@@ -46,7 +56,9 @@ export function Home() {
                 id={id}
                 enabled={editing}
                 label={widgetDefinitions.find((w) => w.id === id)?.label ?? id}
-                className={sizes[id] === 'half' ? 'min-w-0' : 'min-w-0 sm:col-span-2'}
+                className={
+                  sizes[id] === "half" ? "min-w-0" : "min-w-0 sm:col-span-2"
+                }
               >
                 {content}
               </LayoutItem>

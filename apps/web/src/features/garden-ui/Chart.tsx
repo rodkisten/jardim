@@ -1,17 +1,21 @@
-import { useState } from 'react';
-import { Badge } from '../../components/ui/badge';
-import { type GardenBlock } from './schema';
+import { useState } from "react";
+import { Badge } from "../../components/ui/badge";
+import { type GardenBlock } from "./schema";
 
-import { format, colors, Frame } from './widget-shared';
-const axisNumber = new Intl.NumberFormat('pt-BR', {
-  notation: 'compact',
+import { format, colors, Frame } from "./widget-shared";
+const axisNumber = new Intl.NumberFormat("pt-BR", {
+  notation: "compact",
   maximumFractionDigits: 1,
 });
-export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }> }) {
+export function Chart({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "chart" }>;
+}) {
   const [index, setSelected] = useState(0);
   const selected = Math.min(index, block.data.length - 1);
   const active = block.data[selected];
-  const isPie = block.variant === 'pie';
+  const isPie = block.variant === "pie";
   // Normalize before arithmetic to keep coordinates finite even for very large inputs.
   const magnitude = Math.max(1, ...block.data.map((d) => Math.abs(d.value)));
   const normalized = block.data.map((d) => d.value / magnitude);
@@ -36,8 +40,20 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
         {isPie && <Badge variant="secondary">{format(fraction * 100)}%</Badge>}
       </div>
       {isPie ? (
-        <svg viewBox="0 0 220 180" className="garden-ui-chart" role="img" aria-label={block.title}>
-          <circle cx="110" cy="90" r="64" fill="none" stroke="var(--muted)" strokeWidth="22" />
+        <svg
+          viewBox="0 0 220 180"
+          className="garden-ui-chart"
+          role="img"
+          aria-label={block.title}
+        >
+          <circle
+            cx="110"
+            cy="90"
+            r="64"
+            fill="none"
+            stroke="var(--muted)"
+            strokeWidth="22"
+          />
           {block.data.map((d, i) => {
             const length = (normalized[i] / total) * 100;
             const start = offset;
@@ -55,7 +71,7 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
                   pathLength="100"
                   strokeDasharray={
                     Math.max(0, length - Math.min(0.65, length * 0.15)) +
-                    ' ' +
+                    " " +
                     (100 - Math.max(0, length - Math.min(0.65, length * 0.15)))
                   }
                   strokeDashoffset={-start}
@@ -80,33 +96,44 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
           </text>
         </svg>
       ) : (
-        <svg viewBox="0 0 320 164" className="garden-ui-chart" role="img" aria-label={block.title}>
+        <svg
+          viewBox="0 0 320 164"
+          className="garden-ui-chart"
+          role="img"
+          aria-label={block.title}
+        >
           {tickValues.map((tick, i) => (
             <g key={i}>
-              <line x1="38" x2="312" y1={y(tick)} y2={y(tick)} className="garden-ui-chart-line" />
+              <line
+                x1="38"
+                x2="312"
+                y1={y(tick)}
+                y2={y(tick)}
+                className="garden-ui-chart-line"
+              />
               <text x="32" y={y(tick) + 3} textAnchor="end">
                 {axisNumber.format(tick * magnitude)}
               </text>
             </g>
           ))}
-          {block.variant === 'line' && (
+          {block.variant === "line" && (
             <polyline
               fill="none"
               stroke="var(--primary)"
               strokeWidth="2.2"
               strokeLinejoin="round"
               strokeLinecap="round"
-              points={normalized.map((n, i) => x(i) + ',' + y(n)).join(' ')}
+              points={normalized.map((n, i) => x(i) + "," + y(n)).join(" ")}
             />
           )}
           {normalized.map((n, i) =>
-            block.variant === 'line' ? (
+            block.variant === "line" ? (
               <circle
                 key={i}
                 cx={x(i)}
                 cy={y(n)}
                 r={selected === i ? 4.5 : 2.6}
-                stroke={selected === i ? 'var(--card)' : 'none'}
+                stroke={selected === i ? "var(--card)" : "none"}
                 strokeWidth="1.5"
                 fill="var(--primary)"
               >
@@ -134,12 +161,16 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
           {block.data.length <= 7 &&
             block.data.map((d, i) => (
               <text key={i} x={x(i)} y="158" textAnchor="middle">
-                {d.label.length > 6 ? d.label.slice(0, 5) + '…' : d.label}
+                {d.label.length > 6 ? d.label.slice(0, 5) + "…" : d.label}
               </text>
             ))}
         </svg>
       )}
-      <div className="garden-ui-chart-legend" role="group" aria-label="Selecionar dado">
+      <div
+        className="garden-ui-chart-legend"
+        role="group"
+        aria-label="Selecionar dado"
+      >
         {block.data.map((d, i) => (
           <button
             key={i}
@@ -150,7 +181,11 @@ export function Chart({ block }: { block: Extract<GardenBlock, { type: 'chart' }
           >
             <span
               className="garden-ui-chart-swatch"
-              style={{ background: isPie ? colors[i % colors.length] : 'var(--primary)' }}
+              style={{
+                background: isPie
+                  ? colors[i % colors.length]
+                  : "var(--primary)",
+              }}
               aria-hidden="true"
             />
             {d.label}

@@ -1,15 +1,21 @@
-import type { CulturalWork } from './cultural-insights';
-import { culturalRegistry as db, type EnrichmentJob } from './cultural-registry';
+import type { CulturalWork } from "./cultural-insights";
+import {
+  culturalRegistry as db,
+  type EnrichmentJob,
+} from "./cultural-registry";
 
 export interface CulturalProvider {
   id: string;
   supports(work: CulturalWork): boolean;
-  enrich(work: CulturalWork, signal: AbortSignal): Promise<Partial<Omit<CulturalWork, 'identity'>>>;
+  enrich(
+    work: CulturalWork,
+    signal: AbortSignal,
+  ): Promise<Partial<Omit<CulturalWork, "identity">>>;
 }
 
 export class ProviderRetry extends Error {
   constructor(public retryAfterMs: number) {
-    super('Provider temporarily unavailable');
+    super("Provider temporarily unavailable");
   }
 }
 
@@ -17,20 +23,20 @@ const LEASE_MS = 120_000;
 const MAX_ATTEMPTS = 6;
 
 async function claim(now: number): Promise<EnrichmentJob | undefined> {
-  return db.transaction('rw', db.enrichment, async () => {
-    for (const status of ['pending', 'running'] as const) {
+  return db.transaction("rw", db.enrichment, async () => {
+    for (const status of ["pending", "running"] as const) {
       const job = await db.enrichment
-        .where('[status+nextAttemptAt]')
+        .where("[status+nextAttemptAt]")
         .between([status, 0], [status, now], true, true)
         .first();
       if (!job) continue;
       if (job.attempts >= MAX_ATTEMPTS) {
-        await db.enrichment.put({ ...job, status: 'failed' });
+        await db.enrichment.put({ ...job, status: "failed" });
         continue;
       }
       const claimed: EnrichmentJob = {
         ...job,
-        status: 'running',
+        status: "running",
         attempts: job.attempts + 1,
         nextAttemptAt: now + LEASE_MS,
       };
@@ -50,10 +56,10 @@ export async function enrichNext(
   if (!job) return false;
   try {
     const work = await db.works.get(job.workKey);
-    if (!work) throw Error('Missing cultural work');
+    if (!work) throw Error("Missing cultural work");
     const applicable = providers.filter((provider) => provider.supports(work));
     if (!applicable.length) {
-      await settle(job, 'pending', Date.now() + 86_400_000, true);
+      await settle(job, "pending", Date.now() + 86_400_000, true);
       return true;
     }
     const timeout = AbortSignal.timeout(60_000);
@@ -72,7 +78,7 @@ export async function enrichNext(
       };
     }
     requestSignal.throwIfAborted();
-    await db.transaction('rw', [db.works, db.enrichment], async () => {
+    await db.transaction("rw", [db.works, db.enrichment], async () => {
       const current = await db.enrichment.get(job.workKey);
       if (!owns(current, job)) return;
       const latest = await db.works.get(job.workKey);
@@ -84,7 +90,11 @@ export async function enrichNext(
         acoustic: { ...latest.acoustic, ...enriched.acoustic },
         identifiers: { ...latest.identifiers, ...enriched.identifiers },
       });
-      await db.enrichment.put({ ...job, status: 'complete', nextAttemptAt: Date.now() });
+      await db.enrichment.put({
+        ...job,
+        status: "complete",
+        nextAttemptAt: Date.now(),
+      });
     });
   } catch (error) {
     const delay =
@@ -93,7 +103,7 @@ export async function enrichNext(
         : Math.min(86_400_000, 30_000 * 2 ** job.attempts);
     await settle(
       job,
-      signal.aborted || job.attempts < MAX_ATTEMPTS ? 'pending' : 'failed',
+      signal.aborted || job.attempts < MAX_ATTEMPTS ? "pending" : "failed",
       Date.now() + delay,
       signal.aborted,
     );
@@ -103,7 +113,7 @@ export async function enrichNext(
 
 function owns(current: EnrichmentJob | undefined, job: EnrichmentJob) {
   return (
-    current?.status === 'running' &&
+    current?.status === "running" &&
     current.attempts === job.attempts &&
     current.nextAttemptAt === job.nextAttemptAt
   );
@@ -111,11 +121,11 @@ function owns(current: EnrichmentJob | undefined, job: EnrichmentJob) {
 
 async function settle(
   job: EnrichmentJob,
-  status: EnrichmentJob['status'],
+  status: EnrichmentJob["status"],
   nextAttemptAt: number,
   refund: boolean,
 ) {
-  await db.transaction('rw', db.enrichment, async () => {
+  await db.transaction("rw", db.enrichment, async () => {
     if (!owns(await db.enrichment.get(job.workKey), job)) return;
     await db.enrichment.put({
       ...job,

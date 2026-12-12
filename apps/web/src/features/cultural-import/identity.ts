@@ -1,17 +1,17 @@
-import type { CulturalPlay } from './parsers';
+import type { CulturalPlay } from "./parsers";
 
 /** Stable identity independent of archive filename and import order. */
 export function playbackKey(play: CulturalPlay): string {
   return JSON.stringify([
     play.provider,
     play.kind,
-    play.profile ?? '',
+    play.profile ?? "",
     play.timestamp,
     play.durationMs,
-    play.uri ?? '',
+    play.uri ?? "",
     play.title,
-    play.creator ?? '',
-    play.album ?? '',
+    play.creator ?? "",
+    play.album ?? "",
   ]);
 }
 

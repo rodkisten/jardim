@@ -1,5 +1,5 @@
-import type { OverviewPayload } from './types';
-import { OverviewSection } from './OverviewSection';
+import type { OverviewPayload } from "./types";
+import { OverviewSection } from "./OverviewSection";
 
 export function OverviewWidget({ block }: { block: OverviewPayload }) {
   return (
@@ -7,7 +7,11 @@ export function OverviewWidget({ block }: { block: OverviewPayload }) {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-foreground">{block.title}</h3>
         <span className="text-xs text-muted-foreground">
-          {{ passed: 'Aprovado', failed: 'Falhou', unknown: 'Desconhecido' }[block.status]}
+          {
+            { passed: "Aprovado", failed: "Falhou", unknown: "Desconhecido" }[
+              block.status
+            ]
+          }
         </span>
       </header>
       {block.components.map((component, index) => (

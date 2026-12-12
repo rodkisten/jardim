@@ -1,12 +1,16 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
-import type { useVault } from '../hooks/useVault';
-import { Upload } from 'lucide-react';
-import { db } from '../../../utils/db';
-import { inventory } from '../../../utils/vault-inventory';
-import { importMedia, restoreMedia } from '../../../utils/vault-media';
-import { HistoryPreview } from '../../../components/HistoryPreview';
-export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) {
+import { DisplayDate } from "../../../components/DisplayDate";
+import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import type { useVault } from "../hooks/useVault";
+import { Upload } from "lucide-react";
+import { db } from "../../../utils/db";
+import { inventory } from "../../../utils/vault-inventory";
+import { importMedia, restoreMedia } from "../../../utils/vault-media";
+import { HistoryPreview } from "../../../components/HistoryPreview";
+export function VaultRestore({
+  state,
+}: {
+  state: ReturnType<typeof useVault>;
+}) {
   const {
     busy,
     run,
@@ -38,7 +42,8 @@ export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) 
           disabled={busy || !file || password.length < 12}
           onClick={() =>
             void run(async () => {
-              if (file) setPreview(await importMedia(file, password, setProgress));
+              if (file)
+                setPreview(await importMedia(file, password, setProgress));
             })
           }
         >
@@ -48,8 +53,9 @@ export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) 
           <div className="space-y-2">
             <HistoryPreview history={preview.history ?? []} />
             <p>
-              {preview.backup.memories.length} memórias · {preview.attachments.length} anexos ·{' '}
-              {preview.capsules?.length ?? 0} cápsulas ·{' '}
+              {preview.backup.memories.length} memórias ·{" "}
+              {preview.attachments.length} anexos ·{" "}
+              {preview.capsules?.length ?? 0} cápsulas ·{" "}
               {<DisplayDate value={preview.backup.exportedAt} />}
             </p>
             {inventory(
@@ -60,13 +66,17 @@ export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) 
               preview.attachments,
             ).missing.length > 0 && (
               <p role="alert" className="text-sm text-muted-foreground">
-                Atenção: {inventory(preview.backup.memories, preview.attachments).missing.length}{' '}
+                Atenção:{" "}
+                {
+                  inventory(preview.backup.memories, preview.attachments)
+                    .missing.length
+                }{" "}
                 mídias referenciadas não estão no arquivo.
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              Memórias existentes não serão sobrescritas. Novas memórias entram na fila de
-              sincronização.
+              Memórias existentes não serão sobrescritas. Novas memórias entram
+              na fila de sincronização.
             </p>
             <Button
               disabled={busy}
@@ -75,17 +85,17 @@ export function VaultRestore({ state }: { state: ReturnType<typeof useVault> }) 
                   const result = await restoreMedia(db, preview);
                   setMessage(
                     result.added +
-                      ' restauradas, ' +
+                      " restauradas, " +
                       result.skipped +
-                      ' ignoradas, ' +
+                      " ignoradas, " +
                       result.mediaAdded +
-                      ' anexos restaurados, ' +
+                      " anexos restaurados, " +
                       result.capsulesAdded +
-                      ' cápsulas.',
+                      " cápsulas.",
                   );
                   setPreview(undefined);
-                  setPassword('');
-                  setConfirmation('');
+                  setPassword("");
+                  setConfirmation("");
                   setFile(undefined);
                 })
               }

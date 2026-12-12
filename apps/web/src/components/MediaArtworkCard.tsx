@@ -1,13 +1,14 @@
-import './ui/surface-shapes.css';
-import './timeline-presence.css';
-import { useEffect, useMemo, useState } from 'react';
-import { useNearViewport } from '../hooks/useNearViewport';
-import { Music2, Video } from 'lucide-react';
-import { ambientSeed } from '../utils/ambient-seed';
-import { loadLink } from '../utils/link-cache';
-import { musicDB } from '../utils/music-insights-local';
+import "./ui/surface-shapes.css";
+import "./timeline-presence.css";
+import { useEffect, useMemo, useState } from "react";
+import { useNearViewport } from "../hooks/useNearViewport";
+import { Music2, Video } from "lucide-react";
+import { ambientSeed } from "../utils/ambient-seed";
+import { loadLink } from "../utils/link-cache";
+import { musicDB } from "../utils/music-insights-local";
 
-const SPOTIFY_TRACK_RE = /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/;
+const SPOTIFY_TRACK_RE =
+  /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/;
 
 type LinkMetadata = {
   title: string;
@@ -19,7 +20,7 @@ export function MediaArtworkCard({
   href,
   title,
   subtitle,
-  provider = 'Spotify',
+  provider = "Spotify",
   lookupListening = true,
   ambientIdentity,
 }: {
@@ -30,9 +31,12 @@ export function MediaArtworkCard({
   lookupListening?: boolean;
   ambientIdentity?: string;
 }) {
-  const { ref, ready } = useNearViewport<HTMLAnchorElement>('900px');
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
-  const [listening, setListening] = useState<{ artist: string; album?: string }>();
+  const [listening, setListening] = useState<{
+    artist: string;
+    album?: string;
+  }>();
   const [backdropFailed, setBackdropFailed] = useState(false);
   const [backdropReady, setBackdropReady] = useState(false);
   const [assetFailed, setAssetFailed] = useState(false);
@@ -55,7 +59,7 @@ export function MediaArtworkCard({
     const trackId = SPOTIFY_TRACK_RE.exec(href)?.[1];
     if (trackId && lookupListening && !subtitle) {
       void musicDB.listening
-        .where('trackId')
+        .where("trackId")
         .equals(`spotify:track:${trackId}`)
         .first()
         .then((row) => {
@@ -78,7 +82,7 @@ export function MediaArtworkCard({
 
   // Gera a ObjectURL sem disparar re-render extra
   const blobUrl = useMemo(() => {
-    if (!metadata?.image) return '';
+    if (!metadata?.image) return "";
     return URL.createObjectURL(metadata.image);
   }, [metadata?.image]);
 
@@ -89,7 +93,7 @@ export function MediaArtworkCard({
   }, [blobUrl]);
 
   const image = imageHidden
-    ? ''
+    ? ""
     : (!assetFailed && metadata?.imageAsset) || blobUrl;
 
   const seed = ambientSeed(ambientIdentity ?? href);
@@ -98,7 +102,8 @@ export function MediaArtworkCard({
 
   const resolvedTitle = title || metadata?.title;
   const resolvedSubtitle =
-    subtitle || [listening?.artist, listening?.album].filter(Boolean).join(' · ');
+    subtitle ||
+    [listening?.artist, listening?.album].filter(Boolean).join(" · ");
 
   return (
     <a
@@ -108,7 +113,7 @@ export function MediaArtworkCard({
       target="_blank"
       rel="noopener noreferrer"
       className="jardim-artwork-entry relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle [--squircle-radius:22px] p-4 text-white focus-visible:outline focus-visible:outline-primary"
-      style={{ backgroundColor: '#252525' }}
+      style={{ backgroundColor: "#252525" }}
     >
       {/* Skeleton pulsando no fundo enquanto o ambient não carrega */}
       {isAmbientLoading && (
@@ -129,7 +134,7 @@ export function MediaArtworkCard({
           decoding="async"
           data-loaded={backdropReady}
           className={`jardim-artwork-ambient pointer-events-none absolute inset-0 -z-10 size-full object-cover transition-opacity duration-300 ${
-            backdropReady ? 'opacity-100' : 'opacity-0'
+            backdropReady ? "opacity-100" : "opacity-0"
           }`}
         />
       )}
@@ -139,10 +144,10 @@ export function MediaArtworkCard({
       {/* Capa com skeleton sutil enquanto a imagem não aparece */}
       <span
         className={`relative grid size-20 shrink-0 place-items-center overflow-hidden jardim-squircle [--squircle-radius:12px] bg-black/30 shadow-lg ${
-          !image && isMetadataLoading ? 'animate-pulse bg-white/[0.06]' : ''
+          !image && isMetadataLoading ? "animate-pulse bg-white/[0.06]" : ""
         }`}
       >
-        {provider === 'Spotify' ? (
+        {provider === "Spotify" ? (
           <Music2 aria-hidden="true" className="size-6 text-white/70" />
         ) : (
           <Video aria-hidden="true" className="size-6 text-white/70" />
@@ -169,7 +174,9 @@ export function MediaArtworkCard({
 
       {/* Textos com skeleton quase transparente durante o fetch */}
       <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="block text-xs font-medium text-white/70">{provider}</span>
+        <span className="block text-xs font-medium text-white/70">
+          {provider}
+        </span>
 
         {resolvedTitle ? (
           <span className="block break-words text-base font-semibold">
@@ -199,7 +206,9 @@ export function MediaArtworkCard({
           )
         )}
 
-        <span className="block text-xs text-white/80">Abrir no {provider} ↗</span>
+        <span className="block text-xs text-white/80">
+          Abrir no {provider} ↗
+        </span>
       </span>
     </a>
   );

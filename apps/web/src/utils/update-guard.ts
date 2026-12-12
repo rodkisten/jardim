@@ -8,5 +8,5 @@ export function hasUpdateBlockers() {
 }
 
 export function hasMarkdownBlockers() {
-  return [...blockers].some((key) => key.startsWith('markdown:'));
+  return [...blockers].some((key) => key.startsWith("markdown:"));
 }

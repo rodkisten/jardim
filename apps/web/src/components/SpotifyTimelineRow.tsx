@@ -1,1 +1,1 @@
-export { MediaArtworkCard as SpotifyTimelineRow } from './MediaArtworkCard';
+export { MediaArtworkCard as SpotifyTimelineRow } from "./MediaArtworkCard";

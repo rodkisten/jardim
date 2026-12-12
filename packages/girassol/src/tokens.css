@@ -21,10 +21,11 @@
   --g-space-3: 0.75rem;
   --g-space-4: 1rem;
   --g-space-6: 1.5rem;
-  --g-font: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --g-font:
+    "Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --g-font-heading: var(--g-font);
 }
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --g-text: #f0edf7;
   --g-background: #17161d;
@@ -43,7 +44,7 @@
   --g-shadow: 0 8px 30px #0002;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --g-text: #f0edf7;
     --g-background: #17161d;

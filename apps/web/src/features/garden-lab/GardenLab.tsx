@@ -1,30 +1,40 @@
-import { gardenComponentIcon } from '../garden-ui/component-icons';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { gardenTemplates, normalizeBlockQuery } from '../garden-ui/catalog';
-import { LabPreview } from './LabPreview';
-import { KitchenSink } from './KitchenSink';
+import { gardenComponentIcon } from "../garden-ui/component-icons";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { gardenTemplates, normalizeBlockQuery } from "../garden-ui/catalog";
+import { LabPreview } from "./LabPreview";
+import { KitchenSink } from "./KitchenSink";
 
 export function GardenLab() {
-  const search = useSearch({ from: '/lab' });
-  const navigate = useNavigate({ from: '/lab' });
-  const all = search.mode === 'all';
-  const query = search.q ?? '';
+  const search = useSearch({ from: "/lab" });
+  const navigate = useNavigate({ from: "/lab" });
+  const all = search.mode === "all";
+  const query = search.q ?? "";
   const selected = Math.max(
     0,
-    gardenTemplates.findIndex((template) => template.block.type === search.widget),
+    gardenTemplates.findIndex(
+      (template) => template.block.type === search.widget,
+    ),
   );
   const setAll = (value: boolean) =>
-    void navigate({ search: (prev) => ({ ...prev, mode: value ? 'all' : undefined }) });
+    void navigate({
+      search: (prev) => ({ ...prev, mode: value ? "all" : undefined }),
+    });
   const setQuery = (value: string) =>
-    void navigate({ replace: true, search: (prev) => ({ ...prev, q: value || undefined }) });
+    void navigate({
+      replace: true,
+      search: (prev) => ({ ...prev, q: value || undefined }),
+    });
   const setSelected = (index: number) =>
     void navigate({
-      search: (prev) => ({ ...prev, widget: String(gardenTemplates[index].block.type) }),
+      search: (prev) => ({
+        ...prev,
+        widget: String(gardenTemplates[index].block.type),
+      }),
     });
   const matches = gardenTemplates
     .map((template, index) => ({ template, index }))
     .filter(({ template }) =>
-      normalizeBlockQuery(template.label + ' ' + template.category).includes(
+      normalizeBlockQuery(template.label + " " + template.category).includes(
         normalizeBlockQuery(query),
       ),
     );
@@ -35,7 +45,9 @@ export function GardenLab() {
           Garden UI
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">Garden Lab</h1>
-        <p className="text-sm text-muted-foreground">Explore os componentes do Jardim.</p>
+        <p className="text-sm text-muted-foreground">
+          Explore os componentes do Jardim.
+        </p>
       </header>
       <button
         type="button"
@@ -43,7 +55,7 @@ export function GardenLab() {
         onClick={() => setAll(!all)}
         className="rounded-lg border border-border px-3 py-2 text-sm"
       >
-        {all ? 'Playground' : 'Kitchen Sink'}
+        {all ? "Playground" : "Kitchen Sink"}
       </button>
       {all ? (
         <KitchenSink />
@@ -79,11 +91,15 @@ export function GardenLab() {
                     );
                   })()}
                   {template.label}
-                  <span className="ml-2 text-xs text-muted-foreground">{template.category}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {template.category}
+                  </span>
                 </button>
               ))}
               {!matches.length && (
-                <p className="text-sm text-muted-foreground">Nenhum componente encontrado.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nenhum componente encontrado.
+                </p>
               )}
             </nav>
           </aside>

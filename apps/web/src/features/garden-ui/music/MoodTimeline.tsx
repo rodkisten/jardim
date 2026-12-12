@@ -1,8 +1,12 @@
-import { EditableText } from '../inline-editing';
-import { Frame, format } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText } from "../inline-editing";
+import { Frame, format } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function MoodTimeline({ block }: { block: MusicBlockOf<'mood-timeline'> }) {
+export function MoodTimeline({
+  block,
+}: {
+  block: MusicBlockOf<"mood-timeline">;
+}) {
   return (
     <Frame title={block.title}>
       <div className="space-y-2">
@@ -11,8 +15,13 @@ export function MoodTimeline({ block }: { block: MusicBlockOf<'mood-timeline'> }
             <span>
               <EditableText path={`points.${i}.label`} value={p.label} />
             </span>
-            <span>Energia {p.energy === null ? '—' : format(p.energy * 100) + '%'}</span>
-            <span>Valência {p.valence === null ? '—' : format(p.valence * 100) + '%'}</span>
+            <span>
+              Energia {p.energy === null ? "—" : format(p.energy * 100) + "%"}
+            </span>
+            <span>
+              Valência{" "}
+              {p.valence === null ? "—" : format(p.valence * 100) + "%"}
+            </span>
           </div>
         ))}
       </div>

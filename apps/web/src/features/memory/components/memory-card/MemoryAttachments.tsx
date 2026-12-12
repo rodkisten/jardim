@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Attachment } from '../../../../components/Attachment';
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Attachment } from "../../../../components/Attachment";
 export function MemoryAttachments({ attachments }: { attachments: string[] }) {
   const [index, setIndex] = useState(0);
   const activeAttachment = Math.min(index, Math.max(0, attachments.length - 1));
   if (!attachments.length) return null;
   return (
     <div className="space-y-2">
-      <Attachment key={attachments[activeAttachment]} id={attachments[activeAttachment]} />
+      <Attachment
+        key={attachments[activeAttachment]}
+        id={attachments[activeAttachment]}
+      />
       {attachments.length > 1 && (
         <div className="flex items-center justify-between rounded-lg bg-muted p-1">
           <button

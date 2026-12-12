@@ -1,23 +1,28 @@
-import { useEffect, useLayoutEffect } from 'react';
-import { startImageOcr } from '../utils/image-ocr-runtime';
-import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { useEffect, useLayoutEffect } from "react";
+import { startImageOcr } from "../utils/image-ocr-runtime";
+import {
+  Link,
+  Outlet,
+  useRouterState,
+  useSearch,
+} from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 
-import { useCloudAutoSync } from '../utils/cloud-sync-auto';
-import { areaForPath } from '../utils/area-theme';
-import { useLayoutEditing } from '../hooks/useLayoutEditing';
-import { useModules, moduleForPath } from '../hooks/useModules';
-import { useScrollActions } from '../hooks/useScrollActions';
+import { useCloudAutoSync } from "../utils/cloud-sync-auto";
+import { areaForPath } from "../utils/area-theme";
+import { useLayoutEditing } from "../hooks/useLayoutEditing";
+import { useModules, moduleForPath } from "../hooks/useModules";
+import { useScrollActions } from "../hooks/useScrollActions";
 
-import { RouteMotion } from '../react/RouteMotion';
-import { LayoutEditToggle } from '../components/LayoutEditToggle';
-import { SyncStatus } from '../components/SyncStatus';
-import './date-snap.css';
-import { ReaderNavigation } from './ReaderNavigation';
-import { AppHeader } from './AppHeader';
-import { GardenBreadcrumbs } from './GardenBreadcrumbs';
-import { BottomNavigation } from './BottomNavigation';
-import { ModuleExplorer } from './ModuleExplorer';
+import { RouteMotion } from "../react/RouteMotion";
+import { LayoutEditToggle } from "../components/LayoutEditToggle";
+import { SyncStatus } from "../components/SyncStatus";
+import "./date-snap.css";
+import { ReaderNavigation } from "./ReaderNavigation";
+import { AppHeader } from "./AppHeader";
+import { GardenBreadcrumbs } from "./GardenBreadcrumbs";
+import { BottomNavigation } from "./BottomNavigation";
+import { ModuleExplorer } from "./ModuleExplorer";
 
 /* ============================================================================
  * TODO(EXTRACT): Mover este hook para `src/hooks/useDocumentArea.ts`
@@ -44,7 +49,9 @@ function DisabledModuleNotice() {
   return (
     <section className="space-y-3 rounded-2xl border border-border p-5">
       <h1 className="jardim-editorial text-2xl">Módulo desativado</h1>
-      <p className="text-sm text-muted-foreground">Seus dados continuam guardados.</p>
+      <p className="text-sm text-muted-foreground">
+        Seus dados continuam guardados.
+      </p>
       <Link
         to="/settings"
         className="inline-block text-sm font-medium text-primary hover:underline"
@@ -86,48 +93,74 @@ export function Shell() {
   const preferences = useModules();
   const editing = useLayoutEditing();
 
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const exploring = useSearch({
-    from: '__root__',
-    select: (search) => search.overlay === 'modules',
+    from: "__root__",
+    select: (search) => search.overlay === "modules",
   });
 
   useDocumentArea(pathname);
-  useLayoutEffect(()=>{
-    if(pathname!=='/timeline'&&pathname!=='/activity')return;
-    const root=document.documentElement;
-    root.dataset.dateSnap='true';
-    return ()=>{delete root.dataset.dateSnap;};
-  },[pathname]);
+  useLayoutEffect(() => {
+    if (pathname !== "/timeline" && pathname !== "/activity") return;
+    const root = document.documentElement;
+    root.dataset.dateSnap = "true";
+    return () => {
+      delete root.dataset.dateSnap;
+    };
+  }, [pathname]);
   const actionsHidden = useScrollActions(pathname);
 
   const activeModule = moduleForPath(pathname);
-  const isModuleDisabled = Boolean(activeModule && !preferences.modules[activeModule.id]);
+  const isModuleDisabled = Boolean(
+    activeModule && !preferences.modules[activeModule.id],
+  );
   const shouldHideActions = actionsHidden && !editing && !exploring;
-  const immersiveBible = useRouterState({select: state => state.location.pathname.startsWith('/fe/biblia')});
-  const readingNote = pathname.startsWith('/memories/');
+  const immersiveBible = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/fe/biblia"),
+  });
+  const readingNote = pathname.startsWith("/memories/");
   const noteEditing = useRouterState({
     select: (state) =>
-      state.location.pathname.startsWith('/memories/') &&
-      new URLSearchParams(state.location.searchStr).get('mode') === 'edit',
+      state.location.pathname.startsWith("/memories/") &&
+      new URLSearchParams(state.location.searchStr).get("mode") === "edit",
   });
   const canShowCreateAction =
-    !readingNote && !editing && pathname !== '/diary' && preferences.modules.diary;
+    !readingNote &&
+    !editing &&
+    pathname !== "/diary" &&
+    preferences.modules.diary;
 
   return (
     <div
-      data-actions-hidden={shouldHideActions ? 'true' : undefined}
+      data-actions-hidden={shouldHideActions ? "true" : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      {!immersiveBible && !noteEditing && <AppHeader insights={preferences.modules.insights} pathname={pathname} />}
+      {!immersiveBible && !noteEditing && (
+        <AppHeader
+          insights={preferences.modules.insights}
+          pathname={pathname}
+        />
+      )}
 
-      {!immersiveBible && !noteEditing && <GardenBreadcrumbs pathname={pathname} />}
+      {!immersiveBible && !noteEditing && (
+        <GardenBreadcrumbs pathname={pathname} />
+      )}
 
-      {noteEditing && <div className="px-4 pt-1"><ReaderNavigation pathname={pathname}/></div>}
+      {noteEditing && (
+        <div className="px-4 pt-1">
+          <ReaderNavigation pathname={pathname} />
+        </div>
+      )}
       <main
         className={
-          'jardim-main px-4 pt-1 sm:px-8' +
-          (immersiveBible ? ' pb-6' : noteEditing ? '' : ' pb-[calc(7rem+env(safe-area-inset-bottom))]')
+          "jardim-main px-4 pt-1 sm:px-8" +
+          (immersiveBible
+            ? " pb-6"
+            : noteEditing
+              ? ""
+              : " pb-[calc(7rem+env(safe-area-inset-bottom))]")
         }
       >
         {editing && (
@@ -150,9 +183,11 @@ export function Shell() {
         )}
       </main>
 
-      {pathname === '/' && <BottomNavigation pathname={pathname} editing={editing} />}
+      {pathname === "/" && (
+        <BottomNavigation pathname={pathname} editing={editing} />
+      )}
       <FloatingCreateAction visible={!immersiveBible && canShowCreateAction} />
-      {pathname === '/' && <ModuleExplorer exploring={exploring} />}
+      {pathname === "/" && <ModuleExplorer exploring={exploring} />}
     </div>
   );
 }

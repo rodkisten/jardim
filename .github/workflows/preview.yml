@@ -1,11 +1,11 @@
-name: '🌻 Jardim · PR preview'
+name: "🌻 Jardim · PR preview"
 on:
   workflow_dispatch:
     inputs:
       pr:
         required: true
         type: string
-        default: '35'
+        default: "35"
   pull_request:
     types: [opened, synchronize, reopened]
 permissions:
@@ -35,10 +35,10 @@ jobs:
           version: 12.23.0
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
           cache: pnpm
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@rodkisten'
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@rodkisten"
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -48,7 +48,7 @@ jobs:
       - run: pnpm build
         if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         env:
-          VITE_FULL_STACK_PREVIEW: 'true'
+          VITE_FULL_STACK_PREVIEW: "true"
       - name: Validate Cloudflare credentials
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo '::error::Missing Cloudflare token'; exit 1; }

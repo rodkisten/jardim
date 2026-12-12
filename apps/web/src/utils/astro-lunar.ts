@@ -4,17 +4,17 @@ import {
   MoonPhase,
   SearchMoonQuarter,
   NextMoonQuarter,
-} from 'astronomy-engine';
-const names = ['Nova', 'Quarto crescente', 'Cheia', 'Quarto minguante'];
+} from "astronomy-engine";
+const names = ["Nova", "Quarto crescente", "Cheia", "Quarto minguante"];
 const phases = [
-  'Nova',
-  'Crescente',
-  'Quarto crescente',
-  'Gibosa crescente',
-  'Cheia',
-  'Gibosa minguante',
-  'Quarto minguante',
-  'Minguante',
+  "Nova",
+  "Crescente",
+  "Quarto crescente",
+  "Gibosa crescente",
+  "Cheia",
+  "Gibosa minguante",
+  "Quarto minguante",
+  "Minguante",
 ];
 export function lunarState(date: Date) {
   const angle = MoonPhase(date);

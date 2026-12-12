@@ -3,21 +3,21 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "dependencies": {
-    "@rodkisten/jardim-contracts": "workspace:*",
-    "@rodkisten/jardim-database": "workspace:*",
-    "@rodkisten/jardim-capture": "workspace:*",
-    "@rodkisten/jardim-cards": "workspace:*",
-    "entities": "7.0.1",
-    "agents": "0.34.0",
-    "ai": "^7.0.0",
-    "@ai-sdk/provider": "^4.0.0"
-  },
   "scripts": {
     "build": "node ../../tooling/build-api.mjs"
   },
+  "dependencies": {
+    "@ai-sdk/provider": "^4.0.0",
+    "@rodkisten/jardim-capture": "workspace:*",
+    "@rodkisten/jardim-cards": "workspace:*",
+    "@rodkisten/jardim-contracts": "workspace:*",
+    "@rodkisten/jardim-database": "workspace:*",
+    "agents": "0.34.0",
+    "ai": "^7.0.0",
+    "entities": "7.0.1"
+  },
   "devDependencies": {
-    "@rodkisten/jardim-web": "workspace:*",
-    "@babel/core": "^8.0.0"
+    "@babel/core": "^8.0.0",
+    "@rodkisten/jardim-web": "workspace:*"
   }
 }

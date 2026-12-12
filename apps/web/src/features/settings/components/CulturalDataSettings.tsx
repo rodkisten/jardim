@@ -1,7 +1,7 @@
-import { CulturalSyncStatus } from '../../cultural-import/CulturalSyncStatus';
-import { confirmImport } from '../../cultural-import/library';
-import { useState } from 'react';
-import { CulturalImportPanel } from '../../cultural-import/CulturalImportPanel';
+import { CulturalSyncStatus } from "../../cultural-import/CulturalSyncStatus";
+import { confirmImport } from "../../cultural-import/library";
+import { useState } from "react";
+import { CulturalImportPanel } from "../../cultural-import/CulturalImportPanel";
 
 export function CulturalDataSettings() {
   const [prepared, setPrepared] = useState<string>();
@@ -11,14 +11,15 @@ export function CulturalDataSettings() {
       <CulturalSyncStatus />
       <CulturalImportPanel
         onReady={(id) => {
-          setPrepared('Salvando histórico…');
+          setPrepared("Salvando histórico…");
           void confirmImport(id)
             .then((count) =>
               setPrepared(
-                count.toLocaleString('pt-BR') + ' novos registros salvos neste dispositivo.',
+                count.toLocaleString("pt-BR") +
+                  " novos registros salvos neste dispositivo.",
               ),
             )
-            .catch(() => setPrepared('Falha ao salvar. Tente novamente.'));
+            .catch(() => setPrepared("Falha ao salvar. Tente novamente."));
         }}
       />
       {prepared && (

@@ -1,8 +1,8 @@
-import { stripControlCharacters } from './sanitize';
-import { youtubeVideo } from './index';
+import { stripControlCharacters } from "./sanitize";
+import { youtubeVideo } from "./index";
 
 export type TakeoutActivity = {
-  readonly source: 'google_my_activity' | 'youtube_history';
+  readonly source: "google_my_activity" | "youtube_history";
   readonly product: string;
   readonly detail: string;
   readonly title: string;
@@ -20,7 +20,7 @@ export interface TakeoutBatchResult {
   readonly warnings: readonly string[];
 }
 
-const FALLBACK_URL = 'https://myactivity.google.com/myactivity';
+const FALLBACK_URL = "https://myactivity.google.com/myactivity";
 const SAFE_MAX_PRODUCT_LEN = 120;
 const SAFE_MAX_DETAIL_LEN = 4096;
 const SAFE_MAX_TITLE_LEN = 250;
@@ -29,19 +29,27 @@ const MAX_TAKEOUT_ITEMS = 250_000;
 
 /** Remove caracteres de controle invisíveis e normaliza espaços sem truncar conteúdo válido. */
 function sanitizeText(raw: string, maxLen: number): string {
-  return stripControlCharacters(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  return stripControlCharacters(raw)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
 }
 
 /** Cria um título resumido sem cortar palavras abruptamente no meio, quando possível. */
 function buildCleanTitle(detail: string, maxLen: number): string {
   if (detail.length <= maxLen) return detail;
   const sliced = detail.slice(0, maxLen);
-  const lastSpace = sliced.lastIndexOf(' ');
-  return (lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim();
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (
+    lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced
+  ).trim();
 }
 
 /** Sanitiza URLs do Takeout preservando o caminho completo e bloqueando redirecionamentos inseguros. */
-function sanitizeTakeoutUrl(rawUrl: string): { url: string; isYoutubeVideo: boolean } {
+function sanitizeTakeoutUrl(rawUrl: string): {
+  url: string;
+  isYoutubeVideo: boolean;
+} {
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > SAFE_MAX_URL_LEN) {
     return { url: FALLBACK_URL, isYoutubeVideo: false };
@@ -57,10 +65,12 @@ function sanitizeTakeoutUrl(rawUrl: string): { url: string; isYoutubeVideo: bool
 
     // Desembrulha links encapsulados em google.com/url?q=...
     if (
-      (parsed.hostname === 'www.google.com' || parsed.hostname === 'google.com') &&
-      parsed.pathname === '/url'
+      (parsed.hostname === "www.google.com" ||
+        parsed.hostname === "google.com") &&
+      parsed.pathname === "/url"
     ) {
-      const target = parsed.searchParams.get('q') || parsed.searchParams.get('url');
+      const target =
+        parsed.searchParams.get("q") || parsed.searchParams.get("url");
       if (!target || target.length > SAFE_MAX_URL_LEN) {
         return { url: FALLBACK_URL, isYoutubeVideo: false };
       }
@@ -71,12 +81,17 @@ function sanitizeTakeoutUrl(rawUrl: string): { url: string; isYoutubeVideo: bool
       parsed = new URL(target);
     }
 
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) {
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.username ||
+      parsed.password ||
+      parsed.port
+    ) {
       return { url: FALLBACK_URL, isYoutubeVideo: false };
     }
 
-    parsed.search = '';
-    parsed.hash = '';
+    parsed.search = "";
+    parsed.hash = "";
 
     const cleanHref = `${parsed.origin}${parsed.pathname}`;
     if (cleanHref.length <= SAFE_MAX_URL_LEN) {
@@ -90,19 +105,24 @@ function sanitizeTakeoutUrl(rawUrl: string): { url: string; isYoutubeVideo: bool
 }
 
 /** Normalize exported JSON locally; never upload the original archive. */
-export function parseTakeoutActivity(input: unknown, now = Date.now()): TakeoutActivity | null {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+export function parseTakeoutActivity(
+  input: unknown,
+  now = Date.now(),
+): TakeoutActivity | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const row = input as Record<string, unknown>;
 
-  if (typeof row.title !== 'string' || typeof row.time !== 'string') return null;
+  if (typeof row.title !== "string" || typeof row.time !== "string")
+    return null;
 
   const time = Date.parse(row.time);
   if (!Number.isFinite(time) || time > now + 300_000) return null;
 
   const products = Array.isArray(row.products) ? row.products : [];
   const rawProduct =
-    products.find((p): p is string => typeof p === 'string' && p.trim().length > 0) ||
-    (typeof row.header === 'string' ? row.header : '');
+    products.find(
+      (p): p is string => typeof p === "string" && p.trim().length > 0,
+    ) || (typeof row.header === "string" ? row.header : "");
 
   const product = sanitizeText(rawProduct, SAFE_MAX_PRODUCT_LEN);
   const detail = sanitizeText(row.title, SAFE_MAX_DETAIL_LEN);
@@ -110,19 +130,24 @@ export function parseTakeoutActivity(input: unknown, now = Date.now()): TakeoutA
   if (!product || !detail) return null;
 
   const isPotentiallyTruncated =
-    detail.endsWith('...') || detail.endsWith('…') || detail.length >= SAFE_MAX_DETAIL_LEN;
+    detail.endsWith("...") ||
+    detail.endsWith("…") ||
+    detail.length >= SAFE_MAX_DETAIL_LEN;
 
-  const rawUrl = typeof row.titleUrl === 'string' ? row.titleUrl : '';
+  const rawUrl = typeof row.titleUrl === "string" ? row.titleUrl : "";
   const { url: sanitizedUrl, isYoutubeVideo } = sanitizeTakeoutUrl(rawUrl);
 
-  const isYoutubeProduct = product.toLowerCase() === 'youtube';
-  const source: TakeoutActivity['source'] =
+  const isYoutubeProduct = product.toLowerCase() === "youtube";
+  const source: TakeoutActivity["source"] =
     isYoutubeProduct && (isYoutubeVideo || sanitizedUrl === FALLBACK_URL)
-      ? 'youtube_history'
-      : 'google_my_activity';
+      ? "youtube_history"
+      : "google_my_activity";
 
   // Se o registro não for do produto YouTube, evita associar um ID de vídeo direto
-  const finalUrl = source === 'google_my_activity' && isYoutubeVideo ? FALLBACK_URL : sanitizedUrl;
+  const finalUrl =
+    source === "google_my_activity" && isYoutubeVideo
+      ? FALLBACK_URL
+      : sanitizedUrl;
 
   const observedAt = new Date(time).toISOString();
 
@@ -138,20 +163,23 @@ export function parseTakeoutActivity(input: unknown, now = Date.now()): TakeoutA
 }
 
 /** Faz parse seguro do JSON do Google Takeout com proteção contra prototype pollution e deduplicação. */
-export function parseTakeoutJson(text: string, now = Date.now()): TakeoutBatchResult {
-  if (typeof text !== 'string' || !text.trim()) {
-    throw new Error('Expected a non-empty Google Takeout JSON string');
+export function parseTakeoutJson(
+  text: string,
+  now = Date.now(),
+): TakeoutBatchResult {
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("Expected a non-empty Google Takeout JSON string");
   }
 
   const input: unknown = JSON.parse(text, (key, value) => {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
       return undefined;
     }
     return value;
   });
 
   if (!Array.isArray(input)) {
-    throw new Error('Expected a Google Takeout activity JSON array');
+    throw new Error("Expected a Google Takeout activity JSON array");
   }
 
   const warnings: string[] = [];
@@ -190,13 +218,18 @@ export function parseTakeoutJson(text: string, now = Date.now()): TakeoutBatchRe
   events.sort((a, b) => b.observedAt.localeCompare(a.observedAt));
 
   if (skipped > 0) {
-    warnings.push(`${skipped} item(ns) ignorado(s) por estarem malformados ou sem data/título.`);
+    warnings.push(
+      `${skipped} item(ns) ignorado(s) por estarem malformados ou sem data/título.`,
+    );
   }
   if (truncated > 0) {
-    warnings.push(`${truncated} item(ns) já vieram truncados na exportação do Takeout.`);
+    warnings.push(
+      `${truncated} item(ns) já vieram truncados na exportação do Takeout.`,
+    );
   }
 
-  const skipRatio = input.length > 0 ? skipped / Math.min(input.length, MAX_TAKEOUT_ITEMS) : 0;
+  const skipRatio =
+    input.length > 0 ? skipped / Math.min(input.length, MAX_TAKEOUT_ITEMS) : 0;
   const isIntegrityValid = events.length > 0 && skipRatio < 0.1;
 
   return Object.freeze({

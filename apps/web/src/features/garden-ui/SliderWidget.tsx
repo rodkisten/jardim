@@ -1,7 +1,11 @@
-import { useId, useState } from 'react';
-import type { GardenBlock } from './schema';
+import { useId, useState } from "react";
+import type { GardenBlock } from "./schema";
 
-export function SliderWidget({ block }: { block: Extract<GardenBlock, { type: 'slider' }> }) {
+export function SliderWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "slider" }>;
+}) {
   const id = useId();
   const [value, setValue] = useState(block.initial);
   return (

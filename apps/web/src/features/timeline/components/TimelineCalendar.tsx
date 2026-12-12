@@ -1,6 +1,10 @@
-import { useRef, useEffect, type CSSProperties } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { timelineWeek, movePeriod, validTimelineDay } from '../../../utils/timeline';
+import { useRef, useEffect, type CSSProperties } from "react";
+import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import {
+  timelineWeek,
+  movePeriod,
+  validTimelineDay,
+} from "../../../utils/timeline";
 export function TimelineCalendar({
   anchor,
   today,
@@ -20,16 +24,17 @@ export function TimelineCalendar({
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const previous = useRef(days[0]);
-  const direction = days[0] === previous.current ? 0 : days[0] > previous.current ? 1 : -1;
+  const direction =
+    days[0] === previous.current ? 0 : days[0] > previous.current ? 1 : -1;
   // Record the committed week after rendering, not during navigation callbacks.
   useEffect(() => {
     previous.current = days[0];
   }, [days[0]]);
-  const month = new Intl.DateTimeFormat('pt-BR', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(anchor + 'T12:00:00Z'));
+  const month = new Intl.DateTimeFormat("pt-BR", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(anchor + "T12:00:00Z"));
   return (
     <section
       aria-label="Calendário da linha do tempo"
@@ -40,7 +45,7 @@ export function TimelineCalendar({
           type="button"
           aria-label="Semana anterior"
           className="rounded-md p-1.5 hover:bg-muted"
-          onClick={() => onMove(movePeriod(anchor, 'week', -1))}
+          onClick={() => onMove(movePeriod(anchor, "week", -1))}
         >
           <ChevronLeft className="size-4" />
         </button>
@@ -62,19 +67,21 @@ export function TimelineCalendar({
           type="button"
           aria-label="Próxima semana"
           className="rounded-md p-2 hover:bg-muted"
-          onClick={() => onMove(movePeriod(anchor, 'week', 1))}
+          onClick={() => onMove(movePeriod(anchor, "week", 1))}
         >
           <ChevronRight className="size-4" />
         </button>
       </div>
       <div
         key={days[0]}
-        style={{ '--week-direction': direction } as CSSProperties}
+        style={{ "--week-direction": direction } as CSSProperties}
         className="timeline-week grid touch-pan-y grid-cols-7 gap-1"
         onPointerDown={(event) => {
           suppressClick.current = false;
           gesture.current =
-            event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null;
+            event.pointerType === "touch"
+              ? { x: event.clientX, y: event.clientY }
+              : null;
         }}
         onPointerCancel={() => {
           gesture.current = null;
@@ -87,7 +94,7 @@ export function TimelineCalendar({
             dy = event.clientY - start.y;
           if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
             suppressClick.current = true;
-            onMove(movePeriod(anchor, 'week', dx < 0 ? 1 : -1));
+            onMove(movePeriod(anchor, "week", dx < 0 ? 1 : -1));
           }
         }}
         onClickCapture={(event) => {
@@ -106,26 +113,34 @@ export function TimelineCalendar({
               key={day}
               type="button"
               aria-pressed={selected}
-              aria-current={day === today ? 'date' : undefined}
-              aria-label={day + ', ' + count + ' memórias'}
+              aria-current={day === today ? "date" : undefined}
+              aria-label={day + ", " + count + " memórias"}
               onClick={() => onSelect(day)}
               className={
-                'timeline-day flex min-w-0 flex-col items-center gap-0.5 rounded-lg py-1.5 ' +
-                (selected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')
+                "timeline-day flex min-w-0 flex-col items-center gap-0.5 rounded-lg py-1.5 " +
+                (selected
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-muted")
               }
             >
               <span className="text-[10px] capitalize">
-                {new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' })
-                  .format(new Date(day + 'T12:00:00Z'))
-                  .replace('.', '')}
+                {new Intl.DateTimeFormat("pt-BR", {
+                  weekday: "short",
+                  timeZone: "UTC",
+                })
+                  .format(new Date(day + "T12:00:00Z"))
+                  .replace(".", "")}
               </span>
-              <span className="text-sm font-medium tabular-nums">{day.slice(-2)}</span>
+              <span className="text-sm font-medium tabular-nums">
+                {day.slice(-2)}
+              </span>
               <span className="flex h-1 gap-0.5" aria-hidden="true">
                 {Array.from({ length: Math.min(3, count) }, (_, i) => (
                   <span
                     key={i}
                     className={
-                      'size-1 rounded-full ' + (selected ? 'bg-primary-foreground' : 'bg-primary')
+                      "size-1 rounded-full " +
+                      (selected ? "bg-primary-foreground" : "bg-primary")
                     }
                   />
                 ))}
@@ -137,7 +152,11 @@ export function TimelineCalendar({
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{counts.get(anchor) ?? 0} memórias nesta data</span>
         {anchor !== today && (
-          <button type="button" className="font-medium text-primary" onClick={onToday}>
+          <button
+            type="button"
+            className="font-medium text-primary"
+            onClick={onToday}
+          >
             Hoje
           </button>
         )}

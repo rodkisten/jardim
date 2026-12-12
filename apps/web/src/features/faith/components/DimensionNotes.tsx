@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { Button, Input } from '@rodkisten/girassol/react';
-import { db } from '../../../utils/db';
-import { useMemories } from '../../../hooks/useMemories';
-import { MemoryList } from '../../timeline/components/MemoryList';
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Button, Input } from "@rodkisten/girassol/react";
+import { db } from "../../../utils/db";
+import { useMemories } from "../../../hooks/useMemories";
+import { MemoryList } from "../../timeline/components/MemoryList";
 
 export function DimensionNotes({
   dimension,
@@ -13,17 +13,21 @@ export function DimensionNotes({
   kinds: readonly string[];
 }) {
   const state = useMemories();
-  const [kind, setKind] = useState(kinds[0] ?? '');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [filter, setFilter] = useState('');
+  const [kind, setKind] = useState(kinds[0] ?? "");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [filter, setFilter] = useState("");
   const save = useMutation({
     mutationFn: async () => {
-      await db.plant({ title: title.trim(), body: body.trim(), tags: [dimension, kind] });
+      await db.plant({
+        title: title.trim(),
+        body: body.trim(),
+        tags: [dimension, kind],
+      });
     },
     onSuccess: () => {
-      setTitle('');
-      setBody('');
+      setTitle("");
+      setBody("");
     },
   });
   const memories = state.memories.filter(
@@ -66,7 +70,7 @@ export function DimensionNotes({
           onChange={(e) => setBody(e.target.value)}
         />
         <Button disabled={save.isPending || !body.trim()}>
-          {save.isPending ? 'Guardando…' : 'Guardar no Jardim'}
+          {save.isPending ? "Guardando…" : "Guardar no Jardim"}
         </Button>
         {save.isError && (
           <p role="alert" className="text-sm">
@@ -80,7 +84,7 @@ export function DimensionNotes({
         )}
       </form>
       <div className="flex flex-wrap gap-2" aria-label="Filtrar registros">
-        {['', ...kinds].map((k) => (
+        {["", ...kinds].map((k) => (
           <button
             key={k}
             type="button"
@@ -88,7 +92,7 @@ export function DimensionNotes({
             onClick={() => setFilter(k)}
             className="jardim-filter"
           >
-            {k || 'Todos'}
+            {k || "Todos"}
           </button>
         ))}
       </div>

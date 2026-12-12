@@ -1,21 +1,25 @@
-import { DropdownMenu } from 'radix-ui';
-import { ChevronDown, Table2 } from 'lucide-react';
-import type { Editor } from '@tiptap/core';
-import { useEditorState } from '@tiptap/react';
-import { Button } from '@rodkisten/girassol/react';
+import { DropdownMenu } from "radix-ui";
+import { ChevronDown, Table2 } from "lucide-react";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { Button } from "@rodkisten/girassol/react";
 export function TableTools({ editor }: { editor: Editor }) {
-  const active = useEditorState({ editor, selector: ({ editor: e }) => !!e?.isActive('table') });
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: e }) => !!e?.isActive("table"),
+  });
   if (!active) return null;
   const actions = [
-    ['+ Linha', () => editor.chain().focus().addRowAfter().run()],
-    ['+ Coluna', () => editor.chain().focus().addColumnAfter().run()],
-    ['− Linha', () => editor.chain().focus().deleteRow().run()],
-    ['− Coluna', () => editor.chain().focus().deleteColumn().run()],
-    ['Cabeçalho', () => editor.chain().focus().toggleHeaderRow().run()],
+    ["+ Linha", () => editor.chain().focus().addRowAfter().run()],
+    ["+ Coluna", () => editor.chain().focus().addColumnAfter().run()],
+    ["− Linha", () => editor.chain().focus().deleteRow().run()],
+    ["− Coluna", () => editor.chain().focus().deleteColumn().run()],
+    ["Cabeçalho", () => editor.chain().focus().toggleHeaderRow().run()],
     [
-      'Excluir tabela',
+      "Excluir tabela",
       () => {
-        if (confirm('Excluir tabela?')) editor.chain().focus().deleteTable().run();
+        if (confirm("Excluir tabela?"))
+          editor.chain().focus().deleteTable().run();
       },
     ],
   ] as const;
@@ -23,7 +27,8 @@ export function TableTools({ editor }: { editor: Editor }) {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <Button type="button" variant="ghost" size="sm" aria-label="Tabela">
-          <Table2 className="size-4" /> <span className="hidden sm:inline">Tabela</span>{' '}
+          <Table2 className="size-4" />{" "}
+          <span className="hidden sm:inline">Tabela</span>{" "}
           <ChevronDown className="size-3" />
         </Button>
       </DropdownMenu.Trigger>

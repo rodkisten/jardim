@@ -1,8 +1,12 @@
-import { EditableText, EditableNumber } from '../inline-editing';
-import { Frame } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText, EditableNumber } from "../inline-editing";
+import { Frame } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function MusicLocationMap({ block }: { block: MusicBlockOf<'music-location-map'> }) {
+export function MusicLocationMap({
+  block,
+}: {
+  block: MusicBlockOf<"music-location-map">;
+}) {
   return (
     <Frame title={block.title}>
       <div>
@@ -13,7 +17,12 @@ export function MusicLocationMap({ block }: { block: MusicBlockOf<'music-locatio
           aria-label="Distribuição geográfica esquemática"
         >
           {[-90, -45, 0, 45, 90].map((y) => (
-            <path key={y} d={'M0 ' + (90 - y) + 'H360'} stroke="currentColor" opacity=".15" />
+            <path
+              key={y}
+              d={"M0 " + (90 - y) + "H360"}
+              stroke="currentColor"
+              opacity=".15"
+            />
           ))}
           {block.locations.map((l) => (
             <circle
@@ -31,7 +40,7 @@ export function MusicLocationMap({ block }: { block: MusicBlockOf<'music-locatio
         </svg>
         {block.locations.map((l, i) => (
           <p key={l.id} className="text-xs">
-            <EditableText path={`locations.${i}.label`} value={l.label} /> ·{' '}
+            <EditableText path={`locations.${i}.label`} value={l.label} /> ·{" "}
             <EditableNumber path={`locations.${i}.plays`} value={l.plays} />
           </p>
         ))}

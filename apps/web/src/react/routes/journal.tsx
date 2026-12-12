@@ -3,93 +3,116 @@ import {
   lazyRouteComponent,
   useParams,
   type AnyRootRoute,
-} from '@tanstack/react-router';
-import { parseTimelineSearch, type TimelineSearch } from '../../utils/timeline-context';
-import { normalizeTag } from '../../utils/hashtags';
-import { Home } from '../../features/home/pages/Home';
+} from "@tanstack/react-router";
+import {
+  parseTimelineSearch,
+  type TimelineSearch,
+} from "../../utils/timeline-context";
+import { normalizeTag } from "../../utils/hashtags";
+import { Home } from "../../features/home/pages/Home";
 export function journalRoutes<T extends AnyRootRoute>(parent: T) {
-  const home = createRoute({ getParentRoute: () => parent, path: '/', component: Home });
+  const home = createRoute({
+    getParentRoute: () => parent,
+    path: "/",
+    component: Home,
+  });
   const timeline = createRoute({
     getParentRoute: () => parent,
-    path: '/timeline',
+    path: "/timeline",
     validateSearch: parseTimelineSearch,
     component: lazyRouteComponent(
-      () => import('../../features/timeline/pages/Timeline'),
-      'Timeline',
+      () => import("../../features/timeline/pages/Timeline"),
+      "Timeline",
     ),
   });
   const diary = createRoute({
     getParentRoute: () => parent,
-    path: '/diary',
-    component: lazyRouteComponent(() => import('../../features/diary/pages/Diary'), 'Diary'),
+    path: "/diary",
+    component: lazyRouteComponent(
+      () => import("../../features/diary/pages/Diary"),
+      "Diary",
+    ),
   });
   const capsules = createRoute({
     getParentRoute: () => parent,
-    path: '/capsules',
-    validateSearch: (search: Record<string, unknown>): { month?: string; capsule?: string } => ({
+    path: "/capsules",
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { month?: string; capsule?: string } => ({
       month:
-        typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month)
+        typeof search.month === "string" &&
+        /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month)
           ? search.month
           : undefined,
-      capsule: typeof search.capsule === 'string' ? search.capsule : undefined,
+      capsule: typeof search.capsule === "string" ? search.capsule : undefined,
     }),
     component: lazyRouteComponent(
-      () => import('../../features/capsules/pages/Capsules'),
-      'Capsules',
+      () => import("../../features/capsules/pages/Capsules"),
+      "Capsules",
     ),
   });
   const search = createRoute({
     getParentRoute: () => parent,
-    path: '/search',
+    path: "/search",
     validateSearch: (
       search: Record<string, unknown>,
-    ): { q?: string; tag?: string; view?: 'constellation' } => ({
-      view: search.view === 'constellation' ? 'constellation' : undefined,
+    ): { q?: string; tag?: string; view?: "constellation" } => ({
+      view: search.view === "constellation" ? "constellation" : undefined,
       tag: normalizeTag(search.tag),
-      q: typeof search.q === 'string' ? search.q.slice(0, 500) : undefined,
+      q: typeof search.q === "string" ? search.q.slice(0, 500) : undefined,
     }),
     component: lazyRouteComponent(
-      () => import('../../features/search/pages/Search'),
-      'SearchMemories',
+      () => import("../../features/search/pages/Search"),
+      "SearchMemories",
     ),
   });
   const LazyMemoryDetail = lazyRouteComponent(
-    () => import('../../features/memory/pages/MemoryDetail'),
-    'MemoryDetail',
+    () => import("../../features/memory/pages/MemoryDetail"),
+    "MemoryDetail",
   );
   const detail = createRoute({
     getParentRoute: () => parent,
-    path: '/memories/$id',
+    path: "/memories/$id",
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      mode?: 'edit' | 'delete';
+      mode?: "edit" | "delete";
       context?: TimelineSearch;
-      reader?: 'focus' | 'settings';
+      reader?: "focus" | "settings";
       hashtag?: string;
       hashtagInstance?: string;
     } => ({
       hashtag: normalizeTag(search.hashtag),
       hashtagInstance:
-        typeof search.hashtagInstance === 'string'
+        typeof search.hashtagInstance === "string"
           ? search.hashtagInstance.slice(0, 120)
           : undefined,
-      reader: search.reader === 'focus' || search.reader === 'settings' ? search.reader : undefined,
+      reader:
+        search.reader === "focus" || search.reader === "settings"
+          ? search.reader
+          : undefined,
       context:
-        search.context && typeof search.context === 'object' && !Array.isArray(search.context)
+        search.context &&
+        typeof search.context === "object" &&
+        !Array.isArray(search.context)
           ? parseTimelineSearch(search.context as Record<string, unknown>)
           : undefined,
-      mode: search.mode === 'edit' || search.mode === 'delete' ? search.mode : undefined,
+      mode:
+        search.mode === "edit" || search.mode === "delete"
+          ? search.mode
+          : undefined,
     }),
     loader: () => LazyMemoryDetail.preload?.(),
-    component: () => <LazyMemoryDetail id={useParams({ from: '/memories/$id' }).id} />,
+    component: () => (
+      <LazyMemoryDetail id={useParams({ from: "/memories/$id" }).id} />
+    ),
   });
   const conflicts = createRoute({
     getParentRoute: () => parent,
-    path: '/conflicts',
+    path: "/conflicts",
     component: lazyRouteComponent(
-      () => import('../../features/conflicts/pages/Conflicts'),
-      'Conflicts',
+      () => import("../../features/conflicts/pages/Conflicts"),
+      "Conflicts",
     ),
   });
 

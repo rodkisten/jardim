@@ -1,10 +1,10 @@
-import type { ComposerAttachment } from '../utils/composer-store';
-import { useEffect, useState } from 'react';
-import { Card, CardContent, Button } from '@rodkisten/girassol/react';
-import { type ImageOptions, savings } from '../utils/image-options';
-import { type CompressionResult } from '../utils/image-compression';
+import type { ComposerAttachment } from "../utils/composer-store";
+import { useEffect, useState } from "react";
+import { Card, CardContent, Button } from "@rodkisten/girassol/react";
+import { type ImageOptions, savings } from "../utils/image-options";
+import { type CompressionResult } from "../utils/image-compression";
 function Preview({ file }: { file: File }) {
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState("");
   useEffect(() => {
     const next = URL.createObjectURL(file);
     setUrl(next);
@@ -18,7 +18,7 @@ function Preview({ file }: { file: File }) {
     />
   ) : null;
 }
-const kb = (n: number) => (n / 1024).toFixed(1) + ' KB';
+const kb = (n: number) => (n / 1024).toFixed(1) + " KB";
 export function CompressionPanel({
   options,
   onChange,
@@ -42,7 +42,9 @@ export function CompressionPanel({
     <Card>
       <CardContent className="space-y-3">
         <h3 className="font-medium">Otimização de imagens</h3>
-        <p className="text-xs text-muted-foreground">Processamento local · WASM</p>
+        <p className="text-xs text-muted-foreground">
+          Processamento local · WASM
+        </p>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <label>
             Formato
@@ -50,7 +52,10 @@ export function CompressionPanel({
               className="block w-full rounded border border-border bg-card p-2"
               value={options.format}
               onChange={(e) =>
-                onChange({ ...options, format: e.target.value === 'avif' ? 'avif' : 'webp' })
+                onChange({
+                  ...options,
+                  format: e.target.value === "avif" ? "avif" : "webp",
+                })
               }
             >
               <option value="webp">WebP</option>
@@ -62,7 +67,9 @@ export function CompressionPanel({
             <select
               className="block w-full rounded border border-border bg-card p-2"
               value={options.maxDimension}
-              onChange={(e) => onChange({ ...options, maxDimension: Number(e.target.value) })}
+              onChange={(e) =>
+                onChange({ ...options, maxDimension: Number(e.target.value) })
+              }
             >
               {[1024, 2048, 3072, 4096].map((n) => (
                 <option key={n}>{n}</option>
@@ -77,12 +84,19 @@ export function CompressionPanel({
             min={1}
             max={100}
             value={options.quality}
-            onChange={(e) => onChange({ ...options, quality: Number(e.target.value) })}
+            onChange={(e) =>
+              onChange({ ...options, quality: Number(e.target.value) })
+            }
             className="block w-full accent-primary"
           />
         </label>
         {attachments
-          .filter((a) => a.id && a.blob.type.startsWith('image/') && a.blob.type !== 'image/gif')
+          .filter(
+            (a) =>
+              a.id &&
+              a.blob.type.startsWith("image/") &&
+              a.blob.type !== "image/gif",
+          )
           .map((a) => (
             <div
               key={a.id}
@@ -91,7 +105,8 @@ export function CompressionPanel({
               <div className="min-w-0">
                 <p className="truncate text-sm">{a.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {kb(a.blob.size)} · {a.original ? 'Original disponível' : 'Fonte atual'}
+                  {kb(a.blob.size)} ·{" "}
+                  {a.original ? "Original disponível" : "Fonte atual"}
                 </p>
               </div>
               <Button
@@ -111,7 +126,7 @@ export function CompressionPanel({
           </p>
         )}
         {results
-          .filter((r) => r.original.type.startsWith('image/'))
+          .filter((r) => r.original.type.startsWith("image/"))
           .map((r, i) => (
             <article key={i} className="space-y-2 border-t border-border pt-3">
               <div className="grid grid-cols-2 gap-2">

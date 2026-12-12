@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table } from "dexie";
 export type CelestialReading = {
   id: string;
   chart: string;
@@ -11,8 +11,10 @@ export type CelestialReading = {
 class CelestialDB extends Dexie {
   readings!: Table<CelestialReading, string>;
   constructor() {
-    super('jardim-celestial');
-    this.version(1).stores({ readings: 'id,chart,[chart+kind+label],createdAt' });
+    super("jardim-celestial");
+    this.version(1).stores({
+      readings: "id,chart,[chart+kind+label],createdAt",
+    });
   }
 }
 export const celestialDB = new CelestialDB();

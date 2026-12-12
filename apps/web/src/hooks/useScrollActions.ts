@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 // Keep actions available at rest, on upward scroll and for keyboard users.
 export function useScrollActions(pathname: string) {
@@ -20,9 +20,9 @@ export function useScrollActions(pathname: string) {
         if (Math.abs(next - last) > 6 || next < 80) last = next;
       });
     };
-    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', scroll);
+      window.removeEventListener("scroll", scroll);
       cancelAnimationFrame(frame);
       clearTimeout(idle);
     };

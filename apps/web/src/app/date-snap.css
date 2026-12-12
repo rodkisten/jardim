@@ -1,5 +1,5 @@
 /* Native momentum scrolling; only the date label sticks. */
-html[data-date-snap='true'] .feed-date-header {
+html[data-date-snap="true"] .feed-date-header {
   position: sticky;
   top: 0;
   z-index: 12;
@@ -13,5 +13,8 @@ html[data-date-snap='true'] .feed-date-header {
 }
 
 @media (min-width: 640px) {
-  html[data-date-snap='true'] .feed-date-header { margin-inline: -2rem; padding-inline: 2rem; }
+  html[data-date-snap="true"] .feed-date-header {
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+  }
 }

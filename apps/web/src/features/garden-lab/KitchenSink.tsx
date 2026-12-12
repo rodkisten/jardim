@@ -1,8 +1,8 @@
-import { gardenComponentIcon } from '../garden-ui/component-icons';
-import { useState } from 'react';
-import { useNearViewport } from '../../hooks/useNearViewport';
-import { gardenTemplates } from '../garden-ui/catalog';
-import { GardenWidget } from '../garden-ui/GardenWidget';
+import { gardenComponentIcon } from "../garden-ui/component-icons";
+import { useState } from "react";
+import { useNearViewport } from "../../hooks/useNearViewport";
+import { gardenTemplates } from "../garden-ui/catalog";
+import { GardenWidget } from "../garden-ui/GardenWidget";
 
 function Example({ index }: { index: number }) {
   const template = gardenTemplates[index];
@@ -12,7 +12,10 @@ function Example({ index }: { index: number }) {
     JSON.stringify({ version: 1, id: crypto.randomUUID(), ...template.block }),
   );
   return (
-    <article ref={ref} className="min-w-0 space-y-3 rounded-xl border border-border p-4">
+    <article
+      ref={ref}
+      className="min-w-0 space-y-3 rounded-xl border border-border p-4"
+    >
       <h3 className="flex items-center gap-2 text-sm font-medium">
         <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
         {template.label}
@@ -29,16 +32,20 @@ function Example({ index }: { index: number }) {
 export function KitchenSink() {
   return (
     <div className="space-y-6">
-      {[...new Set(gardenTemplates.map((template) => template.category))].map((category) => (
-        <section key={category} className="space-y-3">
-          <h2 className="text-lg font-semibold">{category}</h2>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {gardenTemplates.map((template, index) =>
-              template.category === category ? <Example key={index} index={index} /> : null,
-            )}
-          </div>
-        </section>
-      ))}
+      {[...new Set(gardenTemplates.map((template) => template.category))].map(
+        (category) => (
+          <section key={category} className="space-y-3">
+            <h2 className="text-lg font-semibold">{category}</h2>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {gardenTemplates.map((template, index) =>
+                template.category === category ? (
+                  <Example key={index} index={index} />
+                ) : null,
+              )}
+            </div>
+          </section>
+        ),
+      )}
     </div>
   );
 }

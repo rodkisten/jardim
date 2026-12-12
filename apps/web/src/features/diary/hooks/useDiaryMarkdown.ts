@@ -1,26 +1,28 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import type { Editor } from '@tiptap/core';
-import { RichDocument } from '@rodkisten/jardim-contracts';
-import { recordPerformance } from '../../../utils/editor-performance';
+import { useEffect, useId, useRef, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+import { recordPerformance } from "../../../utils/editor-performance";
 import {
   describeMarkdownMismatch,
   hasGardenMarkdown,
   markdownRoundTripMatches,
   normalizeLegacyTables,
-} from '../../../utils/markdown-engine';
-import { renderInWorker } from '../../../utils/markdown-worker-client';
-import { setUpdateBlocker } from '../../../utils/update-guard';
+} from "../../../utils/markdown-engine";
+import { renderInWorker } from "../../../utils/markdown-worker-client";
+import { setUpdateBlocker } from "../../../utils/update-guard";
 
 export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
   const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
   const [split, setSplit] = useState(false),
-    [markdownError, setMarkdownError] = useState('');
+    [markdownError, setMarkdownError] = useState("");
   const blocker = useId(),
     applying = useRef(false);
-  const [conversionPending, setConversionPending] = useState(initialMarkdown !== null);
+  const [conversionPending, setConversionPending] = useState(
+    initialMarkdown !== null,
+  );
   const validatedSource = useRef<string | null>(null);
-  const [previewSource, setPreviewSource] = useState('');
-  const [previewHtml, setPreviewHtml] = useState('');
+  const [previewSource, setPreviewSource] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
   useEffect(() => {
     if (!split) return;
     let active = true;
@@ -29,7 +31,7 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
         if (active) setPreviewHtml(html);
       })
       .catch(() => {
-        if (active) setPreviewHtml('');
+        if (active) setPreviewHtml("");
       });
     return () => {
       active = false;
@@ -67,17 +69,19 @@ export function useDiaryMarkdownConversion(
     validatedSource,
   } = state;
   useEffect(() => {
-    return () => setUpdateBlocker('markdown:' + blocker, false);
+    return () => setUpdateBlocker("markdown:" + blocker, false);
   }, [blocker]);
   const latestChange = useRef(onChange);
   latestChange.current = onChange;
   useEffect(() => {
     if (!editor || markdown === null) return;
     setConversionPending(true);
-    setUpdateBlocker('markdown:' + blocker, true);
+    setUpdateBlocker("markdown:" + blocker, true);
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
-        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
+        const parsed = RichDocument.safeParse(
+          JSON.parse(JSON.stringify(editor.getJSON())),
+        );
         if (parsed.success) {
           latestChange.current(
             hasGardenMarkdown(markdown) ? markdown : editor.getText(),
@@ -88,17 +92,17 @@ export function useDiaryMarkdownConversion(
           latestChange.current(markdown, null);
           setMarkdownError(
             parsed.error.issues
-              .map((issue) => issue.path.join('.') + ': ' + issue.message)
-              .join('; '),
+              .map((issue) => issue.path.join(".") + ": " + issue.message)
+              .join("; "),
           );
           setConversionPending(false);
           return;
         }
         validatedSource.current = markdown;
         setPreviewSource(markdown);
-        setMarkdownError('');
+        setMarkdownError("");
         setConversionPending(false);
-        setUpdateBlocker('markdown:' + blocker, false);
+        setUpdateBlocker("markdown:" + blocker, false);
         return;
       }
       setPreviewSource(markdown);
@@ -106,29 +110,37 @@ export function useDiaryMarkdownConversion(
       const previous = editor.getJSON();
       try {
         applying.current = true;
-        const applied = editor.commands.setContent(normalizeLegacyTables(markdown), {
-          contentType: 'markdown',
-          emitUpdate: false,
-          errorOnInvalidContent: true,
-        });
-        if (!applied) throw new Error('Não foi possível converter o documento.');
+        const applied = editor.commands.setContent(
+          normalizeLegacyTables(markdown),
+          {
+            contentType: "markdown",
+            emitUpdate: false,
+            errorOnInvalidContent: true,
+          },
+        );
+        if (!applied)
+          throw new Error("Não foi possível converter o documento.");
         if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
-          throw new Error(describeMarkdownMismatch(markdown, editor.getMarkdown()));
+          throw new Error(
+            describeMarkdownMismatch(markdown, editor.getMarkdown()),
+          );
         }
-        const parsed = RichDocument.safeParse(JSON.parse(JSON.stringify(editor.getJSON())));
+        const parsed = RichDocument.safeParse(
+          JSON.parse(JSON.stringify(editor.getJSON())),
+        );
         if (!parsed.success) {
           throw new Error(
             parsed.error.issues
-              .map((issue) => issue.path.join('.') + ': ' + issue.message)
-              .join('; ') +
-              ' (JSON: ' +
+              .map((issue) => issue.path.join(".") + ": " + issue.message)
+              .join("; ") +
+              " (JSON: " +
               JSON.stringify(editor.getJSON()).length +
-              ' caracteres)',
+              " caracteres)",
           );
         }
         validatedSource.current = markdown;
-        setMarkdownError('');
-        setUpdateBlocker('markdown:' + blocker, false);
+        setMarkdownError("");
+        setUpdateBlocker("markdown:" + blocker, false);
         latestChange.current(
           hasGardenMarkdown(markdown) ? markdown : editor.getText(),
           parsed.data,
@@ -137,12 +149,14 @@ export function useDiaryMarkdownConversion(
         validatedSource.current = null;
         latestChange.current(markdown, null);
         editor.commands.setContent(previous, { emitUpdate: false });
-        setMarkdownError(error instanceof Error ? error.message : String(error));
-        setUpdateBlocker('markdown:' + blocker, true);
+        setMarkdownError(
+          error instanceof Error ? error.message : String(error),
+        );
+        setUpdateBlocker("markdown:" + blocker, true);
       } finally {
         applying.current = false;
         setConversionPending(false);
-        recordPerformance('tiptap.conversion', started);
+        recordPerformance("tiptap.conversion", started);
       }
     }, 450);
     return () => clearTimeout(timer);

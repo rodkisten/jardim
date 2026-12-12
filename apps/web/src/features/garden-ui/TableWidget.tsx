@@ -1,18 +1,28 @@
-import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
-import { Button } from '../../components/ui/button';
-import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
-import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
-import { collectionItemId } from './collection-reorder';
-import { EditableText, useGardenInline } from './inline-editing';
-import { type GardenBlock } from './schema';
-import { editTableColumns } from './table-columns';
-import { Frame } from './widget-shared';
+import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import {
+  GardenCollectionAdd,
+  GardenCollectionControls,
+} from "./GardenCollectionControls";
+import {
+  GardenSortableCollection,
+  GardenSortableItem,
+} from "./GardenSortableCollection";
+import { collectionItemId } from "./collection-reorder";
+import { EditableText, useGardenInline } from "./inline-editing";
+import { type GardenBlock } from "./schema";
+import { editTableColumns } from "./table-columns";
+import { Frame } from "./widget-shared";
 
-export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'table' }> }) {
+export function TableWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "table" }>;
+}) {
   const editor = useGardenInline();
   const changeColumns = (action: Parameters<typeof editTableColumns>[2]) => {
     const next = editTableColumns(block.columns, block.rows, action);
-    if (next) editor?.update('$tableColumns', next);
+    if (next) editor?.update("$tableColumns", next);
   };
   return (
     <Frame>
@@ -33,7 +43,9 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                           className="size-8"
                           aria-label={`Mover coluna ${i + 1} para esquerda`}
                           disabled={i === 0}
-                          onClick={() => changeColumns({ type: 'move', from: i, to: i - 1 })}
+                          onClick={() =>
+                            changeColumns({ type: "move", from: i, to: i - 1 })
+                          }
                         >
                           <ArrowLeft size={14} />
                         </Button>
@@ -44,7 +56,9 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                           className="size-8"
                           aria-label={`Mover coluna ${i + 1} para direita`}
                           disabled={i === block.columns.length - 1}
-                          onClick={() => changeColumns({ type: 'move', from: i, to: i + 1 })}
+                          onClick={() =>
+                            changeColumns({ type: "move", from: i, to: i + 1 })
+                          }
                         >
                           <ArrowRight size={14} />
                         </Button>
@@ -55,7 +69,9 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                           className="size-8"
                           aria-label={`Remover coluna ${i + 1}`}
                           disabled={block.columns.length <= 1}
-                          onClick={() => changeColumns({ type: 'remove', index: i })}
+                          onClick={() =>
+                            changeColumns({ type: "remove", index: i })
+                          }
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -72,7 +88,13 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
                   as="tr"
                   key={collectionItemId(row, i)}
                   id={collectionItemId(row, i)}
-                  actions={<GardenCollectionControls path="rows" items={block.rows} index={i} />}
+                  actions={
+                    <GardenCollectionControls
+                      path="rows"
+                      items={block.rows}
+                      index={i}
+                    />
+                  }
                 >
                   {row.map((cell, j) => (
                     <td key={j}>
@@ -91,7 +113,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
           variant="ghost"
           size="sm"
           disabled={block.columns.length >= 12}
-          onClick={() => changeColumns({ type: 'add' })}
+          onClick={() => changeColumns({ type: "add" })}
         >
           Adicionar coluna
         </Button>
@@ -100,7 +122,7 @@ export function TableWidget({ block }: { block: Extract<GardenBlock, { type: 'ta
         path="rows"
         items={block.rows}
         label="Adicionar linha"
-        create={() => block.columns.map(() => '')}
+        create={() => block.columns.map(() => "")}
       />
     </Frame>
   );

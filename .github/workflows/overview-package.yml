@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'packages/girassol/src/react/overview/**'
-      - 'packages/girassol/package.json'
-      - 'packages/contracts/src/overview.ts'
-      - 'packages/contracts/package.json'
-      - 'scripts/pack-overview.mjs'
-      - '.github/workflows/overview-package.yml'
+      - "packages/girassol/src/react/overview/**"
+      - "packages/girassol/package.json"
+      - "packages/contracts/src/overview.ts"
+      - "packages/contracts/package.json"
+      - "scripts/pack-overview.mjs"
+      - ".github/workflows/overview-package.yml"
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
       - name: 🟢 Node
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
       - name: 📦 Pack
         run: node scripts/pack-overview.mjs
       - name: 🔍 Verify archive

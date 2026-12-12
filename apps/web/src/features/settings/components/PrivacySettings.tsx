@@ -1,6 +1,6 @@
-import { CloudSyncCenter } from './CloudSyncCenter';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
-import { Link } from '@tanstack/react-router';
+import { CloudSyncCenter } from "./CloudSyncCenter";
+import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import { Link } from "@tanstack/react-router";
 export function PrivacySettings() {
   return (
     <div className="space-y-4">
@@ -9,8 +9,8 @@ export function PrivacySettings() {
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Conta</h2>
           <p className="text-sm text-muted-foreground">
-            A sessão é gerenciada pelo servidor. Sair não apaga as memórias armazenadas neste
-            dispositivo.
+            A sessão é gerenciada pelo servidor. Sair não apaga as memórias
+            armazenadas neste dispositivo.
           </p>
           <form method="post" action="/auth/logout">
             <Button type="submit" variant="outline">

@@ -1,8 +1,12 @@
-import { EditableText, EditableNumber } from '../inline-editing';
-import { Frame } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { EditableText, EditableNumber } from "../inline-editing";
+import { Frame } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function ListeningHistory({ block }: { block: MusicBlockOf<'listening-history'> }) {
+export function ListeningHistory({
+  block,
+}: {
+  block: MusicBlockOf<"listening-history">;
+}) {
   return (
     <Frame title={block.title}>
       <div className="space-y-2">
@@ -21,9 +25,10 @@ export function ListeningHistory({ block }: { block: MusicBlockOf<'listening-his
                 className="h-full rounded bg-primary"
                 style={{
                   width:
-                    (Math.max(0, p.value) / Math.max(1, ...block.points.map((x) => x.value))) *
+                    (Math.max(0, p.value) /
+                      Math.max(1, ...block.points.map((x) => x.value))) *
                       100 +
-                    '%',
+                    "%",
                 }}
               />
             </div>

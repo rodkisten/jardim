@@ -1,9 +1,9 @@
-import { DisplayDate } from '../../components/DisplayDate';
-import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { CulturalArtwork } from './CulturalArtwork';
-import { culturalLibrary } from './library';
-import { Button } from '../../components/ui/button';
+import { DisplayDate } from "../../components/DisplayDate";
+import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { CulturalArtwork } from "./CulturalArtwork";
+import { culturalLibrary } from "./library";
+import { Button } from "../../components/ui/button";
 
 const pageSize = 50;
 export function CulturalHistory() {
@@ -11,7 +11,7 @@ export function CulturalHistory() {
   const result = useLiveQuery(async () => {
     const [items, total] = await Promise.all([
       culturalLibrary.plays
-        .orderBy('timestamp')
+        .orderBy("timestamp")
         .reverse()
         .offset(page * pageSize)
         .limit(pageSize)
@@ -21,14 +21,18 @@ export function CulturalHistory() {
     return { items, total };
   }, [page]);
   if (!result)
-    return <p className="text-sm text-muted-foreground">Carregando histórico cultural…</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Carregando histórico cultural…
+      </p>
+    );
   if (!result.total) return null;
   return (
     <section className="space-y-3" aria-label="Histórico cultural privado">
       <header>
         <h2 className="jardim-editorial text-xl">Histórico cultural</h2>
         <p className="text-xs text-muted-foreground">
-          {result.total.toLocaleString('pt-BR')} reproduções privadas
+          {result.total.toLocaleString("pt-BR")} reproduções privadas
         </p>
       </header>
       <div className="divide-y rounded-xl border bg-card">
@@ -39,11 +43,18 @@ export function CulturalHistory() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{play.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {[play.creator, play.album, play.provider === 'spotify' ? 'Spotify' : 'Netflix']
+                  {[
+                    play.creator,
+                    play.album,
+                    play.provider === "spotify" ? "Spotify" : "Netflix",
+                  ]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(" · ")}
                 </p>
-                <time className="text-xs text-muted-foreground" dateTime={play.timestamp}>
+                <time
+                  className="text-xs text-muted-foreground"
+                  dateTime={play.timestamp}
+                >
                   {<DisplayDate value={play.timestamp} />}
                 </time>
               </div>
@@ -58,7 +69,11 @@ export function CulturalHistory() {
         className="flex items-center justify-between gap-2"
         aria-label="Páginas do histórico cultural"
       >
-        <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+        <Button
+          variant="outline"
+          disabled={page === 0}
+          onClick={() => setPage((p) => p - 1)}
+        >
           Anterior
         </Button>
         <span className="text-xs text-muted-foreground">

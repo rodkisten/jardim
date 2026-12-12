@@ -1,10 +1,10 @@
-import postcss from 'postcss';
+import postcss from "postcss";
 
 /** Collect all radius definitions, including conditional theme overrides. */
 export function collectRadiusTokens(sources) {
   const tokens = new Map();
   for (const source of sources) {
-    const root = typeof source === 'string' ? postcss.parse(source) : source;
+    const root = typeof source === "string" ? postcss.parse(source) : source;
     root.walkDecls(/^--radius(?:-|$)/, (decl) => {
       const values = tokens.get(decl.prop) ?? new Set();
       values.add(decl.value.trim());

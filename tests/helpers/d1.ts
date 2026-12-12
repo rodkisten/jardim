@@ -1,13 +1,13 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
 
 /** Exercise the real D1 adapter against SQLite, rather than mocking Prisma's results. */
 export function createTestDatabase() {
-  const sqlite = new DatabaseSync(':memory:');
-  for (const file of readdirSync('infra/cloudflare/migrations')
-    .filter((f) => f.endsWith('.sql'))
+  const sqlite = new DatabaseSync(":memory:");
+  for (const file of readdirSync("infra/cloudflare/migrations")
+    .filter((f) => f.endsWith(".sql"))
     .sort())
-    sqlite.exec(readFileSync('infra/cloudflare/migrations/' + file, 'utf8'));
+    sqlite.exec(readFileSync("infra/cloudflare/migrations/" + file, "utf8"));
   const meta = {
     duration: 0,
     size_after: 0,
@@ -17,9 +17,16 @@ export function createTestDatabase() {
     changed_db: false,
     changes: 0,
   };
-  function prepare(sql: string, params: SQLInputValue[] = []): D1PreparedStatement {
-    function raw<T = unknown[]>(options: { columnNames: true }): Promise<[string[], ...T[]]>;
-    function raw<T = unknown[]>(options?: { columnNames?: false }): Promise<T[]>;
+  function prepare(
+    sql: string,
+    params: SQLInputValue[] = [],
+  ): D1PreparedStatement {
+    function raw<T = unknown[]>(options: {
+      columnNames: true;
+    }): Promise<[string[], ...T[]]>;
+    function raw<T = unknown[]>(options?: {
+      columnNames?: false;
+    }): Promise<T[]>;
     async function raw<T = unknown[]>(options?: {
       columnNames?: boolean;
     }): Promise<T[] | [string[], ...T[]]> {
@@ -42,19 +49,25 @@ export function createTestDatabase() {
         };
       },
       first: async () => sqlite.prepare(sql).get(...params) || null,
-      all: async () => ({ success: true, results: sqlite.prepare(sql).all(...params), meta }),
+      all: async () => ({
+        success: true,
+        results: sqlite.prepare(sql).all(...params),
+        meta,
+      }),
     } as D1PreparedStatement;
   }
   const binding = {
     prepare,
     batch: async (statements: D1PreparedStatement[]) => {
-      sqlite.exec('BEGIN');
+      sqlite.exec("BEGIN");
       try {
-        const results = await Promise.all(statements.map((statement) => statement.run()));
-        sqlite.exec('COMMIT');
+        const results = await Promise.all(
+          statements.map((statement) => statement.run()),
+        );
+        sqlite.exec("COMMIT");
         return results;
       } catch (error) {
-        sqlite.exec('ROLLBACK');
+        sqlite.exec("ROLLBACK");
         throw error;
       }
     },

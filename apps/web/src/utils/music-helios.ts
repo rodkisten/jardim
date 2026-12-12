@@ -1,17 +1,20 @@
-import { Body, Observer, Equator, Horizon } from 'astronomy-engine';
-import type { AtlasPeriod } from './music-atlas';
-import type { LocalListening } from './music-insights-local';
+import { Body, Observer, Equator, Horizon } from "astronomy-engine";
+import type { AtlasPeriod } from "./music-atlas";
+import type { LocalListening } from "./music-insights-local";
 export function solarAltitude(date: Date, latitude: number, longitude: number) {
   const observer = new Observer(latitude, longitude, 0);
   const equ = Equator(Body.Sun, date, observer, true, true);
   return Horizon(date, observer, equ.ra, equ.dec).altitude;
 }
-export function solarPhase(altitude: number, limits: readonly number[] = [-18, -6, -4, 6]) {
-  if (altitude < limits[0]) return 'Noite';
-  if (altitude < limits[1]) return 'Crepúsculo';
-  if (altitude < limits[2]) return 'Hora azul';
-  if (altitude < limits[3]) return 'Faixa dourada';
-  return 'Dia';
+export function solarPhase(
+  altitude: number,
+  limits: readonly number[] = [-18, -6, -4, 6],
+) {
+  if (altitude < limits[0]) return "Noite";
+  if (altitude < limits[1]) return "Crepúsculo";
+  if (altitude < limits[2]) return "Hora azul";
+  if (altitude < limits[3]) return "Faixa dourada";
+  return "Dia";
 }
 export function solarProfile(
   rows: readonly LocalListening[],
@@ -26,7 +29,7 @@ export function solarProfile(
     unknown = 0;
   for (const row of rows) {
     if (
-      row.source === 'reference' ||
+      row.source === "reference" ||
       seen.has(row.id) ||
       (artistId && !row.artistIds.includes(artistId))
     )

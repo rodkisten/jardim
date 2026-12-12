@@ -1,13 +1,13 @@
-import { useSyncExternalStore } from 'react';
-import { isThemeMode, themeKey, resolvedTheme, type ThemeMode } from '../theme';
-const media = window.matchMedia('(prefers-color-scheme: dark)');
+import { useSyncExternalStore } from "react";
+import { isThemeMode, themeKey, resolvedTheme, type ThemeMode } from "../theme";
+const media = window.matchMedia("(prefers-color-scheme: dark)");
 const listeners = new Set<() => void>();
 function read(): ThemeMode {
   try {
     const value = localStorage.getItem(themeKey);
-    return isThemeMode(value) ? value : 'dark';
+    return isThemeMode(value) ? value : "dark";
   } catch {
-    return 'dark';
+    return "dark";
   }
 }
 let mode = read();
@@ -16,14 +16,14 @@ function apply() {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#161618' : '#fafafa');
+    ?.setAttribute("content", theme === "dark" ? "#161618" : "#fafafa");
 }
 function emit() {
   apply();
   listeners.forEach((fn) => fn());
 }
-media.addEventListener('change', emit);
-window.addEventListener('storage', (event) => {
+media.addEventListener("change", emit);
+window.addEventListener("storage", (event) => {
   if (event.key === themeKey || event.key === null) {
     mode = read();
     emit();

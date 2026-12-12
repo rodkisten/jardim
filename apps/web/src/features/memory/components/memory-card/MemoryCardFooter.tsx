@@ -1,8 +1,8 @@
-import { Link } from '@tanstack/react-router';
-import { Paperclip, Link2 } from 'lucide-react';
-import { Badge } from '@rodkisten/girassol/react';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import type { TimelineSearch } from '../../../../utils/timeline-context';
+import { Link } from "@tanstack/react-router";
+import { Paperclip, Link2 } from "lucide-react";
+import { Badge } from "@rodkisten/girassol/react";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import type { TimelineSearch } from "../../../../utils/timeline-context";
 export function MemoryCardFooter({
   memory,
   context,
@@ -28,13 +28,14 @@ export function MemoryCardFooter({
           {attachments.length > 0 && (
             <span className="flex items-center gap-1">
               <Paperclip className="size-3" />
-              {attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}
+              {attachments.length}{" "}
+              {attachments.length === 1 ? "anexo" : "anexos"}
             </span>
           )}
           {links.length > 0 && (
             <span className="flex items-center gap-1">
               <Link2 className="size-3" />
-              {links.length} {links.length === 1 ? 'link' : 'links'}
+              {links.length} {links.length === 1 ? "link" : "links"}
             </span>
           )}
         </Link>

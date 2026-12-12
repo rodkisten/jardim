@@ -1,5 +1,5 @@
-import { PrismaD1 } from '@prisma/adapter-d1';
-import { PrismaClient } from './generated/prisma/client';
+import { PrismaD1 } from "@prisma/adapter-d1";
+import { PrismaClient } from "./generated/prisma/client";
 
 type DatabaseBinding = ConstructorParameters<typeof PrismaD1>[0];
 
@@ -20,7 +20,11 @@ export async function findReceipts(binding: DatabaseBinding, ids: string[]) {
   }
 }
 
-export async function findSession(binding: DatabaseBinding, tokenHash: string, now: number) {
+export async function findSession(
+  binding: DatabaseBinding,
+  tokenHash: string,
+  now: number,
+) {
   const prisma = createDatabase(binding);
   try {
     // Millisecond timestamps exceed Prisma's 32-bit Int range, so the existing INTEGER uses BigInt.

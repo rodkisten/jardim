@@ -20,14 +20,6 @@
     "./overview/OverviewLogs": "./src/react/overview/OverviewLogs.tsx",
     "./overview/filters": "./src/react/overview/filters.ts"
   },
-  "peerDependencies": {
-    "react": "^19.0.0"
-  },
-  "devDependencies": {
-    "react": "^19.0.0",
-    "@types/react": "^19.0.0",
-    "tailwindcss": "^4.1.0"
-  },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.react.json"
   },
@@ -36,5 +28,13 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   }
 }

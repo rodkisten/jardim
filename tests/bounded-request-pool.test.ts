@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { BoundedRequestPool } from '../apps/web/src/utils/request-pool';
+import { describe, expect, it } from "vitest";
+import { BoundedRequestPool } from "../apps/web/src/utils/request-pool";
 
 function gate() {
   let release!: () => void;
@@ -9,8 +9,8 @@ function gate() {
   return { promise, release };
 }
 
-describe('BoundedRequestPool', () => {
-  it('deduplicates consumers and preserves work after one cancels', async () => {
+describe("BoundedRequestPool", () => {
+  it("deduplicates consumers and preserves work after one cancels", async () => {
     const pool = new BoundedRequestPool<number>(1);
     const first = new AbortController();
     const second = new AbortController();
@@ -21,8 +21,8 @@ describe('BoundedRequestPool', () => {
       await work.promise;
       return 42;
     };
-    const a = pool.run('same', task, first.signal);
-    const b = pool.run('same', task, second.signal);
+    const a = pool.run("same", task, first.signal);
+    const b = pool.run("same", task, second.signal);
     first.abort();
     expect(await a).toBeUndefined();
     work.release();
@@ -30,14 +30,14 @@ describe('BoundedRequestPool', () => {
     expect(calls).toBe(1);
   });
 
-  it('prioritizes queued work and skips abandoned requests', async () => {
+  it("prioritizes queued work and skips abandoned requests", async () => {
     const pool = new BoundedRequestPool<number>(1);
     const signal = new AbortController().signal;
     const abandoned = new AbortController();
     const work = gate();
     const order: string[] = [];
     const first = pool.run(
-      'first',
+      "first",
       async () => {
         await work.promise;
         return 1;
@@ -45,25 +45,25 @@ describe('BoundedRequestPool', () => {
       signal,
     );
     const low = pool.run(
-      'low',
+      "low",
       async () => {
-        order.push('low');
+        order.push("low");
         return 2;
       },
       signal,
     );
     const skip = pool.run(
-      'skip',
+      "skip",
       async () => {
-        order.push('skip');
+        order.push("skip");
         return 3;
       },
       abandoned.signal,
     );
     const high = pool.run(
-      'high',
+      "high",
       async () => {
-        order.push('high');
+        order.push("high");
         return 4;
       },
       signal,
@@ -72,22 +72,22 @@ describe('BoundedRequestPool', () => {
     abandoned.abort();
     work.release();
     await Promise.all([first, low, skip, high]);
-    expect(order).toEqual(['high', 'low']);
+    expect(order).toEqual(["high", "low"]);
     expect(await skip).toBeUndefined();
   });
 
-  it('aborts active work when the final consumer leaves', async () => {
+  it("aborts active work when the final consumer leaves", async () => {
     const pool = new BoundedRequestPool<number>(1);
     const consumer = new AbortController();
     const started = gate();
     let shared: AbortSignal | undefined;
     const result = pool.run(
-      'active',
+      "active",
       async (signal) => {
         shared = signal;
         started.release();
         await new Promise<void>((resolve) =>
-          signal.addEventListener('abort', () => resolve(), { once: true }),
+          signal.addEventListener("abort", () => resolve(), { once: true }),
         );
         return 1;
       },

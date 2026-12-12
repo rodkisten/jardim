@@ -1,27 +1,33 @@
-import * as Sentry from '@sentry/react';
+import * as Sentry from "@sentry/react";
 
 type Operation =
-  | 'garden.parse'
-  | 'dexie.query'
-  | 'memory.open'
-  | 'timeline.render'
-  | 'garden.mount'
-  | 'media.load'
-  | 'preview.fetch'
-  | 'route.preload'
-  | 'editor.input';
+  | "garden.parse"
+  | "dexie.query"
+  | "memory.open"
+  | "timeline.render"
+  | "garden.mount"
+  | "media.load"
+  | "preview.fetch"
+  | "route.preload"
+  | "editor.input";
 
 let count = 0;
 let windowStart = 0;
 
-function report(operation: Operation, start: number, failed: boolean, sampled = false) {
+function report(
+  operation: Operation,
+  start: number,
+  failed: boolean,
+  sampled = false,
+) {
   try {
     const raw = import.meta.env.VITE_RUSTRAK_DSN;
-    if (!import.meta.env.PROD || !raw || (!sampled && Math.random() >= 0.1)) return;
+    if (!import.meta.env.PROD || !raw || (!sampled && Math.random() >= 0.1))
+      return;
     const dsn = new URL(raw);
     if (
-      dsn.origin !== 'https://errors.migos.club' ||
-      dsn.pathname !== '/2' ||
+      dsn.origin !== "https://errors.migos.club" ||
+      dsn.pathname !== "/2" ||
       !dsn.username ||
       dsn.password
     )
@@ -35,7 +41,7 @@ function report(operation: Operation, start: number, failed: boolean, sampled = 
     count++;
     const span = Sentry.startInactiveSpan({
       name: operation,
-      op: 'ui.task',
+      op: "ui.task",
       forceTransaction: true,
       startTime: (performance.timeOrigin + start) / 1000,
     });
@@ -58,7 +64,10 @@ export function measureSync<T>(operation: Operation, run: () => T): T {
   }
 }
 
-export async function measureAsync<T>(operation: Operation, run: () => Promise<T>): Promise<T> {
+export async function measureAsync<T>(
+  operation: Operation,
+  run: () => Promise<T>,
+): Promise<T> {
   const start = performance.now();
   let failed = true;
   try {

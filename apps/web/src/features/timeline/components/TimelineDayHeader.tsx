@@ -1,6 +1,6 @@
-import type { groupMemories } from '../../../utils/timeline';
+import type { groupMemories } from "../../../utils/timeline";
 type Group = ReturnType<typeof groupMemories>[number];
-type Mode = 'editorial' | 'compact' | 'album' | undefined;
+type Mode = "editorial" | "compact" | "album" | undefined;
 export function TimelineDayHeader({
   group,
   full,
@@ -25,34 +25,38 @@ export function TimelineDayHeader({
             </time>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-medium">
-                {new Intl.DateTimeFormat('pt-BR', {
-                  month: 'long',
-                  year: 'numeric',
-                  timeZone: 'UTC',
-                }).format(new Date(group.key + 'T12:00:00Z'))}
+                {new Intl.DateTimeFormat("pt-BR", {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }).format(new Date(group.key + "T12:00:00Z"))}
               </h2>
               <p className="text-xs capitalize text-muted-foreground">
-                {new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' }).format(
-                  new Date(group.key + 'T12:00:00Z'),
-                )}
+                {new Intl.DateTimeFormat("pt-BR", {
+                  weekday: "long",
+                  timeZone: "UTC",
+                }).format(new Date(group.key + "T12:00:00Z"))}
               </p>
             </div>
             <span className="text-xs text-muted-foreground">
-              {full.memories.length} {full.memories.length === 1 ? 'memória' : 'memórias'}
+              {full.memories.length}{" "}
+              {full.memories.length === 1 ? "memória" : "memórias"}
             </span>
           </header>
         ) : (
-          <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>
+          <h2 className="text-xs font-medium text-muted-foreground">
+            {group.label}
+          </h2>
         ))}
       {!first && mode && (
         <header className="flex items-center justify-between border-b border-border py-1 text-xs text-muted-foreground">
           <time dateTime={group.key}>
-            {new Intl.DateTimeFormat('pt-BR', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'UTC',
-            }).format(new Date(group.key + 'T12:00:00Z'))}
+            {new Intl.DateTimeFormat("pt-BR", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(group.key + "T12:00:00Z"))}
           </time>
           <span>Continuação</span>
         </header>

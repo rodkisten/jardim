@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -6,30 +6,38 @@ import {
   SheetTitle,
   SheetDescription,
   SheetTrigger,
-} from '../../../components/ui/sheet';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Button } from '../../../components/ui/button';
-import { musicDB, type LocalListening } from '../../../utils/music-insights-local';
-import { culturalRegistry } from '../../../utils/cultural-registry';
+} from "../../../components/ui/sheet";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Button } from "../../../components/ui/button";
+import {
+  musicDB,
+  type LocalListening,
+} from "../../../utils/music-insights-local";
+import { culturalRegistry } from "../../../utils/cultural-registry";
 import {
   acousticCoverage,
   buildHarmoniaCatalog,
   filterHarmonia,
-} from '../../../utils/harmonia-catalog';
-import { acousticDimensions, acousticLabels } from '../../../utils/harmonia-features';
-import { acousticNeighbors } from '../../../utils/harmonia-similarity';
-import { HarmoniaFilters } from './HarmoniaFilters';
-import { HarmoniaImport } from './HarmoniaImport';
-import { HarmoniaEnrichment } from './HarmoniaEnrichment';
-import { HarmoniaTrackProfile } from './HarmoniaTrackProfile';
+} from "../../../utils/harmonia-catalog";
+import {
+  acousticDimensions,
+  acousticLabels,
+} from "../../../utils/harmonia-features";
+import { acousticNeighbors } from "../../../utils/harmonia-similarity";
+import { HarmoniaFilters } from "./HarmoniaFilters";
+import { HarmoniaImport } from "./HarmoniaImport";
+import { HarmoniaEnrichment } from "./HarmoniaEnrichment";
+import { HarmoniaTrackProfile } from "./HarmoniaTrackProfile";
 
 export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
-  const search = useSearch({ from: '/insights' });
-  const navigate = useNavigate({ from: '/insights' });
+  const search = useSearch({ from: "/insights" });
+  const navigate = useNavigate({ from: "/insights" });
   const stored = useLiveQuery(
     async () =>
-      (await musicDB.acousticFeatures.toArray()).map(({ id: _id, ...feature }) => feature),
+      (await musicDB.acousticFeatures.toArray()).map(
+        ({ id: _id, ...feature }) => feature,
+      ),
     [],
   );
   const works = useLiveQuery(() => culturalRegistry.works.toArray(), []);
@@ -47,48 +55,69 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         minEnergy: search.henergy,
         coverage: search.hcoverage,
       }),
-    [catalog, search.hq, search.hmin, search.hmax, search.henergy, search.hcoverage],
+    [
+      catalog,
+      search.hq,
+      search.hmin,
+      search.hmax,
+      search.henergy,
+      search.hcoverage,
+    ],
   );
   const invalid =
-    search.hmin !== undefined && search.hmax !== undefined && search.hmin > search.hmax;
-  const anchor = search.htrack ? catalog.find((track) => track.id === search.htrack) : matches[0];
+    search.hmin !== undefined &&
+    search.hmax !== undefined &&
+    search.hmin > search.hmax;
+  const anchor = search.htrack
+    ? catalog.find((track) => track.id === search.htrack)
+    : matches[0];
   const neighbors = useMemo(
     () => (anchor ? acousticNeighbors(anchor, matches) : []),
     [anchor, matches],
   );
   const limit = search.hlimit ?? 30;
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerQuery, setPickerQuery] = useState("");
   const [pickerLimit, setPickerLimit] = useState(50);
   const pickerTracks = useMemo(
     () => filterHarmonia(catalog, { query: pickerQuery }),
     [catalog, pickerQuery],
   );
   const update = (patch: Partial<typeof search>) =>
-    void navigate({ search: (old) => ({ ...old, ...patch, tab: 'music' as const }) });
+    void navigate({
+      search: (old) => ({ ...old, ...patch, tab: "music" as const }),
+    });
   return (
-    <section className="space-y-4 border-t border-border pt-4" aria-label="Harmonia">
+    <section
+      className="space-y-4 border-t border-border pt-4"
+      aria-label="Harmonia"
+    >
       <header>
         <h3 className="jardim-editorial text-xl">Harmonia</h3>
         <p className="text-xs text-muted-foreground">
-          Catálogo acústico local, construído com seu histórico existente. Valência musical não é
-          seu humor pessoal.
+          Catálogo acústico local, construído com seu histórico existente.
+          Valência musical não é seu humor pessoal.
         </p>
       </header>
       <div className="grid grid-cols-3 gap-2">
         {[
-          [coverage.total, 'Faixas'],
-          [coverage.enriched, 'Com atributos'],
-          [coverage.total - coverage.enriched, 'Sem atributos'],
+          [coverage.total, "Faixas"],
+          [coverage.enriched, "Com atributos"],
+          [coverage.total - coverage.enriched, "Sem atributos"],
         ].map(([value, label]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-border p-2">
+          <div
+            key={label}
+            className="min-w-0 rounded-lg border border-border p-2"
+          >
             <strong className="text-lg tabular-nums">{value}</strong>
             <p className="text-xs text-muted-foreground">{label}</p>
           </div>
         ))}
       </div>
       <details className="rounded-lg border border-border p-3">
-        <summary className="text-sm font-medium">Cobertura por atributo</summary>
+        <summary className="text-sm font-medium">
+          Cobertura por atributo
+        </summary>
         {acousticDimensions.map((dimension) => (
           <div key={dimension} className="mt-2 space-y-1">
             <div className="flex justify-between gap-2 text-xs">
@@ -102,8 +131,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
                 className="h-full rounded-full bg-primary"
                 style={{
                   width:
-                    (coverage.total ? (coverage.counts[dimension] / coverage.total) * 100 : 0) +
-                    '%',
+                    (coverage.total
+                      ? (coverage.counts[dimension] / coverage.total) * 100
+                      : 0) + "%",
                 }}
               />
             </div>
@@ -111,7 +141,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         ))}
       </details>
       <details className="rounded-lg border border-border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Filtros acústicos</summary>
+        <summary className="cursor-pointer text-sm font-medium">
+          Filtros acústicos
+        </summary>
         <div className="mt-3">
           <HarmoniaFilters />
         </div>
@@ -128,7 +160,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
             variant="outline"
             className="h-auto w-full justify-start whitespace-normal py-3 text-left"
           >
-            {anchor ? anchor.title + ' · ' + anchor.artist : 'Selecionar música'}
+            {anchor
+              ? anchor.title + " · " + anchor.artist
+              : "Selecionar música"}
           </Button>
         </SheetTrigger>
         <SheetContent
@@ -137,7 +171,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         >
           <SheetHeader>
             <SheetTitle>Selecionar música</SheetTitle>
-            <SheetDescription>Busque no seu catálogo completo.</SheetDescription>
+            <SheetDescription>
+              Busque no seu catálogo completo.
+            </SheetDescription>
           </SheetHeader>
           <div className="px-4">
             <input
@@ -170,7 +206,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
               </button>
             ))}
             {!pickerTracks.length && (
-              <p className="p-3 text-sm text-muted-foreground">Nenhuma faixa encontrada.</p>
+              <p className="p-3 text-sm text-muted-foreground">
+                Nenhuma faixa encontrada.
+              </p>
             )}
             {pickerTracks.length > pickerLimit && (
               <Button
@@ -190,9 +228,13 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         </p>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">{matches.length} faixas encontradas</p>
+          <p className="text-xs text-muted-foreground">
+            {matches.length} faixas encontradas
+          </p>
           <details className="rounded-lg border border-border p-2">
-            <summary className="cursor-pointer text-sm">Resultados filtrados</summary>
+            <summary className="cursor-pointer text-sm">
+              Resultados filtrados
+            </summary>
             <div className="max-h-64 space-y-1 overflow-auto">
               {matches.slice(0, limit).map((track) => (
                 <button
@@ -203,7 +245,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
                   onClick={() => update({ htrack: track.id })}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{track.title}</span>
+                    <span className="block truncate font-medium">
+                      {track.title}
+                    </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {track.artist}
                     </span>
@@ -214,7 +258,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
                 </button>
               ))}
               {!matches.length && (
-                <p className="p-2 text-sm text-muted-foreground">Nenhuma faixa correspondente.</p>
+                <p className="p-2 text-sm text-muted-foreground">
+                  Nenhuma faixa correspondente.
+                </p>
               )}
             </div>
             {matches.length > limit && limit < 3000 && (
@@ -234,8 +280,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
               <div className="space-y-2">
                 <h4 className="font-medium">Proximidade de atributos</h4>
                 <p className="text-xs text-muted-foreground">
-                  No catálogo filtrado, compara pelo menos três atributos medidos pela mesma fonte,
-                  método e versão. Não substitui análise sonora e não usa dados ausentes.
+                  No catálogo filtrado, compara pelo menos três atributos
+                  medidos pela mesma fonte, método e versão. Não substitui
+                  análise sonora e não usa dados ausentes.
                 </p>
                 {neighbors.map((match) => (
                   <article
@@ -250,13 +297,18 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
                       {match.track.title} · {match.track.artist}
                     </button>
                     <p className="text-xs tabular-nums">
-                      {Math.round(match.score * 100)}% de proximidade · {match.evidence.length}/8
-                      atributos comparáveis
+                      {Math.round(match.score * 100)}% de proximidade ·{" "}
+                      {match.evidence.length}/8 atributos comparáveis
                     </p>
                     {match.evidence.map((item) => (
-                      <p key={item.dimension} className="text-xs text-muted-foreground">
-                        {acousticLabels[item.dimension]}: {item.left.toLocaleString('pt-BR')} /{' '}
-                        {item.right.toLocaleString('pt-BR')} · {item.provider} / {item.model}
+                      <p
+                        key={item.dimension}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {acousticLabels[item.dimension]}:{" "}
+                        {item.left.toLocaleString("pt-BR")} /{" "}
+                        {item.right.toLocaleString("pt-BR")} · {item.provider} /{" "}
+                        {item.model}
                       </p>
                     ))}
                   </article>
@@ -272,7 +324,9 @@ export function HarmoniaPanel({ rows }: { rows: readonly LocalListening[] }) {
         </>
       )}
       <details className="rounded-lg border border-border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Gerenciar dados acústicos</summary>
+        <summary className="cursor-pointer text-sm font-medium">
+          Gerenciar dados acústicos
+        </summary>
         <div className="mt-3 space-y-4">
           <HarmoniaEnrichment rows={rows} />
           <HarmoniaImport features={stored ?? []} />

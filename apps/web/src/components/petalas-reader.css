@@ -3,22 +3,22 @@
   --reader-ink: var(--foreground);
   --reader-accent: var(--primary);
 }
-.petalas-paper[data-paper='graphite'] {
+.petalas-paper[data-paper="graphite"] {
   --reader-bg: #161618;
   --reader-ink: #f4f4f5;
   --reader-accent: var(--primary);
 }
-.petalas-paper[data-paper='sepia'] {
+.petalas-paper[data-paper="sepia"] {
   --reader-bg: #e9e9eb;
   --reader-ink: #27272a;
   --reader-accent: #52525b;
 }
-.petalas-paper[data-paper='ivory'] {
+.petalas-paper[data-paper="ivory"] {
   --reader-bg: #fafafa;
   --reader-ink: #18181b;
   --reader-accent: #52525b;
 }
-.petalas-paper[data-paper='oled'] {
+.petalas-paper[data-paper="oled"] {
   --reader-bg: #000;
   --reader-ink: #f4f4f5;
   --reader-accent: var(--primary);
@@ -27,7 +27,7 @@
   background: var(--reader-bg);
   color: var(--reader-ink);
 }
-.petalas-paper[aria-pressed='true'] {
+.petalas-paper[aria-pressed="true"] {
   outline: 2px solid var(--reader-accent);
   outline-offset: 2px;
 }
@@ -37,21 +37,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.petalas-reader[data-paper='system'] {
+.petalas-reader[data-paper="system"] {
   --reader-bg: var(--card);
   background: transparent;
   border-radius: 0;
 }
-.petalas-reader[data-font='editorial'] {
-  --reader-font: 'Fraunces Variable', Georgia, serif;
+.petalas-reader[data-font="editorial"] {
+  --reader-font: "Fraunces Variable", Georgia, serif;
 }
-.petalas-reader[data-font='sans'] {
-  --reader-font: 'Inter Variable', system-ui, sans-serif;
+.petalas-reader[data-font="sans"] {
+  --reader-font: "Inter Variable", system-ui, sans-serif;
 }
-.petalas-reader[data-font='literary'] {
+.petalas-reader[data-font="literary"] {
   --reader-font: Palatino, Georgia, serif;
 }
-.petalas-reader[data-font='mono'] {
+.petalas-reader[data-font="mono"] {
   --reader-font: ui-monospace, monospace;
 }
 .petalas-reader .jardim-rich-content {
@@ -90,10 +90,10 @@
 .petalas-reader .jardim-rich-content > :last-child {
   margin-bottom: 0;
 }
-.petalas-reader[data-focus='true'] {
+.petalas-reader[data-focus="true"] {
   min-height: 65dvh;
 }
-.jardim-memory-detail:has(.petalas-reader[data-focus='true']) .petalas-extras {
+.jardim-memory-detail:has(.petalas-reader[data-focus="true"]) .petalas-extras {
   display: none;
 }
 .petalas-reader .jardim-rich-content details {

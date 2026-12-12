@@ -1,12 +1,22 @@
-import { MemoryConstellation } from '../../memory/components/MemoryConstellation';
-import { SemanticSearch } from '../../../components/SemanticSearch';
-import { Search } from 'lucide-react';
-import { Input } from '@rodkisten/girassol/react';
-import { MemoryList } from '../../../features/timeline/components/MemoryList';
-import { useSearchPage } from '../hooks/useSearchPage';
+import { MemoryConstellation } from "../../memory/components/MemoryConstellation";
+import { SemanticSearch } from "../../../components/SemanticSearch";
+import { Search } from "lucide-react";
+import { Input } from "@rodkisten/girassol/react";
+import { MemoryList } from "../../../features/timeline/components/MemoryList";
+import { useSearchPage } from "../hooks/useSearchPage";
 export function SearchMemories() {
-  const { preferences, state, query, tag, view, navigate, setQuery, matching, memories, ocr } =
-    useSearchPage();
+  const {
+    preferences,
+    state,
+    query,
+    tag,
+    view,
+    navigate,
+    setQuery,
+    matching,
+    memories,
+    ocr,
+  } = useSearchPage();
   return (
     <div className="space-y-4">
       <h1 className="jardim-editorial text-2xl">Buscar</h1>
@@ -14,7 +24,9 @@ export function SearchMemories() {
         <button
           type="button"
           className="min-h-11 rounded-lg border border-border px-3 text-primary"
-          onClick={() => void navigate({ search: (old) => ({ ...old, tag: undefined }) })}
+          onClick={() =>
+            void navigate({ search: (old) => ({ ...old, tag: undefined }) })
+          }
         >
           #{tag} ×
         </button>
@@ -34,7 +46,11 @@ export function SearchMemories() {
           OCR local · {ocr.complete} imagens processadas
           {ocr.pending > 0 && ` · ${ocr.pending} anexos pendentes`}
           {ocr.failed > 0 && (
-            <button type="button" className="ml-2 text-primary underline" onClick={() => void ocr.retry().catch(() => undefined)}>
+            <button
+              type="button"
+              className="ml-2 text-primary underline"
+              onClick={() => void ocr.retry().catch(() => undefined)}
+            >
               Tentar novamente ({ocr.failed})
             </button>
           )}
@@ -45,33 +61,46 @@ export function SearchMemories() {
           type="button"
           aria-pressed={!view}
           className="min-h-11 rounded-lg border border-border px-3 text-sm aria-pressed:bg-muted"
-          onClick={() => void navigate({ search: (old) => ({ ...old, view: undefined }) })}
+          onClick={() =>
+            void navigate({ search: (old) => ({ ...old, view: undefined }) })
+          }
         >
           Lista
         </button>
         <button
           type="button"
-          aria-pressed={view === 'constellation'}
+          aria-pressed={view === "constellation"}
           className="min-h-11 rounded-lg border border-border px-3 text-sm aria-pressed:bg-muted"
-          onClick={() => void navigate({ search: (old) => ({ ...old, view: 'constellation' }) })}
+          onClick={() =>
+            void navigate({
+              search: (old) => ({ ...old, view: "constellation" }),
+            })
+          }
         >
           Constelação
         </button>
       </div>
-      {view === 'constellation' && (
+      {view === "constellation" && (
         <MemoryConstellation
           memories={matching}
           tag={tag}
           onSelect={(next) =>
             void navigate({
-              search: (old) => ({ ...old, tag: old.tag === next ? undefined : next }),
+              search: (old) => ({
+                ...old,
+                tag: old.tag === next ? undefined : next,
+              }),
             })
           }
         />
       )}
       {preferences.oracle && !tag && !view && (
         <SemanticSearch
-          items={state.memories.map((m) => ({ id: m.id, title: m.title, body: m.body }))}
+          items={state.memories.map((m) => ({
+            id: m.id,
+            title: m.title,
+            body: m.body,
+          }))}
         />
       )}
       <MemoryList {...state} memories={memories} />

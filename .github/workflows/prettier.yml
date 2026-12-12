@@ -1,21 +1,21 @@
 name: 🌻 JA · Rod Universal Format
 on:
   schedule:
-    - cron: '37 8 * * 1'
+    - cron: "37 8 * * 1"
   workflow_dispatch:
     inputs:
       scope:
-        description: 'Only changed lines, or entire repository'
+        description: "Only changed lines, or entire repository"
         type: choice
         options: [diff, global]
         default: diff
       mode:
-        description: 'Publish as PR or direct commit'
+        description: "Publish as PR or direct commit"
         type: choice
         options: [pr, main]
         default: pr
       format-mode:
-        description: 'Check or fix'
+        description: "Check or fix"
         type: choice
         options: [check, fix]
         default: fix

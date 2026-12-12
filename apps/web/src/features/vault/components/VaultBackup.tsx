@@ -1,9 +1,9 @@
-import { Button, Card, CardContent, Input } from '@rodkisten/girassol/react';
-import type { useVault } from '../hooks/useVault';
-import { Download } from 'lucide-react';
-import { db } from '../../../utils/db';
-import { inventory } from '../../../utils/vault-inventory';
-import { exportMedia } from '../../../utils/vault-media';
+import { Button, Card, CardContent, Input } from "@rodkisten/girassol/react";
+import type { useVault } from "../hooks/useVault";
+import { Download } from "lucide-react";
+import { db } from "../../../utils/db";
+import { inventory } from "../../../utils/vault-inventory";
+import { exportMedia } from "../../../utils/vault-media";
 export function VaultBackup({ state }: { state: ReturnType<typeof useVault> }) {
   const {
     busy,
@@ -28,7 +28,7 @@ export function VaultBackup({ state }: { state: ReturnType<typeof useVault> }) {
             void run(async () => {
               setAudit(
                 await db.transaction(
-                  'r',
+                  "r",
                   db.memories,
                   db.attachments,
                   db.capsules,
@@ -37,7 +37,9 @@ export function VaultBackup({ state }: { state: ReturnType<typeof useVault> }) {
                     inventory(
                       [
                         ...(await db.memories.toArray()),
-                        ...(await db.capsules.toArray()).flatMap((c) => c.payload.memories),
+                        ...(await db.capsules.toArray()).flatMap(
+                          (c) => c.payload.memories,
+                        ),
                         ...(await db.versions.toArray()).map((v) => v.memory),
                       ],
                       await db.attachments.toArray(),
@@ -51,8 +53,9 @@ export function VaultBackup({ state }: { state: ReturnType<typeof useVault> }) {
         </Button>
         {audit && (
           <p className="text-sm">
-            {audit.memories} memórias · {audit.attachments} anexos · {audit.missing.length} mídias
-            ausentes · {Math.round(audit.bytes / 1024)} KiB
+            {audit.memories} memórias · {audit.attachments} anexos ·{" "}
+            {audit.missing.length} mídias ausentes ·{" "}
+            {Math.round(audit.bytes / 1024)} KiB
           </p>
         )}
         <label className="block text-sm">
@@ -84,14 +87,17 @@ export function VaultBackup({ state }: { state: ReturnType<typeof useVault> }) {
             void run(async () => {
               const blob = await exportMedia(db, password, setProgress);
               const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
+              const a = document.createElement("a");
               a.href = url;
-              a.download = 'jardim-' + new Date().toISOString().slice(0, 10) + '.jardim';
+              a.download =
+                "jardim-" + new Date().toISOString().slice(0, 10) + ".jardim";
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 30000);
-              setMessage('Backup preparado: ' + Math.round(blob.size / 1024) + ' KiB.');
-              setPassword('');
-              setConfirmation('');
+              setMessage(
+                "Backup preparado: " + Math.round(blob.size / 1024) + " KiB.",
+              );
+              setPassword("");
+              setConfirmation("");
             })
           }
         >

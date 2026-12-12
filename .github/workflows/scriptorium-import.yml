@@ -1,11 +1,11 @@
-name: '📜 Scriptorium import'
+name: "📜 Scriptorium import"
 on:
   workflow_dispatch:
     inputs:
       edition:
         description: Edition UUID
         required: true
-        default: '9e8c6bed-b551-4580-90bb-501998f7ca43'
+        default: "9e8c6bed-b551-4580-90bb-501998f7ca43"
 permissions:
   contents: read
 concurrency:

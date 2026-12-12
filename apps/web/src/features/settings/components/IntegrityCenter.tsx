@@ -1,16 +1,16 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { db } from '../../../utils/db';
-import { composer } from '../../../utils/composer-store';
-import { syncDB } from '../../../utils/cloud-sync';
-import { inventory } from '../../../utils/vault-inventory';
+import { useLiveQuery } from "dexie-react-hooks";
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { db } from "../../../utils/db";
+import { composer } from "../../../utils/composer-store";
+import { syncDB } from "../../../utils/cloud-sync";
+import { inventory } from "../../../utils/vault-inventory";
 
 export function IntegrityCenter() {
   const counts = useLiveQuery(
     () =>
       db.transaction(
-        'r',
+        "r",
         db.memories,
         db.attachments,
         db.outbox,
@@ -31,27 +31,35 @@ export function IntegrityCenter() {
   const [storage, setStorage] = useState<StorageEstimate>();
   const [persistent, setPersistent] = useState<boolean>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   async function inspect() {
     setBusy(true);
-    setError('');
+    setError("");
     try {
       setAudit(
-        await db.transaction('r', db.memories, db.attachments, db.capsules, db.versions, async () =>
-          inventory(
-            [
-              ...(await db.memories.toArray()),
-              ...(await db.capsules.toArray()).flatMap((c) => c.payload.memories),
-              ...(await db.versions.toArray()).map((v) => v.memory),
-            ],
-            await db.attachments.toArray(),
-          ),
+        await db.transaction(
+          "r",
+          db.memories,
+          db.attachments,
+          db.capsules,
+          db.versions,
+          async () =>
+            inventory(
+              [
+                ...(await db.memories.toArray()),
+                ...(await db.capsules.toArray()).flatMap(
+                  (c) => c.payload.memories,
+                ),
+                ...(await db.versions.toArray()).map((v) => v.memory),
+              ],
+              await db.attachments.toArray(),
+            ),
         ),
       );
       setStorage(await navigator.storage?.estimate?.());
       setPersistent(await navigator.storage?.persisted?.());
     } catch {
-      setError('Não foi possível concluir a auditoria local.');
+      setError("Não foi possível concluir a auditoria local.");
     } finally {
       setBusy(false);
     }
@@ -66,14 +74,14 @@ export function IntegrityCenter() {
         {Object.entries({
           Memórias: counts?.memories,
           Anexos: counts?.attachments,
-          'Operações locais': counts?.pending,
+          "Operações locais": counts?.pending,
           Conflitos: counts?.conflicts,
           Rascunhos: draft,
-          'Fila de nuvem': cloud,
+          "Fila de nuvem": cloud,
         }).map(([label, value]) => (
           <div key={label} className="rounded-lg bg-muted/40 p-3">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-xl tabular-nums">{value ?? '…'}</dd>
+            <dd className="text-xl tabular-nums">{value ?? "…"}</dd>
           </div>
         ))}
       </dl>
@@ -83,20 +91,29 @@ export function IntegrityCenter() {
         onClick={() => void inspect()}
         className="min-h-11 w-full rounded-lg border border-border px-3 text-sm"
       >
-        {busy ? 'Verificando…' : 'Auditar armazenamento'}
+        {busy ? "Verificando…" : "Auditar armazenamento"}
       </button>
       {audit && (
         <div role="status" className="space-y-1 text-sm">
-          <p>{audit.missing.length} referências sem mídia local (podem existir na nuvem).</p>
           <p>
-            {audit.unreferenced} anexos sem referência nas memórias, cápsulas e revisões examinadas.
+            {audit.missing.length} referências sem mídia local (podem existir na
+            nuvem).
+          </p>
+          <p>
+            {audit.unreferenced} anexos sem referência nas memórias, cápsulas e
+            revisões examinadas.
           </p>
           <p>{Math.round(audit.bytes / 1048576)} MiB de anexos locais.</p>
           {storage?.usage !== undefined && (
-            <p>{Math.round(storage.usage / 1048576)} MiB utilizados na origem.</p>
+            <p>
+              {Math.round(storage.usage / 1048576)} MiB utilizados na origem.
+            </p>
           )}
           {persistent !== undefined && (
-            <p>Armazenamento persistente: {persistent ? 'concedido' : 'não concedido'}.</p>
+            <p>
+              Armazenamento persistente:{" "}
+              {persistent ? "concedido" : "não concedido"}.
+            </p>
           )}
         </div>
       )}

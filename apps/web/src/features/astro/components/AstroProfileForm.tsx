@@ -1,8 +1,8 @@
-import { Users } from 'lucide-react';
-import { historicalOffsets } from '../../../utils/astro-geography';
-import { AstroCityPicker } from './AstroCityPicker';
-import { AstroProfileFields } from './AstroProfileFields';
-import type { useAstroProfileForm } from '../hooks/useAstroProfileForm';
+import { Users } from "lucide-react";
+import { historicalOffsets } from "../../../utils/astro-geography";
+import { AstroCityPicker } from "./AstroCityPicker";
+import { AstroProfileFields } from "./AstroProfileFields";
+import type { useAstroProfileForm } from "../hooks/useAstroProfileForm";
 
 export function AstroProfileForm({
   state,
@@ -16,12 +16,17 @@ export function AstroProfileForm({
   onCancel: () => void;
 }) {
   const { form, setForm, busy, save, reset, message } = state;
-  const offsets = historicalOffsets(form.birthDate, form.birthTime, form.timezone);
+  const offsets = historicalOffsets(
+    form.birthDate,
+    form.birthTime,
+    form.timezone,
+  );
 
   return (
     <section className="astro-panel space-y-3 rounded-2xl border p-4">
       <h2 className="flex items-center gap-2 jardim-editorial text-xl">
-        <Users className="size-5" /> {editing ? 'Editar perfil' : 'Novo perfil astral'}
+        <Users className="size-5" />{" "}
+        {editing ? "Editar perfil" : "Novo perfil astral"}
       </h2>
       <form
         className="space-y-3"
@@ -38,7 +43,7 @@ export function AstroProfileForm({
               latitude: String(city.latitude),
               longitude: String(city.longitude),
               timezone: city.timezone,
-              utcOffset: '',
+              utcOffset: "",
             }))
           }
         />
@@ -57,7 +62,9 @@ export function AstroProfileForm({
                   key={offset}
                   type="button"
                   className="astro-control"
-                  onClick={() => setForm((previous) => ({ ...previous, utcOffset: offset }))}
+                  onClick={() =>
+                    setForm((previous) => ({ ...previous, utcOffset: offset }))
+                  }
                 >
                   Usar UTC{offset}
                 </button>
@@ -65,7 +72,9 @@ export function AstroProfileForm({
             ) : (
               <p>Horário inexistente ou fuso inválido. Confira os dados.</p>
             )}
-            {offsets.length > 1 && <p>Horário ambíguo: escolha o offset correto.</p>}
+            {offsets.length > 1 && (
+              <p>Horário ambíguo: escolha o offset correto.</p>
+            )}
           </div>
         )}
         <label className="flex gap-2 text-sm">
@@ -73,9 +82,12 @@ export function AstroProfileForm({
             type="checkbox"
             checked={form.self}
             onChange={(event) =>
-              setForm((previous) => ({ ...previous, self: event.target.checked }))
+              setForm((previous) => ({
+                ...previous,
+                self: event.target.checked,
+              }))
             }
-          />{' '}
+          />{" "}
           Meu perfil
         </label>
         <button
@@ -102,8 +114,8 @@ export function AstroProfileForm({
         {message}
       </p>
       <p className="text-xs">
-        Perfis locais, não criptografados pelo Jardim. A busca externa envia somente o texto da
-        cidade. Cadastre outras pessoas com consentimento.
+        Perfis locais, não criptografados pelo Jardim. A busca externa envia
+        somente o texto da cidade. Cadastre outras pessoas com consentimento.
       </p>
     </section>
   );

@@ -1,16 +1,19 @@
-import { useInsightSettings } from '../../../hooks/useInsightSettings';
-import { useMemo, useState } from 'react';
-import { Input } from '@rodkisten/girassol/react';
-import { chronos, timeFormatter } from '../../../utils/music-chronos';
-import type { LocalListening } from '../../../utils/music-insights-local';
-const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+import { useInsightSettings } from "../../../hooks/useInsightSettings";
+import { useMemo, useState } from "react";
+import { Input } from "@rodkisten/girassol/react";
+import { chronos, timeFormatter } from "../../../utils/music-chronos";
+import type { LocalListening } from "../../../utils/music-insights-local";
+const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
   const settings = useInsightSettings();
   const [override, setZone] = useState<string | null>(null);
   const zone = override ?? settings.chronosZone;
   const [year, setYear] = useState(new Date().getFullYear());
   const valid = !zone || !!timeFormatter(zone);
-  const data = useMemo(() => chronos(rows, valid ? zone : '', year), [rows, zone, valid, year]);
+  const data = useMemo(
+    () => chronos(rows, valid ? zone : "", year),
+    [rows, zone, valid, year],
+  );
   const max = Math.max(1, ...data.hours),
     peak = data.hours.indexOf(Math.max(...data.hours));
   const dates = useMemo(() => {
@@ -41,8 +44,9 @@ export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Opcional: aplicar um único fuso ao histórico desconhecido é uma hipótese, não uma
-        reconstrução de viagens. Registros com horário local preservam sua origem.
+        Opcional: aplicar um único fuso ao histórico desconhecido é uma
+        hipótese, não uma reconstrução de viagens. Registros com horário local
+        preservam sua origem.
       </p>
       <label className="block text-sm">
         Ano
@@ -60,8 +64,8 @@ export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
         </select>
       </label>
       <p className="text-xs text-muted-foreground">
-        {data.known} escutas no ano · {data.assumed} com fuso assumido · {data.unknown} sem horário
-        local no acervo completo.
+        {data.known} escutas no ano · {data.assumed} com fuso assumido ·{" "}
+        {data.unknown} sem horário local no acervo completo.
       </p>
       <svg
         viewBox="0 0 240 240"
@@ -69,7 +73,14 @@ export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
         role="img"
         aria-label="Distribuição de escutas por hora"
       >
-        <circle cx="120" cy="120" r="40" fill="none" stroke="currentColor" opacity=".2" />
+        <circle
+          cx="120"
+          cy="120"
+          r="40"
+          fill="none"
+          stroke="currentColor"
+          opacity=".2"
+        />
         {data.hours.map((count, i) => {
           const a = (i * Math.PI) / 12 - Math.PI / 2;
           return (
@@ -90,10 +101,22 @@ export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
             </line>
           );
         })}
-        <text x="120" y="120" textAnchor="middle" fill="currentColor" fontSize="22">
-          {data.known ? peak + 'h' : '—'}
+        <text
+          x="120"
+          y="120"
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize="22"
+        >
+          {data.known ? peak + "h" : "—"}
         </text>
-        <text x="120" y="136" textAnchor="middle" fill="currentColor" fontSize="9">
+        <text
+          x="120"
+          y="136"
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize="9"
+        >
           Pico de escutas
         </text>
         {[0, 6, 12, 18].map((i) => {
@@ -125,8 +148,8 @@ export function MusicChronos({ rows }: { rows: readonly LocalListening[] }) {
         {dates.map((date) => (
           <div
             key={date}
-            title={date + ': ' + (data.days.get(date) ?? 0)}
-            aria-label={date + ': ' + (data.days.get(date) ?? 0)}
+            title={date + ": " + (data.days.get(date) ?? 0)}
+            aria-label={date + ": " + (data.days.get(date) ?? 0)}
             className="aspect-square rounded-sm bg-primary"
             style={{
               opacity: data.days.has(date)

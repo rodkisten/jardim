@@ -1,18 +1,18 @@
 export function canonical(value: unknown): string {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value !== null && typeof value === 'object') {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return (
-      '{' +
+      "{" +
       Object.keys(record)
         .filter((key) => record[key] !== undefined)
         .sort()
-        .map((key) => JSON.stringify(key) + ':' + canonical(record[key]))
-        .join(',') +
-      '}'
+        .map((key) => JSON.stringify(key) + ":" + canonical(record[key]))
+        .join(",") +
+      "}"
     );
   }
-  return JSON.stringify(value) ?? 'null';
+  return JSON.stringify(value) ?? "null";
 }
 
 /** Equality of the immediately succeeding revision is convergence, not proof of request identity. */

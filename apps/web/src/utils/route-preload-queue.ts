@@ -1,4 +1,4 @@
-import { measureAsync } from '../app/observability/performance';
+import { measureAsync } from "../app/observability/performance";
 
 type Task = { key: string; run: () => Promise<unknown> };
 
@@ -14,10 +14,11 @@ function drain() {
     const task = pending.shift()!;
     active.add(task.key);
     void Promise.resolve()
-      .then(() => measureAsync('route.preload', task.run))
+      .then(() => measureAsync("route.preload", task.run))
       .then(() => {
         completed.set(task.key, Date.now());
-        if (completed.size > 128) completed.delete(completed.keys().next().value!);
+        if (completed.size > 128)
+          completed.delete(completed.keys().next().value!);
       })
       .catch(() => {})
       .finally(() => {
@@ -27,7 +28,7 @@ function drain() {
   }
 }
 
-export function enqueueRoutePreload(key: string, run: Task['run']) {
+export function enqueueRoutePreload(key: string, run: Task["run"]) {
   if (
     active.has(key) ||
     pending.some((task) => task.key === key) ||

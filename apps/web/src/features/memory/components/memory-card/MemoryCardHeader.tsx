@@ -1,11 +1,20 @@
-import { DisplayDate } from '../../../../components/DisplayDate';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import type { TimelineSearch } from '../../../../utils/timeline-context';
-import { memorySource, sources } from '../../../../utils/timeline';
-import { timelineKind } from '../../../../utils/timeline-presentation';
-import { memoryTransitionEnabled } from '../../../../utils/memory-transition';
-import { Link } from '@tanstack/react-router';
-import { BookOpen, Music2, Video, CloudSun, Image, MoreHorizontal, FileChartColumn, Search } from 'lucide-react';
+import { DisplayDate } from "../../../../components/DisplayDate";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import type { TimelineSearch } from "../../../../utils/timeline-context";
+import { memorySource, sources } from "../../../../utils/timeline";
+import { timelineKind } from "../../../../utils/timeline-presentation";
+import { memoryTransitionEnabled } from "../../../../utils/memory-transition";
+import { Link } from "@tanstack/react-router";
+import {
+  BookOpen,
+  Music2,
+  Video,
+  CloudSun,
+  Image,
+  MoreHorizontal,
+  FileChartColumn,
+  Search,
+} from "lucide-react";
 const icons = {
   diary: BookOpen,
   youtube: Video,
@@ -29,7 +38,8 @@ export function MemoryCardHeader({
 }) {
   const source = memorySource(memory);
   const kind = timelineKind(memory);
-  const report = memory.tags.includes('project-radar') || memory.tags.includes('relatório');
+  const report =
+    memory.tags.includes("project-radar") || memory.tags.includes("relatório");
   const Icon = report ? FileChartColumn : icons[source];
   return (
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -37,17 +47,22 @@ export function MemoryCardHeader({
         <Icon className="size-4 text-primary" />
       </span>
       <span className="min-w-0 truncate font-medium">
-        {report ? 'Relatório' : kind === 'music'
-          ? 'Música'
-          : kind === 'video'
-            ? 'Vídeo'
-            : kind === 'media'
-              ? 'Multimídia'
-              : kind === 'reflection'
-                ? 'Reflexão'
-                : sources[source]}
+        {report
+          ? "Relatório"
+          : kind === "music"
+            ? "Música"
+            : kind === "video"
+              ? "Vídeo"
+              : kind === "media"
+                ? "Multimídia"
+                : kind === "reflection"
+                  ? "Reflexão"
+                  : sources[source]}
       </span>
-      <time className="ml-auto" dateTime={new Date(memory.createdAt).toISOString()}>
+      <time
+        className="ml-auto"
+        dateTime={new Date(memory.createdAt).toISOString()}
+      >
         {<DisplayDate value={memory.createdAt} />}
       </time>
       <details className="relative">
@@ -73,7 +88,7 @@ export function MemoryCardHeader({
               className="w-full rounded-md p-2 text-left hover:bg-muted"
               onClick={togglePreview}
             >
-              {showPreview ? 'Ocultar preview' : 'Mostrar preview'}
+              {showPreview ? "Ocultar preview" : "Mostrar preview"}
             </button>
           )}
         </div>

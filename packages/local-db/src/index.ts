@@ -156,7 +156,7 @@ export class GardenDB extends Dexie {
     remote: Omit<LocalAnnotation, "key" | "owner" | "edition">[],
   ) {
     if (!owner || !edition) throw Error("Annotation scope required");
-    if (new Set(remote.map(item => item.id)).size !== remote.length) {
+    if (new Set(remote.map((item) => item.id)).size !== remote.length) {
       throw Error("Duplicate annotation snapshot identities");
     }
     await this.transaction(
@@ -564,9 +564,12 @@ export async function synchronizeAnnotations(
         .equals([owner, edition])
         .toArray();
       // Creation precedes deletion for the same immutable annotation ID, even within one millisecond.
-      operations.sort(
-        (a, b) =>
-          (a.kind === b.kind ? a.createdAt - b.createdAt : a.kind === "create" ? -1 : 1),
+      operations.sort((a, b) =>
+        a.kind === b.kind
+          ? a.createdAt - b.createdAt
+          : a.kind === "create"
+            ? -1
+            : 1,
       );
       for (const operation of operations) {
         const endpoint = "/faith/scriptorium/annotations";
@@ -581,7 +584,10 @@ export async function synchronizeAnnotations(
           annotation
             ? {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "X-Annotation-Owner": owner },
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Annotation-Owner": owner,
+                },
                 body: JSON.stringify({
                   clientId: annotation.id,
                   unitId: annotation.unit_id,

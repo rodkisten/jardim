@@ -1,21 +1,33 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { writeComposerJournal, acknowledgeComposerJournal } from '../../../utils/composer-journal';
-import { measureAsync } from '../../../utils/editor-performance';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import {
+  writeComposerJournal,
+  acknowledgeComposerJournal,
+} from "../../../utils/composer-journal";
+import { measureAsync } from "../../../utils/editor-performance";
 import {
   ComposerConflictError,
   saveComposer,
   type ComposerSnapshot,
-} from '../../../utils/composer-store';
-import { setUpdateBlocker } from '../../../utils/update-guard';
+} from "../../../utils/composer-store";
+import { setUpdateBlocker } from "../../../utils/update-guard";
 
 type DraftPersistenceOptions = {
   mounted: MutableRefObject<boolean>;
   onSaved: (value: ComposerSnapshot) => void;
 };
 
-export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceOptions) {
+export function useDiaryDraftPersistence({
+  mounted,
+  onSaved,
+}: DraftPersistenceOptions) {
   const [snapshot, setSnapshot] = useState<ComposerSnapshot | null>(null);
-  const [storageError, setStorageError] = useState('');
+  const [storageError, setStorageError] = useState("");
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const revision = useRef<string | undefined>(undefined);
@@ -29,7 +41,9 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
     if (journalTimer.current !== null) clearTimeout(journalTimer.current);
     journalTimer.current = null;
     const value = current.current;
-    return value && dirty.current ? writeComposerJournal(value, revision.current) : undefined;
+    return value && dirty.current
+      ? writeComposerJournal(value, revision.current)
+      : undefined;
   }
   function flushDraft() {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
@@ -44,7 +58,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
       .then(async () => {
         if (conflicted.current) throw new ComposerConflictError();
         try {
-          revision.current = await measureAsync('dexie.save', () =>
+          revision.current = await measureAsync("dexie.save", () =>
             saveComposer(value, undefined, revision.current),
           );
         } catch (cause) {
@@ -62,8 +76,8 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
         if (current.current === value) {
           setPending(false);
           onSaved({ ...value, revision: revision.current });
-          setStorageError('');
-          setUpdateBlocker('composer', false);
+          setStorageError("");
+          setUpdateBlocker("composer", false);
         }
       })
       .catch((cause) => {
@@ -76,7 +90,9 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
           setPending(false);
           dirty.current = true;
           setStorageError(
-            cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause),
+            cause instanceof Error
+              ? `${cause.name}: ${cause.message}`
+              : String(cause),
           );
         }
       });
@@ -91,7 +107,7 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
       journalTimer.current = setTimeout(checkpoint, 250);
     }
     setPending(true);
-    setUpdateBlocker('composer', true);
+    setUpdateBlocker("composer", true);
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void flushDraft().catch(() => undefined);
@@ -102,13 +118,13 @@ export function useDiaryDraftPersistence({ mounted, onSaved }: DraftPersistenceO
       void flushDraft().catch(() => undefined);
     };
     const visibility = () => {
-      if (document.visibilityState === 'hidden') flush();
+      if (document.visibilityState === "hidden") flush();
     };
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('pagehide', flush);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", flush);
     return () => {
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('pagehide', flush);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", flush);
       flush();
     };
   }, []);

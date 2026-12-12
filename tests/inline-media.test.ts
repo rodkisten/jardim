@@ -1,22 +1,24 @@
-import { expect, test } from 'vitest';
-import { inlineMediaIds } from '../apps/web/src/utils/inline-media';
-test('collects nested attachment references without duplicates', () => {
+import { expect, test } from "vitest";
+import { inlineMediaIds } from "../apps/web/src/utils/inline-media";
+test("collects nested attachment references without duplicates", () => {
   expect([
     ...inlineMediaIds({
-      type: 'doc',
+      type: "doc",
       content: [
-        { type: 'jardimMedia', attrs: { id: 'a' } },
+        { type: "jardimMedia", attrs: { id: "a" } },
         {
-          type: 'blockquote',
+          type: "blockquote",
           content: [
-            { type: 'jardimMedia', attrs: { id: 'b' } },
-            { type: 'jardimMedia', attrs: { id: 'a' } },
+            { type: "jardimMedia", attrs: { id: "b" } },
+            { type: "jardimMedia", attrs: { id: "a" } },
           ],
         },
       ],
     }),
-  ]).toEqual(['a', 'b']);
+  ]).toEqual(["a", "b"]);
 });
-test('ignores invalid references', () => {
-  expect(inlineMediaIds({ type: 'jardimMedia', attrs: { id: 42 } }).size).toBe(0);
+test("ignores invalid references", () => {
+  expect(inlineMediaIds({ type: "jardimMedia", attrs: { id: 42 } }).size).toBe(
+    0,
+  );
 });

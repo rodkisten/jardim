@@ -79,7 +79,7 @@ export class BoundedRequestPool<T> {
     entry.consumers.add(consumer);
     return new Promise<T | undefined>((resolve, reject) => {
       const cleanup = () => {
-        signal.removeEventListener('abort', cancel);
+        signal.removeEventListener("abort", cancel);
         entry.consumers.delete(consumer);
       };
       const cancel = () => {
@@ -91,7 +91,7 @@ export class BoundedRequestPool<T> {
         if (this.requests.get(key) === entry) this.requests.delete(key);
         entry.controller.abort();
       };
-      signal.addEventListener('abort', cancel, { once: true });
+      signal.addEventListener("abort", cancel, { once: true });
       entry.promise.then(
         (value) => {
           cleanup();

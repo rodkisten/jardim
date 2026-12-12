@@ -1,5 +1,5 @@
-import type { CulturalWork } from './cultural-insights';
-import type { LocalListening } from './music-insights-local';
+import type { CulturalWork } from "./cultural-insights";
+import type { LocalListening } from "./music-insights-local";
 import {
   acousticDimensions,
   acousticFeatureSchema,
@@ -7,7 +7,7 @@ import {
   preferFeature,
   type AcousticDimension,
   type AcousticFeature,
-} from './harmonia-features';
+} from "./harmonia-features";
 
 export type HarmoniaTrack = {
   id: string;
@@ -33,7 +33,7 @@ export function buildHarmoniaCatalog(
   const seen = new Set<string>();
   const legacyBpm = new Map<string, AcousticFeature>();
   for (const row of rows) {
-    if (row.source === 'reference' || seen.has(row.id)) continue;
+    if (row.source === "reference" || seen.has(row.id)) continue;
     seen.add(row.id);
     let track = tracks.get(row.trackId);
     if (!track) {
@@ -69,15 +69,18 @@ export function buildHarmoniaCatalog(
     if (row.bpm !== undefined) {
       const candidate = acousticFeatureSchema.safeParse({
         trackId: row.trackId,
-        dimension: 'bpm',
+        dimension: "bpm",
         value: row.bpm,
-        provider: 'listening',
-        method: 'manual',
-        model: 'legacy-bpm-v1',
+        provider: "listening",
+        method: "manual",
+        model: "legacy-bpm-v1",
         observedAt: row.occurredAt,
       });
       const prior = legacyBpm.get(row.trackId);
-      if (candidate.success && (!prior || preferFeature(candidate.data, prior) < 0)) {
+      if (
+        candidate.success &&
+        (!prior || preferFeature(candidate.data, prior) < 0)
+      ) {
         legacyBpm.set(row.trackId, candidate.data);
       }
     }
@@ -91,17 +94,18 @@ export function buildHarmoniaCatalog(
   }
   for (const feature of legacyBpm.values()) add(feature);
   for (const work of works) {
-    if (work.identity.kind !== 'track' || work.identity.provider !== 'spotify') continue;
-    const trackId = 'spotify:track:' + work.identity.externalId;
+    if (work.identity.kind !== "track" || work.identity.provider !== "spotify")
+      continue;
+    const trackId = "spotify:track:" + work.identity.externalId;
     for (const [field, observation] of Object.entries(work.acoustic ?? {})) {
       if (!observation?.provenance) continue;
       const result = acousticFeatureSchema.safeParse({
         trackId,
-        dimension: field === 'tempo' ? 'bpm' : field,
+        dimension: field === "tempo" ? "bpm" : field,
         value: observation.value,
         provider: observation.provenance.provider,
         observedAt: observation.provenance.retrievedAt,
-        method: 'catalog',
+        method: "catalog",
       });
       // Legacy catalog attributes do not have model versions. Display, but do not compare them.
       if (result.success) add(result.data);
@@ -111,12 +115,18 @@ export function buildHarmoniaCatalog(
     const validated = acousticFeatureSchema.safeParse(observation);
     if (validated.success) add(validated.data);
   }
-  for (const feature of all.values()) tracks.get(feature.trackId)?.features.push(feature);
+  for (const feature of all.values())
+    tracks.get(feature.trackId)?.features.push(feature);
   for (const track of tracks.values()) track.features.sort(preferFeature);
-  return [...tracks.values()].sort((a, b) => b.plays - a.plays || a.id.localeCompare(b.id));
+  return [...tracks.values()].sort(
+    (a, b) => b.plays - a.plays || a.id.localeCompare(b.id),
+  );
 }
 
-export function selectedFeature(track: HarmoniaTrack, dimension: AcousticDimension) {
+export function selectedFeature(
+  track: HarmoniaTrack,
+  dimension: AcousticDimension,
+) {
   return track.features.find((row) => row.dimension === dimension);
 }
 
@@ -126,7 +136,9 @@ export function acousticCoverage(tracks: readonly HarmoniaTrack[]) {
   ) as Record<AcousticDimension, number>;
   let enriched = 0;
   for (const track of tracks) {
-    const dimensions = new Set(track.features.map((feature) => feature.dimension));
+    const dimensions = new Set(
+      track.features.map((feature) => feature.dimension),
+    );
     if (dimensions.size) enriched++;
     for (const dimension of dimensions) counts[dimension]++;
   }
@@ -140,25 +152,38 @@ export function filterHarmonia(
     minBpm?: number;
     maxBpm?: number;
     minEnergy?: number;
-    coverage?: 'known' | 'missing';
+    coverage?: "known" | "missing";
   },
 ) {
   const fold = (value: string) =>
-    value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
-  const query = fold(options.query?.trim() ?? '');
+    value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+  const query = fold(options.query?.trim() ?? "");
   return tracks.filter((track) => {
     if (
       query &&
-      !fold([track.title, track.artist, track.album].filter(Boolean).join(' ')).includes(query)
+      !fold(
+        [track.title, track.artist, track.album].filter(Boolean).join(" "),
+      ).includes(query)
     )
       return false;
-    if (options.coverage === 'known' && !track.features.length) return false;
-    if (options.coverage === 'missing' && track.features.length) return false;
-    const bpm = selectedFeature(track, 'bpm')?.value;
-    if (options.minBpm !== undefined && (bpm === undefined || bpm < options.minBpm)) return false;
-    if (options.maxBpm !== undefined && (bpm === undefined || bpm > options.maxBpm)) return false;
-    const energy = selectedFeature(track, 'energy')?.value;
-    if (options.minEnergy !== undefined && (energy === undefined || energy < options.minEnergy))
+    if (options.coverage === "known" && !track.features.length) return false;
+    if (options.coverage === "missing" && track.features.length) return false;
+    const bpm = selectedFeature(track, "bpm")?.value;
+    if (
+      options.minBpm !== undefined &&
+      (bpm === undefined || bpm < options.minBpm)
+    )
+      return false;
+    if (
+      options.maxBpm !== undefined &&
+      (bpm === undefined || bpm > options.maxBpm)
+    )
+      return false;
+    const energy = selectedFeature(track, "energy")?.value;
+    if (
+      options.minEnergy !== undefined &&
+      (energy === undefined || energy < options.minEnergy)
+    )
       return false;
     return true;
   });

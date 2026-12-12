@@ -1,4 +1,4 @@
-import { z } from '@rodkisten/jardim-contracts';
+import { z } from "@rodkisten/jardim-contracts";
 export const City = z.object({
   label: z.string().min(1).max(180),
   latitude: z.number().min(-90).max(90),
@@ -12,8 +12,8 @@ export const Forecast = z.object({
   code: z.number(),
   rainChance: z.number().nullable(),
   retrievedAt: z.string(),
-  source: z.literal('Open-Meteo'),
-  kind: z.literal('forecast'),
+  source: z.literal("Open-Meteo"),
+  kind: z.literal("forecast"),
   latitude: z.number(),
   longitude: z.number(),
   timezone: z.string(),
@@ -37,10 +37,10 @@ export const Forecast = z.object({
     })
     .optional(),
 });
-export const placeKey = 'jardim.city';
+export const placeKey = "jardim.city";
 export function read(key: string) {
   try {
-    return JSON.parse(localStorage.getItem(key) || 'null');
+    return JSON.parse(localStorage.getItem(key) || "null");
   } catch {
     return null;
   }
@@ -54,14 +54,14 @@ export function write(key: string, value: unknown) {
 }
 export function condition(code: number) {
   return code >= 95
-    ? 'Trovoadas'
+    ? "Trovoadas"
     : code >= 71 && code <= 86
-      ? 'Neve'
+      ? "Neve"
       : code >= 51
-        ? 'Chuva'
+        ? "Chuva"
         : code >= 45
-          ? 'Neblina'
+          ? "Neblina"
           : code >= 1
-            ? 'Entre nuvens'
-            : 'Céu aberto';
+            ? "Entre nuvens"
+            : "Céu aberto";
 }

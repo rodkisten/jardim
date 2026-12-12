@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { Cross } from 'lucide-react';
-import { getFaith } from '../utils/faith-cache';
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Cross } from "lucide-react";
+import { getFaith } from "../utils/faith-cache";
 export function FaithWidget({ date }: { date: string }) {
   const query = useQuery({
-    queryKey: ['faith', date],
+    queryKey: ["faith", date],
     queryFn: ({ signal }) => getFaith(date, signal),
     staleTime: 3600000,
-    networkMode: 'always',
+    networkMode: "always",
   });
   return (
     <Link
@@ -19,7 +19,7 @@ export function FaithWidget({ date }: { date: string }) {
         <h2 className="jardim-editorial text-xl">Liturgia diária</h2>
         {query.data?.saints.items?.map(
           (saint, index) =>
-            typeof saint.name === 'string' && (
+            typeof saint.name === "string" && (
               <p key={saint.sourceUrl ?? index} className="text-sm">
                 {saint.name}
               </p>
@@ -27,12 +27,12 @@ export function FaithWidget({ date }: { date: string }) {
         )}
         <p className="text-xs text-muted-foreground">
           {query.isPending
-            ? 'Carregando…'
+            ? "Carregando…"
             : query.isError
-              ? 'Liturgia indisponível. Abrir Santuário.'
-              : query.data?.readings.status === 'available'
-                ? 'Leituras do dia disponíveis'
-                : 'Abrir Santuário'}
+              ? "Liturgia indisponível. Abrir Santuário."
+              : query.data?.readings.status === "available"
+                ? "Leituras do dia disponíveis"
+                : "Abrir Santuário"}
         </p>
       </div>
     </Link>

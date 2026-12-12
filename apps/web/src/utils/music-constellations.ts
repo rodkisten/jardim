@@ -1,6 +1,11 @@
-import type { LocalListening } from './music-insights-local';
-import type { InsightDimension } from './insights';
-const dimensions: InsightDimension[] = ['mood', 'weather', 'season', 'moonSign'];
+import type { LocalListening } from "./music-insights-local";
+import type { InsightDimension } from "./insights";
+const dimensions: InsightDimension[] = [
+  "mood",
+  "weather",
+  "season",
+  "moonSign",
+];
 type Distribution = { count: number; values: Map<string, number> };
 export type MusicNode = {
   id: string;
@@ -12,13 +17,13 @@ export function musicNodes(rows: readonly LocalListening[], min = 5) {
   const nodes = new Map<string, MusicNode>(),
     seen = new Set<string>();
   for (const row of rows) {
-    if (row.source === 'reference' || seen.has(row.id)) continue;
+    if (row.source === "reference" || seen.has(row.id)) continue;
     seen.add(row.id);
     let node = nodes.get(row.trackId);
     if (!node) {
       node = {
         id: row.trackId,
-        name: row.title + ' · ' + row.artist,
+        name: row.title + " · " + row.artist,
         count: 0,
         dimensions: new Map(),
       };
@@ -38,12 +43,20 @@ export function musicNodes(rows: readonly LocalListening[], min = 5) {
     }
   }
   return [...nodes.values()]
-    .filter((n) => n.count >= min && [...n.dimensions.values()].some((d) => d.count >= min))
+    .filter(
+      (n) =>
+        n.count >= min &&
+        [...n.dimensions.values()].some((d) => d.count >= min),
+    )
     .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
 }
 export function similarity(a: MusicNode, b: MusicNode, min = 5) {
-  const evidence: { dimension: InsightDimension; overlap: number; left: number; right: number }[] =
-    [];
+  const evidence: {
+    dimension: InsightDimension;
+    overlap: number;
+    left: number;
+    right: number;
+  }[] = [];
   for (const dimension of dimensions) {
     const x = a.dimensions.get(dimension),
       y = b.dimensions.get(dimension);
@@ -54,7 +67,9 @@ export function similarity(a: MusicNode, b: MusicNode, min = 5) {
     evidence.push({ dimension, overlap, left: x.count, right: y.count });
   }
   return {
-    score: evidence.length ? evidence.reduce((s, e) => s + e.overlap, 0) / evidence.length : 0,
+    score: evidence.length
+      ? evidence.reduce((s, e) => s + e.overlap, 0) / evidence.length
+      : 0,
     evidence,
   };
 }
@@ -66,10 +81,16 @@ export function neighbors(
   return nodes
     .filter((n) => n.id !== anchor.id)
     .map((node) => ({ node, ...similarity(anchor, node, options.nodeMin) }))
-    .filter((n) => n.evidence.length >= options.sharedMin && n.score >= options.similarityMin / 100)
+    .filter(
+      (n) =>
+        n.evidence.length >= options.sharedMin &&
+        n.score >= options.similarityMin / 100,
+    )
     .sort(
       (a, b) =>
-        b.score - a.score || b.node.count - a.node.count || a.node.id.localeCompare(b.node.id),
+        b.score - a.score ||
+        b.node.count - a.node.count ||
+        a.node.id.localeCompare(b.node.id),
     )
     .slice(0, options.neighborLimit);
 }

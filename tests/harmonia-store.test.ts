@@ -1,1 +1,1 @@
-import '../apps/web/src/utils/harmonia-store.test';
+import "../apps/web/src/utils/harmonia-store.test";

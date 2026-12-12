@@ -1,4 +1,4 @@
-import { Button } from '@rodkisten/girassol/react';
+import { Button } from "@rodkisten/girassol/react";
 
 type DiaryRecoveryAlertsProps = {
   storageError: string;
@@ -27,11 +27,15 @@ export function DiaryRecoveryAlerts({
         </p>
       )}
       {conflict && (
-        <section className="space-y-2 rounded-xl border border-border bg-card p-3" role="alert">
+        <section
+          className="space-y-2 rounded-xl border border-border bg-card p-3"
+          role="alert"
+        >
           <h2 className="font-medium">Rascunho alterado em outra aba</h2>
           <p className="text-sm text-muted-foreground">
-            Suas alterações estão nesta aba. Exporte uma cópia com os anexos antes de recarregar. A
-            importação automática desse arquivo ainda não está disponível.
+            Suas alterações estão nesta aba. Exporte uma cópia com os anexos
+            antes de recarregar. A importação automática desse arquivo ainda não
+            está disponível.
           </p>
           <Button
             type="button"
@@ -39,7 +43,7 @@ export function DiaryRecoveryAlerts({
             disabled={exporting || processing}
             onClick={() => void exportRecovery()}
           >
-            {exporting ? 'Preparando cópia…' : 'Exportar rascunho e anexos'}
+            {exporting ? "Preparando cópia…" : "Exportar rascunho e anexos"}
           </Button>
           <Button
             type="button"
@@ -48,7 +52,7 @@ export function DiaryRecoveryAlerts({
             onClick={() => {
               if (
                 window.confirm(
-                  'Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.',
+                  "Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.",
                 )
               )
                 window.location.reload();

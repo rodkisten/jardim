@@ -1,11 +1,15 @@
-import { Button, Input } from '@rodkisten/girassol/react';
-import { ChevronRight } from 'lucide-react';
-import { SaintArtwork } from './SaintArtwork';
-import { LiturgicalSeason } from './FaithLibrary';
-import { text, today } from '../../../utils/faith';
-import type { useFaithPage } from '../hooks/useFaithPage';
-import { faithDestinations } from '../lib/destinations';
-export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> }) {
+import { Button, Input } from "@rodkisten/girassol/react";
+import { ChevronRight } from "lucide-react";
+import { SaintArtwork } from "./SaintArtwork";
+import { LiturgicalSeason } from "./FaithLibrary";
+import { text, today } from "../../../utils/faith";
+import type { useFaithPage } from "../hooks/useFaithPage";
+import { faithDestinations } from "../lib/destinations";
+export function FaithHome({
+  state,
+}: {
+  state: ReturnType<typeof useFaithPage>;
+}) {
   const { date, setDate, data, saintImage, tone, open, rosary } = state;
   const destinations = faithDestinations(rosary);
   return (
@@ -22,16 +26,24 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
           aria-hidden="true"
           className="pointer-events-none absolute -right-8 -top-12 -z-10 size-56 rounded-full bg-primary/10 blur-3xl"
         />
-        {typeof saintImage === 'string' ? (
+        {typeof saintImage === "string" ? (
           <SaintArtwork
             date={date}
-            index={data?.saints.items?.findIndex((saint) => saint.artwork?.url === saintImage) ?? 0}
+            index={
+              data?.saints.items?.findIndex(
+                (saint) => saint.artwork?.url === saintImage,
+              ) ?? 0
+            }
             original={saintImage}
             alt=""
             className="mb-5 h-48 w-full rounded-xl object-cover object-top"
           />
         ) : (
-          <svg aria-hidden="true" viewBox="0 0 280 100" className="mb-5 h-24 w-full text-primary">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 280 100"
+            className="mb-5 h-24 w-full text-primary"
+          >
             <path
               d="M100 92V45a40 40 0 0 1 80 0v47M110 92V45a30 30 0 0 1 60 0v47"
               fill="none"
@@ -44,11 +56,18 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
               strokeWidth="2"
               strokeLinecap="round"
             />
-            <path d="M25 92h230M65 82l35-15m115 15-35-15" stroke="currentColor" opacity=".25" />
+            <path
+              d="M25 92h230M65 82l35-15m115 15-35-15"
+              stroke="currentColor"
+              opacity=".25"
+            />
           </svg>
         )}
         {data?.saints.items?.map((saint) => (
-          <div key={saint.sourceUrl ?? text(saint.name)} className="mb-3 text-sm">
+          <div
+            key={saint.sourceUrl ?? text(saint.name)}
+            className="mb-3 text-sm"
+          >
             <p>{text(saint.name)}</p>
             {saint.artwork && (
               <a
@@ -57,22 +76,26 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
                 rel="noreferrer"
                 className="text-xs text-muted-foreground"
               >
-                {saint.artwork.credit} · {saint.artwork.license} · Wikimedia Commons
+                {saint.artwork.credit} · {saint.artwork.license} · Wikimedia
+                Commons
               </a>
             )}
           </div>
         ))}
         <p className="jardim-eyebrow">
-          {text(data?.calendar.liturgicalSeason) || 'Liturgia do dia'}
+          {text(data?.calendar.liturgicalSeason) || "Liturgia do dia"}
         </p>
         <h2 className="jardim-editorial mt-2 text-3xl">
-          {text(data?.calendar.celebration) || 'Seu encontro de hoje'}
+          {text(data?.calendar.celebration) || "Seu encontro de hoje"}
         </h2>
         <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="size-2 rounded-full" style={{ backgroundColor: tone }} />
-          {text(data?.calendar.color) || 'Cor litúrgica'}
+          <span
+            className="size-2 rounded-full"
+            style={{ backgroundColor: tone }}
+          />
+          {text(data?.calendar.color) || "Cor litúrgica"}
         </p>
-        <Button className="mt-5" onClick={() => open('readings')}>
+        <Button className="mt-5" onClick={() => open("readings")}>
           Ler a Palavra <ChevronRight className="size-4" />
         </Button>
       </div>
@@ -89,12 +112,17 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
       </div>
       <LiturgicalSeason
         season={text(data?.calendar.liturgicalSeason)}
-        onOpen={() => open('calendar')}
+        onOpen={() => open("calendar")}
       />
       <h2 className="jardim-editorial text-xl">Seu encontro de hoje</h2>
       <nav aria-label="Práticas espirituais" className="divide-y divide-border">
         {destinations
-          .filter((item) => !['prayers', 'ejaculations', 'dates', 'novenas'].includes(item.id))
+          .filter(
+            (item) =>
+              !["prayers", "ejaculations", "dates", "novenas"].includes(
+                item.id,
+              ),
+          )
           .map(({ id, title, description, icon: Icon }) => (
             <button
               key={id}
@@ -107,7 +135,9 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{title}</span>
-                <span className="block text-sm text-muted-foreground">{description}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {description}
+                </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </button>
@@ -116,7 +146,9 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
       <h2 className="jardim-editorial text-xl">Acervo espiritual</h2>
       <div className="grid grid-cols-2 gap-3">
         {destinations
-          .filter((item) => ['prayers', 'ejaculations', 'dates', 'novenas'].includes(item.id))
+          .filter((item) =>
+            ["prayers", "ejaculations", "dates", "novenas"].includes(item.id),
+          )
           .map(({ id, title, description, icon: Icon }) => (
             <button
               key={id}
@@ -126,7 +158,9 @@ export function FaithHome({ state }: { state: ReturnType<typeof useFaithPage> })
             >
               <Icon className="size-6 text-primary" />
               <span className="block font-medium">{title}</span>
-              <span className="block text-xs text-muted-foreground">{description}</span>
+              <span className="block text-xs text-muted-foreground">
+                {description}
+              </span>
             </button>
           ))}
       </div>

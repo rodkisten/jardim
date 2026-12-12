@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { Button } from '@rodkisten/girassol/react';
-import type { Snapshot } from '@rodkisten/jardim-contracts';
-import { db } from '../utils/db';
-export function HistoryPreview({ history }: { history: ReturnType<typeof Snapshot.parse>[] }) {
-  const [query, setQuery] = useState(''),
-    [message, setMessage] = useState(''),
+import { useState } from "react";
+import { Button } from "@rodkisten/girassol/react";
+import type { Snapshot } from "@rodkisten/jardim-contracts";
+import { db } from "../utils/db";
+export function HistoryPreview({
+  history,
+}: {
+  history: ReturnType<typeof Snapshot.parse>[];
+}) {
+  const [query, setQuery] = useState(""),
+    [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   if (!history.length) return null;
   const filtered = history.filter((s) =>
@@ -20,29 +24,36 @@ export function HistoryPreview({ history }: { history: ReturnType<typeof Snapsho
         onChange={(e) => setQuery(e.target.value)}
       />
       {filtered.slice(0, 30).map((s) => (
-        <div key={s.memory.id + ':' + s.revision} className="space-y-2 border-b border-border py-2">
+        <div
+          key={s.memory.id + ":" + s.revision}
+          className="space-y-2 border-b border-border py-2"
+        >
           <p className="font-medium">
             {s.memory.title} · r{s.revision}
           </p>
-          <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs">{s.memory.body}</p>
+          <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs">
+            {s.memory.body}
+          </p>
           <Button
             variant="outline"
             disabled={busy}
             onClick={async () => {
               if (
-                !confirm('Criar uma nova memória a partir deste snapshot, sem alterar a original?')
+                !confirm(
+                  "Criar uma nova memória a partir deste snapshot, sem alterar a original?",
+                )
               )
                 return;
               setBusy(true);
               try {
                 await db.plant({
                   title: s.memory.title,
-                  body: s.memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, ''),
+                  body: s.memory.body.replace(/\[anexo:[a-f0-9-]{36}\]/gi, ""),
                   tags: s.memory.tags,
                 });
-                setMessage('Cópia textual criada.');
+                setMessage("Cópia textual criada.");
               } catch {
-                setMessage('Não foi possível criar a cópia.');
+                setMessage("Não foi possível criar a cópia.");
               } finally {
                 setBusy(false);
               }

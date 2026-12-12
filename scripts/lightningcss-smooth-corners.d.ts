@@ -5,7 +5,10 @@ export interface SmoothCornersOptions {
   rootFontSize?: number;
   vars?: Record<string, string>;
 }
-export default function smoothCorners(css: string, options?: SmoothCornersOptions): string;
+export default function smoothCorners(
+  css: string,
+  options?: SmoothCornersOptions,
+): string;
 export function compileSmoothCorners(
   css: string,
   options?: SmoothCornersOptions,

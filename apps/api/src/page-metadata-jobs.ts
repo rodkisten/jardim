@@ -1,5 +1,5 @@
-import { cachedPageMetadata } from './page-metadata';
-import { normalizeUrl } from './link-preview';
+import { cachedPageMetadata } from "./page-metadata";
+import { normalizeUrl } from "./link-preview";
 
 /** Bounded background work; failed pages cool down before another attempt. */
 export async function enrichCapturedPages(env: Env) {
@@ -14,7 +14,7 @@ export async function enrichCapturedPages(env: Env) {
       if (!normalizeUrl(url)) return;
       // Reserve before network access to prevent repeated failures on every cron.
       const claim = await env.DB.prepare(
-        'INSERT INTO page_metadata_attempts(url,retry_at) VALUES(?,?) ON CONFLICT(url) DO UPDATE SET retry_at=excluded.retry_at WHERE page_metadata_attempts.retry_at<=?',
+        "INSERT INTO page_metadata_attempts(url,retry_at) VALUES(?,?) ON CONFLICT(url) DO UPDATE SET retry_at=excluded.retry_at WHERE page_metadata_attempts.retry_at<=?",
       )
         .bind(url, now + 86400000, now)
         .run();
@@ -22,7 +22,7 @@ export async function enrichCapturedPages(env: Env) {
       try {
         await cachedPageMetadata(env, url);
       } catch {
-        console.warn('metadata.resolve_failed');
+        console.warn("metadata.resolve_failed");
       }
     }),
   );

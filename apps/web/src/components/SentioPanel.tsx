@@ -1,26 +1,32 @@
-import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { Button } from '@rodkisten/girassol/react';
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { culturalRegistry, confirmEmotions } from '../utils/cultural-registry';
-import { analyzeNoteEmotions } from '../utils/sentio';
+import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Button } from "@rodkisten/girassol/react";
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { culturalRegistry, confirmEmotions } from "../utils/cultural-registry";
+import { analyzeNoteEmotions } from "../utils/sentio";
 
 export function SentioPanel({ memory }: { memory: Memory }) {
-  const record = useLiveQuery(() => culturalRegistry.emotions.get(memory.id), [memory.id]);
+  const record = useLiveQuery(
+    () => culturalRegistry.emotions.get(memory.id),
+    [memory.id],
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [custom, setCustom] = useState('');
+  const [error, setError] = useState("");
+  const [custom, setCustom] = useState("");
   const confirmed = record?.confirmed ?? [];
   const labels = [
-    ...new Set([...(record?.suggestions.map((item) => item.label) ?? []), ...confirmed]),
+    ...new Set([
+      ...(record?.suggestions.map((item) => item.label) ?? []),
+      ...confirmed,
+    ]),
   ];
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
-    setError('');
+    setError("");
     try {
       await action();
     } catch {
-      setError('Não foi possível salvar a análise.');
+      setError("Não foi possível salvar a análise.");
     } finally {
       setBusy(false);
     }
@@ -29,13 +35,15 @@ export function SentioPanel({ memory }: { memory: Memory }) {
     <section className="space-y-3 rounded-lg border border-border p-3">
       <h2 className="text-sm font-semibold">Sentimentos</h2>
       <p className="text-xs text-muted-foreground">
-        Análise opcional neste dispositivo. Sugestões não representam diagnóstico nem substituem sua
-        interpretação.
+        Análise opcional neste dispositivo. Sugestões não representam
+        diagnóstico nem substituem sua interpretação.
       </p>
       <Button
         disabled={busy}
         variant="outline"
-        onClick={() => void run(() => analyzeNoteEmotions(memory, { enabled: true }))}
+        onClick={() =>
+          void run(() => analyzeNoteEmotions(memory, { enabled: true }))
+        }
       >
         Analisar esta nota
       </Button>
@@ -44,7 +52,7 @@ export function SentioPanel({ memory }: { memory: Memory }) {
           <Button
             key={label}
             size="sm"
-            variant={confirmed.includes(label) ? 'default' : 'outline'}
+            variant={confirmed.includes(label) ? "default" : "outline"}
             aria-pressed={confirmed.includes(label)}
             disabled={busy}
             onClick={() =>
@@ -70,7 +78,7 @@ export function SentioPanel({ memory }: { memory: Memory }) {
           if (label)
             void run(async () => {
               await confirmEmotions(memory.id, [...confirmed, label]);
-              setCustom('');
+              setCustom("");
             });
         }}
       >

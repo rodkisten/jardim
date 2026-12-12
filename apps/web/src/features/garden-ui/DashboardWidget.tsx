@@ -1,10 +1,16 @@
-import { GardenSortableCollection, GardenSortableItem } from './GardenSortableCollection';
-import type { GardenBlock } from './schema';
+import {
+  GardenSortableCollection,
+  GardenSortableItem,
+} from "./GardenSortableCollection";
+import type { GardenBlock } from "./schema";
 
-import { EditableText, EditableNumber } from './inline-editing';
-import { GardenCollectionAdd, GardenCollectionControls } from './GardenCollectionControls';
+import { EditableText, EditableNumber } from "./inline-editing";
+import {
+  GardenCollectionAdd,
+  GardenCollectionControls,
+} from "./GardenCollectionControls";
 
-type Dashboard = Extract<GardenBlock, { type: 'dashboard' }>;
+type Dashboard = Extract<GardenBlock, { type: "dashboard" }>;
 
 export function DashboardWidget({ block }: { block: Dashboard }) {
   return (
@@ -27,16 +33,25 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
                 min={1}
               />
               <p className="break-words text-xs text-muted-foreground">
-                <EditableText path={`metrics.${index}.title`} value={metric.title} />
+                <EditableText
+                  path={`metrics.${index}.title`}
+                  value={metric.title}
+                />
               </p>
               <p className="break-all text-xl font-semibold tabular-nums">
-                <EditableNumber path={`metrics.${index}.value`} value={metric.value} />
-                <EditableText path={`metrics.${index}.unit`} value={metric.unit ?? ''} />
+                <EditableNumber
+                  path={`metrics.${index}.value`}
+                  value={metric.value}
+                />
+                <EditableText
+                  path={`metrics.${index}.unit`}
+                  value={metric.unit ?? ""}
+                />
               </p>
               {metric.change !== undefined && (
                 <p className="text-xs tabular-nums text-muted-foreground">
-                  {metric.change > 0 ? '↑ +' : metric.change < 0 ? '↓ ' : ''}
-                  {metric.change.toLocaleString('pt-BR')}%
+                  {metric.change > 0 ? "↑ +" : metric.change < 0 ? "↓ " : ""}
+                  {metric.change.toLocaleString("pt-BR")}%
                 </p>
               )}
             </GardenSortableItem>
@@ -48,7 +63,11 @@ export function DashboardWidget({ block }: { block: Dashboard }) {
         items={block.metrics}
         max={12}
         label="Adicionar métrica"
-        create={() => ({ id: crypto.randomUUID(), title: 'Nova métrica', value: 0 })}
+        create={() => ({
+          id: crypto.randomUUID(),
+          title: "Nova métrica",
+          value: 0,
+        })}
       />
     </section>
   );

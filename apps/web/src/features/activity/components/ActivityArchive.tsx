@@ -1,16 +1,24 @@
-import { SurfaceLoading } from '../../../components/SurfaceState';
-import { TimelineMotion } from '../../../components/TimelineMotion';
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { ChevronDown, Database, FileJson2, Filter, Search } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
-import { ActivityStack } from './ActivityStack';
-import { activityStackKey } from '../lib/stack-key';
-import { feedStacks } from '../../../utils/feed-stacks';
-import { formatNumber } from '../lib/formatting';
-import type { ActivityRecord, Overview, ActivityPageData, Source } from '../lib/types';
-import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
-import { isPreview } from '../../../utils/preview';
+import { SurfaceLoading } from "../../../components/SurfaceState";
+import { TimelineMotion } from "../../../components/TimelineMotion";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ChevronDown, Database, FileJson2, Filter, Search } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { ActivityStack } from "./ActivityStack";
+import { activityStackKey } from "../lib/stack-key";
+import { feedStacks } from "../../../utils/feed-stacks";
+import { formatNumber } from "../lib/formatting";
+import type {
+  ActivityRecord,
+  Overview,
+  ActivityPageData,
+  Source,
+} from "../lib/types";
+import type {
+  InfiniteData,
+  UseInfiniteQueryResult,
+} from "@tanstack/react-query";
+import { isPreview } from "../../../utils/preview";
 
 export function ActivityArchive({
   items,
@@ -18,21 +26,30 @@ export function ActivityArchive({
   archive,
 }: {
   items: ActivityRecord[];
-  products: Overview['products'];
-  archive: UseInfiniteQueryResult<InfiniteData<ActivityPageData, unknown>, Error>;
+  products: Overview["products"];
+  archive: UseInfiniteQueryResult<
+    InfiniteData<ActivityPageData, unknown>,
+    Error
+  >;
 }) {
-  const navigate = useNavigate({ from: '/activity' });
-  const filters = useSearch({ from: '/activity' });
-  const [draft, setDraft] = useState(filters.q || '');
-  useEffect(() => setDraft(filters.q || ''), [filters.q]);
-  const dayFormat = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'});
+  const navigate = useNavigate({ from: "/activity" });
+  const filters = useSearch({ from: "/activity" });
+  const [draft, setDraft] = useState(filters.q || "");
+  useEffect(() => setDraft(filters.q || ""), [filters.q]);
+  const dayFormat = new Intl.DateTimeFormat("sv-SE", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
   const days = new Map<string, ActivityRecord[]>();
   for (const item of items) {
     const date = new Date(item.observedAt);
-    const key = Number.isNaN(date.getTime()) ? 'unknown' : dayFormat.format(date);
+    const key = Number.isNaN(date.getTime())
+      ? "unknown"
+      : dayFormat.format(date);
     const group = days.get(key) ?? [];
     group.push(item);
-    days.set(key,group);
+    days.set(key, group);
   }
   return (
     <section className="space-y-3">
@@ -50,7 +67,10 @@ export function ActivityArchive({
         onSubmit={(event) => {
           event.preventDefault();
           void navigate({
-            search: (old) => ({ ...old, q: draft.trim().slice(0, 100) || undefined }),
+            search: (old) => ({
+              ...old,
+              q: draft.trim().slice(0, 100) || undefined,
+            }),
           });
         }}
       >
@@ -75,10 +95,13 @@ export function ActivityArchive({
           <span className="sr-only">Filtrar origem</span>
           <select
             className="h-11 min-w-0 w-full truncate bg-transparent text-base outline-none sm:text-sm"
-            value={filters.source || ''}
+            value={filters.source || ""}
             onChange={(e) =>
               void navigate({
-                search: (old) => ({ ...old, source: (e.target.value as Source) || undefined }),
+                search: (old) => ({
+                  ...old,
+                  source: (e.target.value as Source) || undefined,
+                }),
               })
             }
           >
@@ -94,9 +117,14 @@ export function ActivityArchive({
           <span className="sr-only">Filtrar produto</span>
           <select
             className="h-11 min-w-0 w-full truncate bg-transparent text-base outline-none sm:text-sm"
-            value={filters.product || ''}
+            value={filters.product || ""}
             onChange={(e) =>
-              void navigate({ search: (old) => ({ ...old, product: e.target.value || undefined }) })
+              void navigate({
+                search: (old) => ({
+                  ...old,
+                  product: e.target.value || undefined,
+                }),
+              })
             }
           >
             <option value="">Produtos</option>
@@ -115,21 +143,39 @@ export function ActivityArchive({
           <FileJson2 className="mx-auto mb-3 size-7 text-muted-foreground" />
           <p className="font-medium">Nenhuma atividade encontrada</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            A captura pode ainda não ter sincronizado ou os filtros estão muito restritos.
+            A captura pode ainda não ter sincronizado ou os filtros estão muito
+            restritos.
           </p>
         </div>
       ) : (
         <div className="space-y-3" aria-label="Feed de atividades">
-          {[...days].map(([day,records])=><section key={day} data-date-snap={day} className="space-y-3">
-            <h3 className="feed-date-header border-b border-border py-2 text-sm font-medium capitalize text-muted-foreground">{day==='unknown'?'Data desconhecida':new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'))}</h3>
-            {feedStacks(records, activityStackKey, (item) => item.observedAt).map((stack) => (
-            <TimelineMotion
-              key={stack[0]!.id}
-              className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
-            >
-              <ActivityStack items={stack} />
-            </TimelineMotion>
-          ))}</section>)}
+          {[...days].map(([day, records]) => (
+            <section key={day} data-date-snap={day} className="space-y-3">
+              <h3 className="feed-date-header border-b border-border py-2 text-sm font-medium capitalize text-muted-foreground">
+                {day === "unknown"
+                  ? "Data desconhecida"
+                  : new Intl.DateTimeFormat("pt-BR", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    }).format(new Date(day + "T12:00:00Z"))}
+              </h3>
+              {feedStacks(
+                records,
+                activityStackKey,
+                (item) => item.observedAt,
+              ).map((stack) => (
+                <TimelineMotion
+                  key={stack[0]!.id}
+                  className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]"
+                >
+                  <ActivityStack items={stack} />
+                </TimelineMotion>
+              ))}
+            </section>
+          ))}
         </div>
       )}
       {archive.hasNextPage && (
@@ -139,7 +185,9 @@ export function ActivityArchive({
           disabled={archive.isFetchingNextPage}
           onClick={() => void archive.fetchNextPage()}
         >
-          {archive.isFetchingNextPage ? 'Carregando…' : 'Carregar mais atividades'}{' '}
+          {archive.isFetchingNextPage
+            ? "Carregando…"
+            : "Carregar mais atividades"}{" "}
           <ChevronDown className="size-4" />
         </Button>
       )}

@@ -1,33 +1,42 @@
-import { useGardenSyncConsent } from '../../garden-ui/state';
-import { setGardenSyncEnabled } from '../../../utils/garden-sync-consent';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { syncDB, stageCloudDeletion } from '../../../utils/cloud-sync';
-import { useState } from 'react';
-import { useAutoSyncConsent, setAutoSyncEnabled } from '../../../utils/cloud-sync-auto';
-import { captureLocalChanges } from '../../../utils/cloud-sync-capture';
-import { hydrateCloudRecords } from '../../../utils/cloud-sync-hydration';
-import { CloudConflictReview } from '../../../components/CloudConflictReview';
-import { Cloud, RefreshCw } from 'lucide-react';
-import { Button, Card, CardContent } from '@rodkisten/girassol/react';
-import { useCloudSync, stageLocalRecords } from '../../../utils/cloud-sync-orchestrator';
+import { useGardenSyncConsent } from "../../garden-ui/state";
+import { setGardenSyncEnabled } from "../../../utils/garden-sync-consent";
+import { useLiveQuery } from "dexie-react-hooks";
+import { syncDB, stageCloudDeletion } from "../../../utils/cloud-sync";
+import { useState } from "react";
+import {
+  useAutoSyncConsent,
+  setAutoSyncEnabled,
+} from "../../../utils/cloud-sync-auto";
+import { captureLocalChanges } from "../../../utils/cloud-sync-capture";
+import { hydrateCloudRecords } from "../../../utils/cloud-sync-hydration";
+import { CloudConflictReview } from "../../../components/CloudConflictReview";
+import { Cloud, RefreshCw } from "lucide-react";
+import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import {
+  useCloudSync,
+  stageLocalRecords,
+} from "../../../utils/cloud-sync-orchestrator";
 export function CloudSyncCenter() {
   const [consent, setConsent] = useState(false);
   const automatic = useAutoSyncConsent();
   const garden = useGardenSyncConsent();
   const [staging, setStaging] = useState(false);
-  const [message, setMessage] = useState('');
-  const { status, pending, conflicts, paused, cached, sync } = useCloudSync(true);
+  const [message, setMessage] = useState("");
+  const { status, pending, conflicts, paused, cached, sync } =
+    useCloudSync(true);
   const records = useLiveQuery(() => syncDB.baseline.toArray(), []);
-  const [deleteKey, setDeleteKey] = useState('');
+  const [deleteKey, setDeleteKey] = useState("");
   const busy = staging || sync.isPending;
-  async function stage(collection: 'astro_profiles' | 'oracle_prompts') {
+  async function stage(collection: "astro_profiles" | "oracle_prompts") {
     if (!consent || busy) return;
     setStaging(true);
     try {
       const count = await stageLocalRecords(collection);
-      setMessage(count + ' registros preparados neste dispositivo.');
+      setMessage(count + " registros preparados neste dispositivo.");
     } catch {
-      setMessage('Não foi possível preparar todos os registros. Consulte a fila.');
+      setMessage(
+        "Não foi possível preparar todos os registros. Consulte a fila.",
+      );
     } finally {
       setStaging(false);
     }
@@ -36,9 +45,9 @@ export function CloudSyncCenter() {
     if (!consent || busy) return;
     setStaging(true);
     try {
-      setMessage((await captureLocalChanges()) + ' alterações preparadas.');
+      setMessage((await captureLocalChanges()) + " alterações preparadas.");
     } catch {
-      setMessage('Não foi possível preparar alterações.');
+      setMessage("Não foi possível preparar alterações.");
     } finally {
       setStaging(false);
     }
@@ -50,18 +59,20 @@ export function CloudSyncCenter() {
       const r = await hydrateCloudRecords();
       setMessage(
         r.imported +
-          ' importados; ' +
+          " importados; " +
           r.updated +
-          ' atualizados; ' +
+          " atualizados; " +
           r.divergent +
-          ' divergentes; ' +
+          " divergentes; " +
           r.skipped +
-          ' preservados; ' +
+          " preservados; " +
           r.invalid +
-          ' inválidos.',
+          " inválidos.",
       );
     } catch {
-      setMessage('Restauração interrompida. Registros existentes foram preservados.');
+      setMessage(
+        "Restauração interrompida. Registros existentes foram preservados.",
+      );
     } finally {
       setStaging(false);
     }
@@ -75,10 +86,10 @@ export function CloudSyncCenter() {
             <h2 className="font-semibold">Jardim Cloud</h2>
             <p className="text-sm text-muted-foreground">
               {status.isPending
-                ? 'Verificando conexão…'
+                ? "Verificando conexão…"
                 : status.data?.ready
-                  ? 'Banco conectado'
-                  : 'Banco indisponível'}
+                  ? "Banco conectado"
+                  : "Banco indisponível"}
             </p>
           </div>
           <Button
@@ -94,18 +105,23 @@ export function CloudSyncCenter() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border border-border p-3">
             <p className="text-xs text-muted-foreground">Pendências</p>
-            <p className="text-xl font-semibold tabular-nums">{pending ?? '…'}</p>
+            <p className="text-xl font-semibold tabular-nums">
+              {pending ?? "…"}
+            </p>
           </div>
           <div className="rounded-lg border border-border p-3">
             <p className="text-xs text-muted-foreground">Conflitos</p>
-            <p className="text-xl font-semibold tabular-nums">{conflicts ?? '…'}</p>
+            <p className="text-xl font-semibold tabular-nums">
+              {conflicts ?? "…"}
+            </p>
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Modo experimental: prepara cópias dos perfis Astro e prompts dos oráculos. O envio
-          armazena esses dados no Neon. Registros recebidos ficam em cache separado. A restauração
-          manual importa registros ausentes e aplica atualizações quando a versão local coincide com
-          a última versão sincronizada.
+          Modo experimental: prepara cópias dos perfis Astro e prompts dos
+          oráculos. O envio armazena esses dados no Neon. Registros recebidos
+          ficam em cache separado. A restauração manual importa registros
+          ausentes e aplica atualizações quando a versão local coincide com a
+          última versão sincronizada.
         </p>
         <label className="flex items-start gap-2 text-sm">
           <input
@@ -115,15 +131,15 @@ export function CloudSyncCenter() {
             disabled={busy}
             onChange={(event) => setConsent(event.target.checked)}
           />
-          Autorizo preparar, enviar e reconciliar os dados selecionados, incluindo dados de
-          nascimento e instruções pessoais.
+          Autorizo preparar, enviar e reconciliar os dados selecionados,
+          incluindo dados de nascimento e instruções pessoais.
         </label>
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="outline"
             disabled={!consent || busy}
-            onClick={() => void stage('astro_profiles')}
+            onClick={() => void stage("astro_profiles")}
           >
             Preparar Astro
           </Button>
@@ -131,7 +147,7 @@ export function CloudSyncCenter() {
             type="button"
             variant="outline"
             disabled={!consent || busy}
-            onClick={() => void stage('oracle_prompts')}
+            onClick={() => void stage("oracle_prompts")}
           >
             Preparar prompts
           </Button>
@@ -140,25 +156,27 @@ export function CloudSyncCenter() {
           type="button"
           disabled={!consent || busy || !status.data?.ready}
           onClick={() => {
-            setMessage('');
+            setMessage("");
             sync.mutate();
           }}
         >
-          {sync.isPending ? 'Sincronizando…' : 'Sincronizar fila'}
+          {sync.isPending ? "Sincronizando…" : "Sincronizar fila"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {message ||
             (sync.isError
-              ? 'Sincronização interrompida. A fila permanece neste dispositivo.'
+              ? "Sincronização interrompida. A fila permanece neste dispositivo."
               : sync.data
                 ? sync.data.unavailable
-                  ? 'Bloqueio entre abas indisponível; envio não realizado.'
+                  ? "Bloqueio entre abas indisponível; envio não realizado."
                   : sync.data.sent +
-                    ' enviados; ' +
+                    " enviados; " +
                     sync.data.conflicts +
-                    ' novos conflitos. ' +
-                    (sync.data.complete ? 'Leitura concluída.' : 'Leitura parcial.')
-                : '')}
+                    " novos conflitos. " +
+                    (sync.data.complete
+                      ? "Leitura concluída."
+                      : "Leitura parcial.")
+                : "")}
         </p>
         <Button
           type="button"
@@ -186,14 +204,15 @@ export function CloudSyncCenter() {
               try {
                 setAutoSyncEnabled(event.target.checked);
               } catch {
-                setMessage('Não foi possível salvar a autorização.');
+                setMessage("Não foi possível salvar a autorização.");
               }
             }}
           />
-          Autorizo sincronização automática bidirecional dos perfis Astro e prompts: enviar
-          alterações reconhecidas, baixar registros e aplicar atualizações remotas seguras aos dados
-          locais enquanto o Jardim estiver aberto. A autorização anterior precisa ser renovada.
-          Desative a qualquer momento; pedidos já enviados podem terminar.
+          Autorizo sincronização automática bidirecional dos perfis Astro e
+          prompts: enviar alterações reconhecidas, baixar registros e aplicar
+          atualizações remotas seguras aos dados locais enquanto o Jardim
+          estiver aberto. A autorização anterior precisa ser renovada. Desative
+          a qualquer momento; pedidos já enviados podem terminar.
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input
@@ -205,24 +224,25 @@ export function CloudSyncCenter() {
               try {
                 setGardenSyncEnabled(event.target.checked);
               } catch {
-                setMessage('Não foi possível salvar a autorização dos cards.');
+                setMessage("Não foi possível salvar a autorização dos cards.");
               }
             }}
           />
-          Sincronizar também as respostas dos cards Garden UI (checklists, contadores e formulários,
-          incluindo texto pessoal). Quando ativo, o envio manual ou automático usa a mesma fila
-          privada. Desative a qualquer momento.
+          Sincronizar também as respostas dos cards Garden UI (checklists,
+          contadores e formulários, incluindo texto pessoal). Quando ativo, o
+          envio manual ou automático usa a mesma fila privada. Desative a
+          qualquer momento.
         </label>
         <div className="grid grid-cols-2 gap-2 text-sm">
-          <p>Pausados: {paused ?? '…'}</p>
-          <p>Registros em cache: {cached ?? '…'}</p>
+          <p>Pausados: {paused ?? "…"}</p>
+          <p>Registros em cache: {cached ?? "…"}</p>
         </div>
         <details className="space-y-2 rounded-lg border border-border p-3">
           <summary>Excluir cópia da nuvem</summary>
           <p className="text-xs text-muted-foreground">
-            Cria uma exclusão versionada na nuvem. A cópia local deste dispositivo permanece
-            preservada. Outros dispositivos podem aplicar a exclusão se não houver alterações
-            locais.
+            Cria uma exclusão versionada na nuvem. A cópia local deste
+            dispositivo permanece preservada. Outros dispositivos podem aplicar
+            a exclusão se não houver alterações locais.
           </p>
           <select
             aria-label="Registro para excluir"
@@ -235,7 +255,8 @@ export function CloudSyncCenter() {
               ?.filter(
                 (row) =>
                   !row.deleted &&
-                  (row.collection === 'astro_profiles' || row.collection === 'oracle_prompts'),
+                  (row.collection === "astro_profiles" ||
+                    row.collection === "oracle_prompts"),
               )
               .map((row) => (
                 <option
@@ -252,20 +273,22 @@ export function CloudSyncCenter() {
             disabled={!consent || busy || !deleteKey}
             onClick={async () => {
               const row = records?.find(
-                (record) => JSON.stringify([record.collection, record.id]) === deleteKey,
+                (record) =>
+                  JSON.stringify([record.collection, record.id]) === deleteKey,
               );
               if (
                 !row ||
-                (row.collection !== 'astro_profiles' && row.collection !== 'oracle_prompts')
+                (row.collection !== "astro_profiles" &&
+                  row.collection !== "oracle_prompts")
               )
                 return;
               setStaging(true);
               try {
                 await stageCloudDeletion(row.collection, row.id);
-                setDeleteKey('');
-                setMessage('Exclusão preparada na fila.');
+                setDeleteKey("");
+                setMessage("Exclusão preparada na fila.");
               } catch {
-                setMessage('Não foi possível preparar a exclusão.');
+                setMessage("Não foi possível preparar a exclusão.");
               } finally {
                 setStaging(false);
               }

@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react';
-import type { GardenBlock } from './schema';
+import { useEffect, useState } from "react";
+import type { GardenBlock } from "./schema";
 
 function formatTime(seconds: number) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const rest = seconds % 60;
-  return [hours, minutes, rest].map((value) => String(value).padStart(2, '0')).join(':');
+  return [hours, minutes, rest]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
 }
 
-export function TimerWidget({ block }: { block: Extract<GardenBlock, { type: 'timer' }> }) {
+export function TimerWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "timer" }>;
+}) {
   const [remaining, setRemaining] = useState(block.seconds * 1000);
   const [deadline, setDeadline] = useState<number | null>(null);
   useEffect(() => {
@@ -36,7 +42,10 @@ export function TimerWidget({ block }: { block: Extract<GardenBlock, { type: 'ti
   return (
     <section className="space-y-3 rounded-xl border border-border p-3">
       <h3 className="text-sm font-medium">{block.title}</h3>
-      <p role="timer" className="text-center text-3xl font-semibold tabular-nums">
+      <p
+        role="timer"
+        className="text-center text-3xl font-semibold tabular-nums"
+      >
         {formatTime(Math.ceil(remaining / 1000))}
       </p>
       <progress
@@ -52,7 +61,7 @@ export function TimerWidget({ block }: { block: Extract<GardenBlock, { type: 'ti
           onClick={toggle}
           className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-40"
         >
-          {deadline !== null ? 'Pausar' : 'Iniciar'}
+          {deadline !== null ? "Pausar" : "Iniciar"}
         </button>
         <button
           type="button"
@@ -63,7 +72,11 @@ export function TimerWidget({ block }: { block: Extract<GardenBlock, { type: 'ti
         </button>
       </div>
       <p role="status" className="text-center text-xs text-muted-foreground">
-        {remaining === 0 ? 'Tempo encerrado' : deadline !== null ? 'Executando' : 'Parado'}
+        {remaining === 0
+          ? "Tempo encerrado"
+          : deadline !== null
+            ? "Executando"
+            : "Parado"}
       </p>
     </section>
   );

@@ -1,19 +1,23 @@
-import { useEffect, useRef } from 'react';
-import { reportDuration } from '../../../app/observability/performance';
-import '../../../components/media-motion.css';
-import { memoryTransitionEnabled } from '../../../utils/memory-transition';
-import { SurfaceReveal } from '../../../components/SurfaceState';
-import { ArrowLeft } from 'lucide-react';
-import { Link, useSearch } from '@tanstack/react-router';
-import { useMemoryDetail } from '../hooks/useMemoryDetail';
-import { MemoryDetailBody } from '../components/MemoryDetailBody';
-import { MemoryNeighbors } from '../components/MemoryNeighbors';
+import { useEffect, useRef } from "react";
+import { reportDuration } from "../../../app/observability/performance";
+import "../../../components/media-motion.css";
+import { memoryTransitionEnabled } from "../../../utils/memory-transition";
+import { SurfaceReveal } from "../../../components/SurfaceState";
+import { ArrowLeft } from "lucide-react";
+import { Link, useSearch } from "@tanstack/react-router";
+import { useMemoryDetail } from "../hooks/useMemoryDetail";
+import { MemoryDetailBody } from "../components/MemoryDetailBody";
+import { MemoryNeighbors } from "../components/MemoryNeighbors";
 export function MemoryDetail({ id }: { id: string }) {
-  const { mode } = useSearch({ from: '/memories/$id' });
-  const editing = mode === 'edit';
+  const { mode } = useSearch({ from: "/memories/$id" });
+  const editing = mode === "edit";
   const model = useMemoryDetail(id);
   const { loading, error, memory, hashtagIndex, context } = model;
-  const measurement = useRef<{ id: string; start: number; reported: boolean } | null>(null);
+  const measurement = useRef<{
+    id: string;
+    start: number;
+    reported: boolean;
+  } | null>(null);
   useEffect(() => {
     if (measurement.current?.id !== id) {
       measurement.current = { id, start: performance.now(), reported: false };
@@ -23,7 +27,7 @@ export function MemoryDetail({ id }: { id: string }) {
     const frame = requestAnimationFrame(() => {
       if (current.reported) return;
       current.reported = true;
-      reportDuration('memory.open', current.start, Boolean(error || !memory));
+      reportDuration("memory.open", current.start, Boolean(error || !memory));
     });
     return () => cancelAnimationFrame(frame);
   }, [id, loading, error, memory]);

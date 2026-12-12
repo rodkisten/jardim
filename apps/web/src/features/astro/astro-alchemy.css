@@ -1,13 +1,13 @@
-[data-element='0'] {
+[data-element="0"] {
   --element: #e28a64;
 }
-[data-element='1'] {
+[data-element="1"] {
   --element: #a0bd82;
 }
-[data-element='2'] {
+[data-element="2"] {
   --element: #bca4e9;
 }
-[data-element='3'] {
+[data-element="3"] {
   --element: #83b5e8;
 }
 .alchemy-spectrum {
@@ -38,8 +38,8 @@
 .alchemy-card {
   background: color-mix(in srgb, var(--element) 9%, var(--card));
 }
-.alchemy-card[aria-pressed='true'],
-.alchemy-mode[aria-pressed='true'] {
+.alchemy-card[aria-pressed="true"],
+.alchemy-mode[aria-pressed="true"] {
   border-color: var(--jardim-brand-readable);
   box-shadow: inset 0 0 0 1px var(--jardim-brand-readable);
 }

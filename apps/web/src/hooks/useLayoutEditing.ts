@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 let editing = false;
 const listeners = new Set<() => void>();
 function subscribe(fn: () => void) {

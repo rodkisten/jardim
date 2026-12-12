@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { SpotifyTimelineRow } from '../../../../components/SpotifyTimelineRow';
+import { useState } from "react";
+import { SpotifyTimelineRow } from "../../../../components/SpotifyTimelineRow";
 
 export function MemoryTrackList({ tracks }: { tracks: string[] }) {
   const [expanded, setExpanded] = useState(false);
@@ -17,7 +17,7 @@ export function MemoryTrackList({ tracks }: { tracks: string[] }) {
           className="w-full rounded-md py-2 text-xs font-medium text-primary"
           onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? 'Mostrar menos' : `Ver mais ${tracks.length - 3} músicas`}
+          {expanded ? "Mostrar menos" : `Ver mais ${tracks.length - 3} músicas`}
         </button>
       )}
     </div>

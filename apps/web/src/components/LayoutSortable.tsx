@@ -5,18 +5,18 @@ import {
   KeyboardSensor,
   useSensor,
   useSensors,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   SortableContext,
   useSortable,
   arrayMove,
   sortableKeyboardCoordinates,
   rectSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
-import './layout-sortable.css';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import "./layout-sortable.css";
 export function LayoutSortable<T extends string>({
   order,
   onChange,
@@ -29,12 +29,15 @@ export function LayoutSortable<T extends string>({
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
     if (!dragging) return;
-    document.documentElement.classList.add('jardim-layout-dragging');
-    return () => document.documentElement.classList.remove('jardim-layout-dragging');
+    document.documentElement.classList.add("jardim-layout-dragging");
+    return () =>
+      document.documentElement.classList.remove("jardim-layout-dragging");
   }, [dragging]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
   return (
     <DndContext
@@ -63,7 +66,7 @@ export function LayoutItem({
   id,
   label,
   children,
-  className = '',
+  className = "",
   enabled = true,
   compact = false,
 }: {
@@ -90,9 +93,9 @@ export function LayoutItem({
         transform: CSS.Translate.toString(transform),
         transition,
         zIndex: isDragging ? 20 : undefined,
-        position: 'relative',
+        position: "relative",
       }}
-      className={`${className} ${enabled ? 'jardim-layout-editable' : ''}`}
+      className={`${className} ${enabled ? "jardim-layout-editable" : ""}`}
     >
       {enabled && (
         <button
@@ -100,8 +103,8 @@ export function LayoutItem({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          aria-label={'Arrastar ' + label}
-          className={`jardim-layout-handle mb-1 inline-flex max-w-full touch-none select-none cursor-grab items-center justify-center gap-1 rounded-md border border-border bg-background text-xs text-muted-foreground active:cursor-grabbing ${compact ? 'w-full px-0 py-1' : 'px-2 py-2'}`}
+          aria-label={"Arrastar " + label}
+          className={`jardim-layout-handle mb-1 inline-flex max-w-full touch-none select-none cursor-grab items-center justify-center gap-1 rounded-md border border-border bg-background text-xs text-muted-foreground active:cursor-grabbing ${compact ? "w-full px-0 py-1" : "px-2 py-2"}`}
         >
           <GripVertical className="size-4 shrink-0" />
           {!compact && <span className="truncate">{label}</span>}

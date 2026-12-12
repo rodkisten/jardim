@@ -1,1 +1,1 @@
-export * from '@rodkisten/jardim-contracts/overview';
+export * from "@rodkisten/jardim-contracts/overview";

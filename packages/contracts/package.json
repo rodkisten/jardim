@@ -3,14 +3,14 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "dependencies": {
-    "zod": "4.6.7"
+  "exports": {
+    ".": "./src/index.ts",
+    "./overview": "./src/overview.ts"
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json"
   },
-  "exports": {
-    ".": "./src/index.ts",
-    "./overview": "./src/overview.ts"
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

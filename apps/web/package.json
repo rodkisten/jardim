@@ -3,6 +3,12 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts",
+    "dev": "vite --config ../../vite.config.ts --host 0.0.0.0",
+    "dev:react": "vite --config ../../vite.config.ts --host 0.0.0.0",
+    "build:react": "vite build --config ../../vite.config.ts"
+  },
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@codemirror/commands": "^6.11.2",
@@ -26,11 +32,11 @@
     "@rodkisten/jardim-local-db": "workspace:*",
     "@sentry/react": "^11.24.0",
     "@tailwindcss/typography": "0.5.20",
-    "@tesseract.js-data/eng": "1.0.0",
-    "@tesseract.js-data/por": "1.0.0",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-virtual": "3.14.28",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/por": "1.0.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-character-count": "3.35.0",
     "@tiptap/extension-highlight": "3.35.0",
@@ -86,12 +92,6 @@
     "wavesurfer.js": "8.1.1",
     "workbox-window": "^7.4.0",
     "zod": "4.6.7"
-  },
-  "scripts": {
-    "build": "vite build --config ../../vite.config.ts",
-    "dev": "vite --config ../../vite.config.ts --host 0.0.0.0",
-    "dev:react": "vite --config ../../vite.config.ts --host 0.0.0.0",
-    "build:react": "vite build --config ../../vite.config.ts"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

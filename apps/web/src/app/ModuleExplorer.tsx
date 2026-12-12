@@ -1,14 +1,17 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { Compass, MoonStar, BookOpen, Heart, Settings } from 'lucide-react';
-import { useModules } from '../hooks/useModules';
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Compass, MoonStar, BookOpen, Heart, Settings } from "lucide-react";
+import { useModules } from "../hooks/useModules";
 
 export function ModuleExplorer({ exploring }: { exploring: boolean }) {
   const preferences = useModules();
   const navigate = useNavigate();
   const toggleExplorer = () =>
     void navigate({
-      to: '.',
-      search: (old) => ({ ...old, overlay: exploring ? undefined : ('modules' as const) }),
+      to: ".",
+      search: (old) => ({
+        ...old,
+        overlay: exploring ? undefined : ("modules" as const),
+      }),
     });
   return (
     <div className="jardim-explore fixed">
@@ -49,7 +52,7 @@ export function ModuleExplorer({ exploring }: { exploring: boolean }) {
           )}
           <Link
             to="/settings"
-            search={{ section: 'organization' }}
+            search={{ section: "organization" }}
             className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
           >
             <Settings className="size-4 text-primary" /> Organizar módulos

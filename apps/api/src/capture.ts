@@ -1,7 +1,7 @@
-import { enqueueMedia } from './media-enrichment';
-import { z } from '@rodkisten/jardim-contracts';
-import { hash } from './auth';
-import { youtubeVideo } from '@rodkisten/jardim-capture';
+import { enqueueMedia } from "./media-enrichment";
+import { z } from "@rodkisten/jardim-contracts";
+import { hash } from "./auth";
+import { youtubeVideo } from "@rodkisten/jardim-capture";
 
 const MAX_BATCH_EVENTS = 500;
 const MAX_TITLE_LEN = 500;
@@ -29,7 +29,9 @@ const Event = z
     title: z.string().trim().min(1).max(MAX_TITLE_LEN),
     observedAt: z.iso.datetime(),
     url: z.string().trim().min(1).max(MAX_URL_LEN),
-    source: z.enum(['google_my_activity', 'youtube_history', 'imdb', 'netflix']).optional(),
+    source: z
+      .enum(["google_my_activity", "youtube_history", "imdb", "netflix"])
+      .optional(),
     product: z.string().trim().min(1).max(120).optional(),
     detail: z.string().trim().min(1).max(1000).optional(),
     isPotentiallyTruncated: z.boolean().optional(),
@@ -37,7 +39,9 @@ const Event = z
   })
   .strict();
 
-const Batch = z.object({ events: z.array(Event).min(1).max(MAX_BATCH_EVENTS) }).strict();
+const Batch = z
+  .object({ events: z.array(Event).min(1).max(MAX_BATCH_EVENTS) })
+  .strict();
 
 type RichIssue = {
   index: number | null;
@@ -50,18 +54,21 @@ type RichIssue = {
 };
 
 function sanitizePreview(value: unknown): unknown {
-  if (typeof value === 'string') {
-    return value.length > 140 ? value.slice(0, 140) + `… (${value.length} chars)` : value;
+  if (typeof value === "string") {
+    return value.length > 140
+      ? value.slice(0, 140) + `… (${value.length} chars)`
+      : value;
   }
   if (Array.isArray(value)) return `Array(${value.length})`;
-  if (value && typeof value === 'object') return Object.keys(value);
+  if (value && typeof value === "object") return Object.keys(value);
   return value;
 }
 
 function getNestedValue(root: unknown, path: PropertyKey[]): unknown {
   let cursor: unknown = root;
   for (const segment of path) {
-    if (cursor === null || cursor === undefined || typeof cursor !== 'object') return undefined;
+    if (cursor === null || cursor === undefined || typeof cursor !== "object")
+      return undefined;
     cursor = (cursor as Record<PropertyKey, unknown>)[segment];
   }
   return cursor;
@@ -69,24 +76,30 @@ function getNestedValue(root: unknown, path: PropertyKey[]): unknown {
 
 function formatZodBatchErrors(input: unknown, error: z.ZodError): RichIssue[] {
   const rawEvents =
-    input && typeof input === 'object' && Array.isArray((input as { events?: unknown }).events)
-      ? ((input as { events: unknown[] }).events as Array<Record<string, unknown>>)
+    input &&
+    typeof input === "object" &&
+    Array.isArray((input as { events?: unknown }).events)
+      ? ((input as { events: unknown[] }).events as Array<
+          Record<string, unknown>
+        >)
       : [];
 
   return error.issues.slice(0, 20).map((issue) => {
     const path = issue.path;
-    const isEventPath = path[0] === 'events' && typeof path[1] === 'number';
+    const isEventPath = path[0] === "events" && typeof path[1] === "number";
     const index = isEventPath ? (path[1] as number) : null;
     const eventObj = index !== null ? rawEvents[index] : undefined;
-    const fieldPath = isEventPath ? path.slice(2).join('.') || 'event' : path.join('.') || 'body';
+    const fieldPath = isEventPath
+      ? path.slice(2).join(".") || "event"
+      : path.join(".") || "body";
 
     return {
       index,
-      id: typeof eventObj?.id === 'string' ? eventObj.id : null,
+      id: typeof eventObj?.id === "string" ? eventObj.id : null,
       title:
-        typeof eventObj?.title === 'string'
+        typeof eventObj?.title === "string"
           ? eventObj.title.slice(0, 80)
-          : typeof eventObj?.detail === 'string'
+          : typeof eventObj?.detail === "string"
             ? eventObj.detail.slice(0, 80)
             : null,
       field: fieldPath,
@@ -107,11 +120,11 @@ function validateDomainRules(
     title: event.title.slice(0, 80),
   };
 
-  if (event.mediaMetadata && event.source !== 'imdb') {
+  if (event.mediaMetadata && event.source !== "imdb") {
     return {
       ...base,
-      field: 'mediaMetadata',
-      code: 'UNEXPECTED_MEDIA_METADATA',
+      field: "mediaMetadata",
+      code: "UNEXPECTED_MEDIA_METADATA",
       reason: 'mediaMetadata só é permitido quando source === "imdb".',
       received: event.source ?? null,
     };
@@ -120,19 +133,19 @@ function validateDomainRules(
   if (Date.parse(event.observedAt) > Date.now() + 300000) {
     return {
       ...base,
-      field: 'observedAt',
-      code: 'FUTURE_TIMESTAMP',
-      reason: 'Data observedAt está mais de 5 minutos no futuro.',
+      field: "observedAt",
+      code: "FUTURE_TIMESTAMP",
+      reason: "Data observedAt está mais de 5 minutos no futuro.",
       received: event.observedAt,
     };
   }
 
-  if (event.source === 'imdb') {
-    if (event.product !== 'IMDb') {
+  if (event.source === "imdb") {
+    if (event.product !== "IMDb") {
       return {
         ...base,
-        field: 'product',
-        code: 'INVALID_IMDB_PRODUCT',
+        field: "product",
+        code: "INVALID_IMDB_PRODUCT",
         reason: 'Para source "imdb", product deve ser exatamente "IMDb".',
         received: event.product ?? null,
       };
@@ -140,29 +153,30 @@ function validateDomainRules(
     if (!event.detail) {
       return {
         ...base,
-        field: 'detail',
-        code: 'MISSING_DETAIL',
-        reason: 'Campo detail é obrigatório para eventos IMDb.',
+        field: "detail",
+        code: "MISSING_DETAIL",
+        reason: "Campo detail é obrigatório para eventos IMDb.",
       };
     }
     if (!/^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/.test(event.url)) {
       return {
         ...base,
-        field: 'url',
-        code: 'INVALID_IMDB_URL',
-        reason: 'URL IMDb deve seguir o formato https://www.imdb.com/title/tt1234567/.',
+        field: "url",
+        code: "INVALID_IMDB_URL",
+        reason:
+          "URL IMDb deve seguir o formato https://www.imdb.com/title/tt1234567/.",
         received: event.url,
       };
     }
     return null;
   }
 
-  if (event.source === 'netflix') {
-    if (event.product !== 'Netflix') {
+  if (event.source === "netflix") {
+    if (event.product !== "Netflix") {
       return {
         ...base,
-        field: 'product',
-        code: 'INVALID_NETFLIX_PRODUCT',
+        field: "product",
+        code: "INVALID_NETFLIX_PRODUCT",
         reason: 'Para source "netflix", product deve ser exatamente "Netflix".',
         received: event.product ?? null,
       };
@@ -170,38 +184,45 @@ function validateDomainRules(
     if (!event.detail) {
       return {
         ...base,
-        field: 'detail',
-        code: 'MISSING_DETAIL',
-        reason: 'Campo detail é obrigatório para eventos Netflix.',
+        field: "detail",
+        code: "MISSING_DETAIL",
+        reason: "Campo detail é obrigatório para eventos Netflix.",
       };
     }
-    if (!/^https:\/\/www\.netflix\.com\/(viewingactivity|watch\/\d+)$/.test(event.url)) {
+    if (
+      !/^https:\/\/www\.netflix\.com\/(viewingactivity|watch\/\d+)$/.test(
+        event.url,
+      )
+    ) {
       return {
         ...base,
-        field: 'url',
-        code: 'INVALID_NETFLIX_URL',
-        reason: 'URL Netflix deve ser /viewingactivity ou /watch/<id>.',
+        field: "url",
+        code: "INVALID_NETFLIX_URL",
+        reason: "URL Netflix deve ser /viewingactivity ou /watch/<id>.",
         received: event.url,
       };
     }
     return null;
   }
 
-  if (event.source === 'youtube_history') {
+  if (event.source === "youtube_history") {
     if (!event.product || !event.detail) {
       return {
         ...base,
-        field: !event.product ? 'product' : 'detail',
-        code: 'MISSING_YOUTUBE_FIELDS',
-        reason: 'Eventos youtube_history exigem product e detail preenchidos.',
+        field: !event.product ? "product" : "detail",
+        code: "MISSING_YOUTUBE_FIELDS",
+        reason: "Eventos youtube_history exigem product e detail preenchidos.",
       };
     }
-    if (event.url !== 'https://myactivity.google.com/myactivity' && !event.video) {
+    if (
+      event.url !== "https://myactivity.google.com/myactivity" &&
+      !event.video
+    ) {
       return {
         ...base,
-        field: 'url',
-        code: 'INVALID_YOUTUBE_URL',
-        reason: 'URL não reconhecida como vídeo válido do YouTube.',
+        field: "url",
+        code: "INVALID_YOUTUBE_URL",
+        reason: "URL não reconhecida como vídeo válido do YouTube.",
         received: event.url,
       };
     }
@@ -212,18 +233,20 @@ function validateDomainRules(
     if (!event.video) {
       return {
         ...base,
-        field: 'url',
-        code: 'MISSING_SOURCE_OR_VIDEO',
-        reason: 'Eventos sem "source" explícito precisam ter uma URL de vídeo do YouTube válida.',
+        field: "url",
+        code: "MISSING_SOURCE_OR_VIDEO",
+        reason:
+          'Eventos sem "source" explícito precisam ter uma URL de vídeo do YouTube válida.',
         received: event.url,
       };
     }
     if (event.product || event.detail) {
       return {
         ...base,
-        field: event.product ? 'product' : 'detail',
-        code: 'UNEXPECTED_FIELDS_WITHOUT_SOURCE',
-        reason: 'Eventos legados sem "source" não devem enviar "product" nem "detail".',
+        field: event.product ? "product" : "detail",
+        code: "UNEXPECTED_FIELDS_WITHOUT_SOURCE",
+        reason:
+          'Eventos legados sem "source" não devem enviar "product" nem "detail".',
       };
     }
     return null;
@@ -233,40 +256,46 @@ function validateDomainRules(
   if (!event.product || !event.detail) {
     return {
       ...base,
-      field: !event.product ? 'product' : 'detail',
-      code: 'MISSING_ACTIVITY_FIELDS',
-      reason: 'Eventos google_my_activity exigem product e detail preenchidos.',
+      field: !event.product ? "product" : "detail",
+      code: "MISSING_ACTIVITY_FIELDS",
+      reason: "Eventos google_my_activity exigem product e detail preenchidos.",
     };
   }
 
   try {
     const parsedUrl = new URL(event.url);
-    if (parsedUrl.protocol !== 'https:') {
+    if (parsedUrl.protocol !== "https:") {
       return {
         ...base,
-        field: 'url',
-        code: 'INSECURE_URL_PROTOCOL',
-        reason: 'Apenas URLs HTTPS são aceitas.',
+        field: "url",
+        code: "INSECURE_URL_PROTOCOL",
+        reason: "Apenas URLs HTTPS são aceitas.",
         received: event.url,
       };
     }
     // Only recognized YouTube videos may carry query parameters; storage uses their canonical URL.
     const hasPrivateQuery = !event.video && parsedUrl.search;
-    if (parsedUrl.username || parsedUrl.password || parsedUrl.hash || hasPrivateQuery) {
+    if (
+      parsedUrl.username ||
+      parsedUrl.password ||
+      parsedUrl.hash ||
+      hasPrivateQuery
+    ) {
       return {
         ...base,
-        field: 'url',
-        code: 'UNSAFE_URL_PARTS',
-        reason: 'URL não pode conter credenciais, fragmento (#hash) ou parâmetros privados.',
+        field: "url",
+        code: "UNSAFE_URL_PARTS",
+        reason:
+          "URL não pode conter credenciais, fragmento (#hash) ou parâmetros privados.",
         received: sanitizePreview(event.url),
       };
     }
   } catch {
     return {
       ...base,
-      field: 'url',
-      code: 'MALFORMED_URL',
-      reason: 'URL malformada.',
+      field: "url",
+      code: "MALFORMED_URL",
+      reason: "URL malformada.",
       received: sanitizePreview(event.url),
     };
   }
@@ -276,27 +305,30 @@ function validateDomainRules(
 
 /** Device credentials authorize append-only capture, never reading the private diary. */
 export async function ingest(request: Request, env: Env, text: string) {
-  const token = request.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  const token = request.headers
+    .get("authorization")
+    ?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
   if (!token) {
     return Response.json(
       {
-        code: 'MISSING_OR_MALFORMED_TOKEN',
-        error: 'Dispositivo não autorizado: cabeçalho Authorization Bearer inválido.',
+        code: "MISSING_OR_MALFORMED_TOKEN",
+        error:
+          "Dispositivo não autorizado: cabeçalho Authorization Bearer inválido.",
       },
       { status: 401 },
     );
   }
 
   const device = await env.DB.prepare(
-    'SELECT id FROM capture_devices WHERE token_hash=? AND revoked_at IS NULL',
+    "SELECT id FROM capture_devices WHERE token_hash=? AND revoked_at IS NULL",
   )
     .bind(await hash(token))
     .first<{ id: string }>();
   if (!device) {
     return Response.json(
       {
-        code: 'DEVICE_NOT_FOUND_OR_REVOKED',
-        error: 'Dispositivo revogado ou token inexistente.',
+        code: "DEVICE_NOT_FOUND_OR_REVOKED",
+        error: "Dispositivo revogado ou token inexistente.",
       },
       { status: 401 },
     );
@@ -308,9 +340,9 @@ export async function ingest(request: Request, env: Env, text: string) {
   } catch (err) {
     return Response.json(
       {
-        code: 'INVALID_JSON',
-        error: 'JSON inválido no corpo da requisição.',
-        detail: err instanceof Error ? err.message : 'Parse error',
+        code: "INVALID_JSON",
+        error: "JSON inválido no corpo da requisição.",
+        detail: err instanceof Error ? err.message : "Parse error",
       },
       { status: 400 },
     );
@@ -321,11 +353,11 @@ export async function ingest(request: Request, env: Env, text: string) {
     const issues = formatZodBatchErrors(input, parsed.error);
     const first = issues[0];
     const summary = first
-      ? `Eventos inválidos (${issues.length} erro(s)): ${first.index !== null ? `evento #${first.index} ` : ''}[${first.field}] ${first.reason}`
-      : 'Eventos inválidos no schema do lote.';
+      ? `Eventos inválidos (${issues.length} erro(s)): ${first.index !== null ? `evento #${first.index} ` : ""}[${first.field}] ${first.reason}`
+      : "Eventos inválidos no schema do lote.";
     return Response.json(
       {
-        code: 'SCHEMA_VALIDATION_FAILED',
+        code: "SCHEMA_VALIDATION_FAILED",
         error: summary,
         issueCount: parsed.error.issues.length,
         issues,
@@ -342,7 +374,8 @@ export async function ingest(request: Request, env: Env, text: string) {
   const events = parsed.data.events.map((event) => ({
     ...event,
     video:
-      event.source === 'google_my_activity' && event.product?.toLowerCase() !== 'youtube'
+      event.source === "google_my_activity" &&
+      event.product?.toLowerCase() !== "youtube"
         ? null
         : youtubeVideo(event.url),
   }));
@@ -359,7 +392,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     const first = domainIssues[0];
     return Response.json(
       {
-        code: 'DOMAIN_VALIDATION_FAILED',
+        code: "DOMAIN_VALIDATION_FAILED",
         error: `Origem ou atividade inválida (${domainIssues.length} erro(s)): evento #${first.index} [${first.field}] ${first.reason}`,
         issueCount: domainIssues.length,
         issues: domainIssues,
@@ -372,7 +405,9 @@ export async function ingest(request: Request, env: Env, text: string) {
   for (const event of events) {
     if (
       event.source &&
-      (await env.DB.prepare('SELECT id FROM activity_records WHERE id=?').bind(event.id).first())
+      (await env.DB.prepare("SELECT id FROM activity_records WHERE id=?")
+        .bind(event.id)
+        .first())
     )
       alreadyStored.add(event.id);
   }
@@ -383,7 +418,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     // A stable event UUID is also the memory/operation ID. Atomic inserts make lost receipts safe to retry.
     statements.push(
       env.DB.prepare(
-        'INSERT INTO capture_events(id,device_id,source_event_id,observed_at,received_at,url) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+        "INSERT INTO capture_events(id,device_id,source_event_id,observed_at,received_at,url) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
       ).bind(
         event.id,
         device.id,
@@ -396,7 +431,7 @@ export async function ingest(request: Request, env: Env, text: string) {
     if (event.source) {
       statements.push(
         env.DB.prepare(
-          'INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) AND NOT EXISTS(SELECT 1 FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=?) ON CONFLICT DO NOTHING',
+          "INSERT INTO activity_records(id,device_id,source,product,detail,observed_at,received_at,url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) AND NOT EXISTS(SELECT 1 FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=?) ON CONFLICT DO NOTHING",
         ).bind(
           event.id,
           device.id,
@@ -435,13 +470,13 @@ export async function ingest(request: Request, env: Env, text: string) {
     }
     statements.push(
       env.DB.prepare(
-        'INSERT INTO memories(id,operation_id,title,body,tags,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING',
+        "INSERT INTO memories(id,operation_id,title,body,tags,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM capture_events WHERE id=? AND device_id=?) ON CONFLICT DO NOTHING",
       ).bind(
         event.id,
         event.id,
         event.title,
         `Vídeo observado no YouTube\n${event.video!.url}`,
-        JSON.stringify(['youtube', 'captura']),
+        JSON.stringify(["youtube", "captura"]),
         event.observedAt,
         event.id,
         device.id,
@@ -451,10 +486,23 @@ export async function ingest(request: Request, env: Env, text: string) {
 
   await env.DB.batch(statements);
   try {
-    const urls = new Set(events.filter(event => event.source === 'google_my_activity' || event.source === 'youtube_history').map(event => event.video?.url ?? event.url));
-    const jobs = [...urls].flatMap(url => { const job = enqueueMedia(env,url); return job ? [job] : []; });
+    const urls = new Set(
+      events
+        .filter(
+          (event) =>
+            event.source === "google_my_activity" ||
+            event.source === "youtube_history",
+        )
+        .map((event) => event.video?.url ?? event.url),
+    );
+    const jobs = [...urls].flatMap((url) => {
+      const job = enqueueMedia(env, url);
+      return job ? [job] : [];
+    });
     if (jobs.length) await env.DB.batch(jobs);
-  } catch { console.warn('media.enqueue_capture_failed'); }
+  } catch {
+    console.warn("media.enqueue_capture_failed");
+  }
 
   const acknowledged: string[] = [];
   const logStatements: D1PreparedStatement[] = [];
@@ -465,7 +513,7 @@ export async function ingest(request: Request, env: Env, text: string) {
   for (const event of events) {
     const record = event.source
       ? await env.DB.prepare(
-          'SELECT id FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? LIMIT 1',
+          "SELECT id FROM activity_records WHERE source=? AND product=? AND detail=? AND observed_at=? AND url=? LIMIT 1",
         )
           .bind(
             event.source,
@@ -475,22 +523,26 @@ export async function ingest(request: Request, env: Env, text: string) {
             event.video?.url ?? event.url,
           )
           .first<{ id: string }>()
-      : await env.DB.prepare('SELECT id FROM capture_events WHERE id=? AND device_id=?')
+      : await env.DB.prepare(
+          "SELECT id FROM capture_events WHERE id=? AND device_id=?",
+        )
           .bind(event.id, device.id)
           .first<{ id: string }>();
     if (!record) continue;
     acknowledged.push(event.id);
     if (event.source) {
       const status =
-        record.id === event.id && !alreadyStored.has(event.id) && !seenAccepted.has(event.id)
-          ? 'accepted'
-          : 'duplicate';
+        record.id === event.id &&
+        !alreadyStored.has(event.id) &&
+        !seenAccepted.has(event.id)
+          ? "accepted"
+          : "duplicate";
       seenAccepted.add(event.id);
-      if (status === 'accepted') accepted++;
+      if (status === "accepted") accepted++;
       else duplicate++;
       logStatements.push(
         env.DB.prepare(
-          'INSERT INTO capture_ingest_log(id,device_id,event_id,activity_id,source,status,received_at) VALUES(?,?,?,?,?,?,?)',
+          "INSERT INTO capture_ingest_log(id,device_id,event_id,activity_id,source,status,received_at) VALUES(?,?,?,?,?,?,?)",
         ).bind(
           crypto.randomUUID(),
           device.id,
@@ -507,27 +559,29 @@ export async function ingest(request: Request, env: Env, text: string) {
   if (logStatements.length) await env.DB.batch(logStatements);
 
   return Response.json(
-    events.some((event) => event.source) ? { acknowledged, accepted, duplicate } : { acknowledged },
+    events.some((event) => event.source)
+      ? { acknowledged, accepted, duplicate }
+      : { acknowledged },
   );
 }
 
-export async function devices(request: Request, env: Env, text = '') {
-  if (request.method === 'GET') {
+export async function devices(request: Request, env: Env, text = "") {
+  if (request.method === "GET") {
     const result = await env.DB.prepare(
-      'SELECT id,name,created_at AS createdAt,revoked_at AS revokedAt FROM capture_devices ORDER BY created_at DESC',
+      "SELECT id,name,created_at AS createdAt,revoked_at AS revokedAt FROM capture_devices ORDER BY created_at DESC",
     ).all();
     return Response.json({ devices: result.results });
   }
-  if (request.method === 'POST') {
+  if (request.method === "POST") {
     let input: unknown;
     try {
       input = JSON.parse(text);
     } catch (err) {
       return Response.json(
         {
-          code: 'INVALID_JSON',
-          error: 'JSON inválido ao criar dispositivo.',
-          detail: err instanceof Error ? err.message : 'Parse error',
+          code: "INVALID_JSON",
+          error: "JSON inválido ao criar dispositivo.",
+          detail: err instanceof Error ? err.message : "Parse error",
         },
         { status: 400 },
       );
@@ -539,21 +593,22 @@ export async function devices(request: Request, env: Env, text = '') {
     if (!parsed.success) {
       return Response.json(
         {
-          code: 'INVALID_DEVICE_NAME',
-          error: 'Nome do dispositivo inválido (1 a 80 caracteres).',
+          code: "INVALID_DEVICE_NAME",
+          error: "Nome do dispositivo inválido (1 a 80 caracteres).",
           issues: parsed.error.issues,
         },
         { status: 400 },
       );
     }
     const count = await env.DB.prepare(
-      'SELECT count(*) AS n FROM capture_devices WHERE revoked_at IS NULL',
+      "SELECT count(*) AS n FROM capture_devices WHERE revoked_at IS NULL",
     ).first<{ n: number }>();
     if ((count?.n || 0) >= 20) {
       return Response.json(
         {
-          code: 'MAX_DEVICES_REACHED',
-          error: 'Limite de 20 dispositivos ativos atingido. Revogue um dispositivo antes de adicionar outro.',
+          code: "MAX_DEVICES_REACHED",
+          error:
+            "Limite de 20 dispositivos ativos atingido. Revogue um dispositivo antes de adicionar outro.",
           activeDevices: count?.n || 0,
         },
         { status: 409 },
@@ -561,17 +616,21 @@ export async function devices(request: Request, env: Env, text = '') {
     }
     const id = crypto.randomUUID();
     const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
-      b.toString(16).padStart(2, '0'),
-    ).join('');
+      b.toString(16).padStart(2, "0"),
+    ).join("");
     await env.DB.prepare(
-      'INSERT INTO capture_devices(id,token_hash,name,created_at) VALUES(?,?,?,?)',
+      "INSERT INTO capture_devices(id,token_hash,name,created_at) VALUES(?,?,?,?)",
     )
       .bind(id, await hash(token), parsed.data.name, new Date().toISOString())
       .run();
     return Response.json({ id, token }, { status: 201 });
   }
   return Response.json(
-    { code: 'METHOD_NOT_ALLOWED', error: 'Método inválido', allowed: ['GET', 'POST'] },
+    {
+      code: "METHOD_NOT_ALLOWED",
+      error: "Método inválido",
+      allowed: ["GET", "POST"],
+    },
     { status: 405 },
   );
 }

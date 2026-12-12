@@ -3,7 +3,7 @@ packages:
   - packages/*
 
 allowBuilds:
-  '@prisma/engines': true
+  "@prisma/engines": true
   core-js: false
   core-js-pure: true
   esbuild: true
@@ -12,10 +12,10 @@ allowBuilds:
   workerd: true
 
 minimumReleaseAgeExclude:
-  - '@rodkisten/code-standards'
+  - "@rodkisten/code-standards"
 
 permissions:
-  '@tanstack/react-router':
+  "@tanstack/react-router":
     skills: [migrate-from-react-router, react-router, router-query]
   ai:
     skills: true

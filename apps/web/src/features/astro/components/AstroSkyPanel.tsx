@@ -1,4 +1,4 @@
-import { SkyChart } from './SkyChart';
+import { SkyChart } from "./SkyChart";
 export function AstroSkyPanel({ instant }: { instant: string }) {
   return (
     <section className="astro-panel space-y-3">

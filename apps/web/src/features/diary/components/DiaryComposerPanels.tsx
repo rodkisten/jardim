@@ -1,15 +1,18 @@
-import { ComposerMedia } from '@/features/media/components/ComposerMedia';
-import { EditorPerformancePanel } from '@/components/EditorPerformancePanel';
-import { CompressionPanel } from '@/components/CompressionPanel';
-import { MediaContext, MediaReplaceContext } from '@/features/media/components/MediaNode';
-import { PublicationNotes } from '@/components/PublicationNotes';
-import { SurfacePanels } from '@/components/SurfacePanels';
-import { TagInput } from '@/components/TagInput';
-import { Input } from '@rodkisten/girassol/react';
-import type { CompressionResult } from '@/utils/image-compression';
-import type { ImageOptions } from '@/utils/image-options';
-import type { Note } from '@/utils/notes';
-import type { ComposerSnapshot } from '@/utils/composer-store';
+import { ComposerMedia } from "@/features/media/components/ComposerMedia";
+import { EditorPerformancePanel } from "@/components/EditorPerformancePanel";
+import { CompressionPanel } from "@/components/CompressionPanel";
+import {
+  MediaContext,
+  MediaReplaceContext,
+} from "@/features/media/components/MediaNode";
+import { PublicationNotes } from "@/components/PublicationNotes";
+import { SurfacePanels } from "@/components/SurfacePanels";
+import { TagInput } from "@/components/TagInput";
+import { Input } from "@rodkisten/girassol/react";
+import type { CompressionResult } from "@/utils/image-compression";
+import type { ImageOptions } from "@/utils/image-options";
+import type { Note } from "@/utils/notes";
+import type { ComposerSnapshot } from "@/utils/composer-store";
 
 type DiaryComposerPanelsProps = {
   snapshot: ComposerSnapshot;
@@ -57,12 +60,12 @@ export function DiaryComposerPanels({
         <SurfacePanels
           surface="diary"
           labels={{
-            title: 'Título',
-            notes: 'Editor de notas',
-            tags: 'Tags',
-            previews: 'Links',
-            compression: 'Compressão',
-            attachments: 'Anexos',
+            title: "Título",
+            notes: "Editor de notas",
+            tags: "Tags",
+            previews: "Links",
+            compression: "Compressão",
+            attachments: "Anexos",
           }}
           panels={{
             title: (
@@ -95,7 +98,10 @@ export function DiaryComposerPanels({
                 <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
                   Cole ou arraste arquivos para adicionar à publicação.
                 </p>
-                {(processing || attachments.some((a) => a.blob.type.startsWith('image/'))) && (
+                {(processing ||
+                  attachments.some((a) =>
+                    a.blob.type.startsWith("image/"),
+                  )) && (
                   <CompressionPanel
                     options={options}
                     onChange={onOptionsChange}

@@ -1,5 +1,5 @@
-import { linkPreview } from './link-preview';
-import { faith } from './faith';
+import { linkPreview } from "./link-preview";
+import { faith } from "./faith";
 export default {
   async fetch(
     request: Request,
@@ -7,14 +7,15 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     if (
-      url.pathname.startsWith('/faith/') ||
-      (url.pathname === '/faith' && !request.headers.get('accept')?.includes('text/html'))
+      url.pathname.startsWith("/faith/") ||
+      (url.pathname === "/faith" &&
+        !request.headers.get("accept")?.includes("text/html"))
     ) {
-      if (request.method !== 'GET')
-        return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+      if (request.method !== "GET")
+        return new Response(null, { status: 405, headers: { Allow: "GET" } });
       return faith(url);
     }
-    if (url.pathname === '/v2/link-preview' && request.method === 'GET')
+    if (url.pathname === "/v2/link-preview" && request.method === "GET")
       return linkPreview(url, fetch, true);
     return env.ASSETS.fetch(request);
   },

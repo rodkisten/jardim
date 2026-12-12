@@ -1,30 +1,37 @@
-import { useEffect, useState } from 'react';
-import { useEditorState, type Editor } from '@tiptap/react';
-import { useHashtagCatalog } from '../../../hooks/useHashtagCatalog';
-import { inlineHashtagAtCursor, suggestHashtags } from '../../../utils/hashtag-suggestions';
+import { useEffect, useState } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
+import { useHashtagCatalog } from "../../../hooks/useHashtagCatalog";
+import {
+  inlineHashtagAtCursor,
+  suggestHashtags,
+} from "../../../utils/hashtag-suggestions";
 
 export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
   const { candidates } = useHashtagCatalog();
   const [selected, setSelected] = useState(0);
-  const [dismissed, setDismissed] = useState('');
-  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null);
+  const [dismissed, setDismissed] = useState("");
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(
+    null,
+  );
   const active = useEditorState({
     editor,
     selector: ({ editor: instance }) => {
       const { selection } = instance.state;
       if (
         !selection.empty ||
-        selection.$from.parent.type.name === 'codeBlock' ||
+        selection.$from.parent.type.name === "codeBlock" ||
         selection.$from
           .marks()
-          .some((mark) => mark.type.name === 'link' || mark.type.name === 'code')
+          .some(
+            (mark) => mark.type.name === "link" || mark.type.name === "code",
+          )
       )
         return null;
       const before = selection.$from.parent.textBetween(
         0,
         selection.$from.parentOffset,
-        '\n',
-        '\0',
+        "\n",
+        "\0",
       );
       const match = inlineHashtagAtCursor(before);
       return match
@@ -50,7 +57,10 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
       try {
         const position = editor.view.coordsAtPos(current.to);
         setAnchor({
-          top: Math.max(8, Math.min(window.innerHeight - 240, position.bottom + 8)),
+          top: Math.max(
+            8,
+            Math.min(window.innerHeight - 240, position.bottom + 8),
+          ),
           left: Math.max(8, Math.min(window.innerWidth - 280, position.left)),
         });
       } catch {
@@ -58,11 +68,11 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
       }
     };
     update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
     return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
     };
   }, [editor, active, visible]);
   useEffect(() => setSelected(0), [active]);
@@ -71,36 +81,42 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
     editor
       .chain()
       .focus()
-      .insertContentAt({ from: current.from, to: current.to }, '#' + tag + ' ')
+      .insertContentAt({ from: current.from, to: current.to }, "#" + tag + " ")
       .run();
-    setDismissed(active ?? '');
+    setDismissed(active ?? "");
   };
   useEffect(() => {
     if (!visible) return;
     const keydown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
-      if (e.key === 'ArrowDown') {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
         e.stopPropagation();
         setSelected((n) => (n + 1) % suggestions.length);
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
         e.stopPropagation();
         setSelected((n) => (n - 1 + suggestions.length) % suggestions.length);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        setDismissed(active ?? '');
-      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        setDismissed(active ?? "");
+      } else if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
         e.stopPropagation();
         insert(suggestions[selected % suggestions.length].tag);
       }
     };
     // Capture before ProseMirror processes Enter as a new paragraph.
-    editor.view.dom.addEventListener('keydown', keydown, true);
-    return () => editor.view.dom.removeEventListener('keydown', keydown, true);
-  }, [editor, active, visible, selected, suggestions.map((item) => item.tag).join('|')]);
+    editor.view.dom.addEventListener("keydown", keydown, true);
+    return () => editor.view.dom.removeEventListener("keydown", keydown, true);
+  }, [
+    editor,
+    active,
+    visible,
+    selected,
+    suggestions.map((item) => item.tag).join("|"),
+  ]);
   if (!visible || !anchor) return null;
   return (
     <div
@@ -120,7 +136,9 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
           onClick={() => insert(item.tag)}
         >
           <span className="truncate">#{item.tag}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">{item.count}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {item.count}
+          </span>
         </button>
       ))}
     </div>

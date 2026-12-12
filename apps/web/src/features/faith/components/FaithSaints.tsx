@@ -1,7 +1,7 @@
-import { Card, CardContent } from '@rodkisten/girassol/react';
-import { Heart } from 'lucide-react';
-import { SaintArtwork } from './SaintArtwork';
-import { text, type FaithData } from '../../../utils/faith';
+import { Card, CardContent } from "@rodkisten/girassol/react";
+import { Heart } from "lucide-react";
+import { SaintArtwork } from "./SaintArtwork";
+import { text, type FaithData } from "../../../utils/faith";
 export function FaithSaints({ data }: { data?: FaithData }) {
   return (
     <Card>
@@ -13,7 +13,7 @@ export function FaithSaints({ data }: { data?: FaithData }) {
             <article key={i} className="space-y-2 border-t border-border pt-3">
               {saint.artwork && (
                 <SaintArtwork
-                  date={data?.date ?? ''}
+                  date={data?.date ?? ""}
                   index={i}
                   original={saint.artwork.url}
                   alt={text(saint.name)}
@@ -27,7 +27,8 @@ export function FaithSaints({ data }: { data?: FaithData }) {
                   rel="noreferrer"
                   className="text-xs text-muted-foreground"
                 >
-                  {saint.artwork.credit} · {saint.artwork.license} · Wikimedia Commons
+                  {saint.artwork.credit} · {saint.artwork.license} · Wikimedia
+                  Commons
                 </a>
               )}
               {saint.sourceUrl && (

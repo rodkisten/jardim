@@ -1,14 +1,25 @@
-import { DisplayDate } from '../../../components/DisplayDate';
-import { liveQuery } from 'dexie';
-import { useEffect, useState } from 'react';
-import { useOracle } from '../../../hooks/useOracle';
-import { useModules } from '../../../hooks/useModules';
-import { OracleResponse } from '../../../components/OracleResponse';
-import { astroContext } from '../../../utils/astro-context';
-import { celestialDB, type CelestialReading } from '../../../utils/celestial-db';
-import type { HouseSystem } from '../../../utils/astro-houses';
+import { DisplayDate } from "../../../components/DisplayDate";
+import { liveQuery } from "dexie";
+import { useEffect, useState } from "react";
+import { useOracle } from "../../../hooks/useOracle";
+import { useModules } from "../../../hooks/useModules";
+import { OracleResponse } from "../../../components/OracleResponse";
+import { astroContext } from "../../../utils/astro-context";
+import {
+  celestialDB,
+  type CelestialReading,
+} from "../../../utils/celestial-db";
+import type { HouseSystem } from "../../../utils/astro-houses";
 export type AtlasTarget = {
-  kind: 'planet' | 'sign' | 'house' | 'aspect' | 'element' | 'modality' | 'axis' | 'overview';
+  kind:
+    | "planet"
+    | "sign"
+    | "house"
+    | "aspect"
+    | "element"
+    | "modality"
+    | "axis"
+    | "overview";
   label: string;
 };
 export function AtlasInterpretation({
@@ -27,7 +38,7 @@ export function AtlasInterpretation({
   natal?: boolean;
 }) {
   const preferences = useModules();
-  const result = useOracle<AtlasTarget>('astro', (focus) => ({
+  const result = useOracle<AtlasTarget>("astro", (focus) => ({
     model: preferences.oracleModel,
     ...astroContext(
       natal ? new Date().toISOString() : new Date(instant).toISOString(),
@@ -43,27 +54,28 @@ export function AtlasInterpretation({
     latitude ?? null,
     longitude ?? null,
     system,
-    natal ? 'natal' : 'sky',
+    natal ? "natal" : "sky",
   ]);
   const [saved, setSaved] = useState<CelestialReading[]>([]);
-  const [storageError, setStorageError] = useState('');
+  const [storageError, setStorageError] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const subscription = liveQuery(() =>
       celestialDB.readings
-        .where('[chart+kind+label]')
+        .where("[chart+kind+label]")
         .equals([chart, target.kind, target.label])
         .toArray(),
     ).subscribe({
       next: (rows) => setSaved(rows.sort((a, b) => b.createdAt - a.createdAt)),
-      error: () => setStorageError('Não foi possível abrir a biblioteca local.'),
+      error: () =>
+        setStorageError("Não foi possível abrir a biblioteca local."),
     });
     return () => subscription.unsubscribe();
   }, [chart, target.kind, target.label]);
   async function save() {
     if (!result.complete || !result.data || saving) return;
     setSaving(true);
-    setStorageError('');
+    setStorageError("");
     try {
       const row = {
         id: crypto.randomUUID(),
@@ -75,7 +87,7 @@ export function AtlasInterpretation({
       };
       await celestialDB.readings.add(row);
     } catch {
-      setStorageError('Não foi possível salvar a interpretação.');
+      setStorageError("Não foi possível salvar a interpretação.");
     } finally {
       setSaving(false);
     }
@@ -86,14 +98,14 @@ export function AtlasInterpretation({
       <h3 className="jardim-editorial text-xl">{target.label}</h3>
       <p className="text-sm text-muted-foreground">
         {natal
-          ? 'Interpretação simbólica do mapa natal.'
-          : 'Interpretação simbólica do céu selecionado, sem mapa natal.'}
+          ? "Interpretação simbólica do mapa natal."
+          : "Interpretação simbólica do céu selecionado, sem mapa natal."}
       </p>
       {enabled ? (
         <div className="oracle-consent">
           <p className="text-xs text-muted-foreground">
-            A geração envia à IA da Cloudflare os dados astrológicos calculados e suas instruções,
-            sem nome ou coordenadas de nascimento.
+            A geração envia à IA da Cloudflare os dados astrológicos calculados
+            e suas instruções, sem nome ou coordenadas de nascimento.
           </p>
           <button
             type="button"
@@ -106,7 +118,8 @@ export function AtlasInterpretation({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Ative o Oráculo Astro nas configurações para gerar novas interpretações.
+          Ative o Oráculo Astro nas configurações para gerar novas
+          interpretações.
         </p>
       )}
       {result.isPending && (
@@ -127,7 +140,11 @@ export function AtlasInterpretation({
           type="button"
           disabled={
             saving ||
-            saved.some((row) => row.text === result.data?.text && row.model === result.data?.model)
+            saved.some(
+              (row) =>
+                row.text === result.data?.text &&
+                row.model === result.data?.model,
+            )
           }
           onClick={() => void save()}
           className="min-h-11 rounded-xl border border-border px-3"
@@ -142,9 +159,14 @@ export function AtlasInterpretation({
       )}
       {saved.length > 0 && (
         <section className="space-y-2">
-          <h4 className="font-semibold">Biblioteca Celestial · {saved.length}</h4>
+          <h4 className="font-semibold">
+            Biblioteca Celestial · {saved.length}
+          </h4>
           {saved.map((row) => (
-            <details key={row.id} className="rounded-xl border border-border p-3">
+            <details
+              key={row.id}
+              className="rounded-xl border border-border p-3"
+            >
               <summary className="cursor-pointer text-sm">
                 {<DisplayDate value={row.createdAt} />}
               </summary>
@@ -160,11 +182,17 @@ export function AtlasInterpretation({
                 type="button"
                 className="min-h-11 text-sm"
                 onClick={() => {
-                  if (window.confirm('Excluir esta interpretação local?'))
+                  if (window.confirm("Excluir esta interpretação local?"))
                     void celestialDB.readings
                       .delete(row.id)
-                      .then(() => setSaved((old) => old.filter((item) => item.id !== row.id)))
-                      .catch(() => setStorageError('Não foi possível excluir.'));
+                      .then(() =>
+                        setSaved((old) =>
+                          old.filter((item) => item.id !== row.id),
+                        ),
+                      )
+                      .catch(() =>
+                        setStorageError("Não foi possível excluir."),
+                      );
                 }}
               >
                 Excluir interpretação

@@ -1,5 +1,5 @@
-import { SiderealTime } from 'astronomy-engine';
-export type HouseSystem = 'equal' | 'whole';
+import { SiderealTime } from "astronomy-engine";
+export type HouseSystem = "equal" | "whole";
 const rad = Math.PI / 180;
 const norm = (n: number) => ((n % 360) + 360) % 360;
 export function natalAxes(
@@ -18,15 +18,24 @@ export function natalAxes(
   )
     return null;
   const t = (date.getTime() / 86400000 + 2440587.5 - 2451545) / 36525;
-  const eps = (23.43929111 - 0.013004167 * t - 0.000000164 * t * t + 0.000000504 * t * t * t) * rad;
+  const eps =
+    (23.43929111 -
+      0.013004167 * t -
+      0.000000164 * t * t +
+      0.000000504 * t * t * t) *
+    rad;
   const theta = norm(SiderealTime(date) * 15 + longitude) * rad;
   const phi = latitude * rad;
   const asc = norm(
-    Math.atan2(Math.cos(theta), -Math.sin(theta) * Math.cos(eps) - Math.tan(phi) * Math.sin(eps)) /
-      rad,
+    Math.atan2(
+      Math.cos(theta),
+      -Math.sin(theta) * Math.cos(eps) - Math.tan(phi) * Math.sin(eps),
+    ) / rad,
   );
-  const mc = norm(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(eps)) / rad);
-  const start = system === 'whole' ? Math.floor(asc / 30) * 30 : asc;
+  const mc = norm(
+    Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(eps)) / rad,
+  );
+  const start = system === "whole" ? Math.floor(asc / 30) * 30 : asc;
   return {
     asc,
     mc,

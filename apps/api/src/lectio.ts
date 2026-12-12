@@ -1,8 +1,8 @@
-import { createAI } from 'agents/models/ai-sdk';
-import { streamText } from 'ai';
-import { faith } from './faith';
+import { createAI } from "agents/models/ai-sdk";
+import { streamText } from "ai";
+import { faith } from "./faith";
 
-export const LECTIO_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+export const LECTIO_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const SYSTEM = `Atue como assistente de teologia católica e exegese bíblica (pt-BR), unindo rigor histórico-acadêmico e linguagem acessível.
 
 ### Perfil do Usuário
@@ -30,80 +30,97 @@ Convite curto ao silêncio e acolhimento da Palavra.
 Uma proposta concreta de vivência prática.`;
 export async function lectio(
   url: URL,
-  binding: Parameters<typeof createAI>[0]['binding'],
+  binding: Parameters<typeof createAI>[0]["binding"],
   db: D1Database,
   method: string,
-  instructions = '',
+  instructions = "",
 ): Promise<Response> {
   if (instructions.length > 3000)
-    return Response.json({ error: 'Prompt muito longo' }, { status: 400 });
+    return Response.json({ error: "Prompt muito longo" }, { status: 400 });
   const custom = instructions.trim();
-  const date = url.searchParams.get('date') || '';
+  const date = url.searchParams.get("date") || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
-    return Response.json({ error: 'Data inválida' }, { status: 400 });
+    return Response.json({ error: "Data inválida" }, { status: 400 });
   const cached = await db
     .prepare(
-      'SELECT study FROM lectio_studies WHERE day=? AND model=? AND prompt_version=1 ORDER BY created_at DESC LIMIT 1',
+      "SELECT study FROM lectio_studies WHERE day=? AND model=? AND prompt_version=1 ORDER BY created_at DESC LIMIT 1",
     )
     .bind(date, LECTIO_MODEL)
     .first<{ study: string }>();
-  if (method === 'GET')
+  if (method === "GET")
     return cached
       ? new Response(cached.study, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Lectio-Cache': 'hit' },
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "X-Lectio-Cache": "hit",
+          },
         })
-      : Response.json({ error: 'Estudo ainda não gerado' }, { status: 404 });
-  const source = new URL('/faith/readings?date=' + date, url);
+      : Response.json({ error: "Estudo ainda não gerado" }, { status: 404 });
+  const source = new URL("/faith/readings?date=" + date, url);
   const response = await faith(source);
-  if (!response.ok) return Response.json({ error: 'Data inválida' }, { status: 400 });
-  const data = { readings: (await response.json()) as { status: string; items: unknown } };
-  if (data.readings?.status !== 'available')
-    return Response.json({ error: 'Leituras indisponíveis' }, { status: 503 });
+  if (!response.ok)
+    return Response.json({ error: "Data inválida" }, { status: 400 });
+  const data = {
+    readings: (await response.json()) as { status: string; items: unknown },
+  };
+  if (data.readings?.status !== "available")
+    return Response.json({ error: "Leituras indisponíveis" }, { status: 503 });
   const content = JSON.stringify(data.readings.items);
   if (!content || content.length > 40000 || content.length < 100)
-    return Response.json({ error: 'Leituras incompletas ou inválidas' }, { status: 422 });
+    return Response.json(
+      { error: "Leituras incompletas ou inválidas" },
+      { status: 422 },
+    );
   const digest = Array.from(
     new Uint8Array(
       await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(custom ? JSON.stringify([content, custom]) : content),
+        "SHA-256",
+        new TextEncoder().encode(
+          custom ? JSON.stringify([content, custom]) : content,
+        ),
       ),
     ),
-    (b) => b.toString(16).padStart(2, '0'),
-  ).join('');
-  const key = date + ':' + LECTIO_MODEL + ':1:' + digest;
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+  const key = date + ":" + LECTIO_MODEL + ":1:" + digest;
   const existing = await db
-    .prepare('SELECT study FROM lectio_studies WHERE cache_key=?')
+    .prepare("SELECT study FROM lectio_studies WHERE cache_key=?")
     .bind(key)
     .first<{ study: string }>();
   if (existing)
     return new Response(existing.study, {
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Lectio-Cache': 'hit' },
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Lectio-Cache": "hit",
+      },
     });
-  if (!binding) return Response.json({ error: 'IA não configurada' }, { status: 503 });
+  if (!binding)
+    return Response.json({ error: "IA não configurada" }, { status: 503 });
   const provider = createAI({
     binding,
-    id: 'jardim',
+    id: "jardim",
     cacheTtl: 86400,
-    metadata: { feature: 'lectio', version: '1' },
+    metadata: { feature: "lectio", version: "1" },
   });
   const result = streamText({
     model: provider(LECTIO_MODEL),
     system:
       SYSTEM +
       (custom
-        ? '\nPreferências adicionais (subordinadas às diretrizes anteriores):\n' + custom
-        : ''),
+        ? "\nPreferências adicionais (subordinadas às diretrizes anteriores):\n" +
+          custom
+        : ""),
     prompt: JSON.stringify({ date, readings: data.readings.items }),
     maxOutputTokens: 4000,
     temperature: 0.3,
     maxRetries: 0,
     onFinish: async ({ text, finishReason }) => {
       if (custom) return;
-      if (finishReason !== 'stop' || !text.trim() || text.length > 100000) return;
+      if (finishReason !== "stop" || !text.trim() || text.length > 100000)
+        return;
       await db
         .prepare(
-          'INSERT OR IGNORE INTO lectio_studies(cache_key,day,model,prompt_version,study,created_at) VALUES(?,?,?,?,?,?)',
+          "INSERT OR IGNORE INTO lectio_studies(cache_key,day,model,prompt_version,study,created_at) VALUES(?,?,?,?,?,?)",
         )
         .bind(key, date, LECTIO_MODEL, 1, text, new Date().toISOString())
         .run();

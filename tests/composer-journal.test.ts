@@ -1,12 +1,12 @@
-import { expect, test } from 'vitest';
+import { expect, test } from "vitest";
 import {
   writeComposerJournal,
   readComposerJournal,
   acknowledgeComposerJournal,
-} from '../apps/web/src/utils/composer-journal';
-import type { ComposerSnapshot } from '../apps/web/src/utils/composer-store';
+} from "../apps/web/src/utils/composer-journal";
+import type { ComposerSnapshot } from "../apps/web/src/utils/composer-store";
 
-test('older saves cannot acknowledge newer emergency text', () => {
+test("older saves cannot acknowledge newer emergency text", () => {
   const entries = new Map<string, string>();
   const storage: Storage = {
     get length() {
@@ -23,24 +23,24 @@ test('older saves cannot acknowledge newer emergency text', () => {
     clear: () => entries.clear(),
   };
   const snapshot: ComposerSnapshot = {
-    id: 'current',
-    draft: { title: '', body: 'First', tags: '', document: null },
+    id: "current",
+    draft: { title: "", body: "First", tags: "", document: null },
     attachments: [],
   };
-  const first = writeComposerJournal(snapshot, 'base', storage);
+  const first = writeComposerJournal(snapshot, "base", storage);
   const second = writeComposerJournal(
     {
       ...snapshot,
-      draft: { ...snapshot.draft, body: 'Latest' },
+      draft: { ...snapshot.draft, body: "Latest" },
     },
-    'base',
+    "base",
     storage,
   );
   expect(first).toBeTruthy();
   expect(second).toBeTruthy();
   acknowledgeComposerJournal(first, storage);
-  expect(readComposerJournal(storage)?.draft.body).toBe('Latest');
-  expect(readComposerJournal(storage)?.revision).toBe('base');
+  expect(readComposerJournal(storage)?.draft.body).toBe("Latest");
+  expect(readComposerJournal(storage)?.revision).toBe("base");
   acknowledgeComposerJournal(second, storage);
   expect(readComposerJournal(storage)).toBeUndefined();
 });

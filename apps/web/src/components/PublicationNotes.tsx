@@ -1,12 +1,19 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { Button, Input } from '@rodkisten/girassol/react';
-import { ArrowUp, ArrowDown, Plus, Trash2, MoreHorizontal, Type } from 'lucide-react';
-import { DropdownMenu } from 'radix-ui';
-import { DiaryEditor } from '../features/diary/components/DiaryEditor';
-import { moveNote, newNote, type Note } from '../utils/notes';
-import type { RichDocument } from '@rodkisten/jardim-contracts';
+import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { Button, Input } from "@rodkisten/girassol/react";
+import {
+  ArrowUp,
+  ArrowDown,
+  Plus,
+  Trash2,
+  MoreHorizontal,
+  Type,
+} from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { DiaryEditor } from "../features/diary/components/DiaryEditor";
+import { moveNote, newNote, type Note } from "../utils/notes";
+import type { RichDocument } from "@rodkisten/jardim-contracts";
 
-type NoteAction = (id: string, patch: Partial<Omit<Note, 'id'>>) => void;
+type NoteAction = (id: string, patch: Partial<Omit<Note, "id">>) => void;
 
 const NoteEditor = memo(function NoteEditor({
   note,
@@ -27,22 +34,33 @@ const NoteEditor = memo(function NoteEditor({
 }) {
   const [showTitle, setShowTitle] = useState(Boolean(note.title));
   const draft = useMemo(
-    () => ({ title: note.title, body: note.body, document: note.document, tags: '' }),
+    () => ({
+      title: note.title,
+      body: note.body,
+      document: note.document,
+      tags: "",
+    }),
     [note.title, note.body, note.document],
   );
   const onDocumentChange = useCallback(
-    (body: string, document: RichDocument | null) => update(note.id, { body, document }),
+    (body: string, document: RichDocument | null) =>
+      update(note.id, { body, document }),
     [note.id, update],
   );
   return (
     <article className="min-w-0 max-w-full space-y-2 border-b border-border/40 pb-4">
       <div className="flex items-center gap-1">
         <span className="flex-1 text-xs text-muted-foreground">
-          {count > 1 ? `Nota ${index + 1} de ${count}` : 'Conteúdo'}
+          {count > 1 ? `Nota ${index + 1} de ${count}` : "Conteúdo"}
         </span>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <Button type="button" size="icon" variant="ghost" aria-label="Opções da nota">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label="Opções da nota"
+            >
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenu.Trigger>
@@ -123,7 +141,11 @@ export const PublicationNotes = memo(function PublicationNotes({
   );
   const update = useCallback<NoteAction>(
     (id, patch) => {
-      publish(latest.current.map((note) => (note.id === id ? { ...note, ...patch } : note)));
+      publish(
+        latest.current.map((note) =>
+          note.id === id ? { ...note, ...patch } : note,
+        ),
+      );
     },
     [publish],
   );
@@ -135,7 +157,7 @@ export const PublicationNotes = memo(function PublicationNotes({
   );
   const remove = useCallback(
     (id: string) => {
-      if (latest.current.length > 1 && confirm('Excluir esta nota?'))
+      if (latest.current.length > 1 && confirm("Excluir esta nota?"))
         publish(latest.current.filter((note) => note.id !== id));
     },
     [publish],
@@ -160,7 +182,8 @@ export const PublicationNotes = memo(function PublicationNotes({
         className="w-full text-muted-foreground"
         disabled={notes.length >= 12}
         onClick={() => {
-          if (latest.current.length < 12) publish([...latest.current, newNote()]);
+          if (latest.current.length < 12)
+            publish([...latest.current, newNote()]);
         }}
       >
         <Plus className="size-4" /> Adicionar nota

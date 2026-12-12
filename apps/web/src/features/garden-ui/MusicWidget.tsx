@@ -1,9 +1,13 @@
-import { ExternalLink, Music2 } from 'lucide-react';
-import { Button } from '../../components/ui/button';
-import { type GardenBlock } from './schema';
+import { ExternalLink, Music2 } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { type GardenBlock } from "./schema";
 
-import { Frame } from './widget-shared';
-export function MusicWidget({ block }: { block: Extract<GardenBlock, { type: 'music' }> }) {
+import { Frame } from "./widget-shared";
+export function MusicWidget({
+  block,
+}: {
+  block: Extract<GardenBlock, { type: "music" }>;
+}) {
   return (
     <Frame>
       <div className="flex items-center gap-3 min-w-0">
@@ -14,12 +18,17 @@ export function MusicWidget({ block }: { block: Extract<GardenBlock, { type: 'mu
           <div className="font-semibold break-words">{block.title}</div>
           <div className="garden-ui-caption">{block.artist}</div>
         </div>
-        <Button asChild size="icon" variant="outline" className="garden-ui-touch min-w-11">
+        <Button
+          asChild
+          size="icon"
+          variant="outline"
+          className="garden-ui-touch min-w-11"
+        >
           <a
             href={block.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={'Abrir música: ' + block.title}
+            aria-label={"Abrir música: " + block.title}
           >
             <ExternalLink size={16} />
           </a>

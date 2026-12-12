@@ -1,7 +1,7 @@
-import { LayoutEditToggle } from '../../../components/LayoutEditToggle';
-import { ModuleSettings } from './ModuleSettings';
-import { Card, CardContent } from '@rodkisten/girassol/react';
-import { Link } from '@tanstack/react-router';
+import { LayoutEditToggle } from "../../../components/LayoutEditToggle";
+import { ModuleSettings } from "./ModuleSettings";
+import { Card, CardContent } from "@rodkisten/girassol/react";
+import { Link } from "@tanstack/react-router";
 export function OrganizationSettings() {
   return (
     <div className="space-y-4">
@@ -9,7 +9,8 @@ export function OrganizationSettings() {
         <CardContent className="space-y-3">
           <h2 className="font-semibold">Layout Studio</h2>
           <p className="text-sm text-muted-foreground">
-            Ative a edição compartilhada entre Home e Insights. A ordem é salva ao soltar.
+            Ative a edição compartilhada entre Home e Insights. A ordem é salva
+            ao soltar.
           </p>
           <LayoutEditToggle />
           <div className="flex flex-wrap gap-3 text-sm">

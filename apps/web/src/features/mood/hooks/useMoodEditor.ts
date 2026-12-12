@@ -1,29 +1,29 @@
-import { useState } from 'react';
-import { dayKey, moodDB, type MoodEntry } from '../../../utils/mood-db';
+import { useState } from "react";
+import { dayKey, moodDB, type MoodEntry } from "../../../utils/mood-db";
 export function useMoodEditor() {
   const [mood, setMood] = useState(3),
     [energy, setEnergy] = useState(3),
     [anxiety, setAnxiety] = useState(3),
-    [sleep, setSleep] = useState(''),
+    [sleep, setSleep] = useState(""),
     [feelings, setFeelings] = useState<string[]>([]),
-    [note, setNote] = useState(''),
-    [custom, setCustom] = useState(''),
+    [note, setNote] = useState(""),
+    [custom, setCustom] = useState(""),
     [editing, setEditing] = useState<MoodEntry | null>(null),
-    [message, setMessage] = useState(''),
+    [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   function reset() {
     setEditing(null);
     setMood(3);
     setEnergy(3);
     setAnxiety(3);
-    setSleep('');
+    setSleep("");
     setFeelings([]);
-    setNote('');
-    setCustom('');
+    setNote("");
+    setCustom("");
   }
   async function save() {
     setBusy(true);
-    setMessage('');
+    setMessage("");
     try {
       const now = new Date();
       await moodDB.entries.put({
@@ -33,14 +33,14 @@ export function useMoodEditor() {
         mood,
         energy,
         anxiety,
-        sleep: sleep === '' ? null : Number(sleep),
+        sleep: sleep === "" ? null : Number(sleep),
         feelings,
         note: note.trim(),
       });
       reset();
-      setMessage('Registro guardado neste dispositivo.');
+      setMessage("Registro guardado neste dispositivo.");
     } catch {
-      setMessage('Não foi possível salvar. Tente novamente.');
+      setMessage("Não foi possível salvar. Tente novamente.");
     } finally {
       setBusy(false);
     }
@@ -50,10 +50,10 @@ export function useMoodEditor() {
     setMood(e.mood);
     setEnergy(e.energy);
     setAnxiety(e.anxiety);
-    setSleep(e.sleep === null ? '' : String(e.sleep));
+    setSleep(e.sleep === null ? "" : String(e.sleep));
     setFeelings(e.feelings);
     setNote(e.note);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return {
     mood,

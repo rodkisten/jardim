@@ -1,30 +1,33 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const acousticDimensions = [
-  'bpm',
-  'energy',
-  'danceability',
-  'valence',
-  'acousticness',
-  'instrumentalness',
-  'liveness',
-  'speechiness',
-  'key',
-  'mode',
-  'loudness',
+  "bpm",
+  "energy",
+  "danceability",
+  "valence",
+  "acousticness",
+  "instrumentalness",
+  "liveness",
+  "speechiness",
+  "key",
+  "mode",
+  "loudness",
 ] as const;
 export type AcousticDimension = (typeof acousticDimensions)[number];
 
-export function validAcousticValue(dimension: AcousticDimension, value: number) {
+export function validAcousticValue(
+  dimension: AcousticDimension,
+  value: number,
+) {
   if (!Number.isFinite(value)) return false;
   switch (dimension) {
-    case 'bpm':
+    case "bpm":
       return value > 0 && value <= 500;
-    case 'key':
+    case "key":
       return Number.isInteger(value) && value >= 0 && value <= 11;
-    case 'mode':
+    case "mode":
       return value === 0 || value === 1;
-    case 'loudness':
+    case "loudness":
       return value >= -100 && value <= 10;
     default:
       return value >= 0 && value <= 1;
@@ -51,10 +54,10 @@ const measurement = z
   .strict()
   .refine((row) => validAcousticValue(row.dimension, row.value));
 
-export const acousticBatchResponse = z.discriminatedUnion('status', [
+export const acousticBatchResponse = z.discriminatedUnion("status", [
   z
     .object({
-      status: z.literal('ok'),
+      status: z.literal("ok"),
       observedAt: z.iso.datetime({ offset: true }),
       tracks: z
         .array(
@@ -65,15 +68,27 @@ export const acousticBatchResponse = z.discriminatedUnion('status', [
                 .array(measurement)
                 .min(1)
                 .max(acousticDimensions.length)
-                .refine((rows) => new Set(rows.map((row) => row.dimension)).size === rows.length),
+                .refine(
+                  (rows) =>
+                    new Set(rows.map((row) => row.dimension)).size ===
+                    rows.length,
+                ),
             })
             .strict(),
         )
         .max(ACOUSTIC_BATCH_SIZE)
-        .refine((rows) => new Set(rows.map((row) => row.spotifyId)).size === rows.length),
+        .refine(
+          (rows) =>
+            new Set(rows.map((row) => row.spotifyId)).size === rows.length,
+        ),
     })
     .strict(),
-  z.object({ status: z.literal('retry'), retryAt: z.number().int().nonnegative() }).strict(),
-  z.object({ status: z.literal('blocked') }).strict(),
+  z
+    .object({
+      status: z.literal("retry"),
+      retryAt: z.number().int().nonnegative(),
+    })
+    .strict(),
+  z.object({ status: z.literal("blocked") }).strict(),
 ]);
 export type AcousticBatchResponse = z.infer<typeof acousticBatchResponse>;

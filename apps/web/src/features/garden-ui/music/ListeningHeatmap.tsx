@@ -1,8 +1,12 @@
-import { useGardenInline } from '../inline-editing';
-import { Frame } from '../widget-shared';
-import type { MusicBlockOf } from './schema';
+import { useGardenInline } from "../inline-editing";
+import { Frame } from "../widget-shared";
+import type { MusicBlockOf } from "./schema";
 
-export function ListeningHeatmap({ block }: { block: MusicBlockOf<'listening-heatmap'> }) {
+export function ListeningHeatmap({
+  block,
+}: {
+  block: MusicBlockOf<"listening-heatmap">;
+}) {
   const editor = useGardenInline();
   return (
     <Frame title={block.title}>
@@ -27,10 +31,15 @@ export function ListeningHeatmap({ block }: { block: MusicBlockOf<'listening-hea
               opacity:
                 d.plays === 0
                   ? 0.08
-                  : Math.min(1, 0.2 + d.plays / Math.max(1, ...block.days.map((x) => x.plays))),
+                  : Math.min(
+                      1,
+                      0.2 +
+                        d.plays /
+                          Math.max(1, ...block.days.map((x) => x.plays)),
+                    ),
             }}
-            title={d.date + ': ' + d.plays}
-            aria-label={d.date + ': ' + d.plays}
+            title={d.date + ": " + d.plays}
+            aria-label={d.date + ": " + d.plays}
           />
         ))}
       </div>

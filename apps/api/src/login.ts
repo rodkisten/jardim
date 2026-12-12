@@ -16,7 +16,8 @@ export const loginPage = (error = false) => /* HTML */ `
         margin: 0;
         background:
           radial-gradient(ellipse at 20% 0, var(--g-blue), transparent 50%),
-          radial-gradient(ellipse at 95% 0, var(--g-pink), transparent 55%), var(--g-background);
+          radial-gradient(ellipse at 95% 0, var(--g-pink), transparent 55%),
+          var(--g-background);
         color: var(--g-text);
         font: 16px var(--g-font);
         min-height: 100dvh;
@@ -87,7 +88,7 @@ export const loginPage = (error = false) => /* HTML */ `
           maxlength="256"
           autofocus
         />
-        ${error ? '<p role="alert">Senha incorreta. Tente novamente.</p>' : ''}
+        ${error ? '<p role="alert">Senha incorreta. Tente novamente.</p>' : ""}
         <button>Entrar no Jardim →</button>
       </form>
       <button type="button" data-login-theme>◐ Tema: Sistema</button>

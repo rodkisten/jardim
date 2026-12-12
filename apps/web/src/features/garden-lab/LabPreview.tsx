@@ -1,18 +1,22 @@
-import { useState } from 'react';
-import { GardenWidget } from '../garden-ui/GardenWidget';
-import { GardenProperties } from '../garden-ui/GardenProperties';
-import { gardenTemplates } from '../garden-ui/catalog';
-import { parseGardenBlock } from '../garden-ui/schema';
-import { Button } from '../../components/ui/button';
+import { useState } from "react";
+import { GardenWidget } from "../garden-ui/GardenWidget";
+import { GardenProperties } from "../garden-ui/GardenProperties";
+import { gardenTemplates } from "../garden-ui/catalog";
+import { parseGardenBlock } from "../garden-ui/schema";
+import { Button } from "../../components/ui/button";
 
 export function LabPreview({ index }: { index: number }) {
   const template = gardenTemplates[index];
   const [initial] = useState(() =>
-    JSON.stringify({ version: 1, id: crypto.randomUUID(), ...template.block }, null, 2),
+    JSON.stringify(
+      { version: 1, id: crypto.randomUUID(), ...template.block },
+      null,
+      2,
+    ),
   );
   const [source, setSource] = useState(initial);
   const [compact, setCompact] = useState(false);
-  const [copyStatus, setCopyStatus] = useState('');
+  const [copyStatus, setCopyStatus] = useState("");
   const [revision, setRevision] = useState(0);
   return (
     <section className="min-w-0 space-y-4 rounded-xl border border-border p-4">
@@ -25,7 +29,7 @@ export function LabPreview({ index }: { index: number }) {
             aria-pressed={compact}
             onClick={() => setCompact(!compact)}
           >
-            {compact ? 'Expandir' : 'Mobile'}
+            {compact ? "Expandir" : "Mobile"}
           </Button>
           <Button
             variant="outline"
@@ -40,8 +44,16 @@ export function LabPreview({ index }: { index: number }) {
         </div>
       </header>
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
-        <div className={compact ? 'mx-auto w-full max-w-[375px] min-w-0' : 'min-w-0'}>
-          <GardenWidget key={revision} source={source} scope={`garden-lab-${revision}`} />
+        <div
+          className={
+            compact ? "mx-auto w-full max-w-[375px] min-w-0" : "min-w-0"
+          }
+        >
+          <GardenWidget
+            key={revision}
+            source={source}
+            scope={`garden-lab-${revision}`}
+          />
         </div>
         <aside className="min-w-0 space-y-3 rounded-lg border border-border p-3">
           <h3 className="text-sm font-medium">Propriedades</h3>
@@ -54,10 +66,12 @@ export function LabPreview({ index }: { index: number }) {
         disabled={!parseGardenBlock(source).ok}
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText('\x60\x60\x60garden\n' + source + '\n\x60\x60\x60');
-            setCopyStatus('Markdown copiado');
+            await navigator.clipboard.writeText(
+              "\x60\x60\x60garden\n" + source + "\n\x60\x60\x60",
+            );
+            setCopyStatus("Markdown copiado");
           } catch {
-            setCopyStatus('Não foi possível copiar');
+            setCopyStatus("Não foi possível copiar");
           }
         }}
       >
@@ -67,7 +81,9 @@ export function LabPreview({ index }: { index: number }) {
         {copyStatus}
       </span>
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">JSON editável</summary>
+        <summary className="cursor-pointer text-muted-foreground">
+          JSON editável
+        </summary>
         <textarea
           aria-label="JSON do componente"
           spellCheck={false}

@@ -1,9 +1,12 @@
-import { CulturalDataSettings } from './CulturalDataSettings';
-import { OraclePromptSettings } from '../../../components/OraclePromptSettings';
-import { CulturalEnrichmentPanel } from '../../../components/CulturalEnrichmentPanel';
-import { useInsightSettings, updateInsights } from '../../../hooks/useInsightSettings';
-import { InsightSettingsPanel } from './InsightSettingsPanel';
-import { Card, CardContent } from '@rodkisten/girassol/react';
+import { CulturalDataSettings } from "./CulturalDataSettings";
+import { OraclePromptSettings } from "../../../components/OraclePromptSettings";
+import { CulturalEnrichmentPanel } from "../../../components/CulturalEnrichmentPanel";
+import {
+  useInsightSettings,
+  updateInsights,
+} from "../../../hooks/useInsightSettings";
+import { InsightSettingsPanel } from "./InsightSettingsPanel";
+import { Card, CardContent } from "@rodkisten/girassol/react";
 export function IntelligenceSettings() {
   const settings = useInsightSettings();
   return (
@@ -20,13 +23,17 @@ export function IntelligenceSettings() {
               type="checkbox"
               checked={settings.sentioAutomatic}
               onChange={(event) =>
-                updateInsights({ ...settings, sentioAutomatic: event.target.checked })
+                updateInsights({
+                  ...settings,
+                  sentioAutomatic: event.target.checked,
+                })
               }
             />
             Analisar automaticamente neste dispositivo
           </label>
           <p className="text-xs text-muted-foreground">
-            Análise lexical local, sem envio de notas. Sugestões não são sentimentos confirmados.
+            Análise lexical local, sem envio de notas. Sugestões não são
+            sentimentos confirmados.
           </p>
         </CardContent>
       </Card>

@@ -1,23 +1,24 @@
-import { useEffect, useState } from 'react';
-import { Card, CardContent } from '@rodkisten/girassol/react';
+import { useEffect, useState } from "react";
+import { Card, CardContent } from "@rodkisten/girassol/react";
 
 type Stats = Record<
-  | 'hits'
-  | 'misses'
-  | 'coalesced'
-  | 'avoidedBytes'
-  | 'evictions'
-  | 'errors'
-  | 'entries'
-  | 'bytes'
-  | 'budget',
+  | "hits"
+  | "misses"
+  | "coalesced"
+  | "avoidedBytes"
+  | "evictions"
+  | "errors"
+  | "entries"
+  | "bytes"
+  | "budget",
   number
 >;
 
 function readStats(): Promise<Stats> {
   return new Promise((resolve, reject) => {
     const worker = navigator.serviceWorker?.controller;
-    if (!worker) return reject(new Error('Service Worker ainda não está ativo.'));
+    if (!worker)
+      return reject(new Error("Service Worker ainda não está ativo."));
     const channel = new MessageChannel();
     const finish = () => {
       clearTimeout(timer);
@@ -25,15 +26,15 @@ function readStats(): Promise<Stats> {
     };
     const timer = setTimeout(() => {
       finish();
-      reject(new Error('Diagnóstico indisponível. Atualize o Jardim.'));
+      reject(new Error("Diagnóstico indisponível. Atualize o Jardim."));
     }, 4000);
     channel.port1.onmessage = ({ data }) => {
       finish();
       if (data?.stats) resolve(data.stats);
-      else reject(new Error('Cache indisponível.'));
+      else reject(new Error("Cache indisponível."));
     };
     try {
-      worker.postMessage({ type: 'ASSET_CACHE_STATS' }, [channel.port2]);
+      worker.postMessage({ type: "ASSET_CACHE_STATS" }, [channel.port2]);
     } catch (error) {
       finish();
       reject(error);
@@ -42,19 +43,22 @@ function readStats(): Promise<Stats> {
 }
 
 const mib = (bytes: number) =>
-  (bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MiB';
+  (bytes / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
+  " MiB";
 
 export function CacheDashboard() {
   const [stats, setStats] = useState<Stats>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const refresh = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       setStats(await readStats());
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Diagnóstico indisponível.');
+      setError(
+        error instanceof Error ? error.message : "Diagnóstico indisponível.",
+      );
     } finally {
       setLoading(false);
     }
@@ -65,14 +69,17 @@ export function CacheDashboard() {
   const requests = stats ? stats.hits + stats.misses + stats.coalesced : 0;
   const values = stats
     ? [
-        ['Cache hit rate', requests ? ((100 * stats.hits) / requests).toFixed(1) + '%' : '—'],
-        ['Tráfego evitado', mib(stats.avoidedBytes)],
-        ['Cache hits', stats.hits],
-        ['Cache misses', stats.misses],
-        ['Deduplicadas', stats.coalesced],
-        ['Erros', stats.errors],
-        ['Evicções', stats.evictions],
-        ['Assets', stats.entries],
+        [
+          "Cache hit rate",
+          requests ? ((100 * stats.hits) / requests).toFixed(1) + "%" : "—",
+        ],
+        ["Tráfego evitado", mib(stats.avoidedBytes)],
+        ["Cache hits", stats.hits],
+        ["Cache misses", stats.misses],
+        ["Deduplicadas", stats.coalesced],
+        ["Erros", stats.errors],
+        ["Evicções", stats.evictions],
+        ["Assets", stats.entries],
       ]
     : [];
   return (

@@ -1,10 +1,10 @@
-import type { Memory } from '@rodkisten/jardim-contracts';
-import { RichMemory } from '../RichMemory';
-import { MemoryTrackList } from './MemoryTrackList';
-import { SpotifyEmbed } from '../../../../components/SpotifyEmbed';
-import { LinkPreviews } from '../../../../components/LinkPreviews';
-import { spotifyTracks } from '../../../../utils/timeline-spotify';
-import { MemoryAttachments } from './MemoryAttachments';
+import type { Memory } from "@rodkisten/jardim-contracts";
+import { RichMemory } from "../RichMemory";
+import { MemoryTrackList } from "./MemoryTrackList";
+import { SpotifyEmbed } from "../../../../components/SpotifyEmbed";
+import { LinkPreviews } from "../../../../components/LinkPreviews";
+import { spotifyTracks } from "../../../../utils/timeline-spotify";
+import { MemoryAttachments } from "./MemoryAttachments";
 export function MemoryCardBody({
   memory,
   compact,
@@ -28,9 +28,15 @@ export function MemoryCardBody({
 }) {
   return (
     <>
-      {!compact && structured && <RichMemory memory={memory} preview compactSpotify={timeline} />}
-      {!compact && !structured && spotify && !timeline && <SpotifyEmbed value={spotify} />}
-      {timeline && !structured && <MemoryTrackList tracks={spotifyTracks(memory)} />}
+      {!compact && structured && (
+        <RichMemory memory={memory} preview compactSpotify={timeline} />
+      )}
+      {!compact && !structured && spotify && !timeline && (
+        <SpotifyEmbed value={spotify} />
+      )}
+      {timeline && !structured && (
+        <MemoryTrackList tracks={spotifyTracks(memory)} />
+      )}
       {!compact && !structured && excerpt && (
         <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
           {excerpt}
@@ -39,16 +45,19 @@ export function MemoryCardBody({
       {!compact && !structured && attachments.length > 0 && (
         <MemoryAttachments attachments={attachments} />
       )}
-      {!compact && !structured && showPreview && links.some((link) => link !== spotify) && (
-        <LinkPreviews
-          text={links.find((link) => link !== spotify) ?? ''}
-          fallback={
-            <p className="text-xs text-muted-foreground">
-              Preview indisponível ou desativado nas preferências.
-            </p>
-          }
-        />
-      )}
+      {!compact &&
+        !structured &&
+        showPreview &&
+        links.some((link) => link !== spotify) && (
+          <LinkPreviews
+            text={links.find((link) => link !== spotify) ?? ""}
+            fallback={
+              <p className="text-xs text-muted-foreground">
+                Preview indisponível ou desativado nas preferências.
+              </p>
+            }
+          />
+        )}
     </>
   );
 }
