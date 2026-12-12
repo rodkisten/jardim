@@ -59,7 +59,12 @@ function resolveStackKey(
   if (!isMedia(memory)) return githubStackKey(memory);
   const links = timelineMediaLinks(memory);
   const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
-  if (explicit) return explicit;
+  if (explicit) {
+    const playlist = /^https:\/\/open\.spotify\.com\/playlist\/([A-Za-z0-9]{22})$/.exec(
+      explicit,
+    );
+    return playlist ? "spotify:playlist:" + playlist[1] : explicit;
+  }
   if (links.length !== 1) return undefined;
   const row = resolveListening(memory);
   if (row?.playbackContext?.startsWith("spotify:playlist:"))
