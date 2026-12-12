@@ -24,8 +24,10 @@ def build_spans(pages, events):
             cursor = offset
             if event["status"] != "candidate":
                 counts["ambiguous"] += 1
+                counts["barrier_" + event["kind"]] += 1
                 if active is not None:
                     active["status"] = "ambiguous"
+                    counts["interrupted_references"] += 1
                 active = None
                 continue
             active = None
