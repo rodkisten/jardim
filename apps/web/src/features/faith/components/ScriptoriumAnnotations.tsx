@@ -67,9 +67,14 @@ export function useScriptoriumAnnotations(edition: string) {
   useEffect(() => {
     if (!owner || !edition) return;
     let active = true;
+    let running = false;
+    let requested = false;
     const refresh = async () => {
       if (!active) return;
+      if (running) { requested = true; return; }
       if (!navigator.onLine) { setSyncStatus('offline'); return; }
+      running = true;
+      requested = false;
       setSyncStatus('syncing');
       try {
         await synchronizeAnnotations(db, owner, edition, fetch, async () => {
@@ -88,6 +93,9 @@ export function useScriptoriumAnnotations(edition: string) {
       } catch (error) {
         if (active) setSyncStatus('error');
         console.warn('Annotation sync deferred', error);
+      } finally {
+        running = false;
+        if (active && requested) void refresh();
       }
     };
     void refresh();
