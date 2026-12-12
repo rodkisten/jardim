@@ -13,7 +13,7 @@ class PdfExtractTest(unittest.TestCase):
         self.assertEqual(extract_text(pathlib.Path("book.pdf")), "Fé\f\fRazão\f")
         run.assert_called_once_with(
             ["pdftotext", "-layout", "-enc", "UTF-8", "book.pdf", "-"],
-            check=True, capture_output=True, timeout=120,
+            check=True, stdout=subprocess.PIPE, timeout=120,
         )
 
     @patch("pdf_extract.subprocess.run")
