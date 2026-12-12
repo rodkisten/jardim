@@ -18,11 +18,18 @@ class Sequence:
     verse: int = 0
     part: str = ""
 
+    reason: str = ""
+
+    def reject(self, reason):
+        self.reason = reason
+        return "ambiguous"
+
     def accept(self, marker):
+        self.reason = ""
         kind = marker["kind"]
         if kind == "book":
             if marker["book"] == self.book:
-                return "ambiguous"
+                return self.reject("duplicate_book")
             self.book = marker["book"]
             self.chapter = 1 if self.book in SINGLE_CHAPTER else 0
             self.verse = 0
@@ -32,41 +39,43 @@ class Sequence:
             if self.book != "Salmos":
                 if number := marker["number"]:
                     if number != 1:
-                        return "ambiguous"
+                        return self.reject("psalm_boundary")
                 self.book = "Salmos"
                 self.chapter = self.verse = 0
                 self.part = ""
         if not self.book:
-            return "ambiguous"
+            return self.reject("missing_book")
         number = marker["number"]
         if kind == "chapter":
             if number < 1 or number > CHAPTER_LIMITS.get(self.book, 150):
-                return "ambiguous"
+                return self.reject("chapter_limit")
             if self.book in SINGLE_CHAPTER and number == 1 and self.verse == 0:
                 return "candidate"
             if number != self.chapter + 1:
+                reason = "chapter_gap" if number > self.chapter else "backward_chapter"
                 if marker.get("chapter_anchor") and number > self.chapter and self.book not in SINGLE_CHAPTER:
                     self.chapter = number
                     self.verse = 0
                     self.part = ""
-                return "ambiguous"
+                return self.reject(reason)
             self.chapter = number
             self.verse = 0
             self.part = ""
             return "candidate"
         if kind != "verse" or not self.chapter:
-            return "ambiguous"
+            return self.reject("unresolved_alignment" if kind == "barrier" else "missing_chapter")
         if number > VERSE_LIMITS.get((self.book, self.chapter), 176):
-            return "ambiguous"
+            return self.reject("verse_limit")
         part = marker.get("part", "")
         if number == self.verse and (self.part, part) in {("a", "b"), ("b", "c")}:
             self.part = part
             return "candidate"
         if number != self.verse + 1 or part in {"b", "c"}:
+            reason = "verse_part" if part in {"b", "c"} else ("verse_gap" if number > self.verse else "backward_verse")
             if marker.get("recovery_anchor") and number > self.verse and part not in {"b", "c"}:
                 self.verse = number
                 self.part = part
-            return "ambiguous"
+            return self.reject(reason)
         self.verse = number
         self.part = part
         return "candidate"
@@ -81,5 +90,5 @@ def validate_pages(pages):
         previous = ordinal
         for marker in markers:
             status = state.accept(marker)
-            yield {**marker, "page": ordinal, "status": status,
+            yield {**marker, "page": ordinal, "status": status, "reason": state.reason,
                    "book": state.book, "chapter": state.chapter}
