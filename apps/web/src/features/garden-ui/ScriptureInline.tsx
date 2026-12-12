@@ -19,7 +19,7 @@ export function ScriptureInline({ label }: { label: string }) {
         <Popover.Trigger asChild>
           <button
             type="button"
-            className="inline rounded bg-muted px-1 font-medium text-foreground underline decoration-dotted underline-offset-4"
+            className="inline rounded-sm font-medium text-inherit underline decoration-solid decoration-current/40 decoration-1 underline-offset-[5px] transition-colors duration-200 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {label}
           </button>
