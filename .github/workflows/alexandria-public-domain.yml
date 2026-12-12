@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       collection:
-        description: "Reviewed collection (public-domain or portuguese)"
+        description: "Reviewed collection (public-domain, portuguese or didasteia)"
         type: choice
-        options: [public-domain, portuguese]
+        options: [public-domain, portuguese, didasteia]
         default: public-domain
       apply:
         description: "Publish the reviewed editions in production"
@@ -34,6 +34,11 @@ jobs:
         run: python -m unittest discover -s scripts/scriptorium -p 'test_ccel_text.py' -v
       - name: Test Portuguese EPUB boundaries
         run: python -m unittest discover -s scripts/scriptorium -p 'test_portuguese_epub.py' -v
+      - name: Test Didasteia source boundaries
+        if: inputs.collection == 'didasteia'
+        run: |
+          python -m pip install lxml==6.1.1
+          python -m unittest discover -s scripts/scriptorium -p 'test_didasteia.py' -v
       - name: Review or import verified editions
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -45,6 +50,8 @@ jobs:
           script=scripts/scriptorium/import-gutenberg.py
           if [[ "$COLLECTION" == "portuguese" ]]; then
             script=scripts/scriptorium/import-portuguese.py
+          elif [[ "$COLLECTION" == "didasteia" ]]; then
+            script=scripts/scriptorium/import-didasteia.py
           fi
           if [[ "$APPLY" == "true" ]]; then
             python "$script" --apply

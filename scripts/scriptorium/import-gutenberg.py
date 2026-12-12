@@ -122,8 +122,9 @@ def publish(cloud, owner, book, url, raw, units):
             {"sql": "INSERT INTO scriptorium_editions(id,owner_id,work_id,label,language,source_sha256,source_key) VALUES(?,?,?,?,?,?,?)", "params": [edition, owner, work, book["label"], book["language"], digest, source]},
         ]
         # One D1 batch publishes the complete edition atomically. No partial catalog entry.
-        for offset in range(0, len(units), 8):
-            group = units[offset:offset + 8]
+        batch_size = min(16, max(1, book.get("batchSize", 8)))
+        for offset in range(0, len(units), batch_size):
+            group = units[offset:offset + batch_size]
             parameters = []
             for unit in group:
                 parameters.extend([owner, edition, unit["reference"], str(unit["ordinal"]), unit["body"]])
