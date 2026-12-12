@@ -24,7 +24,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--persist-candidates", action="store_true")
     parser.add_argument("--inspect-pages", type=int, nargs="+")
+    parser.add_argument("--inspect-reference", nargs=2, metavar=("BOOK", "CHAPTER"))
     args = parser.parse_args()
+    if args.inspect_reference and args.persist_candidates:
+        parser.error("reference inspection is read-only")
     if args.inspect_pages and args.persist_candidates:
         parser.error("inspection is read-only")
     source = load("source_audit", "audit-bible.py")
@@ -61,6 +64,12 @@ def main():
             refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages, review=review)
             print(json.dumps({"canonical_review": review}, ensure_ascii=False))
             export = validate_export(refs, pages)
+            if args.inspect_reference:
+                book, chapter = args.inspect_reference
+                chapter = int(chapter)
+                selected = [r for r in refs if r["book"] == book and r["chapter"] == chapter]
+                print(json.dumps({"book": book, "chapter": chapter, "references": selected, "exported_verses": sorted({r["verse"] for r in export if r["book"] == book and r["chapter"] == chapter})}, ensure_ascii=False))
+                return
             print(json.dumps({"validated_export_candidates": len(export)}))
             if args.persist_candidates:
                 require_complete_source(report)
