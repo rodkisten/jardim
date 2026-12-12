@@ -7,6 +7,9 @@ import { Bookmark, Highlighter, NotebookPen, Trash2 } from 'lucide-react';
 type Annotation = {
   id: string;
   unit_id: number;
+  ordinal?: number;
+  reference?: string;
+  body?: string;
   kind: string;
   color: string | null;
   note: string | null;
