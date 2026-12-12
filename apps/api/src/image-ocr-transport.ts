@@ -11,7 +11,7 @@ export async function recognizeOrbImage(
 ): Promise<unknown> {
   const { ORB_MEDIA, ORB_MEDIA_API, ORB_MEDIA_TOKEN } = env;
   if (!ORB_MEDIA || !ORB_MEDIA_API || !ORB_MEDIA_TOKEN)
-    throw Error("OCR binding unavailable");
+    throw Error("ocr_binding_unavailable");
   const digest = image.customMetadata?.sha256;
   const type = image.httpMetadata?.contentType ?? "";
   if (
@@ -20,7 +20,7 @@ export async function recognizeOrbImage(
     image.size > 12 * 1024 * 1024 ||
     !["image/png", "image/jpeg", "image/webp"].includes(type)
   )
-    throw Error("Invalid OCR source");
+    throw Error("ocr_invalid_source");
   const key = "originals/tenants/jardim/ocr/" + digest;
   if (!(await ORB_MEDIA.head(key))) {
     await ORB_MEDIA.put(key, image.body, {
@@ -42,7 +42,7 @@ export async function recognizeOrbImage(
   );
   if (!response.ok) {
     await response.body?.cancel();
-    throw Error("Remote OCR unavailable");
+    throw Error(`ocr_remote_http_${response.status}`);
   }
   return response.json();
 }

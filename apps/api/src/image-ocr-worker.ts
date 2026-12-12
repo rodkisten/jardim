@@ -16,7 +16,7 @@ async function persist(env: Env, job: Claim, input: unknown) {
   const result = Result.parse(input);
   const payload = JSON.stringify(result);
   if (new TextEncoder().encode(payload).length > 512000)
-    throw Error("OCR result too large");
+    throw Error("ocr_result_too_large");
   const id = crypto.randomUUID();
   const now = Date.now();
   const normalized = result.text
@@ -46,14 +46,24 @@ async function persist(env: Env, job: Claim, input: unknown) {
   ]);
 }
 
-async function fail(env: Env, job: Claim) {
+async function fail(env: Env, job: Claim, cause: unknown) {
+  const message = cause instanceof Error ? cause.message : "";
+  const code = /^(ocr_[a-z_]+|ocr_remote_http_[1-5][0-9]{2})$/.test(message)
+    ? message
+    : "recognition_failed";
+  console.warn("[image-ocr]", {
+    code,
+    attempts: job.attempts,
+    errorType: cause instanceof Error ? cause.name : "Unknown",
+  });
   const now = Date.now();
   await env.DB.prepare(
-    "UPDATE image_ocr_jobs SET state=?,retry_at=?,lease_token=NULL,lease_until=NULL,error='recognition_failed',updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running'",
+    "UPDATE image_ocr_jobs SET state=?,retry_at=?,lease_token=NULL,lease_until=NULL,error=?,updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running'",
   )
     .bind(
       job.attempts >= 5 ? "failed" : "pending",
       now + Math.min(3600000, 60000 * 2 ** job.attempts),
+      code,
       now,
       job.sha256,
       job.profile,
@@ -67,7 +77,7 @@ export async function processImageOcr(env: Env, recognize: Recognize) {
   const job = await claimImageOcr(env);
   if (!job) return false;
   try {
-    if (job.attempts > 5) throw Error("Retry budget exhausted");
+    if (job.attempts > 5) throw Error("ocr_retry_exhausted");
     const refs = await env.DB.prepare(
       "SELECT media_id FROM image_ocr_refs WHERE sha256=? AND profile=? ORDER BY media_id LIMIT 20",
     )
@@ -88,9 +98,9 @@ export async function processImageOcr(env: Env, recognize: Recognize) {
       }
       return true;
     }
-    throw Error("Source unavailable");
-  } catch {
-    await fail(env, job);
+    throw Error("ocr_source_unavailable");
+  } catch (cause) {
+    await fail(env, job, cause);
   }
   return true;
 }
