@@ -96,9 +96,12 @@ def publish(cloud, owner, book, url, raw, units):
     source = f"scriptorium/{owner}/{digest}"
     catalog = book.get("catalogUrl") or f"https://www.gutenberg.org/ebooks/{book['id']}"
     provenance = {"version": 1, "sourceUrl": url, "catalogUrl": catalog,
-        "sourceSha256": digest, "permissionBasis": "public-domain",
-        "permissionEvidence": book["evidence"], "parserVersion": "ccel-text-v1" if book.get("sourceKind") == "ccel" else "gutenberg-text-v1",
+        "sourceSha256": digest, "permissionBasis": book.get("permissionBasis", "public-domain"),
+        "permissionEvidence": book["evidence"], "parserVersion": book.get("parserVersion", "ccel-text-v1" if book.get("sourceKind") == "ccel" else "gutenberg-text-v1"),
         "language": book["language"], "unitCount": len(units), "unitsSha256": sha(encoded(units))}
+    if book.get("licenseUrl"):
+        provenance["licenseUrl"] = book["licenseUrl"]
+        provenance["attribution"] = book["attribution"]
     if book.get("selection"):
         provenance["selection"] = book["selection"]
     existing = cloud.select(
@@ -107,7 +110,7 @@ def publish(cloud, owner, book, url, raw, units):
     )
     if existing and (len(existing) != 1 or existing[0]["source_sha256"] != digest or existing[0]["title"] != book["title"]):
         raise RuntimeError("An existing edition conflicts; no replacement permitted")
-    cloud.archive(source, raw, "text/plain; charset=utf-8")
+    cloud.archive(source, raw, book.get("contentType", "text/plain; charset=utf-8"))
     cloud.archive(source + ".provenance.json", encoded(provenance), "application/json")
     if existing:
         edition = existing[0]["id"]

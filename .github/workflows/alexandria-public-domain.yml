@@ -2,6 +2,11 @@ name: "🏛️ Alexandria · Public-domain import"
 on:
   workflow_dispatch:
     inputs:
+      collection:
+        description: "Reviewed collection (public-domain or portuguese)"
+        type: choice
+        options: [public-domain, portuguese]
+        default: public-domain
       apply:
         description: "Publish the reviewed editions in production"
         required: true
@@ -27,15 +32,22 @@ jobs:
         run: python -m unittest discover -s scripts/scriptorium -p 'test_gutenberg_text.py' -v
       - name: Test CCEL source boundaries
         run: python -m unittest discover -s scripts/scriptorium -p 'test_ccel_text.py' -v
+      - name: Test Portuguese EPUB boundaries
+        run: python -m unittest discover -s scripts/scriptorium -p 'test_portuguese_epub.py' -v
       - name: Review or import verified editions
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           APPLY: ${{ inputs.apply }}
+          COLLECTION: ${{ inputs.collection }}
         run: |
           set -euo pipefail
+          script=scripts/scriptorium/import-gutenberg.py
+          if [[ "$COLLECTION" == "portuguese" ]]; then
+            script=scripts/scriptorium/import-portuguese.py
+          fi
           if [[ "$APPLY" == "true" ]]; then
-            python scripts/scriptorium/import-gutenberg.py --apply
+            python "$script" --apply
           else
-            python scripts/scriptorium/import-gutenberg.py
+            python "$script"
           fi
