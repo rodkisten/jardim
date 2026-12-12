@@ -1,0 +1,27 @@
+[
+  {
+    "id": 3296,
+    "title": "Confissões — Santo Agostinho",
+    "label": "E. B. Pusey · 1838 · inglês · Gutenberg 3296 · domínio público",
+    "language": "en",
+    "evidence": "E. B. Pusey (1800–1882), Project Gutenberg 3296, public domain in USA; Brazil Lei 9.610/1998 arts. 41–42.",
+    "requiredBooks": 13,
+    "minChars": 300000
+  },
+  {
+    "id": 42053,
+    "title": "Didaquê — Ensino dos Doze Apóstolos",
+    "label": "Hitchcock & Brown · 1884 · inglês e grego · Gutenberg 42053 · domínio público",
+    "language": "en",
+    "evidence": "Roswell D. Hitchcock (1817–1887), Francis Brown (1849–1916), Philotheos Bryennios (1833–1917); edition 1884; Project Gutenberg 42053, public domain in USA; Brazil Lei 9.610/1998 arts. 41–42.",
+    "minChars": 25000
+  },
+  {
+    "id": 77576,
+    "title": "Escritos dos Padres Apostólicos — Clemente, Inácio e outros",
+    "label": "Roberts, Donaldson & Crombie · 1870 · inglês · Gutenberg 77576 · domínio público",
+    "language": "en",
+    "evidence": "Alexander Roberts (1826–1901), James Donaldson (1831–1915), Frederick Crombie (1827–1889), Edinburgh T. & T. Clark 1870; Gutenberg 77576 public domain in USA; Brazil Lei 9.610/1998 arts. 41–42.",
+    "minChars": 500000
+  }
+]

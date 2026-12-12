@@ -1,0 +1,39 @@
+name: "🏛️ Alexandria · Public-domain import"
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Publish the reviewed editions in production"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: alexandria-public-domain
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test source boundaries
+        run: python -m unittest discover -s scripts/scriptorium -p 'test_gutenberg_text.py' -v
+      - name: Review or import verified editions
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          if [[ "$APPLY" == "true" ]]; then
+            python scripts/scriptorium/import-gutenberg.py --apply
+          else
+            python scripts/scriptorium/import-gutenberg.py
+          fi

@@ -103,7 +103,9 @@ export async function scriptorium(
           ? "epub"
           : type === "text/html"
             ? "html"
-            : "bin";
+            : type === "text/plain" || type.startsWith("text/plain;")
+              ? "txt"
+              : "bin";
     return new Response(original.body, {
       headers: {
         "Content-Type": pdf ? "application/pdf" : "application/octet-stream",

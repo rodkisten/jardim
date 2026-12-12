@@ -7,6 +7,11 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Alexandria · ingestão patrística de domínio público
+
+- Importação administrativa por workflow manual, com manifesto restrito de edições Gutenberg, validação de limites e cobertura textual, originais privados no R2 e registro de procedência associado ao SHA-256.
+- Preserva as edições e anotações existentes; a execução de produção e a conferência do catálogo são verificações independentes.
+
 ### Memória Visual · OCR local de anexos
 
 - OCR automático de imagens anexadas a memórias publicadas, inclusive anexos históricos e recebidos por sincronização. O navegador reconhece texto em português e inglês com Tesseract 7; os modelos são servidos pelo próprio Jardim, sem encaminhar imagens ou transcrições a terceiros.
