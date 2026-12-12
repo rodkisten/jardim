@@ -25,6 +25,9 @@ def build_spans(pages, events):
             if event["status"] != "candidate":
                 counts["ambiguous"] += 1
                 counts["barrier_" + event["kind"]] += 1
+                reason = event.get("reason") or "unknown"
+                counts["reason_" + reason] += 1
+                counts["book_reason:" + str(event.get("book")) + ":" + reason] += 1
                 if active is not None:
                     active["status"] = "ambiguous"
                     counts["interrupted_references"] += 1
