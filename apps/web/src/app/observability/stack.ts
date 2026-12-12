@@ -6,8 +6,9 @@ type SafeFrame = {
   in_app: true;
 };
 
-const ASSET_PATH_RE = /^\/assets\/[a-zA-Z0-9_.-]+\.js$/;
+const ASSET_PATH_RE = /^\/assets\/[a-zA-Z0-9_./-]+\.js$/;
 const FRAME_URL_RE = /(https?:\/\/[^\s)@]+?):(\d+)(?::(\d+))?\)?\s*$/;
+const FN_NAME_RE = /^\s*(?:at\s+)?([a-zA-Z0-9_.$<>-]+)\s*(?:\(|@)/;
 
 export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
   if (!(error instanceof Error) || typeof error.stack !== "string") return [];
@@ -27,10 +28,13 @@ export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
       const colno = match[3] ? Number(match[3]) : undefined;
       if (!Number.isFinite(lineno)) continue;
 
+      const fnMatch = FN_NAME_RE.exec(line);
+      const fnName = fnMatch?.[1]?.slice(0, 60) || "?";
+
       frames.push({
-        // app:// permite que o Sentry resolva Source Maps sem expor o domínio real
+        // app:/// permite que o Sentry/Rustrak resolva Source Maps sem expor o domínio real
         filename: `app://${url.pathname}`,
-        function: "?",
+        function: fnName,
         lineno,
         ...(colno !== undefined && Number.isFinite(colno) ? { colno } : {}),
         in_app: true,
