@@ -28,13 +28,17 @@ async function source(id: string): Promise<OcrSource> {
     method: "HEAD",
     signal: AbortSignal.timeout(15000),
   });
-  if (!head.ok) return null;
+  if (!head.ok) {
+    throw Error(`Anexo indisponível: HTTP ${head.status}`);
+  }
   if (!isImage(head.headers.get("Content-Type") ?? "")) return "unsupported";
   const response = await fetch(url, {
     ...options,
     signal: AbortSignal.timeout(30000),
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    throw Error(`Download da imagem: HTTP ${response.status}`);
+  }
   const image = await response.blob();
   if (!isImage(image.type) || !image.size || image.size > 12 * 1024 * 1024)
     throw Error("Anexo OCR inválido.");
@@ -86,12 +90,14 @@ export function startImageOcr() {
   const wake = () => void tick();
   const interval = setInterval(wake, 15000);
   window.addEventListener("online", wake);
+  window.addEventListener("jardim:ocr:wake", wake);
   document.addEventListener("visibilitychange", wake);
   return () => {
     stopped = true;
     subscription.unsubscribe();
     clearInterval(interval);
     window.removeEventListener("online", wake);
+    window.removeEventListener("jardim:ocr:wake", wake);
     document.removeEventListener("visibilitychange", wake);
   };
 }

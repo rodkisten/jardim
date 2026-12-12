@@ -1,16 +1,17 @@
-import { reportDuration } from '../app/observability/performance';
-import { useNearViewport } from '../hooks/useNearViewport';
-import { VideoPlayer } from './VideoPlayer';
-import { VoicePlayer } from './VoicePlayer';
-import { ImageViewer } from './ImageViewer';
-import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@rodkisten/girassol/react';
+import { reportDuration } from "../app/observability/performance";
+import { useNearViewport } from "../hooks/useNearViewport";
+import { VideoPlayer } from "./VideoPlayer";
+import { VoicePlayer } from "./VoicePlayer";
+import { ImageOcrPanel } from "./ImageOcrPanel";
+import { ImageViewer } from "./ImageViewer";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@rodkisten/girassol/react";
 import {
   readImageDimensions,
   rememberImageDimensions,
   type ImageDimensions,
-} from '../utils/image-dimensions';
-import { db } from '../utils/db';
+} from "../utils/image-dimensions";
+import { db } from "../utils/db";
 
 type Media = {
   url: string;
@@ -23,7 +24,10 @@ type Media = {
   originalName?: string;
 };
 
-function decodeHeaderFilename(headerValue: string | null, fallback: string): string {
+function decodeHeaderFilename(
+  headerValue: string | null,
+  fallback: string,
+): string {
   if (!headerValue) return fallback;
   try {
     return decodeURIComponent(headerValue);
@@ -33,9 +37,9 @@ function decodeHeaderFilename(headerValue: string | null, fallback: string): str
 }
 
 export function Attachment({ id }: { id: string }) {
-  const { ref, ready } = useNearViewport<HTMLDivElement>('320px');
+  const { ref, ready } = useNearViewport<HTMLDivElement>("320px");
   const [media, setMedia] = useState<Media | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   const [dimensions, setDimensions] = useState<ImageDimensions>();
 
@@ -48,21 +52,23 @@ export function Attachment({ id }: { id: string }) {
     const finish = (failed = false) => {
       if (disposed || reported) return;
       reported = true;
-      reportDuration('media.load', started, failed);
+      reportDuration("media.load", started, failed);
     };
     let disposed = false;
-    let objectUrl = '';
-    let originalUrl = '';
+    let objectUrl = "";
+    let originalUrl = "";
     const controller = new AbortController();
 
     setMedia(null);
-    setError('');
+    setError("");
 
-    const url = '/v2/media/' + encodeURIComponent(id);
-    const originalEndpoint = url + '/original';
+    const url = "/v2/media/" + encodeURIComponent(id);
+    const originalEndpoint = url + "/original";
 
     const head = (target: string) =>
-      fetch(target, { method: 'HEAD', signal: controller.signal }).catch(() => null);
+      fetch(target, { method: "HEAD", signal: controller.signal }).catch(
+        () => null,
+      );
 
     async function load() {
       try {
@@ -78,11 +84,14 @@ export function Attachment({ id }: { id: string }) {
         if (local) {
           objectUrl = URL.createObjectURL(local.blob);
           if (local.original) originalUrl = URL.createObjectURL(local.original);
-          const isImage = local.blob.type.startsWith('image/');
+          const isImage = local.blob.type.startsWith("image/");
           setMedia({
             url: objectUrl,
             fallbackUrl: objectUrl,
-            displayUrl: isImage && online && local.uploaded ? url + '?preset=cover' : undefined,
+            displayUrl:
+              isImage && online && local.uploaded
+                ? url + "?preset=cover"
+                : undefined,
             fullUrl: online && local.uploaded ? url : undefined,
             type: local.blob.type,
             name: local.name,
@@ -99,7 +108,7 @@ export function Attachment({ id }: { id: string }) {
                       ...current,
                       originalUrl: originalEndpoint,
                       originalName: decodeHeaderFilename(
-                        remoteOriginal.headers.get('X-Media-Original-Name'),
+                        remoteOriginal.headers.get("X-Media-Original-Name"),
                         local.originalName ?? local.name,
                       ),
                     }
@@ -113,15 +122,15 @@ export function Attachment({ id }: { id: string }) {
         const remote = online ? await head(url) : null;
         if (disposed) return;
         const hasRemote = Boolean(remote?.ok);
-        if (!hasRemote) throw new Error('Anexo ainda não recebido.');
+        if (!hasRemote) throw new Error("Anexo ainda não recebido.");
 
-        const type = remote!.headers.get('Content-Type') || '';
-        const isImage = type.startsWith('image/');
+        const type = remote!.headers.get("Content-Type") || "";
+        const isImage = type.startsWith("image/");
 
         setMedia({
           url,
           type,
-          name: 'anexo',
+          name: "anexo",
           displayUrl: isImage ? url : undefined,
           fullUrl: url,
         });
@@ -135,17 +144,24 @@ export function Attachment({ id }: { id: string }) {
                     ...current,
                     originalUrl: originalEndpoint,
                     originalName: decodeHeaderFilename(
-                      original.headers.get('X-Media-Original-Name'),
-                      'original',
+                      original.headers.get("X-Media-Original-Name"),
+                      "original",
                     ),
                   }
                 : current,
             );
         }
       } catch (err) {
-        if (!disposed && !(err instanceof DOMException && err.name === 'AbortError')) {
+        if (
+          !disposed &&
+          !(err instanceof DOMException && err.name === "AbortError")
+        ) {
           finish(true);
-          setError(err instanceof Error ? err.message : 'Não foi possível abrir o anexo.');
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Não foi possível abrir o anexo.",
+          );
         }
       }
     }
@@ -163,7 +179,8 @@ export function Attachment({ id }: { id: string }) {
   const handleDimensions = useCallback(
     (width: number, height: number) => {
       setDimensions((prev) => {
-        if (prev?.id === id && prev.width === width && prev.height === height) return prev;
+        if (prev?.id === id && prev.width === width && prev.height === height)
+          return prev;
         void rememberImageDimensions(id, width, height);
         return { id, width, height };
       });
@@ -178,12 +195,15 @@ export function Attachment({ id }: { id: string }) {
         ref={ref}
         className={
           isLoading
-            ? 'flex min-h-16 w-full animate-pulse items-end rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground'
-            : 'min-h-16 rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground'
+            ? "flex min-h-16 w-full animate-pulse items-end rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground"
+            : "min-h-16 rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground"
         }
         style={
           isLoading && cached
-            ? { aspectRatio: `${cached.width} / ${cached.height}`, maxHeight: '20rem' }
+            ? {
+                aspectRatio: `${cached.width} / ${cached.height}`,
+                maxHeight: "20rem",
+              }
             : undefined
         }
         role="status"
@@ -193,8 +213,12 @@ export function Attachment({ id }: { id: string }) {
           <span className="sr-only">Abrindo anexo…</span>
         ) : (
           <>
-            {error}{' '}
-            <Button variant="ghost" size="sm" onClick={() => retry((n) => n + 1)}>
+            {error}{" "}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => retry((n) => n + 1)}
+            >
               Tentar novamente
             </Button>
           </>
@@ -203,7 +227,7 @@ export function Attachment({ id }: { id: string }) {
     );
   }
 
-  const isImage = media.type.startsWith('image/');
+  const isImage = media.type.startsWith("image/");
 
   return (
     <figure className="space-y-1 overflow-hidden rounded-lg">
@@ -217,18 +241,19 @@ export function Attachment({ id }: { id: string }) {
           dimensions={cached}
           onDimensions={handleDimensions}
         />
-      ) : media.type.startsWith('video/') ? (
+      ) : media.type.startsWith("video/") ? (
         <VideoPlayer id={id} url={media.url} />
-      ) : media.type.startsWith('audio/') ? (
+      ) : media.type.startsWith("audio/") ? (
         <VoicePlayer id={id} url={media.url} />
       ) : null}
+      {isImage && <ImageOcrPanel id={id} />}
       <figcaption>
         <a
           className="text-xs text-primary"
           href={media.originalUrl ?? media.url}
           download={media.originalName ?? media.name}
         >
-          {media.originalUrl ? 'Baixar original' : 'Baixar arquivo'}
+          {media.originalUrl ? "Baixar original" : "Baixar arquivo"}
         </a>
       </figcaption>
     </figure>

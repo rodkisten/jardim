@@ -7,6 +7,7 @@ export type OcrJob = {
   attempts: number;
   nextAt: number;
   text?: string;
+  error?: string;
   lease?: string;
 };
 
@@ -140,11 +141,12 @@ export async function processOcrJob(
         nextAt: 0,
       };
     }
-  } catch {
+  } catch (error) {
     const attempts = job.attempts + 1;
     result = {
       ...job,
       attempts,
+      error: error instanceof Error ? error.message : String(error),
       state: attempts >= 3 ? "failed" : "pending",
       nextAt: now + 60000 * 2 ** attempts,
     };
