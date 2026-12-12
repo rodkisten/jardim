@@ -578,7 +578,7 @@ export async function synchronizeAnnotations(
           annotation
             ? {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-Annotation-Owner": owner },
                 body: JSON.stringify({
                   clientId: annotation.id,
                   unitId: annotation.unit_id,
@@ -589,7 +589,7 @@ export async function synchronizeAnnotations(
                   end: annotation.end_offset,
                 }),
               }
-            : { method: "DELETE" },
+            : { method: "DELETE", headers: { "X-Annotation-Owner": owner } },
         );
         if (!response.ok)
           throw Error("Annotation synchronization failed: " + response.status);
