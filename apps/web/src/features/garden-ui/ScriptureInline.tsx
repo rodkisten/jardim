@@ -1,3 +1,4 @@
+import "./scripture-ink.css";
 import { Popover } from "radix-ui";
 import { Link } from "@tanstack/react-router";
 import { LectioBiblePreview } from "../faith/components/LectioBiblePreview";
@@ -19,9 +20,16 @@ export function ScriptureInline({ label }: { label: string }) {
         <Popover.Trigger asChild>
           <button
             type="button"
-            className="inline rounded-sm font-medium text-inherit underline decoration-solid decoration-current/40 decoration-1 underline-offset-[5px] transition-colors duration-200 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="scripture-ink relative inline rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {label}
+            <svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" className="scripture-stroke">
+              <path className="stroke-pencil" d="M1 4 Q25 2 49 4 T99 3 M5 5 L42 4 M55 5 L96 4" />
+              <path className="stroke-brush" d="M1 4 Q48 0 99 3 L96 6 Q45 4 2 7Z" />
+              <path className="stroke-hand" d="M1 4 C22 0 42 7 65 3 S88 2 99 4" />
+              <path className="stroke-double" d="M1 2 Q48 0 99 3 M5 6 Q52 3 96 6" />
+              <path className="stroke-highlight" d="M1 2 Q45 0 99 2 L98 7 Q48 8 1 6Z" />
+            </svg>
           </button>
         </Popover.Trigger>
         <Popover.Portal>
