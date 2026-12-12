@@ -1,65 +1,155 @@
-type Failure = "request" | "metadata" | "spotify" | "session";
+import type { ErrorEvent } from "@sentry/cloudflare";
 
-let windowStart = 0;
-let sent = 0;
+const sources = [
+  "request",
+  "response",
+  "metadata",
+  "media",
+  "ocr",
+  "spotify",
+  "session",
+  "uncaught",
+] as const;
 
-export async function reportFailure(
-  env: Env & { RUSTRAK_DSN?: string; APP_RELEASE?: string },
+type Failure = (typeof sources)[number];
+type TelemetryEnv = { RUSTRAK_DSN?: string; APP_RELEASE?: string };
+
+export type FailureReporter = (
   source: Failure,
+  error: unknown,
   requestId?: string,
-) {
+) => void;
+
+type Capture = (
+  error: unknown,
+  context: { tags: Record<string, string> },
+) => unknown;
+
+const requestIdPattern = /^[a-f0-9-]{36}$/i;
+const releasePattern = /^[a-f0-9]{40}$/i;
+
+export function rustrakDsn(value?: string) {
   try {
-    if (!env.RUSTRAK_DSN) return;
-    const dsn = new URL(env.RUSTRAK_DSN);
+    const dsn = new URL(value ?? "");
+    // Never allow arbitrary destinations or secret DSN components.
     if (
-      dsn.origin !== "https://errors.migos.club" ||
-      dsn.pathname !== "/2" ||
-      !dsn.username ||
-      dsn.password
-    )
-      return;
-    const now = Date.now();
-    if (now - windowStart >= 60_000) {
-      windowStart = now;
+      dsn.origin === "https://errors.migos.club" &&
+      dsn.pathname === "/2" &&
+      /^[a-z0-9_-]+$/i.test(dsn.username) &&
+      !dsn.password &&
+      !dsn.search &&
+      !dsn.hash
+    ) {
+      return value;
+    }
+  } catch {
+    // Missing or malformed configuration disables reporting.
+  }
+  return undefined;
+}
+
+export function createFailureReporter(capture: Capture): FailureReporter {
+  return (source, error, requestId) => {
+    try {
+      capture(error instanceof Error ? error : new Error("Non-Error thrown"), {
+        tags: {
+          source,
+          ...(requestId && requestIdPattern.test(requestId)
+            ? { request_id: requestId }
+            : {}),
+        },
+      });
+    } catch {
+      // Telemetry must never interrupt requests or scheduled jobs.
+      console.warn("rustrak.capture_failed");
+    }
+  };
+}
+
+export function createEventFilter(now = Date.now) {
+  let windowStart = 0;
+  let sent = 0;
+
+  return (event: ErrorEvent): ErrorEvent | null => {
+    const time = now();
+    if (time - windowStart >= 60_000) {
+      windowStart = time;
       sent = 0;
     }
-    if (sent >= 10) return;
+    if (sent >= 10) return null;
     sent++;
-    const eventId = crypto.randomUUID().replaceAll("-", "");
-    const payload = JSON.stringify({
-      event_id: eventId,
-      timestamp: new Date(now).toISOString(),
+
+    const tag = event.tags?.source;
+    const source =
+      typeof tag === "string" && sources.includes(tag as Failure)
+        ? (tag as Failure)
+        : event.exception?.values?.some(
+              (value) => value.value === "Scheduled Spotify sync failed",
+            )
+          ? "spotify"
+          : "uncaught";
+    const requestId = event.tags?.request_id;
+    const exception = event.exception?.values?.map((value) => ({
+      type: ["TypeError", "RangeError", "SyntaxError", "ReferenceError"].includes(
+        value.type ?? "",
+      )
+        ? value.type
+        : "Error",
+      value: "Worker failure: " + source,
+      stacktrace: {
+        frames: value.stacktrace?.frames?.map((frame) => ({
+          // Keep only executable locations; no source context, locals or URLs.
+          filename: /^(?:(?:app|file):\/\/\/)?(?:dist\/)?(?:worker|index)\.js$/.test(
+            frame.filename ?? "",
+          )
+            ? frame.filename
+            : undefined,
+          lineno: frame.lineno,
+          colno: frame.colno,
+          in_app: frame.in_app,
+        })),
+      },
+    }));
+
+    // Build an allowlisted event instead of trying to redact arbitrary personal data.
+    return {
+      event_id: event.event_id,
+      timestamp: event.timestamp,
       platform: "javascript",
       level: "error",
-      environment: "production",
-      release: /^[a-f0-9]{40}$/.test(env.APP_RELEASE ?? "")
-        ? env.APP_RELEASE
-        : undefined,
-      message: "Worker failure: " + source,
-      fingerprint: ["worker", source],
-      tags: { runtime: "cloudflare-worker", source, request_id: requestId },
-    });
-    const body = [
-      JSON.stringify({ event_id: eventId, dsn: env.RUSTRAK_DSN }),
-      JSON.stringify({
-        type: "event",
-        length: new TextEncoder().encode(payload).length,
-      }),
-      payload,
-    ].join("\n");
-    const endpoint = new URL("/api/2/envelope/", dsn.origin);
-    endpoint.searchParams.set("sentry_key", dsn.username);
-    endpoint.searchParams.set("sentry_version", "7");
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-sentry-envelope" },
-      body,
-      redirect: "error",
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!response.ok) console.warn("rustrak.delivery_failed", response.status);
-  } catch {
-    // Telemetry must never interrupt requests or scheduled jobs.
-    console.warn("rustrak.delivery_failed");
-  }
+      environment: event.environment,
+      release: releasePattern.test(event.release ?? "") ? event.release : undefined,
+      exception: exception ? { values: exception } : undefined,
+      message: exception?.length ? undefined : "Worker failure: " + source,
+      fingerprint: exception?.some((value) => value.stacktrace.frames?.length)
+        ? ["{{ default }}", source]
+        : ["worker", source],
+      tags: {
+        runtime: "cloudflare-worker",
+        service: "jardim-api",
+        source,
+        ...(typeof requestId === "string" && requestIdPattern.test(requestId)
+          ? { request_id: requestId }
+          : {}),
+      },
+    };
+  };
+}
+
+const filterEvent = createEventFilter();
+
+export function sentryOptions(env: TelemetryEnv) {
+  const dsn = rustrakDsn(env.RUSTRAK_DSN);
+  const release = env.APP_RELEASE;
+  return {
+    dsn,
+    enabled: Boolean(dsn),
+    environment: "production",
+    release: releasePattern.test(release ?? "") ? release : undefined,
+    sendDefaultPii: false,
+    sendClientReports: false,
+    tracesSampleRate: 0,
+    enableLogs: false,
+    beforeSend: filterEvent,
+  };
 }

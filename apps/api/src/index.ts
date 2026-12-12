@@ -1,5 +1,5 @@
 import { publishEntry, readPublication } from "./publications";
-import { reportFailure } from "./observability";
+import type { FailureReporter } from "./observability";
 import { enrichedPreview, processMediaEnrichment } from "./media-enrichment";
 import { readPreviewAsset } from "./preview-assets";
 import { enrichCapturedPages } from "./page-metadata-jobs";
@@ -1001,113 +1001,125 @@ export async function limitedBody(request: Request, limit: number) {
 
 import { runImageOcr } from "./image-ocr-runner";
 
-export default {
-  async scheduled(
-    _controller: ScheduledController,
-    env: Env,
-    ctx?: ExecutionContext,
-  ) {
-    try {
-      await enrichCapturedPages(env);
-    } catch {
-      console.error("metadata.scheduled_failed");
-      ctx?.waitUntil(reportFailure(env, "metadata"));
-    }
-    try {
-      await processMediaEnrichment(env);
-    } catch {
-      console.warn("media.enrichment_failed");
-    }
-    try {
-      await runImageOcr(env);
-    } catch {
-      console.warn("image.ocr_scheduled_failed");
-    }
-    const connected = await env.DB.prepare(
-      "SELECT 1 FROM integration_tokens WHERE provider=?",
-    )
-      .bind("spotify")
-      .first();
-    if (!connected) return;
-    try {
-      const result = await syncSpotify(env);
-      if (!result.ok) throw new Error("Spotify sync failed");
-      console.info("spotify.scheduled_sync", await result.json());
-    } catch {
-      console.error("spotify.scheduled_sync_failed");
-      ctx?.waitUntil(reportFailure(env, "spotify"));
-      throw new Error("Scheduled Spotify sync failed");
-    }
-  },
-  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
-    const requestId = crypto.randomUUID();
-    const url = new URL(request.url);
-    let response: Response;
-    try {
-      response = await handle(request, env);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(
-        JSON.stringify({
-          event: "request_failed",
-          requestId,
-          path: url.pathname,
-          method: request.method,
-          error: message,
-        }),
-      );
-      ctx?.waitUntil(reportFailure(env, "request", requestId));
-      response = jsonError(
-        500,
-        "INTERNAL_ERROR",
-        "Não foi possível concluir. Tente novamente.",
-        {
-          requestId,
-          path: url.pathname,
-          method: request.method,
-          detail: message,
-        },
-      );
-    }
-    const result = new Response(response.body, response);
-    // Renew only authenticated HTML navigations, never failed requests or logout.
-    if (
-      request.method === "GET" &&
-      result.ok &&
-      result.headers.has("X-Jardim-Shell")
+export function createWorker(
+  reportFailure: FailureReporter = () => undefined,
+) {
+  return {
+    async scheduled(
+      _controller: ScheduledController,
+      env: Env,
+      __ctx?: ExecutionContext,
     ) {
-      const token = sessionToken(request);
-      if (token) {
-        try {
-          const now = Date.now();
-          const renewal = await env.DB.prepare(
-            "UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?",
-          )
-            .bind(
-              now + SESSION_AGE_SECONDS * 1000,
-              await hash(token),
-              now,
-              now + (SESSION_AGE_SECONDS - 86400) * 1000,
+      try {
+        await enrichCapturedPages(env);
+      } catch (err) {
+        console.error("metadata.scheduled_failed");
+        reportFailure("metadata", err);
+      }
+      try {
+        await processMediaEnrichment(env);
+      } catch (err) {
+        console.warn("media.enrichment_failed");
+        reportFailure("media", err);
+      }
+      try {
+        await runImageOcr(env);
+      } catch (err) {
+        console.warn("image.ocr_scheduled_failed");
+        reportFailure("ocr", err);
+      }
+      const connected = await env.DB.prepare(
+        "SELECT 1 FROM integration_tokens WHERE provider=?",
+      )
+        .bind("spotify")
+        .first();
+      if (!connected) return;
+      try {
+        const result = await syncSpotify(env);
+        if (!result.ok) throw new Error("Spotify sync failed");
+        console.info("spotify.scheduled_sync", await result.json());
+      } catch {
+        console.error("spotify.scheduled_sync_failed");
+        throw new Error("Scheduled Spotify sync failed");
+      }
+    },
+    async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+      const requestId = crypto.randomUUID();
+      const url = new URL(request.url);
+      let response: Response;
+      let reportedFailure = false;
+      try {
+        response = await handle(request, env);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(
+          JSON.stringify({
+            event: "request_failed",
+            requestId,
+            path: url.pathname,
+            method: request.method,
+            error: message,
+          }),
+        );
+        reportFailure("request", err, requestId);
+        reportedFailure = true;
+        response = jsonError(
+          500,
+          "INTERNAL_ERROR",
+          "Não foi possível concluir. Tente novamente.",
+          {
+            requestId,
+            path: url.pathname,
+            method: request.method,
+            detail: message,
+          },
+        );
+      }
+      if (response.status >= 500 && !reportedFailure) {
+        reportFailure("response", new Error("Worker returned HTTP 5xx"), requestId);
+      }
+      const result = new Response(response.body, response);
+      // Renew only authenticated HTML navigations, never failed requests or logout.
+      if (
+        request.method === "GET" &&
+        result.ok &&
+        result.headers.has("X-Jardim-Shell")
+      ) {
+        const token = sessionToken(request);
+        if (token) {
+          try {
+            const now = Date.now();
+            const renewal = await env.DB.prepare(
+              "UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?",
             )
-            .run();
-          if (renewal.meta.changes > 0)
-            result.headers.set("Set-Cookie", cookie(token));
-        } catch {
-          // A temporary renewal failure must not invalidate an authenticated response.
-          console.warn("session.renewal_failed");
-          ctx?.waitUntil(reportFailure(env, "session", requestId));
+              .bind(
+                now + SESSION_AGE_SECONDS * 1000,
+                await hash(token),
+                now,
+                now + (SESSION_AGE_SECONDS - 86400) * 1000,
+              )
+              .run();
+            if (renewal.meta.changes > 0)
+              result.headers.set("Set-Cookie", cookie(token));
+          } catch (err) {
+            // A temporary renewal failure must not invalidate an authenticated response.
+            console.warn("session.renewal_failed");
+            reportFailure("session", err, requestId);
+          }
         }
       }
-    }
-    result.headers.set("X-Request-ID", requestId);
-    result.headers.set("Cache-Control", "no-store");
-    result.headers.set("X-Content-Type-Options", "nosniff");
-    result.headers.set("Referrer-Policy", "same-origin");
-    result.headers.set("X-Frame-Options", "DENY");
-    result.headers.set(
-      "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://errors.migos.club; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-    );
-    return result;
-  },
-} satisfies ExportedHandler<Env>;
+      result.headers.set("X-Request-ID", requestId);
+      result.headers.set("Cache-Control", "no-store");
+      result.headers.set("X-Content-Type-Options", "nosniff");
+      result.headers.set("Referrer-Policy", "same-origin");
+      result.headers.set("X-Frame-Options", "DENY");
+      result.headers.set(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://errors.migos.club; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      );
+      return result;
+    },
+  } satisfies ExportedHandler<Env>;
+}
+
+export default createWorker();

@@ -9,12 +9,14 @@ await import("./assets.mjs");
 const root = fileURLToPath(new URL("../", import.meta.url));
 await build({
   absWorkingDir: root,
-  entryPoints: ["apps/api/src/index.ts"],
+  entryPoints: ["apps/api/src/worker.ts"],
   outfile: "dist/worker.js",
   bundle: true,
   minify: true,
   format: "esm",
   platform: "browser",
+  // These runtime modules are supplied by Workers with nodejs_compat.
+  external: ["node:*", "cloudflare:*"],
   target: "es2022",
   plugins: [
     {

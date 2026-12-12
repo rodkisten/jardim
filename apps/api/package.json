@@ -12,6 +12,7 @@
     "@rodkisten/jardim-cards": "workspace:*",
     "@rodkisten/jardim-contracts": "workspace:*",
     "@rodkisten/jardim-database": "workspace:*",
+    "@sentry/cloudflare": "11.24.0",
     "agents": "0.34.0",
     "ai": "^7.0.0",
     "entities": "7.0.1"

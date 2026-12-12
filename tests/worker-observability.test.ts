@@ -1,59 +1,102 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { reportFailure } from "../apps/api/src/observability";
+import { expect, it, vi } from "vitest";
+import {
+  createEventFilter,
+  createFailureReporter,
+  rustrakDsn,
+  sentryOptions,
+} from "../apps/api/src/observability";
 
-const env = {
-  RUSTRAK_DSN: "https://test-key@errors.migos.club/2",
-  APP_RELEASE: "a".repeat(40),
-} as Parameters<typeof reportFailure>[0];
+const dsn = "https://test-key@errors.migos.club/2";
+const requestId = "12345678-1234-1234-1234-123456789abc";
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
-it("sends a minimal envelope with release and request correlation", async () => {
-  const transport = vi
-    .fn<typeof fetch>()
-    .mockResolvedValue(new Response(null, { status: 200 }));
-  vi.stubGlobal("fetch", transport);
-  await reportFailure(env, "request", "test-request");
-  const [url, init] = transport.mock.calls[0];
-  expect(String(url)).toBe(
-    "https://errors.migos.club/api/2/envelope/?sentry_key=test-key&sentry_version=7",
-  );
-  const [, item, body] = String(init?.body).split("\n");
-  expect(JSON.parse(item).length).toBe(new TextEncoder().encode(body).length);
-  expect(JSON.parse(body)).toMatchObject({
+it("uses only the configured Rustrak project and disables optional telemetry", () => {
+  expect(sentryOptions({ RUSTRAK_DSN: dsn, APP_RELEASE: "a".repeat(40) })).toMatchObject({
+    dsn,
+    enabled: true,
     release: "a".repeat(40),
-    fingerprint: ["worker", "request"],
-    tags: { runtime: "cloudflare-worker", request_id: "test-request" },
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+    enableLogs: false,
   });
-  expect(JSON.parse(body)).not.toHaveProperty("request");
+  for (const value of [
+    undefined,
+    "https://key@example.com/2",
+    "https://key@errors.migos.club/1",
+    "https://key:secret@errors.migos.club/2",
+    dsn + "?token=private",
+  ]) {
+    expect(rustrakDsn(value)).toBeUndefined();
+    expect(sentryOptions({ RUSTRAK_DSN: value }).enabled).toBe(false);
+  }
 });
 
-it("rejects unexpected ingestion destinations", async () => {
-  const transport = vi.fn();
-  vi.stubGlobal("fetch", transport);
-  await reportFailure(
-    { ...env, RUSTRAK_DSN: "https://key@example.com/2" },
-    "request",
-  );
-  expect(transport).not.toHaveBeenCalled();
+it("captures caught failures and attaches only a valid request ID", () => {
+  const capture = vi.fn();
+  const report = createFailureReporter(capture);
+  const error = new Error("private");
+  report("request", error, requestId);
+  expect(capture).toHaveBeenCalledWith(error, {
+    tags: { source: "request", request_id: requestId },
+  });
+  report("session", error, "private");
+  expect(capture).toHaveBeenLastCalledWith(error, { tags: { source: "session" } });
 });
 
-it("isolates HTTP and network failures", async () => {
+it("keeps safe stack locations but discards private event data", () => {
+  const filter = createEventFilter();
+  const event = filter({
+    release: "a".repeat(40),
+    message: "private",
+    request: { url: "https://example.com/?secret=private" },
+    user: { email: "private" },
+    extra: { notes: "private" },
+    breadcrumbs: [{ message: "private" }],
+    tags: { source: "request", request_id: requestId, secret: "private" },
+    exception: {
+      values: [{
+        type: "TypeError",
+        value: "private",
+        stacktrace: {
+          frames: [{ filename: "worker.js", lineno: 123, colno: 4, context_line: "private" }],
+        },
+      }],
+    },
+  });
+  expect(event).toMatchObject({
+    release: "a".repeat(40),
+    tags: { runtime: "cloudflare-worker", service: "jardim-api", source: "request", request_id: requestId },
+    exception: {
+      values: [{
+        type: "TypeError",
+        value: "Worker failure: request",
+        stacktrace: { frames: [{ filename: "worker.js", lineno: 123, colno: 4 }] },
+      }],
+    },
+  });
+  expect(JSON.stringify(event)).not.toContain("private");
+});
+
+it("caps error events per isolate window and classifies scheduled Spotify failures", () => {
+  let now = 60_000;
+  const filter = createEventFilter(() => now);
+  const error = { exception: { values: [{ value: "Scheduled Spotify sync failed" }] } };
+  for (let i = 0; i < 10; i++) {
+    expect(filter(error)?.tags?.source).toBe("spotify");
+  }
+  expect(filter(error)).toBeNull();
+  now += 60_000;
+  expect(filter(error)).not.toBeNull();
+});
+
+it("isolates SDK capture failures", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockRejectedValueOnce(new Error("private")),
-  );
-  await reportFailure(env, "metadata");
-  await reportFailure(env, "spotify");
-  expect(warn.mock.calls).toEqual([
-    ["rustrak.delivery_failed", 503],
-    ["rustrak.delivery_failed"],
-  ]);
+  try {
+    const report = createFailureReporter(() => {
+      throw new Error("private");
+    });
+    expect(() => report("request", new Error("private"))).not.toThrow();
+    expect(warn).toHaveBeenCalledWith("rustrak.capture_failed");
+  } finally {
+    warn.mockRestore();
+  }
 });
