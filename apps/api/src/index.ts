@@ -36,6 +36,7 @@ import { weather } from './weather';
 import { acousticEnrichment } from './acoustic-enrichment';
 import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules';
 import { media } from './media';
+import { readImageOcr, searchImageOcr } from './image-ocr';
 import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
 import { ingestCulturalPlays, listCulturalPlays } from './cultural-import';
@@ -526,6 +527,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
       path,
       method: request.method,
     });
+  if (path === '/v2/ocr/search' && request.method === 'GET') return searchImageOcr(env, url);
+  const ocrImage = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})$/i);
+  if (ocrImage && request.method === 'GET') return readImageOcr(env, ocrImage[1]);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
   if (path === '/v2/cloud-sync/push' && request.method === 'POST') {
