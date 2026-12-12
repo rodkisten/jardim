@@ -50,10 +50,14 @@ export function useReadingViewport(
     if (!element || !data) return;
     let frame = 0;
     let last = "";
+    let previousPosition = -1;
+    let shadow = false;
     const measure = () => {
       frame = 0;
       const toolbar = element.querySelector(".scriptorium-toolbar");
-      const edge = Math.max(0, toolbar?.getBoundingClientRect().bottom ?? 0);
+      const edge =
+        Math.max(0, toolbar?.getBoundingClientRect().bottom ?? 0) +
+        Math.min(72, window.innerHeight * 0.1);
       const nodes = Array.from(
         element.querySelectorAll<HTMLElement>("[data-reading-ordinal]"),
       );
@@ -67,8 +71,18 @@ export function useReadingViewport(
         Math.min(1, (edge - rect.top) / Math.max(rect.height, 1)),
       );
       const ordinal = Number(current.dataset.readingOrdinal);
-      const scrolled =
+      const awayFromTop =
         element.getBoundingClientRect().top < -2 || element.scrollTop > 2;
+      const readingPosition = ordinal + fraction;
+      if (!awayFromTop) shadow = false;
+      else if (
+        previousPosition < 0 ||
+        readingPosition > previousPosition + 0.0001
+      )
+        shadow = true;
+      else if (readingPosition < previousPosition - 0.0001) shadow = false;
+      previousPosition = readingPosition;
+      const scrolled = shadow;
       const key = [ordinal, Math.floor(fraction * 100), scrolled].join(":");
       if (key === last) return;
       last = key;

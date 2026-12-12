@@ -12,6 +12,7 @@ import {
   useReadingPosition,
 } from "./scriptorium-reading";
 import { ScriptoriumAnnotationPanel } from "./ScriptoriumAnnotationPanel";
+import { ScriptoriumSelection } from "./ScriptoriumSelection";
 import { ScriptoriumOutline } from "./ScriptoriumOutline";
 import {
   AnnotatedUnit,
@@ -58,7 +59,7 @@ export function ScriptoriumReader({
   const [showAnnotations, setShowAnnotations] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const [showPreliminaries, setShowPreliminaries] = useState(false);
-  const editorial = /(?:Gutenberg|CCEL|Une Sacra)/i.test(label ?? "");
+  const editorial = /(?:Gutenberg|CCEL|Une Sacra|Didasteia)/i.test(label ?? "");
   const [targetUnit, setTargetUnit] = useState<number | null>(null);
   const reader = useRef<HTMLElement>(null);
   const nextPage = useRef<HTMLDivElement>(null);
@@ -94,7 +95,7 @@ export function ScriptoriumReader({
     getNextPageParam: (page) =>
       page.length === 100 ? page.at(-1)?.ordinal : undefined,
   });
-  const units = query.data?.pages.flat() ?? [];
+  const units = useMemo(() => query.data?.pages.flat() ?? [], [query.data]);
   const [fraction, setFraction] = useState(0);
   const [chapter, setChapter] = useState("");
   const [scrolled, setScrolled] = useState(false);
@@ -202,21 +203,13 @@ export function ScriptoriumReader({
           setFootnote(note);
         }}
       />
-      {!immersive && (
-        <button
-          type="button"
-          className="text-xs text-muted-foreground"
-          onClick={() => setPosition(unit.ordinal)}
-        >
-          {position === unit.ordinal ? "Posição salva" : "Retomar daqui"}
-        </button>
-      )}
     </div>
   );
   return (
     <section
       ref={reader}
       aria-label="Leitor"
+      data-scriptorium-reader
       style={{ fontSize }}
       className={
         fullscreen
@@ -227,6 +220,9 @@ export function ScriptoriumReader({
       <div
         className="scriptorium-toolbar sticky top-0 z-30 -mx-2"
         data-scrolled={scrolled}
+        data-panel-open={
+          showTools || showOutline || showAnnotations || Boolean(footnote)
+        }
       >
         <div className="flex items-center gap-1 px-2 py-1">
           {onBack && (
@@ -335,6 +331,8 @@ export function ScriptoriumReader({
                 <ScriptoriumAnnotationPanel
                   items={annotations.query.data}
                   units={units}
+                  onDelete={(id) => annotations.mutation.mutate(id)}
+                  deleting={annotations.mutation.isPending}
                   onNavigate={(id, ordinal) => {
                     setShowAnnotations(false);
                     setShowTools(false);
@@ -356,6 +354,7 @@ export function ScriptoriumReader({
               <ScriptoriumOutline
                 edition={edition}
                 expanded
+                currentOrdinal={position}
                 onChoose={(ordinal) => {
                   setShowOutline(false);
                   setPosition(ordinal);
@@ -370,43 +369,47 @@ export function ScriptoriumReader({
                 }}
               />
             ) : (
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
+              <div className="scriptorium-settings space-y-3 text-sm">
+                <div className="scriptorium-setting-row">
                   <span>Tamanho da fonte</span>
+                  <div className="scriptorium-font-stepper">
+                    <Button
+                      variant="outline"
+                      disabled={fontSize <= 14}
+                      onClick={() => update({ fontSize: fontSize - 2 })}
+                    >
+                      A−
+                    </Button>
+                    <span className="tabular-nums">{fontSize}px</span>
+                    <Button
+                      variant="outline"
+                      disabled={fontSize >= 26}
+                      onClick={() => update({ fontSize: fontSize + 2 })}
+                    >
+                      A+
+                    </Button>
+                  </div>
+                </div>
+                <div className="scriptorium-setting-actions">
                   <Button
-                    variant="outline"
-                    disabled={fontSize <= 14}
-                    onClick={() => update({ fontSize: fontSize - 2 })}
+                    variant="ghost"
+                    aria-pressed={immersive}
+                    onClick={() => update({ immersive: !immersive })}
                   >
-                    A−
+                    {immersive
+                      ? "Mostrar ferramentas de anotação"
+                      : "Modo só texto"}
                   </Button>
-                  <span className="tabular-nums">{fontSize}px</span>
                   <Button
-                    variant="outline"
-                    disabled={fontSize >= 26}
-                    onClick={() => update({ fontSize: fontSize + 2 })}
+                    variant="ghost"
+                    onClick={() => {
+                      setShowTools(false);
+                      setShowAnnotations(true);
+                    }}
                   >
-                    A+
+                    Minhas anotações ({annotations.query.data?.length ?? 0})
                   </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  aria-pressed={immersive}
-                  onClick={() => update({ immersive: !immersive })}
-                >
-                  {immersive
-                    ? "Mostrar ferramentas de anotação"
-                    : "Modo só texto"}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setShowTools(false);
-                    setShowAnnotations(true);
-                  }}
-                >
-                  Minhas anotações ({annotations.query.data?.length ?? 0})
-                </Button>
                 <div
                   role="status"
                   className="flex gap-2 items-center text-xs text-muted-foreground"
@@ -513,9 +516,10 @@ export function ScriptoriumReader({
           )}
         </div>
       )}
-      <div className="space-y-5">
+      <div className="scriptorium-reading-content space-y-6">
         {units.slice(collapseCount).map(renderUnit)}
       </div>
+      <ScriptoriumSelection reader={reader} units={units} state={annotations} />
       <div
         className="scriptorium-progress"
         aria-label="Percentual da obra lido"

@@ -221,3 +221,27 @@ test("capped snapshots cannot erase omitted annotations", async () => {
     501,
   );
 });
+
+test("cross-unit annotation batch rolls back cache and outbox together", async () => {
+  const db = database();
+  await expect(
+    db.transaction("rw", db.annotationCache, db.annotationOutbox, async () => {
+      await db.createAnnotation(draft);
+      await db.createAnnotation({ ...draft, unit_id: 2 });
+      throw Error("rollback");
+    }),
+  ).rejects.toThrow("rollback");
+  expect(await db.listAnnotations(draft.owner, draft.edition)).toEqual([]);
+  expect(await db.annotationOutbox.count()).toBe(0);
+  await db.transaction(
+    "rw",
+    db.annotationCache,
+    db.annotationOutbox,
+    async () => {
+      await db.createAnnotation(draft);
+      await db.createAnnotation({ ...draft, unit_id: 2 });
+    },
+  );
+  expect(await db.listAnnotations(draft.owner, draft.edition)).toHaveLength(2);
+  expect(await db.annotationOutbox.count()).toBe(2);
+});

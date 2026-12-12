@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import type { useScriptoriumAnnotations } from "./ScriptoriumAnnotations";
 
@@ -8,6 +9,8 @@ type Props = {
   >;
   units: { id: number; reference: string; body: string }[];
   onNavigate: (id: number, ordinal?: number) => void;
+  onDelete?: (id: string) => void;
+  deleting?: boolean;
 };
 
 const filters = [
@@ -21,6 +24,8 @@ export function ScriptoriumAnnotationPanel({
   items,
   units,
   onNavigate,
+  onDelete,
+  deleting,
 }: Props) {
   const [filter, setFilter] = useState<string>("all");
   const byId = new Map(units.map((unit) => [unit.id, unit]));
@@ -28,10 +33,7 @@ export function ScriptoriumAnnotationPanel({
     (item) => filter === "all" || item.kind === filter,
   );
   return (
-    <section
-      aria-label="Anotações da obra"
-      className="space-y-3 rounded-xl border border-border p-3"
-    >
+    <section aria-label="Anotações da obra" className="space-y-3">
       <h3 className="text-sm font-medium">Minhas anotações · {items.length}</h3>
       <div className="flex flex-wrap gap-1">
         {filters.map(([value, label]) => (
@@ -72,13 +74,25 @@ export function ScriptoriumAnnotationPanel({
               {item.note && (
                 <p className="whitespace-pre-wrap text-sm">{item.note}</p>
               )}
-              <Button
-                variant="ghost"
-                disabled={!unit && item.ordinal == null}
-                onClick={() => onNavigate(item.unit_id, item.ordinal)}
-              >
-                Ir ao trecho
-              </Button>
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  disabled={!unit && item.ordinal == null}
+                  onClick={() => onNavigate(item.unit_id, item.ordinal)}
+                >
+                  Ir ao trecho
+                </Button>
+                {onDelete && (
+                  <Button
+                    variant="ghost"
+                    aria-label="Remover anotação"
+                    disabled={deleting}
+                    onClick={() => onDelete(item.id)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                )}
+              </div>
             </article>
           );
         })}

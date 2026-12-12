@@ -1,21 +1,24 @@
 /* The visual layout is derived from immutable source offsets. */
 .scriptorium-prose {
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
   font-size: inherit;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
+  line-height: 1.7;
+  overflow-wrap: break-word;
   white-space: normal;
 }
 .scriptorium-block {
   display: block;
-  margin-block: 0 0.85em;
+  margin-block: 0 0.9em;
 }
 .scriptorium-block:last-child {
   margin-block-end: 0;
 }
 .scriptorium-heading {
-  font-size: 1.15em;
-  font-weight: 650;
+  font-size: 1.2em;
+  font-weight: 600;
   line-height: 1.35;
   margin-block: 1.2em 0.7em;
   text-wrap: balance;
@@ -55,14 +58,15 @@
 .scriptorium-panel {
   position: absolute;
   top: 100%;
-  inset-inline: 0;
-  max-height: min(65dvh, 540px);
+  inset-inline: 7px;
+  max-height: min(58dvh, 500px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 0 0 14px 14px;
-  padding: 12px;
+  border-radius: 18px;
+  padding: 14px;
+  margin-top: 6px;
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
 }
 .scriptorium-progress {
@@ -74,8 +78,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-  background: var(--background);
+  padding: 12px 16px calc(6px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--background) 38%);
   color: var(--muted-foreground);
   font: 11px/1.4 system-ui;
   font-variant-numeric: tabular-nums;
@@ -95,4 +100,243 @@
   vertical-align: super;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Wet-ink appearance with line-by-line cloned decoration and no layout-changing padding. */
+[data-marker-tone="yellow"] {
+  --scriptorium-ink: #e5c54c;
+}
+[data-marker-tone="green"] {
+  --scriptorium-ink: #64c997;
+}
+[data-marker-tone="blue"] {
+  --scriptorium-ink: #66a9f3;
+}
+[data-marker-tone="pink"] {
+  --scriptorium-ink: #f082b5;
+}
+[data-marker-tone="purple"] {
+  --scriptorium-ink: #b29af2;
+}
+.scriptorium-marker {
+  --scriptorium-ink: #b29af2;
+  background-image: linear-gradient(
+    104deg,
+    transparent 0%,
+    color-mix(in srgb, var(--scriptorium-ink) 35%, transparent) 1.5%,
+    color-mix(in srgb, var(--scriptorium-ink) 43%, transparent) 8%,
+    color-mix(in srgb, var(--scriptorium-ink) 34%, transparent) 96%,
+    transparent 100%
+  );
+  background-size: 100% 85%;
+  background-position: 0 65%;
+  background-repeat: no-repeat;
+  border-radius: 0.12em 0.2em 0.1em 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: inherit;
+}
+.scriptorium-marker[data-marker-tone="yellow"] {
+  --scriptorium-ink: #e5c54c;
+}
+.scriptorium-marker[data-marker-tone="green"] {
+  --scriptorium-ink: #64c997;
+}
+.scriptorium-marker[data-marker-tone="blue"] {
+  --scriptorium-ink: #66a9f3;
+}
+.scriptorium-marker[data-marker-tone="pink"] {
+  --scriptorium-ink: #f082b5;
+}
+.scriptorium-marker[data-marker-tone="purple"] {
+  --scriptorium-ink: #b29af2;
+}
+[data-annotation-unit],
+[data-annotation-unit] span {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+[data-annotation-unit]::selection,
+[data-annotation-unit] *::selection {
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+.scriptorium-selection-menu {
+  position: fixed;
+  z-index: 160;
+  width: min(320px, calc(100vw - 16px));
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--popover, var(--card));
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.28);
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.scriptorium-selection-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.scriptorium-selection-action {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 40px;
+  border-radius: 9px;
+  color: inherit;
+}
+.scriptorium-selection-action:active {
+  background: var(--muted);
+}
+.scriptorium-selection-action:disabled {
+  opacity: 0.4;
+}
+.scriptorium-selection-colors {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex: 1;
+  gap: 2px;
+  border-inline: 1px solid var(--border);
+  padding-inline: 4px;
+}
+.scriptorium-tone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 40px;
+  border-radius: 8px;
+}
+.scriptorium-tone::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--scriptorium-ink);
+}
+.scriptorium-tone[aria-pressed="true"]::before {
+  outline: 1px solid var(--foreground);
+  outline-offset: 3px;
+}
+.scriptorium-selection-menu[data-editing="true"] {
+  top: auto !important;
+  left: 50% !important;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  padding: 14px;
+}
+.scriptorium-selection-menu form {
+  display: grid;
+  gap: 12px;
+}
+.scriptorium-selection-menu textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: inherit;
+  font-size: 16px;
+}
+.scriptorium-selection-menu form button {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.scriptorium-selection-save {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.scriptorium-selection-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  border-inline-start: 2px solid var(--primary);
+  padding-inline-start: 10px;
+  color: var(--muted-foreground);
+}
+.scriptorium-selection-status {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.scriptorium-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scriptorium-font-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--muted);
+  border-radius: 12px;
+  padding: 3px;
+}
+.scriptorium-font-stepper button {
+  border: 0;
+  background: transparent;
+  padding-inline: 10px;
+}
+.scriptorium-font-stepper span {
+  min-width: 44px;
+  text-align: center;
+}
+.scriptorium-setting-actions {
+  display: grid;
+  gap: 4px;
+}
+.scriptorium-setting-actions button {
+  justify-content: flex-start;
+  border-radius: 10px;
+  background: var(--muted);
+}
+.scriptorium-outline-list {
+  max-height: min(38dvh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.scriptorium-outline-item {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font-size: 14px;
+  padding-block: 11px;
+  padding-inline-end: 10px;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+}
+.scriptorium-outline-item[aria-current="location"] {
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.scriptorium-outline-item:hover {
+  background: var(--muted);
+}
+.scriptorium-unit-label {
+  letter-spacing: 0.015em;
+}
+.scriptorium-reading-content {
+  padding-bottom: 35px;
+}
+@media (max-width: 360px) {
+  .scriptorium-selection-action {
+    flex-basis: 32px;
+  }
+  .scriptorium-tone {
+    width: 24px;
+  }
+  .scriptorium-setting-row {
+    flex-wrap: wrap;
+  }
 }

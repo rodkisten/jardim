@@ -1,83 +1,143 @@
-import { Button } from "@rodkisten/girassol/react";
+import { createPortal } from "react-dom";
 import { Highlighter, NotebookPen, X } from "lucide-react";
+import type { SelectionAnchor } from "./scriptorium-selection";
 
-export const annotationTones: Record<string, string> = {
-  yellow: "bg-amber-400/15",
-  green: "bg-emerald-400/15",
-  blue: "bg-blue-400/15",
-  pink: "bg-pink-400/15",
-  purple: "bg-violet-400/15",
-};
-
-const labels: Record<string, string> = {
+export const annotationTones = {
   yellow: "Amarelo",
   green: "Verde",
   blue: "Azul",
   pink: "Rosa",
   purple: "Roxo",
-};
+} as const;
+export type AnnotationTone = keyof typeof annotationTones;
 
 type Props = {
-  quote: string;
-  color: string;
+  anchor: SelectionAnchor;
+  color: AnnotationTone;
   disabled: boolean;
-  onColor: (color: string) => void;
+  pending: boolean;
+  error: string | null;
+  quote: string;
+  editing: boolean;
+  note: string;
+  onColor: (color: AnnotationTone) => void;
   onHighlight: () => void;
   onNote: () => void;
+  onNoteChange: (note: string) => void;
+  onSaveNote: () => void;
   onCancel: () => void;
 };
 
+/** The portal stays above nested scroll containers and does not consume the native selection. */
 export function AnnotationSelectionMenu(props: Props) {
-  return (
+  return createPortal(
     <section
+      data-scriptorium-selection-menu
+      data-editing={props.editing}
       aria-label="Anotar seleção"
-      className="sticky bottom-4 z-20 space-y-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur"
+      className="scriptorium-selection-menu"
+      style={{ left: props.anchor.left, top: props.anchor.top }}
+      onMouseDown={(event) => {
+        if (
+          event.target instanceof HTMLElement &&
+          !event.target.closest("textarea")
+        )
+          event.preventDefault();
+      }}
     >
-      <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {props.quote}
-        </p>
-        <Button
-          variant="ghost"
-          aria-label="Cancelar seleção"
-          onClick={props.onCancel}
+      {props.editing ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            props.onSaveNote();
+          }}
         >
-          <X className="size-4" />
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {Object.entries(annotationTones).map(([tone, style]) => (
-          <button
-            key={tone}
-            type="button"
-            aria-label={labels[tone]}
-            aria-pressed={props.color === tone}
-            onClick={() => props.onColor(tone)}
-            className={
-              "size-7 rounded-full border border-current/20 ring-foreground aria-pressed:ring-2 " +
-              style
-            }
+          <blockquote className="scriptorium-selection-quote">
+            {props.quote}
+          </blockquote>
+          <textarea
+            aria-label="Sua anotação"
+            placeholder="O que este trecho te diz?"
+            value={props.note}
+            onChange={(event) => props.onNoteChange(event.target.value)}
+            rows={3}
           />
-        ))}
-        <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={props.onCancel}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="scriptorium-selection-save"
+              disabled={props.disabled || !props.note.trim()}
+            >
+              Salvar nota
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div
+          className="scriptorium-selection-actions"
+          role="group"
+          aria-label="Ações sobre o trecho selecionado"
+        >
+          <button
+            type="button"
+            className="scriptorium-selection-action"
+            title="Destacar trecho"
+            aria-label="Destacar trecho"
             disabled={props.disabled}
-            aria-label="Destacar seleção"
             onClick={props.onHighlight}
           >
-            <Highlighter className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
+            <Highlighter className="size-5" />
+          </button>
+          <div
+            className="scriptorium-selection-colors"
+            aria-label="Cor do marcador"
+          >
+            {(Object.keys(annotationTones) as AnnotationTone[]).map((tone) => (
+              <button
+                type="button"
+                className="scriptorium-tone"
+                data-marker-tone={tone}
+                key={tone}
+                aria-label={"Destacar em " + annotationTones[tone]}
+                aria-pressed={props.color === tone}
+                onClick={() => props.onColor(tone)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="scriptorium-selection-action"
+            title="Anotar trecho"
+            aria-label="Anotar trecho"
             disabled={props.disabled}
-            aria-label="Anotar seleção"
             onClick={props.onNote}
           >
             <NotebookPen className="size-4" />
-          </Button>
+          </button>
+          <button
+            type="button"
+            className="scriptorium-selection-action"
+            aria-label="Cancelar seleção"
+            onClick={props.onCancel}
+          >
+            <X className="size-4" />
+          </button>
         </div>
-      </div>
-    </section>
+      )}
+      {props.pending && (
+        <p role="status" className="scriptorium-selection-status">
+          Salvando…
+        </p>
+      )}
+      {props.error && (
+        <p role="alert" className="scriptorium-selection-status">
+          {props.error}
+        </p>
+      )}
+    </section>,
+    document.body,
   );
 }

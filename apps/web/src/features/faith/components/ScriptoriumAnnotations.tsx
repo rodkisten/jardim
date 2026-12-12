@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   displayReference,
   editorialBlocks,
   resolveFootnote,
   type Footnote,
 } from "./scriptorium-editorial";
-import {
-  AnnotationSelectionMenu,
-  annotationTones as tones,
-} from "./AnnotationSelectionMenu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@rodkisten/girassol/react";
 import { Bookmark, Highlighter, NotebookPen, Trash2 } from "lucide-react";
@@ -32,7 +28,7 @@ type Annotation = {
   start_offset: number | null;
   end_offset: number | null;
 };
-type Draft = {
+export type AnnotationDraft = {
   unitId: number;
   ordinal?: number;
   reference?: string;
@@ -196,24 +192,36 @@ export function useScriptoriumAnnotations(edition: string) {
   }, [owner, edition, client]);
   const mutation = useMutation({
     networkMode: "always",
-    mutationFn: async (value: Draft | string) => {
+    mutationFn: async (value: AnnotationDraft | AnnotationDraft[] | string) => {
       if (!owner) throw Error("Sessão indisponível");
       if (typeof value === "string")
         await db.deleteAnnotation(owner, edition, value);
-      else
-        await db.createAnnotation({
-          owner,
-          edition,
-          unit_id: value.unitId,
-          kind: value.kind,
-          color: value.color ?? null,
-          note: value.note ?? null,
-          ordinal: value.ordinal,
-          reference: value.reference,
-          body: value.body,
-          start_offset: value.start ?? null,
-          end_offset: value.end ?? null,
-        });
+      else {
+        const drafts = Array.isArray(value) ? value : [value];
+        // All parts of a cross-unit highlight are committed together with their outbox entries.
+        await db.transaction(
+          "rw",
+          db.annotationCache,
+          db.annotationOutbox,
+          async () => {
+            for (const draft of drafts) {
+              await db.createAnnotation({
+                owner,
+                edition,
+                unit_id: draft.unitId,
+                kind: draft.kind,
+                color: draft.color ?? null,
+                note: draft.note ?? null,
+                ordinal: draft.ordinal,
+                reference: draft.reference,
+                body: draft.body,
+                start_offset: draft.start ?? null,
+                end_offset: draft.end ?? null,
+              });
+            }
+          },
+        );
+      }
     },
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
@@ -234,7 +242,6 @@ export function AnnotatedUnit({
   onFootnote?: (value: Footnote) => void;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
-  const paragraph = useRef<HTMLDivElement>(null);
   const blocks = useMemo(
     () =>
       editorial
@@ -262,14 +269,9 @@ export function AnnotatedUnit({
         : [],
     [blocks, editorial, unit.body],
   );
-  const [color, setColor] = useState("purple");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState("");
-  const [selected, setSelected] = useState<{
-    start: number;
-    end: number;
-  } | null>(null);
   const entries = (state.query.data ?? []).filter(
     (item) => item.unit_id === unit.id,
   );
@@ -279,58 +281,13 @@ export function AnnotatedUnit({
       item.start_offset === null &&
       item.end_offset === null,
   );
-  const highlights = entries.filter((item) => item.kind === "highlight");
-  function captureSelection() {
-    const selection = window.getSelection();
-    const element = paragraph.current;
-    if (
-      !selection ||
-      !element ||
-      !selection.rangeCount ||
-      selection.isCollapsed
-    )
-      return;
-    const range = selection.getRangeAt(0);
-    if (
-      !element.contains(range.startContainer) ||
-      !element.contains(range.endContainer)
-    )
-      return;
-    const prefix = range.cloneRange();
-    prefix.selectNodeContents(element);
-    prefix.setEnd(range.startContainer, range.startOffset);
-    const start = prefix.toString().length;
-    const end = start + range.toString().length;
-    if (end > start && end <= unit.body.length) {
-      setSelected({ start, end });
-      setToolsOpen(true);
-    }
-  }
-  useEffect(() => {
-    if (immersive) return;
-    const handle = () => {
-      if (document.getSelection()?.isCollapsed === false) captureSelection();
-    };
-    document.addEventListener("selectionchange", handle);
-    return () => document.removeEventListener("selectionchange", handle);
-  });
-  function mark() {
-    if (!selected) return;
-    state.mutation.mutate(
-      {
-        unitId: unit.id,
-        ordinal: unit.ordinal,
-        reference: unit.reference,
-        body: unit.body,
-        kind: "highlight",
-        color,
-        ...selected,
-      },
-      {
-        onSuccess: () => setSelected(null),
-      },
-    );
-  }
+  const highlights = entries.filter(
+    (item) =>
+      item.kind === "highlight" ||
+      (item.kind === "note" &&
+        item.start_offset !== null &&
+        item.end_offset !== null),
+  );
   const boundaries = [
     ...new Set([
       0,
@@ -344,13 +301,12 @@ export function AnnotatedUnit({
   ]
     .filter((value) => value >= 0 && value <= unit.body.length)
     .sort((a, b) => a - b);
-  const disabled =
-    !state.hasScope || state.mutation.isPending || !state.query.isSuccess;
+  const disabled = !state.hasScope || state.mutation.isPending;
   return (
     <article className="space-y-1">
       {!immersive && (
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[11px] font-medium text-muted-foreground">
+          <h3 className="scriptorium-unit-label text-[11px] font-medium text-muted-foreground">
             {editorial ? displayReference(unit.reference) : unit.reference}
             {bookmark ? " · Marcado" : ""}
           </h3>
@@ -389,16 +345,6 @@ export function AnnotatedUnit({
                 </Button>
                 <Button
                   variant="ghost"
-                  disabled={disabled || !selected}
-                  aria-label="Destacar trecho selecionado"
-                  aria-pressed={highlights.length > 0}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={mark}
-                >
-                  <Highlighter className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
                   aria-label="Adicionar nota"
                   onClick={() => setEditing(!editing)}
                 >
@@ -410,10 +356,7 @@ export function AnnotatedUnit({
         </div>
       )}
       <div
-        ref={paragraph}
-        onPointerUp={captureSelection}
-        onKeyUp={captureSelection}
-        onTouchEnd={captureSelection}
+        data-annotation-unit={unit.id}
         className={
           editorial
             ? "scriptorium-prose"
@@ -478,8 +421,11 @@ export function AnnotatedUnit({
                           }
                         : undefined
                     }
+                    data-marker-tone={
+                      active ? (active.color ?? "purple") : undefined
+                    }
                     className={[
-                      active ? tones[active.color ?? "purple"] : "",
+                      active ? "scriptorium-marker" : "",
                       footnote && onFootnote ? "scriptorium-footnote-link" : "",
                     ].join(" ")}
                   >
@@ -491,46 +437,25 @@ export function AnnotatedUnit({
           );
         })}
       </div>
-      {!immersive && selected && !editing && (
-        <AnnotationSelectionMenu
-          quote={unit.body.slice(selected.start, selected.end)}
-          color={color}
-          disabled={disabled}
-          onColor={setColor}
-          onHighlight={mark}
-          onNote={() => setEditing(true)}
-          onCancel={() => setSelected(null)}
-        />
-      )}
-      {!immersive && toolsOpen && (
-        <div className="flex flex-wrap items-center gap-2">
-          {Object.keys(tones).map((tone) => (
-            <button
-              key={tone}
-              type="button"
-              aria-label={"Cor: " + tone}
-              aria-pressed={color === tone}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => setColor(tone)}
-              className={
-                "size-6 rounded-full border aria-pressed:ring-2 ring-foreground " +
-                tones[tone]
-              }
-            />
-          ))}
-          {highlights.map((item) => (
-            <Button
-              key={item.id}
-              variant="ghost"
-              disabled={disabled}
-              aria-label="Remover destaque"
-              onClick={() => state.mutation.mutate(item.id)}
-            >
-              <Trash2 className="size-3" />
-            </Button>
-          ))}
-        </div>
-      )}
+      {!immersive &&
+        toolsOpen &&
+        highlights.filter((item) => item.kind === "highlight").length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {highlights
+              .filter((item) => item.kind === "highlight")
+              .map((item) => (
+                <Button
+                  key={item.id}
+                  variant="ghost"
+                  disabled={disabled}
+                  aria-label="Remover destaque"
+                  onClick={() => state.mutation.mutate(item.id)}
+                >
+                  <Trash2 className="size-3" />
+                </Button>
+              ))}
+          </div>
+        )}
       {entries
         .filter((item) => item.kind === "note")
         .map((item) => (
@@ -572,12 +497,10 @@ export function AnnotatedUnit({
                   body: unit.body,
                   kind: "note",
                   note: note.trim(),
-                  ...(selected ?? {}),
                 },
                 {
                   onSuccess: () => {
                     setNote("");
-                    setSelected(null);
                     setEditing(false);
                   },
                 },

@@ -17,9 +17,14 @@ export function editorialBlocks(body: string): EditorialBlock[] {
       kind ??
       (/^\[\d+\]/.test(value)
         ? "note"
-        : /^(?:(?:BOOK|CHAPTER|LECTURE|HOMILY|ORATION)\s+[\w-]+\.|(?:Introduction|Preface|Contents|Argument)\.?$)/i.test(
+        : (/^(?:(?:BOOK|CHAPTER|LECTURE|HOMILY|ORATION)\s+[\w-]+\.|(?:Introduction|Preface|Contents|Argument)\.?$)/i.test(
               value,
-            ) && value.length < 180
+            ) &&
+              value.length < 180) ||
+            (/^(?:(?:Livro|Capítulo|Catequese|Lição Catequética|Discurso|Homilia)\s+(?:[IVXLCDM]+|\d+)(?:\b|[.])|(?:Pró-catequese|Prólogo|Prefácio|Introdução|Apêndice)\b)/i.test(
+              value,
+            ) &&
+              value.length < 650)
           ? "heading"
           : value.length > 60 &&
               /[A-Z]{3}/.test(value) &&
