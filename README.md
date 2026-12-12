@@ -7,6 +7,11 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Alexandria · bibliografia Fides et Ratio (12/12/2026)
+
+- Fontes de leitura externa das aulas 001 e 005 separadas das edições efetivamente importadas, com idioma e referências; bibliografia acadêmica sem edição livre confirmada permanece identificada.
+- A publicação privada Bibliotheca pode ser consultada no painel da biblioteca. Não há importação automática, alteração de dados ou alegação de licença sobre as fontes externas.
+
 ### Memória Visual · OCR local de anexos
 
 - OCR automático de imagens anexadas a memórias publicadas, inclusive anexos históricos e recebidos por sincronização. O navegador reconhece texto em português e inglês com Tesseract 7; os modelos são servidos pelo próprio Jardim, sem encaminhar imagens ou transcrições a terceiros.

@@ -1,5 +1,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { AlexandriaImport } from "./AlexandriaImport";
+import { FidesBibliography } from "./FidesBibliography";
+import { FaithPublications } from "./FaithPublications";
 import { ScriptoriumUpload } from "./ScriptoriumUpload";
 import { ScriptoriumMemory } from "./ScriptoriumMemory";
 import { ScriptoriumReader } from "./ScriptoriumReader";
@@ -87,6 +89,22 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         <ScriptoriumMemory />
       ) : (
         <>
+          {!bibleOnly && !sourceMode && (
+            <>
+              <FidesBibliography />
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer text-sm font-semibold">
+                  Publicações da Bibliotheca
+                </summary>
+                <div className="mt-3">
+                  <FaithPublications
+                    tag="bibliotheca"
+                    empty="As bibliografias publicadas aparecerão aqui."
+                  />
+                </div>
+              </details>
+            </>
+          )}
           <details className="rounded-lg border border-border p-3">
             <summary className="cursor-pointer text-sm text-muted-foreground">
               Gerenciar acervo
