@@ -1,8 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnnotationSelectionMenu, annotationTones as tones } from './AnnotationSelectionMenu';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input } from '@rodkisten/girassol/react';
 import { Bookmark, Highlighter, NotebookPen, Trash2 } from 'lucide-react';
+
+import { db } from '../../../utils/db';
+import { liveQuery } from 'dexie';
+import { synchronizeAnnotations, type LocalAnnotation } from '@rodkisten/jardim-local-db';
 
 type Annotation = {
   id: string;
@@ -27,29 +31,73 @@ type Draft = {
 const endpoint = '/faith/scriptorium/annotations';
 export function useScriptoriumAnnotations(edition: string) {
   const client = useQueryClient();
-  const key = ['scriptorium', 'annotations', edition];
+  const scope = useQuery({
+    queryKey: ['scriptorium', 'annotation-owner'],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(endpoint + '?scope=1', { signal });
+      if (!response.ok) throw Error('Sessão indisponível');
+      const data = await response.json() as { owner: string };
+      if (!data.owner) throw Error('Sessão inválida');
+      return data.owner;
+    },
+    staleTime: 0,
+    retry: false,
+  });
+  const owner = scope.isError ? undefined : scope.data;
+  const key = ['scriptorium', 'annotations', owner, edition];
   const query = useQuery({
     queryKey: key,
-    enabled: Boolean(edition),
-    queryFn: async ({ signal }): Promise<Annotation[]> => {
-      const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), { signal });
-      if (!response.ok) throw Error('Anotações indisponíveis');
-      return ((await response.json()) as { items: Annotation[] }).items;
-    },
+    enabled: Boolean(owner && edition),
+    networkMode: 'always',
+    queryFn: async (): Promise<Annotation[]> => owner ? db.listAnnotations(owner, edition) : [],
   });
+  useEffect(() => {
+    if (!owner || !edition) return;
+    const subscription = liveQuery(() => db.listAnnotations(owner, edition)).subscribe({
+      next: items => client.setQueryData(['scriptorium', 'annotations', owner, edition], items),
+      error: error => console.error('Annotation cache', error),
+    });
+    return () => subscription.unsubscribe();
+  }, [owner, edition, client]);
+  useEffect(() => {
+    if (!owner || !edition) return;
+    let active = true;
+    const refresh = async () => {
+      if (!active || !navigator.onLine) return;
+      try {
+        await synchronizeAnnotations(db, owner, edition);
+        const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
+          headers: { 'X-Annotation-Owner': owner },
+        });
+        if (!response.ok || !active) return;
+        const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
+        if (active) await db.reconcileAnnotations(owner, edition, data.items);
+      } catch (error) {
+        console.warn('Annotation sync deferred', error);
+      }
+    };
+    void refresh();
+    const subscription = liveQuery(() => db.annotationOutbox.where('[owner+edition]').equals([owner, edition]).count()).subscribe({
+      next: count => { if (count) void refresh(); },
+      error: error => console.error('Annotation outbox', error),
+    });
+    window.addEventListener('online', refresh);
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      window.removeEventListener('online', refresh);
+    };
+  }, [owner, edition]);
   const mutation = useMutation({
+    networkMode: 'always',
     mutationFn: async (value: Draft | string) => {
-      const response = await fetch(
-        typeof value === 'string' ? endpoint + '?' + new URLSearchParams({ id: value }) : endpoint,
-        typeof value === 'string'
-          ? { method: 'DELETE' }
-          : {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(value),
-            },
-      );
-      if (!response.ok) throw Error('Não foi possível salvar');
+      if (!owner) throw Error('Sessão indisponível');
+      if (typeof value === 'string') await db.deleteAnnotation(owner, edition, value);
+      else await db.createAnnotation({
+        owner, edition, unit_id: value.unitId, kind: value.kind,
+        color: value.color ?? null, note: value.note ?? null,
+        start_offset: value.start ?? null, end_offset: value.end ?? null,
+      });
     },
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
