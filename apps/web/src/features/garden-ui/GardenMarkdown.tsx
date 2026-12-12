@@ -40,6 +40,14 @@ function ProgressiveGardenWidget({
   );
 }
 
+function scriptureStyle(color: string) {
+  const [r, g, b] = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16));
+  if (r > b && b > g) return r - b > 25 ? "highlight" : "double";
+  if (b > r && b > g) return r > g ? "double" : "hand";
+  if (g > r && g > b) return "brush";
+  return "pencil";
+}
+
 export const GardenScope = createContext<string | undefined>(undefined);
 
 export function GardenMarkdown({
@@ -64,7 +72,9 @@ export function GardenMarkdown({
       {parts.map((part, i) => {
         if (part.type === "html")
           return (
-            <div key={i} className="jardim-editorial-text" style={theme ? { color: "inherit", "--editorial-accent": theme.primary } as CSSProperties : undefined}>
+            <div key={i} className="jardim-editorial-text"
+              data-scripture-stroke={theme ? scriptureStyle(theme.primary) : "pencil"}
+              style={theme ? ({ "--editorial-accent": theme.primary } as CSSProperties) : undefined}>
               <ScriptureHtml html={part.html} />
             </div>
           );
