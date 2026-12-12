@@ -4,9 +4,9 @@ from ccel_text import parse_ccel
 
 class CCELTextTests(unittest.TestCase):
     def test_select_five_books(self):
-        source = ("Title: ANF01\nRights: Public Domain\nOther matter\n" +
-                  "\n\n".join("Against Heresies: Book " + n + "\n\nText " + n for n in ["I", "II", "III", "IV", "V"]) +
-                  "\n\nFragments from the Lost Writings of Irenæus\nOther work")
+        source = ("Title: ANF01\nRights: Public Domain\nOther matter\nAgainst Heresies: Book III\nhttp://example.invalid\n" +
+                  "\n\n".join("Against Heresies: Book " + n + "\n_______________\n\nText " + n for n in ["I", "II", "III", "IV", "V"]) +
+                  "\n\nFragments from the Lost Writings of Irenæus\n_______________\nOther work")
         book = {"header": "ANF01", "selection": "irenaeus-five-books", "minChars": 1}
         units = parse_ccel(source.encode(), book)
         self.assertEqual(len(units), 5)

@@ -11,8 +11,8 @@ def parse_ccel(raw: bytes, book: dict) -> list[dict]:
     if not re.search(r"Rights:\s*Public Domain", header, re.I) or book["header"] not in header:
         raise ValueError("CCEL edition or rights statement differs")
     if book.get("selection") == "irenaeus-five-books":
-        starts = list(re.finditer(r"^\s*Against Heresies: Book ([IV]+)\s*$", text, re.M))
-        ends = list(re.finditer(r"^\s*Fragments from the Lost Writings of Iren[æa]us\s*$", text, re.M))
+        starts = list(re.finditer(r"^[ \t]*Against Heresies: Book ([IV]+)[ \t]*\n(?:[ \t]*\n)*[ \t]*_{10,}", text, re.M))
+        ends = list(re.finditer(r"^[ \t]*Fragments from the Lost Writings of Iren[æa]us[ \t]*\n(?:[ \t]*\n)*[ \t]*_{10,}", text, re.M))
         if [m.group(1) for m in starts] != ["I", "II", "III", "IV", "V"] or len(ends) != 1 or ends[0].start() <= starts[-1].end():
             raise ValueError("Five-book boundaries not verified")
         body = text[starts[0].start():ends[0].start()].strip()
@@ -24,5 +24,8 @@ def parse_ccel(raw: bytes, book: dict) -> list[dict]:
     if len(body) < book["minChars"]:
         raise ValueError("Source unexpectedly short")
     # Insert paragraph boundaries around textual headings, keeping text itself unchanged.
-    body = re.sub(r"(?m)^[ \t]*(Against Heresies: Book [IV]+|On the Duties of the Clergy\.|On the Holy Spirit\.|On the Mysteries\.|Concerning the Mysteries\.|Exposition of the Christian Faith\.)[ \t]*$", r"\n\n\1\n\n", body)
+    if book.get("selection") == "irenaeus-five-books":
+        body = re.sub(r"(?m)^[ \t]*(Against Heresies: Book [IV]+)[ \t]*$(?=\n(?:[ \t]*\n)*[ \t]*_{10,})", r"\n\n\1\n\n", body)
+    else:
+        body = re.sub(r"(?m)^[ \t]*(Against Heresies: Book [IV]+|On the Duties of the Clergy\.|On the Holy Spirit\.|On the Mysteries\.|Concerning the Mysteries\.|Exposition of the Christian Faith\.)[ \t]*$", r"\n\n\1\n\n", body)
     return split_units(body, lambda value: re.fullmatch(r"Against Heresies: Book [IV]+|(?:On the Duties of the Clergy|On the Holy Spirit|On the Mysteries|Concerning the Mysteries|Exposition of the Christian Faith)\.", value))
