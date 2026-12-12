@@ -96,6 +96,9 @@ export function useScriptoriumAnnotations(edition: string) {
         if (!response.ok) throw Error('Annotation refresh failed');
         if (!active) return;
         const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
+        if (!Array.isArray(data.items) || data.items.some(item => !item || typeof item.id !== 'string' || !Number.isSafeInteger(item.unit_id) || !['highlight', 'bookmark', 'note'].includes(item.kind))) {
+          throw Error('Invalid annotation snapshot');
+        }
         if (active) {
           await db.reconcileAnnotations(owner, edition, data.items);
           }
