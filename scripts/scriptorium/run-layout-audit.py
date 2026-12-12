@@ -23,7 +23,10 @@ def load(name, filename):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--persist-candidates", action="store_true")
+    parser.add_argument("--inspect-pages", type=int, nargs="+")
     args = parser.parse_args()
+    if args.inspect_pages and args.persist_candidates:
+        parser.error("inspection is read-only")
     source = load("source_audit", "audit-bible.py")
     layout = load("pdf_layout", "pdf-layout.py")
     account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
@@ -38,6 +41,19 @@ def main():
             raise RuntimeError("Source digest mismatch")
         with fitz.open(path) as document:
             pages = list(source.load_pages())
+            if args.inspect_pages:
+                import re
+                for ordinal in args.inspect_pages:
+                    if not 1 <= ordinal <= len(document):
+                        parser.error("page outside PDF")
+                    page = layout.extract_page(document[ordinal - 1])
+                    body = next((p["body"] for p in pages if p["ordinal"] == ordinal), "")
+                    print(json.dumps({"page": ordinal,
+                        "headings": [dict(offset=m.start(), text=m.group()[:100]) for m in re.finditer(r"(?im)^.*(?:salmo|psalm).*$", body)],
+                        "boundaries": [m for m in markers.candidates(body) if m["kind"] != "verse"],
+                        "numeric_runs": [r for r in page["runs"] if re.fullmatch(r"[0-9() /–-]+", r["text"].strip()) and not r["superscript"]],
+                        "heading_runs": [r for r in page["runs"] if re.search(r"salmo|psalm", r["text"], re.I)]}, ensure_ascii=False))
+                return
             report = audit((layout.extract_page(page) for page in document), pages)
             print(json.dumps({"missing_source_pages": report["missing_pages"],
                               "missing_layout_pages": report["missing_layout_pages"]}))
