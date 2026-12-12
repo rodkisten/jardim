@@ -13,7 +13,9 @@ type Recognize = (image: R2ObjectBody) => Promise<unknown>;
 type Claim = NonNullable<Awaited<ReturnType<typeof claimImageOcr>>>;
 
 async function persist(env: Env, job: Claim, input: unknown) {
-  const result = Result.parse(input);
+  const parsed = Result.safeParse(input);
+  if (!parsed.success) throw Error("ocr_invalid_result");
+  const result = parsed.data;
   const payload = JSON.stringify(result);
   if (new TextEncoder().encode(payload).length > 512000)
     throw Error("ocr_result_too_large");
@@ -84,14 +86,21 @@ export async function processImageOcr(env: Env, recognize: Recognize) {
       .bind(job.sha256, job.profile)
       .all<{ media_id: string }>();
     for (const ref of refs.results) {
-      const image = await env.MEDIA.get(ref.media_id);
+      const image = await env.MEDIA.get(ref.media_id).catch(() => {
+        throw Error("ocr_r2_read_failed");
+      });
       if (!image) continue;
       if (image.customMetadata?.sha256 !== job.sha256) {
         await image.body.cancel();
         continue;
       }
       try {
-        await persist(env, job, await recognize(image));
+        const recognized = await recognize(image);
+        await persist(env, job, recognized).catch((cause) => {
+          if (cause instanceof Error && cause.message.startsWith("ocr_"))
+            throw cause;
+          throw Error("ocr_persistence_failed");
+        });
       } finally {
         if (!image.body.locked)
           await image.body.cancel().catch(() => undefined);

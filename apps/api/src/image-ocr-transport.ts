@@ -22,27 +22,42 @@ export async function recognizeOrbImage(
   )
     throw Error("ocr_invalid_source");
   const key = "originals/tenants/jardim/ocr/" + digest;
-  if (!(await ORB_MEDIA.head(key))) {
-    await ORB_MEDIA.put(key, image.body, {
-      onlyIf: { etagDoesNotMatch: "*" },
-      httpMetadata: { contentType: type },
-    });
+  try {
+    if (!(await ORB_MEDIA.head(key))) {
+      const bytes = await image.arrayBuffer();
+      await ORB_MEDIA.put(key, bytes, {
+        onlyIf: { etagDoesNotMatch: "*" },
+        httpMetadata: { contentType: type },
+      });
+    }
+  } catch {
+    throw Error("ocr_r2_stage_failed");
   }
-  const response = await ORB_MEDIA_API.fetch(
-    new Request("https://media.migos.club/v1/image/ocr", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + ORB_MEDIA_TOKEN,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ key }),
-      redirect: "error",
-      signal: AbortSignal.timeout(115000),
-    }),
-  );
+
+  let response: Response;
+  try {
+    response = await ORB_MEDIA_API.fetch(
+      new Request("https://media.migos.club/v1/image/ocr", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + ORB_MEDIA_TOKEN,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ key }),
+        redirect: "error",
+        signal: AbortSignal.timeout(115000),
+      }),
+    );
+  } catch {
+    throw Error("ocr_service_binding_failed");
+  }
   if (!response.ok) {
     await response.body?.cancel();
     throw Error(`ocr_remote_http_${response.status}`);
   }
-  return response.json();
+  try {
+    return await response.json();
+  } catch {
+    throw Error("ocr_invalid_response");
+  }
 }
