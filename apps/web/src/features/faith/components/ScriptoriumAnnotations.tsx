@@ -40,7 +40,7 @@ export function useScriptoriumAnnotations(edition: string) {
       const response = await fetch(endpoint + '?scope=1', { signal });
       if (!response.ok) throw Error('Sessão indisponível');
       const data = await response.json() as { owner: string };
-      if (!data.owner) throw Error('Sessão inválida');
+      if (typeof data.owner !== 'string' || !data.owner) throw Error('Sessão inválida');
       return data.owner;
     },
     staleTime: 0,
@@ -82,6 +82,10 @@ export function useScriptoriumAnnotations(edition: string) {
         const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
           headers: { 'X-Annotation-Owner': owner },
         });
+        if (response.status === 401 || response.status === 403) {
+          await client.invalidateQueries({ queryKey: ['scriptorium', 'annotation-owner'] });
+          throw Error('Annotation session changed');
+        }
         if (!response.ok) throw Error('Annotation refresh failed');
         if (!active) return;
         const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
@@ -104,6 +108,8 @@ export function useScriptoriumAnnotations(edition: string) {
       error: error => console.error('Annotation outbox', error),
     });
     const offline = () => setSyncStatus('offline');
+    const focus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', focus);
     window.addEventListener('offline', offline);
     window.addEventListener('online', refresh);
     return () => {
@@ -111,8 +117,9 @@ export function useScriptoriumAnnotations(edition: string) {
       subscription.unsubscribe();
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', offline);
+      document.removeEventListener('visibilitychange', focus);
     };
-  }, [owner, edition]);
+  }, [owner, edition, client]);
   const mutation = useMutation({
     networkMode: 'always',
     mutationFn: async (value: Draft | string) => {
