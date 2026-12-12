@@ -44,6 +44,8 @@ export function useScriptoriumAnnotations(edition: string) {
     retry: false,
   });
   const owner = scope.isError ? undefined : scope.data;
+  const [pending, setPending] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'offline' | 'error'>('idle');
   const key = ['scriptorium', 'annotations', owner, edition];
   const query = useQuery({
     queryKey: key,
@@ -63,29 +65,39 @@ export function useScriptoriumAnnotations(edition: string) {
     if (!owner || !edition) return;
     let active = true;
     const refresh = async () => {
-      if (!active || !navigator.onLine) return;
+      if (!active) return;
+      if (!navigator.onLine) { setSyncStatus('offline'); return; }
+      setSyncStatus('syncing');
       try {
         await synchronizeAnnotations(db, owner, edition);
         const response = await fetch(endpoint + '?' + new URLSearchParams({ edition }), {
           headers: { 'X-Annotation-Owner': owner },
         });
-        if (!response.ok || !active) return;
+        if (!response.ok) throw Error('Annotation refresh failed');
+        if (!active) return;
         const data = await response.json() as { items: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[] };
-        if (active) await db.reconcileAnnotations(owner, edition, data.items);
+        if (active) {
+          await db.reconcileAnnotations(owner, edition, data.items);
+          if (active) setSyncStatus('idle');
+        }
       } catch (error) {
+        if (active) setSyncStatus('error');
         console.warn('Annotation sync deferred', error);
       }
     };
     void refresh();
     const subscription = liveQuery(() => db.annotationOutbox.where('[owner+edition]').equals([owner, edition]).count()).subscribe({
-      next: count => { if (count) void refresh(); },
+      next: count => { setPending(count); if (count) void refresh(); },
       error: error => console.error('Annotation outbox', error),
     });
+    const offline = () => setSyncStatus('offline');
+    window.addEventListener('offline', offline);
     window.addEventListener('online', refresh);
     return () => {
       active = false;
       subscription.unsubscribe();
       window.removeEventListener('online', refresh);
+      window.removeEventListener('offline', offline);
     };
   }, [owner, edition]);
   const mutation = useMutation({
@@ -101,7 +113,7 @@ export function useScriptoriumAnnotations(edition: string) {
     },
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
-  return { query, mutation };
+  return { query, mutation, pending, syncStatus, hasScope: Boolean(owner) };
 }
 export function AnnotatedUnit({
   unit,
