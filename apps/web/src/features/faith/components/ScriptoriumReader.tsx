@@ -2,6 +2,7 @@ import { ScriptoriumOriginalPages } from './ScriptoriumOriginalPages';
 import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useReadingPreferences, useReadingPosition } from './scriptorium-reading';
+import { ScriptoriumAnnotationPanel } from './ScriptoriumAnnotationPanel';
 import { ScriptoriumOutline } from './ScriptoriumOutline';
 import { AnnotatedUnit, useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -14,6 +15,7 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
   const [position, setPosition] = useReadingPosition(edition);
   const [cursor, setCursor] = useState(() => position - 1);
   const [fullscreen, setFullscreen] = useState(false);
+  const [showAnnotations, setShowAnnotations] = useState(false);
   const reader = useRef<HTMLElement>(null);
   const stats = useQuery({
     queryKey: ['scriptorium', 'stats', edition],
@@ -59,6 +61,7 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
           <Button variant="ghost" aria-label="Aumentar fonte" disabled={fontSize >= 26} onClick={() => update({ fontSize: fontSize + 2 })}>A+</Button>
           <Button variant="ghost" aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>{fullscreen ? 'Sair da tela inteira' : 'Tela inteira'}</Button>
         </div>
+        {!immersive && <Button variant="ghost" aria-expanded={showAnnotations} onClick={() => setShowAnnotations(!showAnnotations)}>Anotações ({annotations.query.data?.length ?? 0})</Button>}
         {stats.data && <div className="space-y-1"><progress className="h-1 w-full" max={100} value={percent} aria-label="Posição na obra" /><p className="text-xs text-muted-foreground">{percent}% · posição {position + 1} de {stats.data.total}</p></div>}
         <p className="text-xs text-muted-foreground">{units.length} unidades carregadas</p>
       </header>
@@ -83,6 +86,10 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
         </Button>
       )}
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
+      {!immersive && showAnnotations && annotations.query.isSuccess && (
+        <ScriptoriumAnnotationPanel items={annotations.query.data} units={units}
+          onNavigate={id => document.getElementById('scriptorium-unit-' + id)?.scrollIntoView({ block: 'start' })} />
+      )}
       {!immersive && <ScriptoriumOriginalPages edition={edition} />}
       {!immersive && <ScriptoriumOutline edition={edition} onChoose={ordinal => { setPosition(ordinal); setCursor(ordinal - 1); }} />}
       {cursor !== -1 && <Button variant="outline" onClick={() => { setPosition(0); setCursor(-1); }}>Voltar ao início</Button>}
