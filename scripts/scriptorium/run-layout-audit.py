@@ -25,7 +25,10 @@ def main():
     parser.add_argument("--persist-candidates", action="store_true")
     parser.add_argument("--inspect-pages", type=int, nargs="+")
     parser.add_argument("--inspect-reference", nargs=2, metavar=("BOOK", "CHAPTER"))
+    parser.add_argument("--inspect-units", type=int, nargs="+")
     args = parser.parse_args()
+    if args.inspect_units and args.persist_candidates:
+        parser.error("unit inspection is read-only")
     if args.inspect_reference and args.persist_candidates:
         parser.error("reference inspection is read-only")
     if args.inspect_pages and args.persist_candidates:
@@ -44,6 +47,21 @@ def main():
             raise RuntimeError("Source digest mismatch")
         with fitz.open(path) as document:
             pages = list(source.load_pages())
+            if args.inspect_units:
+                from bible_layout_events import verse_evidence
+                from bible_alignment import recover
+                for source_page in pages:
+                    if source_page["id"] not in args.inspect_units:
+                        continue
+                    ordinal = source_page["ordinal"]
+                    page = layout.extract_page(document[ordinal - 1])
+                    candidates = markers.candidates(source_page["body"])
+                    evidence = list(verse_evidence(page))
+                    matches, unresolved = recover(evidence, candidates)
+                    print(json.dumps({"unit": source_page["id"], "page": ordinal,
+                        "candidates": candidates, "evidence": evidence,
+                        "matches": matches, "unresolved": unresolved}, ensure_ascii=False))
+                return
             if args.inspect_pages:
                 import re
                 for ordinal in args.inspect_pages:
