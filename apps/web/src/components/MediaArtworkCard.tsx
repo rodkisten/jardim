@@ -33,6 +33,7 @@ export function MediaArtworkCard({
 }) {
   const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
+  const [metadataSettled, setMetadataSettled] = useState(false);
   const [listening, setListening] = useState<{
     artist: string;
     album?: string;
@@ -50,6 +51,7 @@ export function MediaArtworkCard({
     const controller = new AbortController();
 
     setMetadata(undefined);
+    setMetadataSettled(false);
     setListening(undefined);
     setBackdropFailed(false);
     setBackdropReady(false);
@@ -72,7 +74,10 @@ export function MediaArtworkCard({
       .then((value) => {
         if (!controller.signal.aborted) setMetadata(value);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setMetadataSettled(true);
+      });
 
     return () => {
       active = false;
@@ -97,8 +102,9 @@ export function MediaArtworkCard({
     : (!assetFailed && metadata?.imageAsset) || blobUrl;
 
   const seed = ambientSeed(ambientIdentity ?? href);
-  const isMetadataLoading = !metadata && (!title || !subtitle);
-  const isAmbientLoading = !backdropReady && !backdropFailed;
+  const isMetadataLoading = !metadataSettled && !metadata;
+  const isAmbientLoading =
+    !backdropReady && !backdropFailed && (!metadataSettled || !!metadata?.imageAsset);
 
   const resolvedTitle = title || metadata?.title;
   const resolvedSubtitle =
