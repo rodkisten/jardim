@@ -37,7 +37,7 @@ export function useTimelineContext() {
     const day = localDay(memory.createdAt, zone);
     counts.set(day, (counts.get(day) ?? 0) + 1);
   }
-  const memories = selectTimelineContext(combined, search, zone, new Date(), imageText);
+  const memories = selectTimelineContext(combined, search, zone, undefined, imageText);
   const months = [
     ...new Set(memories.map((memory) => localDay(memory.createdAt, zone).slice(0, 7))),
   ];
