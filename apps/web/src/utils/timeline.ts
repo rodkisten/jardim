@@ -1,4 +1,5 @@
 import type { Memory } from '@rodkisten/jardim-contracts';
+import { normalizeOcrText } from './image-ocr-index';
 export type Period = 'all' | 'day' | 'week' | 'month' | 'year' | 'anniversary';
 export const sources = {
   diary: 'Diário',
@@ -61,17 +62,20 @@ export function selectMemories(
     source: 'all' | Source;
     query: string;
     timeZone: string;
+    imageText?: ReadonlyMap<string, string>;
   },
 ): Memory[] {
   const { period, anchor, source, timeZone } = options;
   const query = options.query.trim().toLocaleLowerCase('pt-BR');
+  const ocrQuery = normalizeOcrText(query);
   return memories
     .filter((memory) => {
       if (source !== 'all' && memorySource(memory) !== source) return false;
       if (
         !`${memory.title} ${memory.body} ${memory.tags.join(' ')}`
           .toLocaleLowerCase('pt-BR')
-          .includes(query)
+          .includes(query) &&
+        !normalizeOcrText(options.imageText?.get(memory.id) ?? '').includes(ocrQuery)
       )
         return false;
       if (period === 'all') return true;

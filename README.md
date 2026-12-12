@@ -7,6 +7,12 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Memória Visual · OCR local de anexos
+
+- OCR automático de imagens anexadas a memórias publicadas, inclusive anexos históricos e recebidos por sincronização. O navegador reconhece texto em português e inglês com Tesseract 7; os modelos são servidos pelo próprio Jardim, sem encaminhar imagens ou transcrições a terceiros.
+- Índice local derivado, fila persistente com lease entre abas, retomada com a aplicação em primeiro plano, tentativas limitadas e remoção de referências excluídas. Busca completa, timeline e Jardim Command incluem o texto reconhecido; o corpo da memória não é alterado.
+- Testes de fila e smoke Chromium isolado com imagem sintética realizados; validação do deploy completo e Safari/iPhone ainda pendentes. O índice é reconstruído em cada dispositivo e não é sincronizado como texto remoto.
+
 ### Transplante · originais sincronizados (02/12/2026)
 
 - [x] Transferência retomável das imagens originais para um namespace privado e imutável no R2, independente dos anexos otimizados.

@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { localDay, type Period } from '../../../utils/timeline';
 import { parseTimelineSources, selectTimelineContext } from '../../../utils/timeline-context';
 import { useMemories } from '../../../hooks/useMemories';
+import { useImageOcr } from '../../../utils/use-image-ocr';
 import { activityMemory } from '../../activity/lib/activity-memory';
 import { useTimelineActivities } from './useTimelineActivities';
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -15,6 +16,7 @@ export const periods = [
 ] as const;
 export function useTimelineContext() {
   const state = useMemories();
+  const { text: imageText } = useImageOcr(state.memories);
   const search = useSearch({ from: '/timeline' });
   const navigate = useNavigate({ from: '/timeline' });
   const period: Period = periods.find(([key]) => key === search.period)?.[0] ?? 'all';
@@ -35,7 +37,7 @@ export function useTimelineContext() {
     const day = localDay(memory.createdAt, zone);
     counts.set(day, (counts.get(day) ?? 0) + 1);
   }
-  const memories = selectTimelineContext(combined, search, zone);
+  const memories = selectTimelineContext(combined, search, zone, new Date(), imageText);
   const months = [
     ...new Set(memories.map((memory) => localDay(memory.createdAt, zone).slice(0, 7))),
   ];

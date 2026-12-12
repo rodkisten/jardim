@@ -5,7 +5,7 @@ import { Input } from '@rodkisten/girassol/react';
 import { MemoryList } from '../../../features/timeline/components/MemoryList';
 import { useSearchPage } from '../hooks/useSearchPage';
 export function SearchMemories() {
-  const { preferences, state, query, tag, view, navigate, setQuery, matching, memories } =
+  const { preferences, state, query, tag, view, navigate, setQuery, matching, memories, ocr } =
     useSearchPage();
   return (
     <div className="space-y-4">
@@ -24,11 +24,22 @@ export function SearchMemories() {
         <Input
           className="pl-9"
           aria-label="Buscar memórias"
-          placeholder="Título, texto ou tag"
+          placeholder="Título, texto, tag ou imagem"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
+        <div role="status" className="text-xs text-muted-foreground">
+          OCR local · {ocr.complete} imagens processadas
+          {ocr.pending > 0 && ` · ${ocr.pending} anexos pendentes`}
+          {ocr.failed > 0 && (
+            <button type="button" className="ml-2 text-primary underline" onClick={() => void ocr.retry().catch(() => undefined)}>
+              Tentar novamente ({ocr.failed})
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex gap-2" aria-label="Visualização">
         <button
           type="button"

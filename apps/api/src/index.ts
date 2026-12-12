@@ -387,12 +387,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const token = sessionToken(request);
   const session = token ? await findSession(env.DB, await hash(token), Date.now()) : null;
   if (!session)
-    return path.startsWith('/v1/') || path.startsWith('/v2/') || path.startsWith('/faith/')
+    return path.startsWith('/v1/') || path.startsWith('/v2/') || path.startsWith('/faith/') || path.startsWith('/ocr/')
       ? jsonError(401, 'SESSION_REQUIRED', 'Autenticação necessária', { path })
       : new Response(loginPage(), {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
+
+  // Fixed, read-only engine/model files; images and OCR text never pass through this binding.
+  if (/^\/ocr\/v7\/(?:worker\.min\.js|tesseract-core-lstm\.wasm\.js|(?:eng|por)\.traineddata\.gz|LICENSE-(?:tesseract|core|worker)\.txt)$/.test(path) && ['GET', 'HEAD'].includes(request.method))
+    return (env as Env & { OCR_ASSETS?: Fetcher }).OCR_ASSETS?.fetch(request) ?? new Response('OCR indisponível', { status: 503 });
 
   const automatedTxt = path.match(
     /^\/v2\/diary\/automated\/(\d{4}-\d{2}-\d{2})\/(morning|evening)\.txt$/,
