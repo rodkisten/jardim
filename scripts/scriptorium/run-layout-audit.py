@@ -49,6 +49,7 @@ def main():
             usable = Counter(r["book"] for r in refs if r["status"] == "candidate")
             print(json.dumps({"missing_books": [b for b in markers.BOOKS if b not in usable], "candidate_books": dict(usable), "canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
     print(json.dumps(report["counts"], indent=2))
+    print(json.dumps({"missing_source_pages": report["missing_pages"]}))
     print("Pages with unresolved markers:", len(report["unresolved_pages"]))
     print(json.dumps(report["unresolved_pages"][:20], indent=2))
 
