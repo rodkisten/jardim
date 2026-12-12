@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AlexandriaImport } from './AlexandriaImport';
 import { ScriptoriumUpload } from './ScriptoriumUpload';
 import { ScriptoriumMemory } from './ScriptoriumMemory';
@@ -16,11 +16,14 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   return (await response.json()).items;
 }
 export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
-  const [sourceMode, setSourceMode] = useState(false);
+  const { work } = useSearch({ from: '/faith' });
+  const navigate = useNavigate({ from: '/faith' });
+  const edition = work ?? '';
+  const sourceMode = Boolean(edition);
+  const setEdition = (value: string) => void navigate({ search: (old) => ({ ...old, work: value || undefined }) });
   const [memory, setMemory] = useState(false);
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
-  const [edition, setEdition] = useState('');
   const catalog = useQuery({
     queryKey: ['scriptorium', 'catalog'],
     queryFn: ({ signal }) => items<Edition>('', signal),
@@ -80,14 +83,14 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
             {editions.map((item) => item.kind === 'bible' ? (
               <div key={item.edition_id} className="rounded-xl border border-border bg-card p-3">
                 <Link to="/fe/biblia" search={{edition:item.edition_id}} className="flex items-center gap-3 py-2"><BookOpen className="size-5" /><span className="min-w-0"><span className="block font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.label} · Ler por capítulos</span></span></Link>
-                <Button variant="ghost" onClick={()=>{setEdition(item.edition_id);setSourceMode(!(sourceMode && edition===item.edition_id));}}>{sourceMode && edition===item.edition_id?'Fechar fonte':'Consultar páginas originais'}</Button>
+                <Button variant="ghost" onClick={()=>{setEdition(edition===item.edition_id?'':item.edition_id);}}>{sourceMode && edition===item.edition_id?'Fechar fonte':'Consultar páginas originais'}</Button>
               </div>
             ) : (
               <button
                 type="button"
                 key={item.edition_id}
                 aria-pressed={edition === item.edition_id}
-                onClick={() => {setSourceMode(true);setEdition(edition === item.edition_id ? '' : item.edition_id);}}
+                onClick={() => {setEdition(edition === item.edition_id ? '' : item.edition_id);}}
                 className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left aria-pressed:border-primary"
               >
                 <BookOpen className="size-6 shrink-0" />
