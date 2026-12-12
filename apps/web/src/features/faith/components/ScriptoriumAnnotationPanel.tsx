@@ -5,7 +5,7 @@ import type { useScriptoriumAnnotations } from './ScriptoriumAnnotations';
 type Props = {
   items: NonNullable<ReturnType<typeof useScriptoriumAnnotations>['query']['data']>;
   units: { id: number; reference: string; body: string }[];
-  onNavigate: (id: number) => void;
+  onNavigate: (id: number, ordinal?: number) => void;
 };
 
 const filters = [
@@ -28,13 +28,14 @@ export function ScriptoriumAnnotationPanel({ items, units, onNavigate }: Props) 
       <div className="max-h-80 space-y-2 overflow-y-auto">
         {visible.map(item => {
           const unit = byId.get(item.unit_id);
-          const quote = unit?.body.slice(item.start_offset ?? 0, item.end_offset ?? unit.body.length);
+          const body = unit?.body ?? item.body;
+          const quote = body?.slice(item.start_offset ?? 0, item.end_offset ?? body.length);
           return (
             <article key={item.id} className="space-y-1 rounded-lg bg-muted p-3">
-              <p className="text-xs text-muted-foreground">{unit?.reference ?? 'Trecho ainda não carregado'}</p>
+              <p className="text-xs text-muted-foreground">{unit?.reference ?? item.reference ?? 'Trecho ainda não carregado'}</p>
               {quote && <p className="line-clamp-3 text-sm">{quote}</p>}
               {item.note && <p className="whitespace-pre-wrap text-sm">{item.note}</p>}
-              <Button variant="ghost" disabled={!unit} onClick={() => onNavigate(item.unit_id)}>Ir ao trecho</Button>
+              <Button variant="ghost" disabled={!unit && item.ordinal == null} onClick={() => onNavigate(item.unit_id, item.ordinal)}>Ir ao trecho</Button>
             </article>
           );
         })}
