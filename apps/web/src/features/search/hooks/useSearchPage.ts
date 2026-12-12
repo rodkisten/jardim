@@ -18,7 +18,7 @@ export function useSearchPage() {
       search: (old) => ({ ...old, q: q || undefined }),
       replace: true,
     });
-  const { matches: cloudMatches, ranks, publications } = useCloudOcrSearch(state.memories, query);
+  const { matches: cloudMatches, ranks, publications, library } = useCloudOcrSearch(state.memories, query);
   const localMatching = selectMemories(state.memories, {
     period: "all",
     source: "all",
@@ -50,6 +50,7 @@ export function useSearchPage() {
     setQuery,
     matching: filtered,
     kind,
+    library,
     memories,
     ocr,
     cloudMatches,

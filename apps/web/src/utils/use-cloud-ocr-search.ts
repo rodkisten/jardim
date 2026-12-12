@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { imageReferences, type OcrMemory } from './image-ocr-index';
 
 type Hit = { mediaId: string; snippet: string };
-type SearchHit = ({ kind: 'image' } & Hit | { kind: 'publication'; memoryId: string; snippet: string }) & { rankScore: number };
+export type LibrarySearchHit = { kind: 'library'; unitId: number; workId: string; editionId: string; title: string; reference: string; snippet: string; rankScore: number };
+type SearchHit = ({ kind: 'image' } & Hit | { kind: 'publication'; memoryId: string; snippet: string }) & { rankScore: number } | LibrarySearchHit;
 type Result = { query: string; hits: SearchHit[] };
 
 /** Debounced, abortable FTS search; associate only currently referenced attachments. */
@@ -32,7 +33,7 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
           if (!Array.isArray(data.results) || request.signal.aborted) return;
           const hits = data.results.filter((hit): hit is SearchHit =>
             !!hit && typeof hit.snippet === 'string' && Number.isFinite(hit.rankScore) &&
-            ((hit.kind === 'image' && typeof hit.mediaId === 'string') || (hit.kind === 'publication' && typeof hit.memoryId === 'string')));
+            ((hit.kind === 'image' && typeof hit.mediaId === 'string') || (hit.kind === 'publication' && typeof hit.memoryId === 'string') || (hit.kind === 'library' && Number.isInteger(hit.unitId) && typeof hit.workId === 'string' && typeof hit.editionId === 'string' && typeof hit.title === 'string' && typeof hit.reference === 'string')));
           setResult({ query: term, hits });
         } catch { /* Offline cache remains searchable. */ }
       }, 250);
@@ -46,7 +47,8 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
     const matches = new Map<string, Hit>();
     const ranks = new Map<string, number>();
     const publications = new Map<string, string>();
-    if (result?.query !== term) return { matches, ranks, publications };
+    const library: LibrarySearchHit[] = [];
+    if (result?.query !== term) return { matches, ranks, publications, library };
     const currentIds = new Set(memories.map(memory => memory.id));
     const byMedia = new Map<string, string[]>();
     for (const memory of memories) for (const id of imageReferences(memory)) {
@@ -55,6 +57,7 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
       byMedia.set(id, ids);
     }
     for (const hit of result.hits) {
+      if (hit.kind === 'library') { library.push(hit); continue; }
       if (hit.kind === 'publication') {
         if (!currentIds.has(hit.memoryId)) continue;
         publications.set(hit.memoryId, hit.snippet);
@@ -65,6 +68,6 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
         ranks.set(id, (ranks.get(id) ?? 0) + hit.rankScore);
       }
     }
-    return { matches, ranks, publications };
+    return { matches, ranks, publications, library };
   }, [memories, result, term]);
 }

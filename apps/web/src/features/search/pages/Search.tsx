@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Input } from "@rodkisten/girassol/react";
 import { MemoryList } from "../../../features/timeline/components/MemoryList";
 import { ImageSearchResults } from '../components/ImageSearchResults';
+import { LibrarySearchResults } from '../components/LibrarySearchResults';
 import { useSearchPage } from "../hooks/useSearchPage";
 export function SearchMemories() {
   const {
@@ -19,6 +20,7 @@ export function SearchMemories() {
     ocr,
     cloudMatches,
     kind,
+    library,
   } = useSearchPage();
   return (
     <div className="space-y-4">
@@ -45,7 +47,7 @@ export function SearchMemories() {
         />
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Tipo de resultado">
-        {([{ label: "Tudo", value: undefined }, { label: "Publicações", value: "publication" }, { label: "Imagens", value: "image" }] as const).map(option => (
+        {([{ label: "Tudo", value: undefined }, { label: "Publicações", value: "publication" }, { label: "Imagens", value: "image" }, { label: "Biblioteca", value: "library" }] as const).map(option => (
           <button key={option.label} type="button" aria-pressed={kind === option.value}
             className="min-h-11 rounded-full border border-border px-4 text-sm aria-pressed:bg-primary/10 aria-pressed:text-primary"
             onClick={() => void navigate({ search: old => ({ ...old, kind: option.value }) })}>
@@ -92,7 +94,7 @@ export function SearchMemories() {
           Constelação
         </button>
       </div>
-      {view === "constellation" && (
+      {kind !== "library" && view === "constellation" && (
         <MemoryConstellation
           memories={matching}
           tag={tag}
@@ -115,8 +117,9 @@ export function SearchMemories() {
           }))}
         />
       )}
-      {!view && kind !== "publication" && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
-      {kind !== "image" && <MemoryList {...state} memories={memories} />}
+      {!tag && (!kind || kind === "library") && (!view || kind === "library") && <LibrarySearchResults hits={library} query={query} />}
+      {!view && kind !== "library" && kind !== "publication" && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
+      {kind !== "library" && kind !== "image" && <MemoryList {...state} memories={memories} />}
     </div>
   );
 }

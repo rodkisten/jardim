@@ -28,7 +28,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const navigate = useNavigate();
   const { memories } = useMemories();
   const { text: imageText, jobs } = useImageOcr(memories);
-  const { matches: cloudMatches, ranks, publications } = useCloudOcrSearch(memories, query);
+  const { matches: cloudMatches, ranks, publications, library } = useCloudOcrSearch(memories, query);
   const term = normalize(query.trim());
   const imageTerm = normalizeOcrText(query);
   const destinations = [
@@ -87,6 +87,12 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const entries = [
     ...actions,
     ...extra,
+    ...library.slice(0, 5).map(hit => ({
+      key: 'library:' + hit.editionId + ':' + hit.unitId,
+      label: hit.title + ' · ' + hit.reference,
+      description: hit.snippet,
+      run: () => void navigate({ to: '/faith', search: { view: 'library', work: hit.workId } }),
+    })),
     ...results.map((memory) => ({
       key: memory.id,
       label: memory.title,
