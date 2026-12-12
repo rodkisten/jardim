@@ -1,5 +1,5 @@
 import { ScriptoriumOriginalPages } from './ScriptoriumOriginalPages';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useReadingPreferences, useReadingPosition } from './scriptorium-reading';
 import { ScriptoriumAnnotationPanel } from './ScriptoriumAnnotationPanel';
@@ -16,6 +16,7 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
   const [cursor, setCursor] = useState(() => position - 1);
   const [fullscreen, setFullscreen] = useState(false);
   const [showAnnotations, setShowAnnotations] = useState(false);
+  const [targetUnit, setTargetUnit] = useState<number | null>(null);
   const reader = useRef<HTMLElement>(null);
   const stats = useQuery({
     queryKey: ['scriptorium', 'stats', edition],
@@ -44,6 +45,13 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
     },
     getNextPageParam: (page) => (page.length === 100 ? page.at(-1)?.ordinal : undefined),
   });
+  useEffect(() => {
+    if (targetUnit === null || !query.data) return;
+    const element = document.getElementById('scriptorium-unit-' + targetUnit);
+    if (!element) return;
+    element.scrollIntoView({ block: 'start' });
+    setTargetUnit(null);
+  }, [targetUnit, query.data]);
   if (query.isPending) return <p role="status">Abrindo obra…</p>;
   if (query.isError && !query.data)
     return <Button onClick={() => void query.refetch()}>Tentar novamente</Button>;
@@ -88,7 +96,14 @@ export function ScriptoriumReader({ edition, title, label }: { edition: string; 
       {annotations.mutation.isError && <p role="alert">Não foi possível salvar a anotação.</p>}
       {!immersive && showAnnotations && annotations.query.isSuccess && (
         <ScriptoriumAnnotationPanel items={annotations.query.data} units={units}
-          onNavigate={id => document.getElementById('scriptorium-unit-' + id)?.scrollIntoView({ block: 'start' })} />
+          onNavigate={(id, ordinal) => {
+            setShowAnnotations(false);
+            setTargetUnit(id);
+            if (!units.some(unit => unit.id === id) && ordinal != null) {
+              setPosition(ordinal);
+              setCursor(ordinal - 1);
+            }
+          }} />
       )}
       {!immersive && <ScriptoriumOriginalPages edition={edition} />}
       {!immersive && <ScriptoriumOutline edition={edition} onChoose={ordinal => { setPosition(ordinal); setCursor(ordinal - 1); }} />}
