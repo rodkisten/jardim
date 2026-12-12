@@ -117,6 +117,24 @@ export class GardenDB extends Dexie {
     });
   }
 
+  /** Merge a remote snapshot without discarding unsynchronized local intent. */
+  async reconcileAnnotations(owner: string, edition: string, remote: Omit<LocalAnnotation, 'key' | 'owner' | 'edition'>[]) {
+    if (!owner || !edition) throw Error('Annotation scope required');
+    await this.transaction('rw', this.annotationCache, this.annotationOutbox, async () => {
+      const pending = await this.annotationOutbox.where('[owner+edition]').equals([owner, edition]).toArray();
+      const protectedIds = new Set(pending.map(operation => operation.annotationId));
+      const existing = await this.listAnnotations(owner, edition);
+      const incoming = new Set(remote.map(item => item.id));
+      // The server response is capped; absence alone cannot establish deletion.
+      if (remote.length < 500) {
+        await this.annotationCache.bulkDelete(existing.filter(item => !incoming.has(item.id) && !protectedIds.has(item.id)).map(item => item.key));
+      }
+      await this.annotationCache.bulkPut(remote.filter(item => !protectedIds.has(item.id)).map(item => ({
+        ...item, owner, edition, key: JSON.stringify([owner, edition, item.id]),
+      })));
+    });
+  }
+
   async listAnnotations(owner: string, edition: string) {
     if (!owner || !edition) throw Error('Annotation scope required');
     return this.annotationCache.where('[owner+edition]').equals([owner, edition]).toArray();
