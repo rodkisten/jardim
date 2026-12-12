@@ -1,5 +1,6 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { ChevronRight, Flower2 } from 'lucide-react';
+import { useMemories } from '../hooks/useMemories';
 
 const labels = {
   '/timeline': 'Timeline',
@@ -21,9 +22,23 @@ const labels = {
   '/lab': 'Laboratório',
 } as const;
 
+function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
+  const { memories } = useMemories();
+  const { context } = useSearch({ from: '/memories/$id' });
+  const memory = memories.find((item) => '/memories/' + encodeURIComponent(item.id) === pathname);
+  return <BreadcrumbTrail label={memory?.title?.trim() || 'Memória'} memory context={context} />;
+}
+
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
-  const memory = pathname.startsWith('/memories/');
-  const label = memory ? 'Memória' : labels[pathname as keyof typeof labels];
+  if (pathname.startsWith('/memories/')) return <MemoryBreadcrumbs pathname={pathname} />;
+  return <BreadcrumbTrail label={labels[pathname as keyof typeof labels]} />;
+}
+
+function BreadcrumbTrail({ label, memory = false, context }: {
+  label?: string;
+  memory?: boolean;
+  context?: import('../utils/timeline-context').TimelineSearch;
+}) {
   if (!label) return null;
 
   return (
@@ -38,7 +53,7 @@ export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
         {memory && (
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
-            <Link to="/timeline" className="transition-colors hover:text-foreground">Timeline</Link>
+            <Link to="/timeline" search={context ?? {}} className="transition-colors hover:text-foreground">Timeline</Link>
           </li>
         )}
         <li className="flex min-w-0 items-center gap-2">
