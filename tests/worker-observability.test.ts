@@ -17,10 +17,18 @@ it("uses only the configured Rustrak project and disables optional telemetry", (
     dsn,
     enabled: true,
     release: "a".repeat(40),
-    sendDefaultPii: false,
-    tracesSampleRate: 0,
-    enableLogs: false,
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
+    tracePropagationTargets: [],
   });
+  expect(sentryOptions({ RUSTRAK_DSN: dsn }).tracesSampler()).toBe(0);
+  expect(sentryOptions({ RUSTRAK_DSN: dsn }).beforeSendLog()).toBeNull();
+  expect(sentryOptions({ RUSTRAK_DSN: dsn }).beforeSendMetric()).toBeNull();
   for (const value of [
     undefined,
     "https://key@example.com/2",
@@ -50,6 +58,7 @@ it("captures caught failures and attaches only a valid request ID", () => {
 it("keeps safe stack locations but discards private event data", () => {
   const filter = createEventFilter();
   const event = filter({
+    type: undefined,
     release: "a".repeat(40),
     message: "private",
     request: { url: "https://example.com/?secret=private" },
@@ -89,7 +98,10 @@ it("keeps safe stack locations but discards private event data", () => {
 it("caps error events per isolate window and classifies scheduled Spotify failures", () => {
   let now = 60_000;
   const filter = createEventFilter(() => now);
-  const error = { exception: { values: [{ value: "Scheduled Spotify sync failed" }] } };
+  const error = {
+    type: undefined,
+    exception: { values: [{ value: "Scheduled Spotify sync failed" }] },
+  };
   for (let i = 0; i < 10; i++) {
     expect(filter(error)?.tags?.source).toBe("spotify");
   }

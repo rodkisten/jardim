@@ -113,6 +113,7 @@ export function createEventFilter(now = Date.now) {
 
     // Build an allowlisted event instead of trying to redact arbitrary personal data.
     return {
+      type: event.type,
       event_id: event.event_id,
       timestamp: event.timestamp,
       platform: "javascript",
@@ -148,10 +149,23 @@ export function sentryOptions(env: TelemetryEnv) {
     enabled: Boolean(dsn),
     environment: "production",
     release: releasePattern.test(release ?? "") ? release : undefined,
-    sendDefaultPii: false,
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+    },
     sendClientReports: false,
-    tracesSampleRate: 0,
-    enableLogs: false,
+    tracesSampler: () => 0,
+    tracePropagationTargets: [],
+    beforeSendLog: () => null,
+    beforeSendMetric: () => null,
     beforeSend: filterEvent,
   };
 }
