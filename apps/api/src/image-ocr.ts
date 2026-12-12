@@ -1,6 +1,6 @@
 import { z } from '@rodkisten/jardim-contracts';
 
-const profile = 'pt-v1';
+export const profile = 'pt-v1';
 
 /** Quote user tokens so FTS operators cannot alter the query. */
 export function ocrSearchExpression(value: string): string {

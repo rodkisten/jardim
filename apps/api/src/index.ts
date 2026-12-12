@@ -37,6 +37,7 @@ import { acousticEnrichment } from './acoustic-enrichment';
 import { sealCapsule, listCapsules, readCapsule, capsuleCard } from './capsules';
 import { media } from './media';
 import { readImageOcr, searchImageOcr } from './image-ocr';
+import { enqueueImageOcr, imageOcrStatus } from './image-ocr-queue';
 import { mutate, revisionPage, history } from './revisions';
 import { ingest, devices } from './capture';
 import { ingestCulturalPlays, listCulturalPlays } from './cultural-import';
@@ -530,6 +531,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/v2/ocr/search' && request.method === 'GET') return searchImageOcr(env, url);
   const ocrImage = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})$/i);
   if (ocrImage && request.method === 'GET') return readImageOcr(env, ocrImage[1]);
+  if (ocrImage && request.method === 'POST') return enqueueImageOcr(env, ocrImage[1]);
+  if (path === '/v2/ocr/status' && request.method === 'GET') return imageOcrStatus(env);
+  const ocrRetry = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})\/retry$/i);
+  if (ocrRetry && request.method === 'POST') return enqueueImageOcr(env, ocrRetry[1], true);
   if (path === '/v2/cloud-sync/status' && request.method === 'GET') return cloudSyncStatus(env);
   if (path === '/v2/cloud-sync/pull' && request.method === 'GET') return cloudSyncPull(env, url);
   if (path === '/v2/cloud-sync/push' && request.method === 'POST') {
