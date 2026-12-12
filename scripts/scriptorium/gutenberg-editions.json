@@ -54,5 +54,135 @@
       "Exposition of the Christian Faith"
     ],
     "evidence": "CCEL text header Rights: Public Domain; historical NPNF second series vol. 10 (1896), trans. H. de Romestin, E. de Romestin, H.T.F. Duckworth. CCEL personal use https://www.ccel.org/about/copyright.html; preserved historical edition."
+  },
+  {
+    "id": 45304,
+    "title": "A Cidade de Deus — Santo Agostinho · Volume I",
+    "label": "Marcus Dods, George Wilson & J. J. Smith · 1871 · inglês · Gutenberg 45304 · domínio público",
+    "language": "en",
+    "evidence": "Project Gutenberg 45304, public domain in USA; T. & T. Clark, Edinburgh 1871, editor Marcus Dods (1834–1909); historical edition. Brazil Lei 9.610/1998 arts. 41–42.",
+    "minChars": 800000,
+    "expectedNamedBooks": [
+      "FIRST",
+      "SECOND",
+      "THIRD",
+      "FOURTH",
+      "FIFTH",
+      "SIXTH",
+      "SEVENTH",
+      "EIGHTH",
+      "NINTH",
+      "TENTH",
+      "ELEVENTH",
+      "TWELFTH",
+      "THIRTEENTH"
+    ]
+  },
+  {
+    "id": 45305,
+    "title": "A Cidade de Deus — Santo Agostinho · Volume II",
+    "label": "Marcus Dods, George Wilson & J. J. Smith · 1871 · inglês · Gutenberg 45305 · domínio público",
+    "language": "en",
+    "evidence": "Project Gutenberg 45305, public domain in USA; T. & T. Clark, Edinburgh 1871, editor Marcus Dods (1834–1909); historical edition. Brazil Lei 9.610/1998 arts. 41–42.",
+    "minChars": 800000,
+    "expectedNamedBooks": [
+      "FOURTEENTH",
+      "FIFTEENTH",
+      "SIXTEENTH",
+      "SEVENTEENTH",
+      "EIGHTEENTH",
+      "NINETEENTH",
+      "TWENTIETH",
+      "TWENTY-FIRST",
+      "TWENTY-SECOND"
+    ]
+  },
+  {
+    "id": "ccel-npnf103",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf103.html",
+    "title": "A Trindade e tratados doutrinais e morais — Santo Agostinho",
+    "label": "NPNF · 1890 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF1-03. On the Holy Trinity",
+    "minChars": 1500000,
+    "required": [
+      "Book XV.",
+      "Doctrinal Treatises",
+      "Moral"
+    ],
+    "headingPattern": "Book [IVXLCDM]+\\.",
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF print edition 1890, edited by Philip Schaff (1819–1893); historical English translation. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
+  },
+  {
+    "id": "ccel-npnf207",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf207/cache/npnf207.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf207.html",
+    "title": "Catequeses de São Cirilo de Jerusalém e obras de São Gregório Nazianzeno",
+    "label": "NPNF · 1893 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF2-07. Cyril of Jerusalem, Gregory Nazianzen",
+    "minChars": 1500000,
+    "required": [
+      "Catechetical Lectures",
+      "Lecture XXIII.",
+      "Gregory Nazianzen"
+    ],
+    "headingPattern": "Lecture [IVXLCDM]+\\.|Oration [IVXLCDM]+\\.",
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF print edition 1893, edited by Philip Schaff (1819–1893); historical English translation. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
+  },
+  {
+    "id": "ccel-npnf208",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf208/cache/npnf208.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf208.html",
+    "title": "Sobre o Espírito Santo, Hexaémeron e cartas — São Basílio Magno",
+    "label": "NPNF · 1895 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF2-08. Basil: Letters and Select Works",
+    "minChars": 1500000,
+    "required": [
+      "De Spiritu Sancto",
+      "Hexæmeron",
+      "Blomfield Jackson"
+    ],
+    "headingPattern": "Homily [IVXLCDM]+\\.",
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF print edition 1895, edited by Philip Schaff (1819–1893); historical English translation. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
+  },
+  {
+    "id": "ccel-npnf110",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf110/cache/npnf110.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf110.html",
+    "title": "Homilias sobre o Evangelho de Mateus — São João Crisóstomo",
+    "label": "NPNF · 1886 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF1-10. St. Chrysostom: Homilies on the Gospel of Saint",
+    "minChars": 1500000,
+    "required": [
+      "Homily I.",
+      "Homily XC."
+    ],
+    "headingPattern": "Homily [IVXLCDM]+\\.",
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF print edition 1886, edited by Philip Schaff (1819–1893); historical English translation. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
+  },
+  {
+    "id": "ccel-npnf204",
+    "sourceKind": "ccel",
+    "sourceUrl": "https://www.ccel.org/ccel/s/schaff/npnf204/cache/npnf204.txt",
+    "catalogUrl": "https://www.ccel.org/ccel/schaff/npnf204.html",
+    "title": "Sobre a Encarnação e obras selecionadas — Santo Atanásio",
+    "label": "NPNF · 1892 · inglês · CCEL · domínio público",
+    "language": "en",
+    "header": "NPNF2-04. Athanasius: Select Works and Letters",
+    "minChars": 1500000,
+    "required": [
+      "On the Incarnation",
+      "Against the Arians"
+    ],
+    "headingPattern": "Oration [IVXLCDM]+\\.",
+    "evidence": "CCEL text header Rights: Public Domain; historical NPNF print edition 1892, edited by Philip Schaff (1819–1893); historical English translation. https://www.ccel.org/about/copyright.html permits personal use. Brazil Lei 9.610/1998 arts. 41–42."
   }
 ]

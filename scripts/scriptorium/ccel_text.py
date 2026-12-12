@@ -23,6 +23,9 @@ def parse_ccel(raw: bytes, book: dict) -> list[dict]:
                 raise ValueError("Missing expected work in collection")
     if len(body) < book["minChars"]:
         raise ValueError("Source unexpectedly short")
+    if pattern := book.get("headingPattern"):
+        body = re.sub(r"(?m)^[ \t]*(" + pattern + r")[ \t]*$", r"\n\n\1\n\n", body)
+        return split_units(body, lambda value: re.fullmatch(pattern, value))
     # Insert paragraph boundaries around textual headings, keeping text itself unchanged.
     if book.get("selection") == "irenaeus-five-books":
         body = re.sub(r"(?m)^[ \t]*(Against Heresies: Book [IV]+)[ \t]*$(?=\n(?:[ \t]*\n)*[ \t]*_{10,})", r"\n\n\1\n\n", body)

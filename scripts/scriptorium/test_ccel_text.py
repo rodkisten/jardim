@@ -18,3 +18,11 @@ class CCELTextTests(unittest.TestCase):
     def test_reject_missing_book(self):
         with self.assertRaises(ValueError):
             parse_ccel(b"Title: ANF01\nRights: Public Domain\nAgainst Heresies: Book I", {"header": "ANF01", "selection": "irenaeus-five-books", "minChars": 1})
+
+    def test_collection_headings(self):
+        source = b"Title: Collection\nRights: Public Domain\n\n  Lecture I.\nText\n\n  Lecture II.\nText"
+        book = {"header": "Collection", "required": ["Lecture II."], "minChars": 1,
+                "headingPattern": r"Lecture [IV]+\."}
+        units = parse_ccel(source, book)
+        self.assertEqual([u["reference"] for u in units if u["reference"].startswith("CAPÍTULO")],
+                         ["CAPÍTULO · Lecture I.", "CAPÍTULO · Lecture II."])

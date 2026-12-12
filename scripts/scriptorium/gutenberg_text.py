@@ -23,6 +23,13 @@ def parse_text(raw: bytes, edition: dict) -> list[dict]:
     book_headings = re.findall(r"^BOOK ([IVX]+)\s*$", body, re.MULTILINE)
     if edition.get("requiredBooks") and book_headings != BOOKS:
         raise ValueError("Expected all thirteen books in order")
+    if names := edition.get("expectedNamedBooks"):
+        pattern = r"BOOK (" + "|".join(re.escape(name) for name in names) + r")\.(?:\[\d+\])?"
+        headings = re.findall(r"^[ \t]*" + pattern + r"[ \t]*$", body, re.M)
+        if headings != names:
+            raise ValueError("Named book boundaries not verified")
+        body = re.sub(r"(?m)^[ \t]*(" + pattern + r")[ \t]*$", r"\n\n\1\n\n", body)
+        return split_units(body, lambda value: re.fullmatch(pattern, value))
     return split_units(body)
 
 
