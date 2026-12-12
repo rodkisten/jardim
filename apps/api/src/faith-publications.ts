@@ -11,6 +11,26 @@ const Publication = z
   })
   .strict();
 
+async function faithId(section: string, key: string) {
+  const digest = await hash('jardim:faith:v1:' + section + ':' + key);
+  return [
+    digest.slice(0, 8),
+    digest.slice(8, 12),
+    '8' + digest.slice(13, 16),
+    'a' + digest.slice(17, 20),
+    digest.slice(20, 32),
+  ].join('-');
+}
+
+export async function readFaith(env: Env, section: string, key: string) {
+  const id = await faithId(section, key);
+  const row = await env.DB.prepare(
+    'SELECT title,body,tags,created_at FROM memories WHERE id=? AND operation_id=? AND deleted_at IS NULL',
+  ).bind(id, id).first<{ title: string; body: string; tags: string; created_at: string }>();
+  if (!row) return Response.json({ error: 'Publicação não encontrada' }, { status: 404 });
+  return Response.json({ id, section, key, title: row.title, markdown: row.body, tags: JSON.parse(row.tags), createdAt: row.created_at });
+}
+
 export async function publishFaith(env: Env, raw: string) {
   let input: unknown;
   try {
@@ -21,14 +41,7 @@ export async function publishFaith(env: Env, raw: string) {
   const parsed = Publication.safeParse(input);
   if (!parsed.success) return Response.json({ error: 'Publicação inválida' }, { status: 400 });
   const entry = { ...parsed.data, title: resolveNoteTitle(parsed.data.title, parsed.data.markdown) };
-  const digest = await hash('jardim:faith:v1:' + entry.section + ':' + entry.key);
-  const id = [
-    digest.slice(0, 8),
-    digest.slice(8, 12),
-    '8' + digest.slice(13, 16),
-    'a' + digest.slice(17, 20),
-    digest.slice(20, 32),
-  ].join('-');
+  const id = await faithId(entry.section, entry.key);
   const tags = JSON.stringify(
     [...new Set(['fé', entry.section, 'automatizado', ...entry.tags])].sort(),
   );
