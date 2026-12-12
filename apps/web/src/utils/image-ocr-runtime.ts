@@ -1,4 +1,5 @@
 import { liveQuery } from "dexie";
+import { CloudOcrDiscovery } from './image-ocr-cloud-discovery';
 import { db } from "./db";
 import {
   imageOcrIndex,
@@ -52,6 +53,8 @@ export function startImageOcr() {
   let running = false;
   let stopped = false;
   let lastReconciled = 0;
+  const cloud = new CloudOcrDiscovery();
+  let cloudRunning = false;
 
   async function tick() {
     if (
@@ -62,6 +65,10 @@ export function startImageOcr() {
     )
       return;
     running = true;
+    if (!cloudRunning) {
+      cloudRunning = true;
+      void cloud.reconcile(current).catch(() => {}).finally(() => { cloudRunning = false; });
+    }
     try {
       if (dirty || Date.now() - lastReconciled > 60000) {
         dirty = false;
