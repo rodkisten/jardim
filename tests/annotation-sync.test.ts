@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
-import { afterEach, expect, test } from 'vitest';
-import { GardenDB } from '@rodkisten/jardim-local-db';
+import { afterEach, expect, test, vi } from 'vitest';
+import { GardenDB, synchronizeAnnotations } from '@rodkisten/jardim-local-db';
 
 const databases: GardenDB[] = [];
 function database() {
@@ -42,4 +42,38 @@ test('remote reconciliation cannot remove another scope', async () => {
   expect(await db.listAnnotations(draft.owner, draft.edition)).toEqual([annotation]);
   await db.reconcileAnnotations(draft.owner, draft.edition, []);
   expect(await db.listAnnotations(draft.owner, draft.edition)).toEqual([]);
+});
+
+test('failed delivery retains operation and retries with stable identity', async () => {
+  const db = database();
+  const annotation = await db.createAnnotation(draft);
+  vi.stubGlobal('navigator', { locks: { request: async (_name: string, run: () => Promise<unknown>) => run() } });
+  try {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(Response.json({ id: annotation.id }));
+    await expect(synchronizeAnnotations(db, draft.owner, draft.edition, fetcher)).rejects.toThrow('offline');
+    expect(await db.annotationOutbox.count()).toBe(1);
+    await synchronizeAnnotations(db, draft.owner, draft.edition, fetcher);
+    expect(await db.annotationOutbox.count()).toBe(0);
+    for (const [, init] of fetcher.mock.calls) {
+      expect(JSON.parse(String(init?.body)).clientId).toBe(annotation.id);
+      expect(new Headers(init?.headers).get('X-Annotation-Owner')).toBe(draft.owner);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+test('rejected session and incorrect receipt preserve delivery intent', async () => {
+  const db = database();
+  await db.createAnnotation(draft);
+  vi.stubGlobal('navigator', { locks: { request: async (_name: string, run: () => Promise<unknown>) => run() } });
+  try {
+    for (const response of [new Response(null, { status: 403 }), Response.json({ id: 'foreign' })]) {
+      await expect(synchronizeAnnotations(db, draft.owner, draft.edition, async () => response)).rejects.toThrow();
+      expect(await db.annotationOutbox.count()).toBe(1);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
