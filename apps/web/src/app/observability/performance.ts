@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/react";
 
-type Operation = `${string}.${string}` | (string & {});
+export type Operation = `${string}.${string}` | (string & {});
 
 let count = 0;
 let windowStart = 0;
