@@ -77,3 +77,50 @@ test('rejected session and incorrect receipt preserve delivery intent', async ()
     vi.unstubAllGlobals();
   }
 });
+
+test('concurrent exchanges hold the lock through reconciliation', async () => {
+  const db = database();
+  let tail = Promise.resolve();
+  vi.stubGlobal('navigator', { locks: { request: (_name: string, run: () => Promise<void>) => {
+    const task = tail.then(run);
+    tail = task.catch(() => {});
+    return task;
+  } } });
+  try {
+    const events: string[] = [];
+    const fetcher = vi.fn<typeof fetch>();
+    await Promise.all([
+      synchronizeAnnotations(db, draft.owner, draft.edition, fetcher, async () => {
+        events.push('first:start');
+        await Promise.resolve();
+        events.push('first:end');
+      }),
+      synchronizeAnnotations(db, draft.owner, draft.edition, fetcher, async () => {
+        events.push('second:start');
+        events.push('second:end');
+      }),
+    ]);
+    expect(events).toEqual(['first:start', 'first:end', 'second:start', 'second:end']);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+test('clock rollback cannot send deletion before creation', async () => {
+  const db = database();
+  const annotation = await db.createAnnotation(draft);
+  await db.deleteAnnotation(draft.owner, draft.edition, annotation.id);
+  const operations = await db.annotationOutbox.toArray();
+  await db.annotationOutbox.bulkPut(operations.map(op => ({ ...op, createdAt: op.kind === 'create' ? 200 : 100 })));
+  vi.stubGlobal('navigator', { locks: { request: async (_name: string, run: () => Promise<unknown>) => run() } });
+  try {
+    const methods: string[] = [];
+    await synchronizeAnnotations(db, draft.owner, draft.edition, async (_url, init) => {
+      methods.push(init?.method ?? '');
+      return Response.json(init?.method === 'POST' ? { id: annotation.id } : { ok: true });
+    });
+    expect(methods).toEqual(['POST', 'DELETE']);
+    expect(await db.annotationOutbox.count()).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
