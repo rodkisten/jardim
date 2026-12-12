@@ -29,8 +29,9 @@ export function parseScriptureReference(label: string): ScriptureReference | und
   const book = name === 'Jó' || name === 'jó' ? 'jo' : aliases.get(normalize(name ?? ''));
   const chapter = Number(chapterText);
   if (!book || chapter < 1) return;
-  // Psalm numbering varies between editions; do not infer an alignment.
-  if (book === 'salmos') return;
+  // Scriptorium indexes the primary heading of the Jerusalem edition.
+  // Never translate alternative numbering implicitly.
+  if (book === 'salmos' && chapter > 150) return;
   if (!startText) return { book, chapter };
   const start = Number(startText);
   const end = Number(endText ?? startText);
