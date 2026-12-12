@@ -18,6 +18,7 @@ export function SearchMemories() {
     memories,
     ocr,
     cloudMatches,
+    kind,
   } = useSearchPage();
   return (
     <div className="space-y-4">
@@ -42,6 +43,15 @@ export function SearchMemories() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+      </div>
+      <div className="flex flex-wrap gap-2" aria-label="Tipo de resultado">
+        {([{ label: "Tudo", value: undefined }, { label: "Publicações", value: "publication" }, { label: "Imagens", value: "image" }] as const).map(option => (
+          <button key={option.label} type="button" aria-pressed={kind === option.value}
+            className="min-h-11 rounded-full border border-border px-4 text-sm aria-pressed:bg-primary/10 aria-pressed:text-primary"
+            onClick={() => void navigate({ search: old => ({ ...old, kind: option.value }) })}>
+            {option.label}
+          </button>
+        ))}
       </div>
       {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
         <div role="status" className="text-xs text-muted-foreground">
@@ -96,7 +106,7 @@ export function SearchMemories() {
           }
         />
       )}
-      {preferences.oracle && !tag && !view && (
+      {preferences.oracle && !tag && !view && !kind && (
         <SemanticSearch
           items={state.memories.map((m) => ({
             id: m.id,
@@ -105,8 +115,8 @@ export function SearchMemories() {
           }))}
         />
       )}
-      {!view && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
-      <MemoryList {...state} memories={memories} />
+      {!view && kind !== "publication" && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
+      {kind !== "image" && <MemoryList {...state} memories={memories} />}
     </div>
   );
 }

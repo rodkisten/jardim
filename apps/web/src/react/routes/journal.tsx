@@ -56,7 +56,8 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
     path: "/search",
     validateSearch: (
       search: Record<string, unknown>,
-    ): { q?: string; tag?: string; view?: "constellation" } => ({
+    ): { q?: string; tag?: string; view?: "constellation"; kind?: "publication" | "image" } => ({
+      kind: search.kind === "publication" || search.kind === "image" ? search.kind : undefined,
       view: search.view === "constellation" ? "constellation" : undefined,
       tag: normalizeTag(search.tag),
       q: typeof search.q === "string" ? search.q.slice(0, 500) : undefined,
