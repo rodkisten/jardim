@@ -51,8 +51,11 @@ export function useReadingPosition(edition: string) {
   return [
     position,
     (value: number) => {
-      setPosition(value);
-      save(key, value);
+      setPosition((previous) => {
+        if (previous === value) return previous;
+        save(key, value);
+        return value;
+      });
     },
   ] as const;
 }

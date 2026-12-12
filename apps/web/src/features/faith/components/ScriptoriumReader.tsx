@@ -1,5 +1,11 @@
 import { ScriptoriumOriginalPages } from "./ScriptoriumOriginalPages";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import {
+  useReadingViewport,
+  readingPercent,
+  chapterLabel,
+} from "./scriptorium-viewport";
+import { collectFootnotes } from "./scriptorium-editorial";
 import { useQuery } from "@tanstack/react-query";
 import {
   useReadingPreferences,
@@ -21,6 +27,8 @@ import {
   Minimize,
   RefreshCw,
   Settings2,
+  List,
+  X,
 } from "lucide-react";
 import "./scriptorium-reader.css";
 import { Button } from "@rodkisten/girassol/react";
@@ -50,9 +58,10 @@ export function ScriptoriumReader({
   const [showAnnotations, setShowAnnotations] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const [showPreliminaries, setShowPreliminaries] = useState(false);
-  const editorial = /(?:Gutenberg|CCEL)/i.test(label ?? "");
+  const editorial = /(?:Gutenberg|CCEL|Une Sacra)/i.test(label ?? "");
   const [targetUnit, setTargetUnit] = useState<number | null>(null);
   const reader = useRef<HTMLElement>(null);
+  const nextPage = useRef<HTMLDivElement>(null);
   const stats = useQuery({
     queryKey: ["scriptorium", "stats", edition],
     queryFn: async ({
@@ -66,12 +75,6 @@ export function ScriptoriumReader({
       return response.json();
     },
   });
-  const percent = stats.data?.total
-    ? Math.min(
-        100,
-        Math.round(((position + 1) / (stats.data.lastOrdinal + 1)) * 100),
-      )
-    : 0;
   const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
     queryKey: ["scriptorium", "units", edition, cursor],
@@ -91,6 +94,32 @@ export function ScriptoriumReader({
     getNextPageParam: (page) =>
       page.length === 100 ? page.at(-1)?.ordinal : undefined,
   });
+  const units = query.data?.pages.flat() ?? [];
+  const [fraction, setFraction] = useState(0);
+  const [chapter, setChapter] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const [showOutline, setShowOutline] = useState(false);
+  const [footnote, setFootnote] = useState<{
+    number: string;
+    text: string;
+  } | null>(null);
+  const percent = readingPercent(position, fraction, stats.data?.lastOrdinal);
+  const notes = useMemo(
+    () => collectFootnotes(editorial ? (query.data?.pages.flat() ?? []) : []),
+    [editorial, query.data],
+  );
+  useReadingViewport(
+    reader,
+    query.data,
+    fullscreen,
+    showPreliminaries,
+    (current) => {
+      setPosition(current.ordinal);
+      setFraction(current.fraction);
+      setChapter(chapterLabel(current.reference));
+      setScrolled(current.scrolled);
+    },
+  );
   useEffect(() => {
     if (targetUnit === null || !query.data) return;
     const element = document.getElementById("scriptorium-unit-" + targetUnit);
@@ -98,6 +127,25 @@ export function ScriptoriumReader({
     element.scrollIntoView({ block: "start" });
     setTargetUnit(null);
   }, [targetUnit, query.data]);
+  useEffect(() => {
+    const node = nextPage.current;
+    if (!node || !query.hasNextPage || query.isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting))
+          void query.fetchNextPage();
+      },
+      { root: fullscreen ? reader.current : null, rootMargin: "700px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    query.hasNextPage,
+    query.isFetchingNextPage,
+    query.fetchNextPage,
+    query.data,
+    fullscreen,
+  ]);
   if (query.isPending)
     return (
       <div className="space-y-3">
@@ -120,7 +168,6 @@ export function ScriptoriumReader({
         <Button onClick={() => void query.refetch()}>Tentar novamente</Button>
       </div>
     );
-  const units = query.data?.pages.flat() ?? [];
   const firstHeading = editorial
     ? units.findIndex((unit) => /^CAPÍTULO · /.test(unit.reference))
     : -1;
@@ -138,13 +185,22 @@ export function ScriptoriumReader({
     <div
       key={unit.id}
       id={"scriptorium-unit-" + unit.id}
-      className="scroll-mt-20 space-y-2"
+      data-reading-ordinal={unit.ordinal}
+      data-reading-reference={unit.reference}
+      className="scroll-mt-28 space-y-2"
     >
       <AnnotatedUnit
         unit={unit}
         state={annotations}
         immersive={immersive}
         editorial={editorial}
+        footnotes={notes}
+        onFootnote={(note) => {
+          setShowTools(false);
+          setShowOutline(false);
+          setShowAnnotations(false);
+          setFootnote(note);
+        }}
       />
       {!immersive && (
         <button
@@ -168,59 +224,217 @@ export function ScriptoriumReader({
           : "mx-auto min-w-0 max-w-prose space-y-4 pb-12"
       }
     >
-      <div className="sticky top-0 z-10 -mx-2 flex items-center gap-1 rounded-b-xl border-b border-border/50 bg-background/95 px-2 py-1 backdrop-blur-md">
-        {onBack && (
+      <div
+        className="scriptorium-toolbar sticky top-0 z-30 -mx-2"
+        data-scrolled={scrolled}
+      >
+        <div className="flex items-center gap-1 px-2 py-1">
+          {onBack && (
+            <Button
+              variant="ghost"
+              aria-label="Voltar ao acervo"
+              onClick={onBack}
+            >
+              <ArrowLeft className="size-5" />
+            </Button>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs text-muted-foreground">
+              {title ?? "Leitura"}
+            </div>
+            <div className="truncate text-sm font-medium" aria-live="off">
+              {chapter || chapterLabel(units[0]?.reference ?? "") || "Leitura"}
+            </div>
+          </div>
           <Button
             variant="ghost"
-            aria-label="Voltar ao acervo"
-            onClick={onBack}
+            aria-label="Sumário"
+            aria-expanded={showOutline}
+            onClick={() => {
+              setShowOutline(!showOutline);
+              setShowTools(false);
+              setShowAnnotations(false);
+              setFootnote(null);
+            }}
           >
-            <ArrowLeft className="size-5" />
+            <List className="size-5" />
           </Button>
-        )}
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {title ?? "Leitura"}
-        </span>
-        {stats.data && (
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {percent}%
-          </span>
-        )}
-        <Button
-          variant="ghost"
-          aria-label="Preferências de leitura"
-          aria-expanded={showTools}
-          onClick={() => setShowTools(!showTools)}
-        >
-          <Settings2 className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          aria-label={fullscreen ? "Sair da tela inteira" : "Tela inteira"}
-          onClick={() => setFullscreen(!fullscreen)}
-        >
-          {fullscreen ? (
-            <Minimize className="size-4" />
-          ) : (
-            <Maximize className="size-4" />
-          )}
-        </Button>
-      </div>
-      {stats.data && (
-        <div
-          role="progressbar"
-          aria-label="Posição na obra"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-1 overflow-hidden rounded-full bg-muted"
-        >
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: percent + "%" }}
-          />
+          <Button
+            variant="ghost"
+            aria-label="Preferências de leitura"
+            aria-expanded={showTools}
+            onClick={() => {
+              setShowTools(!showTools);
+              setShowOutline(false);
+              setShowAnnotations(false);
+              setFootnote(null);
+            }}
+          >
+            <Settings2 className="size-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            aria-label={fullscreen ? "Sair da tela inteira" : "Tela inteira"}
+            onClick={() => setFullscreen(!fullscreen)}
+          >
+            {fullscreen ? (
+              <Minimize className="size-4" />
+            ) : (
+              <Maximize className="size-4" />
+            )}
+          </Button>
         </div>
-      )}
+        {stats.data && (
+          <div
+            className="h-0.5 bg-muted"
+            role="progressbar"
+            aria-label="Progresso da leitura"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full bg-primary transition-[width] duration-300"
+              style={{ width: percent + "%" }}
+            />
+          </div>
+        )}
+        {(showTools || showOutline || showAnnotations || footnote) && (
+          <div
+            className="scriptorium-panel"
+            role="region"
+            aria-label="Ferramentas de leitura"
+          >
+            <div className="mb-2 flex items-center justify-between text-sm font-medium">
+              {footnote
+                ? "Nota " + footnote.number
+                : showAnnotations
+                  ? "Minhas anotações"
+                  : showOutline
+                    ? "Sumário"
+                    : "Ajustes de leitura"}
+              <Button
+                variant="ghost"
+                aria-label="Fechar painel"
+                onClick={() => {
+                  setShowTools(false);
+                  setShowOutline(false);
+                  setShowAnnotations(false);
+                  setFootnote(null);
+                }}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+            {footnote ? (
+              <p className="whitespace-pre-line text-sm leading-relaxed">
+                {footnote.text}
+              </p>
+            ) : showAnnotations ? (
+              annotations.query.isSuccess ? (
+                <ScriptoriumAnnotationPanel
+                  items={annotations.query.data}
+                  units={units}
+                  onNavigate={(id, ordinal) => {
+                    setShowAnnotations(false);
+                    setShowTools(false);
+                    setShowPreliminaries(true);
+                    setTargetUnit(id);
+                    if (
+                      !units.some((unit) => unit.id === id) &&
+                      ordinal != null
+                    ) {
+                      setPosition(ordinal);
+                      setCursor(ordinal - 1);
+                    }
+                  }}
+                />
+              ) : (
+                <p role="status">Carregando anotações…</p>
+              )
+            ) : showOutline ? (
+              <ScriptoriumOutline
+                edition={edition}
+                expanded
+                onChoose={(ordinal) => {
+                  setShowOutline(false);
+                  setPosition(ordinal);
+                  const unit = units.find((item) => item.ordinal === ordinal);
+                  if (unit) {
+                    setShowPreliminaries(true);
+                    setTargetUnit(unit.id);
+                  } else {
+                    setCursor(ordinal - 1);
+                    reader.current?.scrollIntoView({ block: "start" });
+                  }
+                }}
+              />
+            ) : (
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Tamanho da fonte</span>
+                  <Button
+                    variant="outline"
+                    disabled={fontSize <= 14}
+                    onClick={() => update({ fontSize: fontSize - 2 })}
+                  >
+                    A−
+                  </Button>
+                  <span className="tabular-nums">{fontSize}px</span>
+                  <Button
+                    variant="outline"
+                    disabled={fontSize >= 26}
+                    onClick={() => update({ fontSize: fontSize + 2 })}
+                  >
+                    A+
+                  </Button>
+                </div>
+                <Button
+                  variant="outline"
+                  aria-pressed={immersive}
+                  onClick={() => update({ immersive: !immersive })}
+                >
+                  {immersive
+                    ? "Mostrar ferramentas de anotação"
+                    : "Modo só texto"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowTools(false);
+                    setShowAnnotations(true);
+                  }}
+                >
+                  Minhas anotações ({annotations.query.data?.length ?? 0})
+                </Button>
+                <div
+                  role="status"
+                  className="flex gap-2 items-center text-xs text-muted-foreground"
+                >
+                  {annotations.syncStatus === "syncing" ? (
+                    <RefreshCw className="size-3 animate-spin" />
+                  ) : annotations.syncStatus === "offline" ||
+                    annotations.syncStatus === "error" ? (
+                    <CloudOff className="size-3" />
+                  ) : (
+                    <Cloud className="size-3" />
+                  )}
+                  {!annotations.hasScope
+                    ? "Sessão indisponível"
+                    : annotations.syncStatus === "syncing"
+                      ? "Sincronizando…"
+                      : annotations.syncStatus === "error" ||
+                          annotations.pending
+                        ? "Sincronização pendente"
+                        : annotations.syncStatus === "offline"
+                          ? "Offline · salvo neste dispositivo"
+                          : "Anotações sincronizadas"}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       <header className="space-y-2 py-3">
         <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-muted-foreground">
           <BookOpen className="size-3.5" /> Alexandria
@@ -236,72 +450,6 @@ export function ScriptoriumReader({
           </p>
         </details>
       </header>
-      {showTools && (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm">
-          <div className="flex flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              aria-label="Diminuir fonte"
-              disabled={fontSize <= 14}
-              onClick={() => update({ fontSize: fontSize - 2 })}
-            >
-              A−
-            </Button>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {fontSize}px
-            </span>
-            <Button
-              variant="ghost"
-              aria-label="Aumentar fonte"
-              disabled={fontSize >= 26}
-              onClick={() => update({ fontSize: fontSize + 2 })}
-            >
-              A+
-            </Button>
-            <Button
-              variant="ghost"
-              aria-pressed={immersive}
-              onClick={() => update({ immersive: !immersive })}
-            >
-              {immersive ? "Mostrar ferramentas" : "Só texto"}
-            </Button>
-            <Button
-              variant="ghost"
-              aria-expanded={showAnnotations}
-              onClick={() => setShowAnnotations(!showAnnotations)}
-            >
-              Anotações ({annotations.query.data?.length ?? 0})
-            </Button>
-          </div>
-          {!immersive && (
-            <div
-              role="status"
-              className="flex items-center gap-1.5 text-xs text-muted-foreground"
-            >
-              {annotations.syncStatus === "syncing" ? (
-                <RefreshCw className="size-3 animate-spin motion-reduce:animate-none" />
-              ) : annotations.syncStatus === "offline" ||
-                annotations.syncStatus === "error" ? (
-                <CloudOff className="size-3" />
-              ) : (
-                <Cloud className="size-3" />
-              )}
-              {!annotations.hasScope
-                ? "Sessão indisponível"
-                : annotations.syncStatus === "syncing"
-                  ? "Sincronizando anotações…"
-                  : annotations.syncStatus === "offline"
-                    ? "Offline · salvo neste dispositivo"
-                    : annotations.syncStatus === "error" || annotations.pending
-                      ? "Sincronização pendente"
-                      : "Anotações sincronizadas"}
-              {annotations.hasScope && annotations.pending > 0 && (
-                <span> · {annotations.pending}</span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
       {!units.length && (
         <div className="space-y-3">
           <p className="text-muted-foreground">
@@ -330,32 +478,7 @@ export function ScriptoriumReader({
       {annotations.mutation.isError && (
         <p role="alert">Não foi possível salvar a anotação.</p>
       )}
-      {!immersive && showAnnotations && annotations.query.isSuccess && (
-        <ScriptoriumAnnotationPanel
-          items={annotations.query.data}
-          units={units}
-          onNavigate={(id, ordinal) => {
-            setShowAnnotations(false);
-            setShowPreliminaries(true);
-            setTargetUnit(id);
-            if (!units.some((unit) => unit.id === id) && ordinal != null) {
-              setPosition(ordinal);
-              setCursor(ordinal - 1);
-            }
-          }}
-        />
-      )}
       {!immersive && <ScriptoriumOriginalPages edition={edition} />}
-      {!immersive && (
-        <ScriptoriumOutline
-          edition={edition}
-          onChoose={(ordinal) => {
-            setPosition(ordinal);
-            setCursor(ordinal - 1);
-            reader.current?.scrollIntoView({ block: "start" });
-          }}
-        />
-      )}
       {cursor !== -1 && (
         <Button
           variant="outline"
@@ -393,6 +516,14 @@ export function ScriptoriumReader({
       <div className="space-y-5">
         {units.slice(collapseCount).map(renderUnit)}
       </div>
+      <div
+        className="scriptorium-progress"
+        aria-label="Percentual da obra lido"
+      >
+        <span>{chapter || chapterLabel(units[0]?.reference ?? "")}</span>
+        <span>{stats.data ? percent + "% lido" : "Carregando progresso…"}</span>
+      </div>
+      <div ref={nextPage} aria-hidden="true" />
       {query.hasNextPage && (
         <Button
           variant="outline"

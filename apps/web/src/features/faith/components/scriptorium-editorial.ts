@@ -48,3 +48,39 @@ export function displayReference(reference: string): string {
     .replace(/^CAPÍTULO · /, "")
     .replace(/^Front matter(?= · |$)/, "Preliminares");
 }
+
+export type Footnote = { number: string; text: string; ordinal: number };
+export function collectFootnotes(
+  units: { body: string; ordinal: number }[],
+): Map<string, Footnote[]> {
+  const result = new Map<string, Footnote[]>();
+  for (const unit of units) {
+    for (const block of editorialBlocks(unit.body)) {
+      if (block.kind !== "note") continue;
+      const value = unit.body.slice(block.start, block.end).trim();
+      const match = /^\[(\d+)\]\s*([\s\S]+)/.exec(value);
+      if (!match || !match[2]?.trim()) continue;
+      const number = match[1]!;
+      const notes = result.get(number) ?? [];
+      notes.push({ number, text: match[2].trim(), ordinal: unit.ordinal });
+      result.set(number, notes);
+    }
+  }
+  return result;
+}
+/** Prefer the next definition, but never guess between duplicate definitions within one unit. */
+export function resolveFootnote(
+  notes: Map<string, Footnote[]> | undefined,
+  number: string,
+  ordinal: number,
+) {
+  const entries = notes?.get(number) ?? [];
+  const next = entries.find((note) => note.ordinal >= ordinal);
+  const candidate = next ?? entries.at(-1);
+  if (
+    !candidate ||
+    entries.filter((note) => note.ordinal === candidate.ordinal).length !== 1
+  )
+    return undefined;
+  return candidate;
+}

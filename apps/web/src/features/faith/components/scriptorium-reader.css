@@ -41,3 +41,58 @@
   line-height: 1.5;
   letter-spacing: 0.015em;
 }
+
+.scriptorium-toolbar {
+  background: var(--background);
+  border-radius: 0 0 12px 12px;
+  transition: box-shadow 0.2s ease;
+}
+.scriptorium-toolbar[data-scrolled="true"] {
+  box-shadow:
+    0 10px 22px -9px color-mix(in srgb, var(--background) 95%, black),
+    0 3px 12px -6px rgb(0 0 0 / 0.3);
+}
+.scriptorium-panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  max-height: min(65dvh, 540px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0 0 14px 14px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+}
+.scriptorium-progress {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--background);
+  color: var(--muted-foreground);
+  font: 11px/1.4 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.scriptorium-progress span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scriptorium-progress span:last-child {
+  flex-shrink: 0;
+}
+.scriptorium-footnote-link {
+  color: var(--primary);
+  font-size: 0.77em;
+  cursor: pointer;
+  vertical-align: super;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

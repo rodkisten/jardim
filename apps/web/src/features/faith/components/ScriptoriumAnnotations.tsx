@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { displayReference, editorialBlocks } from "./scriptorium-editorial";
+import {
+  displayReference,
+  editorialBlocks,
+  resolveFootnote,
+  type Footnote,
+} from "./scriptorium-editorial";
 import {
   AnnotationSelectionMenu,
   annotationTones as tones,
@@ -219,10 +224,14 @@ export function AnnotatedUnit({
   state,
   immersive = false,
   editorial = false,
+  footnotes,
+  onFootnote,
 }: {
   unit: { id: number; ordinal?: number; reference: string; body: string };
   immersive?: boolean;
   editorial?: boolean;
+  footnotes?: Map<string, Footnote[]>;
+  onFootnote?: (value: Footnote) => void;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
   const paragraph = useRef<HTMLDivElement>(null);
@@ -232,6 +241,26 @@ export function AnnotatedUnit({
         ? editorialBlocks(unit.body)
         : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }],
     [editorial, unit.body],
+  );
+  const markerRanges = useMemo(
+    () =>
+      editorial
+        ? blocks.flatMap((block) =>
+            block.kind === "note" || block.kind === "rule"
+              ? []
+              : Array.from(
+                  unit.body
+                    .slice(block.start, block.end)
+                    .matchAll(/\[(\d+)\]/g),
+                  (match) => ({
+                    start: block.start + match.index,
+                    end: block.start + match.index + match[0].length,
+                    number: match[1]!,
+                  }),
+                ),
+          )
+        : [],
+    [blocks, editorial, unit.body],
   );
   const [color, setColor] = useState("purple");
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -277,6 +306,14 @@ export function AnnotatedUnit({
       setToolsOpen(true);
     }
   }
+  useEffect(() => {
+    if (immersive) return;
+    const handle = () => {
+      if (document.getSelection()?.isCollapsed === false) captureSelection();
+    };
+    document.addEventListener("selectionchange", handle);
+    return () => document.removeEventListener("selectionchange", handle);
+  });
   function mark() {
     if (!selected) return;
     state.mutation.mutate(
@@ -298,6 +335,7 @@ export function AnnotatedUnit({
     ...new Set([
       0,
       unit.body.length,
+      ...markerRanges.flatMap((marker) => [marker.start, marker.end]),
       ...highlights.flatMap((item) => [
         item.start_offset ?? 0,
         item.end_offset ?? unit.body.length,
@@ -406,12 +444,44 @@ export function AnnotatedUnit({
                     (item.start_offset ?? 0) <= start &&
                     (item.end_offset ?? unit.body.length) >= end,
                 );
+                const marker = markerRanges.find(
+                  (item) => item.start <= start && item.end >= end,
+                );
+                const footnote =
+                  marker &&
+                  resolveFootnote(footnotes, marker.number, unit.ordinal ?? 0);
                 return (
                   <span
                     key={start}
-                    className={
-                      active ? tones[active.color ?? "purple"] : undefined
+                    role={footnote && onFootnote ? "button" : undefined}
+                    tabIndex={footnote && onFootnote ? 0 : undefined}
+                    aria-label={
+                      footnote && onFootnote
+                        ? "Abrir nota " + footnote.number
+                        : undefined
                     }
+                    onClick={
+                      footnote && onFootnote
+                        ? () => {
+                            if (window.getSelection()?.isCollapsed !== false)
+                              onFootnote(footnote);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      footnote && onFootnote
+                        ? (event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              onFootnote(footnote);
+                            }
+                          }
+                        : undefined
+                    }
+                    className={[
+                      active ? tones[active.color ?? "purple"] : "",
+                      footnote && onFootnote ? "scriptorium-footnote-link" : "",
+                    ].join(" ")}
                   >
                     {unit.body.slice(start, end)}
                   </span>

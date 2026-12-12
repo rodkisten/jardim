@@ -13,6 +13,7 @@ type Edition = {
   title: string;
   label: string;
   kind: string;
+  language?: string;
 };
 type Unit = {
   id: number;
@@ -52,9 +53,13 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
         signal,
       ),
   });
-  const editions = (catalog.data ?? []).filter(
-    (item) => !bibleOnly || item.kind === "bible",
-  );
+  const editions = (catalog.data ?? [])
+    .filter((item) => !bibleOnly || item.kind === "bible")
+    .sort(
+      (a, b) =>
+        Number(b.language?.startsWith("pt")) -
+        Number(a.language?.startsWith("pt")),
+    );
   const visible = (results.data ?? []).filter(
     (unit) =>
       !bibleOnly ||

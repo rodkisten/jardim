@@ -22,9 +22,11 @@ function headingDepth(reference: string) {
 export function ScriptoriumOutline({
   edition,
   onChoose,
+  expanded = false,
 }: {
   edition: string;
   onChoose: (ordinal: number) => void;
+  expanded?: boolean;
 }) {
   const [filter, setFilter] = useState("");
   const query = useQuery({
@@ -57,7 +59,10 @@ export function ScriptoriumOutline({
         .slice(0, 100)
     : headings;
   return (
-    <details className="rounded-xl border border-border p-3">
+    <details
+      open={expanded || undefined}
+      className="rounded-xl border border-border p-3"
+    >
       <summary className="cursor-pointer text-sm font-medium">
         Sumário da leitura
       </summary>
@@ -83,7 +88,10 @@ export function ScriptoriumOutline({
               }}
               className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-muted"
             >
-              {unit.reference.split(" / ").at(-1)}
+              {unit.reference
+                .replace(/^CAPÍTULO · /, "")
+                .split(" / ")
+                .at(-1)}
             </button>
           ))}
           {!visible.length && (
