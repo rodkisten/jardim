@@ -13,16 +13,17 @@ import { setUpdateBlocker } from "../../../utils/update-guard";
 
 export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
   const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
-  const [split, setSplit] = useState(false),
-    [markdownError, setMarkdownError] = useState("");
-  const blocker = useId(),
-    applying = useRef(false);
+  const [split, setSplit] = useState(false);
+  const [markdownError, setMarkdownError] = useState("");
+  const blocker = useId();
+  const applying = useRef(false);
   const [conversionPending, setConversionPending] = useState(
     initialMarkdown !== null,
   );
   const validatedSource = useRef<string | null>(null);
   const [previewSource, setPreviewSource] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
+
   useEffect(() => {
     if (!split) return;
     let active = true;
@@ -37,6 +38,7 @@ export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
       active = false;
     };
   }, [split, previewSource]);
+
   return {
     markdown,
     setMarkdown,
@@ -68,20 +70,22 @@ export function useDiaryMarkdownConversion(
     setMarkdownError,
     validatedSource,
   } = state;
+
   useEffect(() => {
     return () => setUpdateBlocker("markdown:" + blocker, false);
   }, [blocker]);
+
   const latestChange = useRef(onChange);
   latestChange.current = onChange;
+
   useEffect(() => {
     if (!editor || markdown === null) return;
     setConversionPending(true);
     setUpdateBlocker("markdown:" + blocker, true);
+
     const timer = setTimeout(() => {
       if (markdown === editor.getMarkdown()) {
-        const parsed = RichDocument.safeParse(
-          JSON.parse(JSON.stringify(editor.getJSON())),
-        );
+        const parsed = RichDocument.safeParse(editor.getJSON());
         if (parsed.success) {
           latestChange.current(
             hasGardenMarkdown(markdown) ? markdown : editor.getText(),
@@ -105,9 +109,11 @@ export function useDiaryMarkdownConversion(
         setUpdateBlocker("markdown:" + blocker, false);
         return;
       }
+
       setPreviewSource(markdown);
       const started = performance.now();
       const previous = editor.getJSON();
+
       try {
         applying.current = true;
         const applied = editor.commands.setContent(
@@ -118,23 +124,22 @@ export function useDiaryMarkdownConversion(
             errorOnInvalidContent: true,
           },
         );
-        if (!applied)
+        if (!applied) {
           throw new Error("Não foi possível converter o documento.");
-        if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
-          throw new Error(
-            describeMarkdownMismatch(markdown, editor.getMarkdown()),
-          );
         }
-        const parsed = RichDocument.safeParse(
-          JSON.parse(JSON.stringify(editor.getJSON())),
-        );
+        const serialized = editor.getMarkdown();
+        if (!markdownRoundTripMatches(markdown, serialized)) {
+          throw new Error(describeMarkdownMismatch(markdown, serialized));
+        }
+        const rawJson = editor.getJSON();
+        const parsed = RichDocument.safeParse(rawJson);
         if (!parsed.success) {
           throw new Error(
             parsed.error.issues
               .map((issue) => issue.path.join(".") + ": " + issue.message)
               .join("; ") +
               " (JSON: " +
-              JSON.stringify(editor.getJSON()).length +
+              JSON.stringify(rawJson).length +
               " caracteres)",
           );
         }
@@ -159,6 +164,16 @@ export function useDiaryMarkdownConversion(
         recordPerformance("tiptap.conversion", started);
       }
     }, 450);
+
     return () => clearTimeout(timer);
-  }, [markdown, editor, blocker]);
+  }, [
+    markdown,
+    editor,
+    blocker,
+    applying,
+    setConversionPending,
+    setPreviewSource,
+    setMarkdownError,
+    validatedSource,
+  ]);
 }

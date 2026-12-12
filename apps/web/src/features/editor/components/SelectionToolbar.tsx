@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import {
   Bold,
   Italic,
@@ -9,45 +10,60 @@ import {
   Highlighter,
 } from "lucide-react";
 
+type SelectionRange = { from: number; to: number } | null;
+
 export function SelectionToolbar({ editor }: { editor: Editor }) {
   const [position, setPosition] = useState<{ x: number; y: number } | null>(
     null,
   );
+
+  const selection = useEditorState({
+    editor,
+    selector: ({ editor: instance }): SelectionRange => {
+      const { from, to, empty } = instance.state.selection;
+      if (empty || !instance.isEditable || !instance.isFocused) return null;
+      return { from, to };
+    },
+    equalityFn: (a, b) => a?.from === b?.from && a?.to === b?.to,
+  });
+
   useEffect(() => {
+    if (!selection) {
+      setPosition(null);
+      return;
+    }
+
     const update = () => {
-      const { from, to, empty } = editor.state.selection;
-      if (empty || !editor.isEditable || !editor.isFocused) {
+      try {
+        const start = editor.view.coordsAtPos(selection.from);
+        const end = editor.view.coordsAtPos(selection.to);
+        const viewport = window.visualViewport;
+        const left = viewport?.offsetLeft ?? 0;
+        const width = viewport?.width ?? window.innerWidth;
+        const top = viewport?.offsetTop ?? 0;
+        setPosition({
+          x: Math.max(
+            left + 8,
+            Math.min((start.left + end.right) / 2 - 110, left + width - 228),
+          ),
+          y: Math.max(top + 8, start.top - 48),
+        });
+      } catch {
         setPosition(null);
-        return;
       }
-      const start = editor.view.coordsAtPos(from);
-      const end = editor.view.coordsAtPos(to);
-      const viewport = window.visualViewport;
-      const left = viewport?.offsetLeft ?? 0;
-      const width = viewport?.width ?? window.innerWidth;
-      const top = viewport?.offsetTop ?? 0;
-      setPosition({
-        x: Math.max(
-          left + 8,
-          Math.min((start.left + end.right) / 2 - 110, left + width - 228),
-        ),
-        y: Math.max(top + 8, start.top - 48),
-      });
     };
-    editor.on("selectionUpdate", update);
-    editor.on("transaction", update);
-    editor.on("blur", update);
+
+    update();
     window.addEventListener("scroll", update, true);
     window.visualViewport?.addEventListener("resize", update);
     return () => {
-      editor.off("selectionUpdate", update);
-      editor.off("transaction", update);
-      editor.off("blur", update);
       window.removeEventListener("scroll", update, true);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [editor]);
+  }, [editor, selection]);
+
   if (!position) return null;
+
   const actions = [
     {
       label: "Negrito",
@@ -80,6 +96,7 @@ export function SelectionToolbar({ editor }: { editor: Editor }) {
       run: () => editor.chain().focus().toggleHighlight().run(),
     },
   ];
+
   return createPortal(
     <div
       role="toolbar"

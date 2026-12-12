@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { useHashtagCatalog } from "../../../hooks/useHashtagCatalog";
 import {
@@ -6,16 +6,19 @@ import {
   suggestHashtags,
 } from "../../../utils/hashtag-suggestions";
 
+type ActiveHashtag = { from: number; to: number; query: string } | null;
+
 export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
   const { candidates } = useHashtagCatalog();
   const [selected, setSelected] = useState(0);
-  const [dismissed, setDismissed] = useState("");
+  const [dismissedKey, setDismissedKey] = useState("");
   const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(
     null,
   );
-  const active = useEditorState({
+
+  const current = useEditorState({
     editor,
-    selector: ({ editor: instance }) => {
+    selector: ({ editor: instance }): ActiveHashtag => {
       const { selection } = instance.state;
       if (
         !selection.empty ||
@@ -25,8 +28,9 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
           .some(
             (mark) => mark.type.name === "link" || mark.type.name === "code",
           )
-      )
+      ) {
         return null;
+      }
       const before = selection.$from.parent.textBetween(
         0,
         selection.$from.parentOffset,
@@ -35,19 +39,24 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
       );
       const match = inlineHashtagAtCursor(before);
       return match
-        ? JSON.stringify({
+        ? {
             from: selection.from - match.length,
             to: selection.from,
             query: match.query,
-          })
+          }
         : null;
     },
+    equalityFn: (a, b) =>
+      a?.from === b?.from && a?.to === b?.to && a?.query === b?.query,
   });
-  const current: { from: number; to: number; query: string } | null = active
-    ? JSON.parse(active)
-    : null;
+
+  const activeKey = current
+    ? `${current.from}:${current.to}:${current.query}`
+    : "";
   const suggestions = current ? suggestHashtags(candidates, current.query) : [];
-  const visible = !!current && active !== dismissed && suggestions.length > 0;
+  const visible =
+    !!current && activeKey !== dismissedKey && suggestions.length > 0;
+
   useEffect(() => {
     if (!current || !visible) {
       setAnchor(null);
@@ -74,17 +83,26 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
-  }, [editor, active, visible]);
-  useEffect(() => setSelected(0), [active]);
-  const insert = (tag: string) => {
-    if (!current) return;
-    editor
-      .chain()
-      .focus()
-      .insertContentAt({ from: current.from, to: current.to }, "#" + tag + " ")
-      .run();
-    setDismissed(active ?? "");
-  };
+  }, [editor, current, visible]);
+
+  useEffect(() => setSelected(0), [activeKey]);
+
+  const insert = useCallback(
+    (tag: string) => {
+      if (!current) return;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          { from: current.from, to: current.to },
+          "#" + tag + " ",
+        )
+        .run();
+      setDismissedKey(activeKey);
+    },
+    [editor, current, activeKey],
+  );
+
   useEffect(() => {
     if (!visible) return;
     const keydown = (e: KeyboardEvent) => {
@@ -100,7 +118,7 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        setDismissed(active ?? "");
+        setDismissedKey(activeKey);
       } else if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
         e.stopPropagation();
@@ -110,14 +128,10 @@ export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
     // Capture before ProseMirror processes Enter as a new paragraph.
     editor.view.dom.addEventListener("keydown", keydown, true);
     return () => editor.view.dom.removeEventListener("keydown", keydown, true);
-  }, [
-    editor,
-    active,
-    visible,
-    selected,
-    suggestions.map((item) => item.tag).join("|"),
-  ]);
+  }, [editor, activeKey, visible, selected, suggestions, insert]);
+
   if (!visible || !anchor) return null;
+
   return (
     <div
       role="listbox"

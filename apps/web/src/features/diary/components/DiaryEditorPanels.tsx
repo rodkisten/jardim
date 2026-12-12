@@ -2,11 +2,6 @@ import type { Editor } from "@tiptap/core";
 import type { useDiaryMarkdownState } from "../hooks/useDiaryMarkdown";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { lazy, Suspense, useDeferredValue, useMemo } from "react";
-const MarkdownEditor = lazy(() =>
-  import("../../editor/components/MarkdownEditor").then((module) => ({
-    default: module.MarkdownEditor,
-  })),
-);
 import { SelectionToolbar } from "../../editor/components/SelectionToolbar";
 import { HashtagEditorSuggestions } from "../../editor/components/HashtagEditorSuggestions";
 import { readTheme, themeStyle } from "../../garden-ui/GardenMarkdown";
@@ -14,6 +9,12 @@ import { gardenMarkdownParts } from "../../../utils/markdown-engine";
 import { GardenThemeStudio } from "../../garden-ui/GardenThemeStudio";
 import { applyNoteTheme } from "../lib/apply-note-theme";
 import { setUpdateBlocker } from "../../../utils/update-guard";
+
+const MarkdownEditor = lazy(() =>
+  import("../../editor/components/MarkdownEditor").then((module) => ({
+    default: module.MarkdownEditor,
+  })),
+);
 
 type Props = {
   editor: Editor;
@@ -38,16 +39,20 @@ export function DiaryEditorPanels({
     conversionPending,
     setConversionPending,
   } = markdownState;
+
   const visualDocument = useEditorState({
     editor,
-    selector: ({ editor }) => editor.state.doc,
+    selector: ({ editor: instance }) => instance.state.doc,
   });
   const deferredDocument = useDeferredValue(visualDocument);
   const deferredMarkdown = useDeferredValue(markdown);
-  const source = useMemo(
-    () => deferredMarkdown ?? editor.getMarkdown(),
-    [deferredMarkdown, deferredDocument, editor],
-  );
+
+  const source = useMemo(() => {
+    if (deferredMarkdown !== null) return deferredMarkdown;
+    void deferredDocument;
+    return editor.getMarkdown();
+  }, [deferredMarkdown, deferredDocument, editor]);
+
   const theme = useMemo(
     () =>
       gardenMarkdownParts(source).flatMap((part) => {
@@ -57,11 +62,12 @@ export function DiaryEditorPanels({
       })[0],
     [source],
   );
+
   return (
     <>
       {conversionPending && (
         <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
-          Atualizando prévia…
+          Atualizando prévia
         </p>
       )}
       {markdownError && (
@@ -89,16 +95,16 @@ export function DiaryEditorPanels({
             <Suspense
               fallback={
                 <p className="p-3 text-sm text-muted-foreground">
-                  Carregando Markdown…
+                  Carregando Markdown
                 </p>
               }
             >
               <MarkdownEditor
                 value={markdown}
-                onChange={(source) => {
+                onChange={(nextSource) => {
                   setConversionPending(true);
                   setUpdateBlocker("markdown:" + blocker, true);
-                  setMarkdown(source);
+                  setMarkdown(nextSource);
                 }}
                 insert={insert}
                 onFiles={onFiles}
@@ -111,18 +117,16 @@ export function DiaryEditorPanels({
             className="min-w-0"
             style={theme ? themeStyle(theme) : undefined}
           >
-            <>
-              <EditorContent
-                className={
-                  immersive
-                    ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none"
-                    : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"
-                }
-                editor={editor}
-              />
-              <SelectionToolbar editor={editor} />
-              <HashtagEditorSuggestions editor={editor} />
-            </>
+            <EditorContent
+              className={
+                immersive
+                  ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none"
+                  : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"
+              }
+              editor={editor}
+            />
+            <SelectionToolbar editor={editor} />
+            <HashtagEditorSuggestions editor={editor} />
           </div>
         )}
       </div>
