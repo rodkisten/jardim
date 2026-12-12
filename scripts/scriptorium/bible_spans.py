@@ -8,9 +8,11 @@ def build_spans(pages, events):
     references = []
     counts = Counter()
     active = None
-    for page in pages:
-        ordinal = page["ordinal"]
-        length = len(page["body"].encode("utf-16-le")) // 2
+    source_pages = {page["ordinal"]: page for page in pages}
+    for ordinal in sorted(source_pages.keys() | by_page.keys()):
+        page = source_pages.get(ordinal)
+        # A layout-only page can contain a gap event but has no span to append.
+        length = len(page["body"].encode("utf-16-le")) // 2 if page else 0
         cursor = 0
         def append(end):
             if active is not None and end > cursor:

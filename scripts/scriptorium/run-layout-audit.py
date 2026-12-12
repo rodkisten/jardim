@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 import fitz
-from bible_layout_audit import audit, markers
+from bible_layout_audit import audit, markers, require_complete_source
 from bible_canonical_audit import canonical_audit
 from collections import Counter
 from bible_index_export import validate_export
@@ -39,17 +39,21 @@ def main():
         with fitz.open(path) as document:
             pages = list(source.load_pages())
             report = audit((layout.extract_page(page) for page in document), pages)
-            refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages)
+            print(json.dumps({"missing_source_pages": report["missing_pages"],
+                              "missing_layout_pages": report["missing_layout_pages"]}))
+            review = []
+            refs, counts = canonical_audit((layout.extract_page(page) for page in document), pages, review=review)
+            print(json.dumps({"canonical_review": review}, ensure_ascii=False))
             export = validate_export(refs, pages)
             print(json.dumps({"validated_export_candidates": len(export)}))
             if args.persist_candidates:
+                require_complete_source(report)
                 from bible_index_writer import persist
                 print(json.dumps({"persisted_candidates": persist(export, "personal", "9e8c6bed-b551-4580-90bb-501998f7ca43")}))
             keys = Counter((r["book"], r["chapter"], r["verse"], r["part"]) for r in refs)
             usable = Counter(r["book"] for r in refs if r["status"] == "candidate")
             print(json.dumps({"missing_books": [b for b in markers.BOOKS if b not in usable], "candidate_books": dict(usable), "canonical_counts": counts, "books": dict(Counter(r["book"] for r in refs)), "statuses": dict(Counter(r["status"] for r in refs)), "duplicate_references": sum(n-1 for n in keys.values())}, ensure_ascii=False))
     print(json.dumps(report["counts"], indent=2))
-    print(json.dumps({"missing_source_pages": report["missing_pages"]}))
     print("Pages with unresolved markers:", len(report["unresolved_pages"]))
     print(json.dumps(report["unresolved_pages"][:20], indent=2))
 

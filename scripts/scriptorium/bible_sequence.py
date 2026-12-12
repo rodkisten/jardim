@@ -27,6 +27,12 @@ class Sequence:
     def accept(self, marker):
         self.reason = ""
         kind = marker["kind"]
+        if kind == "source_gap":
+            # Without source or layout evidence, even the current book is uncertain.
+            self.book = None
+            self.chapter = self.verse = 0
+            self.part = ""
+            return self.reject(marker["gap_reason"])
         if kind == "book":
             if marker["book"] == self.book:
                 return self.reject("duplicate_book")
