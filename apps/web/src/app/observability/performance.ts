@@ -13,6 +13,28 @@ type Operation =
 
 let count = 0;
 let windowStart = 0;
+let dsnValid: boolean | null = null;
+
+function canReport(): boolean {
+  if (dsnValid !== null) return dsnValid;
+  try {
+    const raw = import.meta.env.VITE_RUSTRAK_DSN;
+    if (!import.meta.env.PROD || !raw) {
+      dsnValid = false;
+      return false;
+    }
+    const dsn = new URL(raw);
+    dsnValid =
+      dsn.origin === "https://errors.migos.club" &&
+      dsn.pathname === "/2" &&
+      Boolean(dsn.username) &&
+      !dsn.password;
+    return dsnValid;
+  } catch {
+    dsnValid = false;
+    return false;
+  }
+}
 
 function report(
   operation: Operation,
@@ -21,17 +43,8 @@ function report(
   sampled = false,
 ) {
   try {
-    const raw = import.meta.env.VITE_RUSTRAK_DSN;
-    if (!import.meta.env.PROD || !raw || (!sampled && Math.random() >= 0.1))
-      return;
-    const dsn = new URL(raw);
-    if (
-      dsn.origin !== "https://errors.migos.club" ||
-      dsn.pathname !== "/2" ||
-      !dsn.username ||
-      dsn.password
-    )
-      return;
+    if ((!sampled && Math.random() >= 0.1) || !canReport()) return;
+
     const now = Date.now();
     if (now - windowStart >= 60_000) {
       count = 0;
@@ -39,14 +52,15 @@ function report(
     }
     if (count >= 20) return;
     count++;
+
     const span = Sentry.startInactiveSpan({
       name: operation,
       op: "ui.task",
       forceTransaction: true,
       startTime: (performance.timeOrigin + start) / 1000,
     });
-    span.setStatus({ code: failed ? 2 : 1 });
-    span.end((performance.timeOrigin + performance.now()) / 1000);
+    span?.setStatus({ code: failed ? 2 : 1 });
+    span?.end((performance.timeOrigin + performance.now()) / 1000);
   } catch {
     // Never interfere with the measured operation.
   }
