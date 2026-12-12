@@ -156,6 +156,9 @@ export class GardenDB extends Dexie {
     remote: Omit<LocalAnnotation, "key" | "owner" | "edition">[],
   ) {
     if (!owner || !edition) throw Error("Annotation scope required");
+    if (new Set(remote.map(item => item.id)).size !== remote.length) {
+      throw Error("Duplicate annotation snapshot identities");
+    }
     await this.transaction(
       "rw",
       this.annotationCache,
