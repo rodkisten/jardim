@@ -2,6 +2,7 @@ import { Link, useSearch } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { moduleForPath, useModules } from '../hooks/useModules';
+import { faithDestinations } from '../features/faith/lib/destinations';
 import { useMemories } from '../hooks/useMemories';
 
 const labels = {
@@ -10,7 +11,7 @@ const labels = {
   '/capsules': 'Cápsulas',
   '/search': 'Busca',
   '/conflicts': 'Conflitos',
-  '/faith': 'Fé',
+  '/faith': 'Santuário',
   '/acervo': 'Acervo',
   '/astro': 'Astrologia',
   '/herbarium': 'Herbário',
@@ -31,7 +32,14 @@ function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
   return <BreadcrumbTrail label={memory?.title?.trim() || 'Memória'} memory context={context} />;
 }
 
+function FaithBreadcrumbs() {
+  const { view, date } = useSearch({ from: '/faith' });
+  const destination = faithDestinations({ type: '' }).find((item) => item.id === view);
+  return <BreadcrumbTrail label={destination?.title ?? 'Santuário'} faithDate={date} faithChild={Boolean(destination)} />;
+}
+
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
+  if (pathname === '/faith') return <FaithBreadcrumbs />;
   if (pathname.startsWith('/memories/')) return <MemoryBreadcrumbs pathname={pathname} />;
   return <BreadcrumbTrail label={labels[pathname as keyof typeof labels]} />;
 }
@@ -72,8 +80,10 @@ function BreadcrumbModuleMenu() {
   );
 }
 
-function BreadcrumbTrail({ label, memory = false, context }: {
+function BreadcrumbTrail({ label, memory = false, context, faithChild = false, faithDate }: {
   label?: string;
+  faithChild?: boolean;
+  faithDate?: string;
   memory?: boolean;
   context?: import('../utils/timeline-context').TimelineSearch;
 }) {
@@ -88,6 +98,12 @@ function BreadcrumbTrail({ label, memory = false, context }: {
             <span className="hidden sm:inline">Jardim</span>
           </Link>
         </li>
+        {faithChild && (
+          <li className="flex shrink-0 items-center gap-2">
+            <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
+            <Link to="/faith" search={{ date: faithDate }} className="transition-colors hover:text-foreground">Santuário</Link>
+          </li>
+        )}
         {memory && (
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
@@ -127,7 +143,7 @@ function BreadcrumbTrail({ label, memory = false, context }: {
         <li className="flex min-w-0 items-center gap-2">
           <ChevronRight aria-hidden="true" className="size-3 shrink-0 opacity-50" />
           <span aria-current="page" title={label} className="truncate font-medium text-foreground">{label}</span>
-          {!memory && <BreadcrumbModuleMenu />}
+          {!memory && !faithChild && <BreadcrumbModuleMenu />}
         </li>
       </ol>
     </nav>
