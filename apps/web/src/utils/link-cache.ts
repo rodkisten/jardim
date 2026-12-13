@@ -147,8 +147,7 @@ function persistEntryAsync(entry: LinkMetadata) {
       await linkCache.entries.put(entry);
       const count = await linkCache.entries.count();
       if (count > 200) {
-        const oldestKeys = await linkCache.entries
-          .orderBy("updatedAt")
+        const oldestKeys = await linkCache.entries          .orderBy("updatedAt")
           .limit(count - 200)
           .primaryKeys();
         await linkCache.entries.bulkDelete(oldestKeys);
@@ -207,6 +206,14 @@ async function fetchLink(
 
     // Dispara o download das imagens antes mesmo de terminar de processar o resto
     warmAssetCache(imageAsset);
+    if (iconAsset && typeof Image !== "undefined") {
+      // Warm the exact derivatives consumed by activity cards.
+      for (const preset of ["favicon", "ambient"]) {
+        const asset = new Image();
+        asset.decoding = "async";
+        asset.src = `${iconAsset}?preset=${preset}`;
+      }
+    }
 
     let image = decodePreviewImage(data.image);
     if (!image && !imageAsset) {
