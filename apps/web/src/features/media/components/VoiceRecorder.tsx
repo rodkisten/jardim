@@ -19,6 +19,7 @@ type Session = {
   recorder: MediaRecorder;
   stream: MediaStream;
   context?: AudioContext;
+  meter?: AudioWorkletNode;
   frame: number;
   timer?: ReturnType<typeof setInterval>;
   cancelled: boolean;
@@ -60,6 +61,11 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   }
   function release(s: Session) {
     cancelAnimationFrame(s.frame);
+    if (s.meter) {
+      s.meter.port.onmessage = null;
+      s.meter.port.close();
+      s.meter.disconnect();
+    }
     clearInterval(s.timer);
     s.stream.getTracks().forEach((t) => t.stop());
     void s.context?.close().catch(() => undefined);
@@ -189,10 +195,38 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       try {
         const context = new AudioContext();
         s.context = context;
+        const source = context.createMediaStreamSource(stream);
+        void context.resume().catch(() => undefined);
+        if (context.audioWorklet && typeof AudioWorkletNode !== "undefined") {
+          try {
+            await context.audioWorklet.addModule(
+              new URL("./voice-meter.worklet.js", import.meta.url),
+            );
+            if (session.current !== s) return;
+            const meter = new AudioWorkletNode(context, "jardim-voice-meter");
+            s.meter = meter;
+            meter.port.onmessage = (event: MessageEvent<unknown>) => {
+              if (
+                session.current === s &&
+                recorder.state === "recording" &&
+                typeof event.data === "number" &&
+                Number.isFinite(event.data)
+              ) {
+                const level = Math.max(0, Math.min(1, event.data));
+                setPeaks((old) => [...old.slice(-47), level]);
+              }
+            };
+            source.connect(meter);
+            // The processor emits silence, never microphone monitoring.
+            meter.connect(context.destination);
+            return;
+          } catch {
+            if (session.current !== s) return;
+          }
+        }
         const analyzer = context.createAnalyser();
         analyzer.fftSize = 1024;
-        context.createMediaStreamSource(stream).connect(analyzer);
-        void context.resume().catch(() => undefined);
+        source.connect(analyzer);
         const data = new Float32Array(analyzer.fftSize);
         let last = 0;
         const sample = (now: number) => {
