@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Command } from "@rodkisten/girassol/react/cmdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, ArrowUpRight, BookOpen, X, Star, FileText, Compass, ScanText } from "lucide-react";
@@ -7,7 +7,7 @@ import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
 import { SearchHighlight } from './SearchHighlight';
 
-import { parseQuery, matchesFilters, type Filter, type Source } from "../features/command/lib/query";
+import { parseQuery, serializeQuery, matchesFilters, type Filter, type Source } from "../features/command/lib/query";
 import { QueryFilters } from "../features/command/components/QueryFilters";
 
 function categoryOf(entry: { key: string; description: string }): Source {
@@ -35,8 +35,15 @@ export function JardimCommand() {
           : undefined,
       }),
     });
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Filter[]>([]);
+  const raw = useSearch({ from: "__root__", select: (search) => search.commandQuery ?? "" });
+  const { text: query, filters } = parseQuery(raw);
+  const updateQuery = (text: string, next: Filter[]) =>
+    void overlayNavigate({
+      to: ".",
+      replace: true,
+      search: (old) => ({ ...old, commandQuery: serializeQuery(text, next) || undefined }),
+    });
+  const setFilters = (next: Filter[]) => updateQuery(query, next);
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
   const visible = entries.filter((entry) => matchesFilters(filters, categoryOf(entry), !!history.find((item) => item.key === entry.key)?.favorite));
@@ -55,9 +62,6 @@ export function JardimCommand() {
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   }, []);
-  useEffect(() => {
-    if (!open) { setQuery(""); setFilters([]); }
-  }, [open]);
   return (
     <>
       <button
@@ -85,16 +89,12 @@ export function JardimCommand() {
           <Search className="size-5 shrink-0 text-primary" />
           <Command.Input
             value={query}
-            onValueChange={(value) => {
-              if (/\s$/.test(value)) {
-                const parsed = parseQuery(value);
-                if (parsed.filters.length) {
-                  setFilters((old) => [...old, ...parsed.filters]);
-                  setQuery(parsed.text);
-                  return;
-                }
+            onValueChange={(value) => updateQuery(value, filters)}
+            onKeyDown={(event) => {
+              if (event.key === "Backspace" && !query && filters.length) {
+                event.preventDefault();
+                setFilters(filters.slice(0, -1));
               }
-              setQuery(value);
             }}
             placeholder="O que você procura?"
             className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none"

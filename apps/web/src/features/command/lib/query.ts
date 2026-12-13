@@ -14,10 +14,10 @@ export function parseQuery(raw: string) {
     if (key && value && match) filters.push({ key, value, not: match[1] === "-" });
     else words.push(token);
   }
-  return { text: words.join(" "), filters };
+  return { text: words.join(" ") + (words.length && /\s$/.test(raw) ? " " : ""), filters };
 }
 export function serializeQuery(text: string, filters: Filter[]) {
-  return [...filters.map((f) => (f.not ? "-" : "") + f.key + ":" + f.value.toLowerCase()), text.trim()].filter(Boolean).join(" ");
+  return [...filters.map((f) => (f.not ? "-" : "") + f.key + ":" + f.value.toLowerCase()), text].filter(Boolean).join(" ");
 }
 export function matchesFilters(filters: Filter[], source: Source, favorite: boolean) {
   return filters.every((f) => {

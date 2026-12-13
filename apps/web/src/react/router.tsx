@@ -13,7 +13,8 @@ const root = createRootRouteWithContext<RouterContext>()({
   component: Shell,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { overlay?: "command" | "modules" } => ({
+  ): { overlay?: "command" | "modules"; commandQuery?: string } => ({
+    commandQuery: typeof search.commandQuery === "string" ? search.commandQuery : undefined,
     overlay:
       search.overlay === "command" || search.overlay === "modules"
         ? search.overlay
