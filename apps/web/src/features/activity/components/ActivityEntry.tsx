@@ -9,7 +9,8 @@ import { MediaMetadata } from "./MediaMetadata";
 export function ActivityEntry({ item }: { item: ActivityRecord }) {
   const presentation = describeActivity(item);
 
-  const [iconAsset, setIconAsset] = useState<string>();
+  const [resolvedIconAsset, setIconAsset] = useState<string>();
+  const iconAsset = resolvedIconAsset ?? item.preview?.iconAsset;
   const ambient = iconAsset && /^\/v2\/preview-assets\/[a-f0-9]{64}$/.test(iconAsset)
     ? `${iconAsset}?preset=ambient`
     : undefined;
