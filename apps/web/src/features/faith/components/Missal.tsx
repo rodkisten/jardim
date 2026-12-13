@@ -54,7 +54,7 @@ export function Missal({ state }: { state: ReturnType<typeof useFaithPage> }) {
   const options = missalOptions(edition, date);
   const option = options.find((item) => item === search.missalPrayer);
   const entries = missalEntries(edition, section, date, option);
-  const marked = useLiveQuery(
+  const marked = useLiveQuery<Set<string> | null>(
     () =>
       stored
         ? missalDb.marks
