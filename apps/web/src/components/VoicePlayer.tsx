@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { Play, Pause } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { mediaTime } from "../utils/waveform";
@@ -44,6 +44,10 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
     } catch {
       setError("Não foi possível mudar a posição do áudio.");
     }
+  }
+  function seekPointer(event: PointerEvent<HTMLInputElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width > 0) seek(((event.clientX - box.left) / box.width) * total);
   }
   return (
     <div className="rounded-xl border border-border bg-card p-3">
@@ -100,13 +104,34 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
               type="range"
               min={0}
               max={total}
-              step="any"
+              step={0.01}
               disabled={!total}
               value={Math.min(time, total)}
               onChange={(e) => seek(Number(e.target.value))}
+              onPointerDown={
+                result.state === "ready"
+                  ? (event) => {
+                      if (event.button !== 0 || !total) return;
+                      event.preventDefault();
+                      event.currentTarget.focus({ preventScroll: true });
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      seekPointer(event);
+                    }
+                  : undefined
+              }
+              onPointerMove={
+                result.state === "ready"
+                  ? (event) => {
+                      if (
+                        event.currentTarget.hasPointerCapture(event.pointerId)
+                      )
+                        seekPointer(event);
+                    }
+                  : undefined
+              }
               className={
                 result.state === "ready"
-                  ? "absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  ? "absolute inset-0 h-full w-full cursor-pointer touch-none opacity-0"
                   : "w-full accent-primary"
               }
             />
