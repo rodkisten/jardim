@@ -24,7 +24,7 @@ export class VoiceEncoder {
     }
   }
 
-  async push(pcm: Float32Array) {
+  async push(pcm: Float32Array<ArrayBuffer>) {
     if (this.failed || this.encoder.state !== "configured") {
       throw new Error("Voice encoder unavailable");
     }
