@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState } from "react";
 import { DisplayDate } from "../../../components/DisplayDate";
 import type { ActivityRecord } from "../lib/types";
 import { describeActivity, kindLabels } from "../lib/presentation";
@@ -9,7 +9,10 @@ import { MediaMetadata } from "./MediaMetadata";
 export function ActivityEntry({ item }: { item: ActivityRecord }) {
   const presentation = describeActivity(item);
 
-  const tone = presentation.provider === "YouTube" ? "#e5484d" : presentation.kind === "repository" || presentation.kind === "code" ? "#a1a1aa" : "#8b8b96";
+  const [iconAsset, setIconAsset] = useState<string>();
+  const ambient = iconAsset && /^\/v2\/preview-assets\/[a-f0-9]{64}$/.test(iconAsset)
+    ? `${iconAsset}?preset=ambient`
+    : undefined;
 
   return (
     <article
@@ -27,7 +30,7 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
         </time>
       </header>
 
-      <ActivityContent key={item.url} item={item} presentation={presentation} />
+      <ActivityContent key={item.url} item={item} presentation={presentation} onIconAsset={setIconAsset} />
       <MediaMetadata item={item} />
       {item.source === "imdb" && <TmdbCard key={item.url} url={item.url} />}
     </article>

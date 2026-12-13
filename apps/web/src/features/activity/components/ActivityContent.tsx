@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useModules } from "../../../hooks/useModules";
 import { isPreview } from "../../../utils/preview";
 import { useActivityPreview } from "../hooks/useActivityPreview";
@@ -17,9 +18,11 @@ function getOrigin(url: string) {
 export function ActivityContent({
   item,
   presentation,
+  onIconAsset,
 }: {
   item: ActivityRecord;
   presentation: ActivityPresentation;
+  onIconAsset?: (asset: string | undefined) => void;
 }) {
   const { richCards, providers } = useModules();
   const allowed =
@@ -34,6 +37,10 @@ export function ActivityContent({
   );
   const origin = presentation.previewUrl ? getOrigin(presentation.previewUrl) : undefined;
   const site = useActivityPreview(origin, allowed && Boolean(origin));
+  const iconAsset = site.metadata?.iconAsset ?? metadata?.iconAsset;
+  useEffect(() => {
+    onIconAsset?.(iconAsset);
+  }, [iconAsset, onIconAsset]);
   const title =
     presentation.context || presentation.kind === "repository"
       ? presentation.title
