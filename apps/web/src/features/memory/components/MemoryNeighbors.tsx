@@ -9,10 +9,11 @@ export function MemoryNeighbors({
   model: ReturnType<typeof useMemoryDetail>;
 }) {
   const { newer, older, context, reader, index, memories } = model;
+  if (index < 0) return null;
   return (
     <>
       <nav
-        aria-label="Memórias vizinhas"
+        aria-label="Notas vizinhas"
         className="grid grid-cols-2 gap-2 border-t border-border pt-4"
       >
         {[
@@ -59,15 +60,13 @@ export function MemoryNeighbors({
               key={label}
               className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground"
             >
-              {Icon === ChevronLeft
-                ? "Início dos registros"
-                : "Fim dos registros"}
+              {Icon === ChevronLeft ? "Início das notas" : "Fim das notas"}
             </div>
           ),
         )}
       </nav>
       <p className="text-center text-xs text-muted-foreground">
-        {index + 1} de {memories.length} memórias
+        {index + 1} de {memories.length} notas
       </p>
     </>
   );

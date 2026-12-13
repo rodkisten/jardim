@@ -2,6 +2,7 @@ import Dexie, { type Table } from "dexie";
 export type MediaMetadata = {
   id: string;
   peaks?: number[];
+  waveformVersion?: number;
   poster?: Blob;
   duration?: number;
   updatedAt: number;

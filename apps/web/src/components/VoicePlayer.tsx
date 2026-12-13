@@ -1,63 +1,48 @@
-import { mediaCache, cacheMetadata, pruneMetadata } from "../utils/media-cache";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Play, Pause } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
-import { waveform, mediaTime } from "../utils/waveform";
+import { mediaTime } from "../utils/waveform";
+import { useVoiceWaveform } from "../hooks/useVoiceWaveform";
+
 export function VoicePlayer({ id, url }: { id: string; url: string }) {
+  return <VoicePlayback key={JSON.stringify([id, url])} id={id} url={url} />;
+}
+
+function VoicePlayback({ id, url }: { id: string; url: string }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const [peaks, setPeaks] = useState<number[]>([]),
-    [time, setTime] = useState(0),
-    [duration, setDuration] = useState(0),
-    [playing, setPlaying] = useState(false),
-    [error, setError] = useState("");
-  useEffect(() => {
-    setPeaks([]);
-    setTime(0);
-    setDuration(0);
-    setPlaying(false);
-    setError("");
-    let active = true;
-    void mediaCache.metadata
-      .get(id)
-      .then((cached) => {
-        if (active && cached?.peaks) setPeaks(cached.peaks);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [id, url]);
-  async function analyze() {
-    if (peaks.length) return;
-    let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      const response = await fetch(url);
-      if (!response.ok) throw Error("Áudio indisponível");
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength > 12 * 1024 * 1024) return;
-      const decoded = await context.decodeAudioData(buffer);
-      const next = waveform(decoded.getChannelData(0));
-      setPeaks(next);
-      void cacheMetadata(id, { peaks: next, duration: decoded.duration })
-        .then(() => pruneMetadata())
-        .catch(() => undefined);
-    } catch {
-      /* Native playback remains available. */
-    } finally {
-      await context?.close().catch(() => undefined);
-    }
-  }
+  const { result, retry } = useVoiceWaveform(id, url);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState("");
+  const total =
+    Number.isFinite(duration) && duration > 0
+      ? duration
+      : result.state === "ready"
+        ? result.duration
+        : 0;
+  const progress = total > 0 ? Math.min(1, Math.max(0, time / total)) : 0;
   async function toggle() {
     const el = audio.current;
     if (!el) return;
+    setError("");
     try {
       if (el.paused) {
         await el.play();
-        void analyze();
+        if (result.state === "unavailable") retry();
       } else el.pause();
     } catch {
       setError("Não foi possível reproduzir o áudio.");
+    }
+  }
+  function seek(value: number) {
+    const el = audio.current;
+    if (!el || !total || !Number.isFinite(value)) return;
+    try {
+      el.currentTime = Math.min(total, Math.max(0, value));
+      setTime(el.currentTime);
+    } catch {
+      setError("Não foi possível mudar a posição do áudio.");
     }
   }
   return (
@@ -72,53 +57,75 @@ export function VoicePlayer({ id, url }: { id: string; url: string }) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onError={() => setError("Não foi possível carregar o áudio.")}
       />
       <div className="flex items-center gap-3">
         <Button
           type="button"
+          variant="outline"
           size="icon"
+          className="size-11 shrink-0 rounded-full"
           aria-label={playing ? "Pausar" : "Reproduzir"}
           onClick={() => void toggle()}
         >
           {playing ? <Pause /> : <Play />}
         </Button>
         <div className="min-w-0 flex-1">
-          {peaks.length > 0 && (
-            <div aria-hidden="true" className="flex h-9 items-center gap-px">
-              {peaks.map((p, i) => (
-                <span
-                  key={i}
-                  className={
-                    i / peaks.length < time / duration
-                      ? "flex-1 rounded bg-primary"
-                      : "flex-1 rounded bg-muted-foreground/40"
-                  }
-                  style={{ height: Math.max(8, p * 100) + "%" }}
-                />
-              ))}
-            </div>
-          )}
-          <input
-            aria-label="Posição do áudio"
-            type="range"
-            min={0}
-            max={Number.isFinite(duration) ? duration : 0}
-            step={0.1}
-            value={time}
-            onChange={(e) => {
-              if (audio.current)
-                audio.current.currentTime = Number(e.target.value);
-            }}
-            className="w-full accent-primary"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>{mediaTime(time)}</span>
-            <span>{mediaTime(duration)}</span>
+          <div
+            className="relative flex h-11 items-center rounded-md focus-within:ring-2 focus-within:ring-ring"
+            data-waveform-state={result.state}
+          >
+            {result.state === "ready" && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center gap-px"
+              >
+                {result.peaks.map((peak, index) => (
+                  <span
+                    key={index}
+                    data-waveform-peak={peak}
+                    className={
+                      index / result.peaks.length < progress
+                        ? "min-w-0 flex-1 rounded-full bg-primary"
+                        : "min-w-0 flex-1 rounded-full bg-muted-foreground/55"
+                    }
+                    style={{ height: Math.max(4, peak * 95) + "%" }}
+                  />
+                ))}
+              </div>
+            )}
+            <input
+              aria-label="Posição do áudio"
+              aria-valuetext={mediaTime(time) + " de " + mediaTime(total)}
+              type="range"
+              min={0}
+              max={total}
+              step="any"
+              disabled={!total}
+              value={Math.min(time, total)}
+              onChange={(e) => seek(Number(e.target.value))}
+              className={
+                result.state === "ready"
+                  ? "absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  : "w-full accent-primary"
+              }
+            />
           </div>
+          <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+            <span>{mediaTime(time)}</span>
+            <span>{mediaTime(total)}</span>
+          </div>
+          {result.state !== "ready" && (
+            <p className="mt-1 text-[11px] text-muted-foreground" role="status">
+              {result.state === "loading"
+                ? "Preparando forma de onda…"
+                : "Forma de onda indisponível neste dispositivo."}
+            </p>
+          )}
         </div>
       </div>
       {error && (
-        <p role="alert" className="text-xs">
+        <p role="alert" className="mt-2 text-xs">
           {error}
         </p>
       )}

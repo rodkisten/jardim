@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo } from "react";
 import { useSearch } from "@tanstack/react-router";
-import { selectTimelineContext } from "../../../utils/timeline-context";
+import { selectNoteNavigation } from "../../../utils/note-navigation";
 import { buildHashtagIndex } from "../../../utils/hashtags";
 import { useMemories } from "../../../hooks/useMemories";
 export function useMemoryDetail(id: string) {
@@ -11,20 +11,17 @@ export function useMemoryDetail(id: string) {
     [deferredAll],
   );
   const { context, reader } = useSearch({ from: "/memories/$id" });
-  const filtered = useMemo(
+  const navigation = useMemo(
     () =>
-      selectTimelineContext(
-        deferredAll,
+      selectNoteNavigation(
+        all,
+        id,
         context ?? {},
         Intl.DateTimeFormat().resolvedOptions().timeZone,
       ),
-    [deferredAll, context],
+    [all, id, context],
   );
-  const memories = filtered.some((item) => item.id === id) ? filtered : all;
-  const index = memories.findIndex((item) => item.id === id);
   const memory = all.find((item) => item.id === id);
-  const newer = index > 0 ? memories[index - 1] : undefined;
-  const older = index >= 0 ? memories[index + 1] : undefined;
   return {
     all,
     loading,
@@ -32,10 +29,7 @@ export function useMemoryDetail(id: string) {
     hashtagIndex,
     context,
     reader,
-    memories,
-    index,
+    ...navigation,
     memory,
-    newer,
-    older,
   };
 }

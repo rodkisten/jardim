@@ -2,6 +2,7 @@ import { DisplayDate } from "../../../components/DisplayDate";
 import type { LocalListening } from "../../../utils/music-insights-local";
 import type { Memory } from "@rodkisten/jardim-contracts";
 import { ChevronDown, Layers } from "lucide-react";
+import { isRealNote } from "../../../utils/note-navigation";
 import { Link } from "@tanstack/react-router";
 import { MediaArtworkCard } from "../../../components/MediaArtworkCard";
 import { timelineMediaLinks } from "../../../utils/timeline-spotify";
@@ -85,17 +86,25 @@ export function TimelineMediaStack({
           />
         ))}
       </div>
-      {!stacked && (
-        <Link
-          to="/memories/$id"
-          params={{ id: first.id }}
-          className="block px-2 text-xs text-muted-foreground"
-        >
-          <time dateTime={first.createdAt}>
-            {<DisplayDate value={first.createdAt} />}
+      {!stacked &&
+        (isRealNote(first) ? (
+          <Link
+            to="/memories/$id"
+            params={{ id: first.id }}
+            className="block px-2 text-xs text-muted-foreground"
+          >
+            <time dateTime={first.createdAt}>
+              {<DisplayDate value={first.createdAt} />}
+            </time>
+          </Link>
+        ) : (
+          <time
+            className="block px-2 text-xs text-muted-foreground"
+            dateTime={first.createdAt}
+          >
+            <DisplayDate value={first.createdAt} />
           </time>
-        </Link>
-      )}
+        ))}
       {stacked && (
         <details className="group rounded-xl border border-border bg-card px-3 py-2">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
@@ -116,13 +125,8 @@ export function TimelineMediaStack({
           <div className="mt-2 divide-y divide-border">
             {memories.map((memory) => {
               const track = resolveListening?.(memory);
-              return (
-                <Link
-                  key={memory.id}
-                  to="/memories/$id"
-                  params={{ id: memory.id }}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
-                >
+              const content = (
+                <>
                   <span className="min-w-0">
                     <span className="block truncate">
                       {track?.title ?? memory.title}
@@ -139,9 +143,25 @@ export function TimelineMediaStack({
                     className="shrink-0 text-xs text-muted-foreground"
                     dateTime={memory.createdAt}
                   >
-                    {<DisplayDate value={memory.createdAt} />}
+                    <DisplayDate value={memory.createdAt} />
                   </time>
+                </>
+              );
+              const className =
+                "flex items-center justify-between gap-3 py-3 text-sm";
+              return isRealNote(memory) ? (
+                <Link
+                  key={memory.id}
+                  to="/memories/$id"
+                  params={{ id: memory.id }}
+                  className={className}
+                >
+                  {content}
                 </Link>
+              ) : (
+                <div key={memory.id} className={className}>
+                  {content}
+                </div>
               );
             })}
           </div>
