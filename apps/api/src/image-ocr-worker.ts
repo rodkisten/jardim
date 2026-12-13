@@ -50,8 +50,16 @@ async function persist(env: Env, job: Claim, input: unknown) {
       "UPDATE image_ocr_jobs SET state='complete',result_id=?,lease_token=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running' AND lease_until>?",
     ).bind(id, now, job.sha256, job.profile, job.lease_token, now),
   ]);
-  if (writes[0]?.meta.changes !== 1 || writes[1]?.meta.changes !== 1)
-    throw Error("ocr_lease_lost");
+  // D1 may count FTS trigger writes in the batch metadata. Confirm ownership
+  // via the committed result ID rather than treating an inflated count as failure.
+  if (writes[0]?.meta.changes !== 1 || writes[1]?.meta.changes !== 1) {
+    const committed = await env.DB.prepare(
+      "SELECT result_id FROM image_ocr_jobs WHERE sha256=? AND profile=? AND state='complete' AND result_id=?",
+    )
+      .bind(job.sha256, job.profile, id)
+      .first<{ result_id: string }>();
+    if (committed?.result_id !== id) throw Error("ocr_lease_lost");
+  }
   console.info("ocr.stage", {
     worker: "jardim",
     correlationId: job.lease_token,

@@ -49,3 +49,54 @@ describe("OCR automatic discovery", () => {
     expect(statement).not.toContain("state IN");
   });
 });
+
+describe("OCR persistence acknowledgement", () => {
+  it("confirms a committed result when FTS triggers inflate D1 change counts", async () => {
+    const { processImageOcr } =
+      await import("../apps/api/src/image-ocr-worker");
+    const token = crypto.randomUUID();
+    let resultId = "";
+    const prepare = vi.fn((sql: string) => ({
+      bind: (...args: unknown[]) => {
+        if (sql.startsWith("INSERT INTO image_ocr_results"))
+          resultId = String(args[0]);
+        return {
+          run: async () => ({}),
+          all: async () => ({ results: [{ media_id: id }] }),
+          first: async () =>
+            sql.startsWith("SELECT result_id")
+              ? { result_id: resultId }
+              : {
+                  sha256: "a".repeat(64),
+                  profile: "pt-v1",
+                  attempts: 1,
+                  lease_token: token,
+                },
+        };
+      },
+    }));
+    const env = {
+      DB: {
+        prepare,
+        batch: async () => [{ meta: { changes: 7 } }, { meta: { changes: 1 } }],
+      },
+      MEDIA: { get: async () => ({ ...image, body: new ReadableStream() }) },
+    } as unknown as Env;
+    const failure = vi.fn();
+    expect(
+      await processImageOcr(
+        env,
+        async () => ({
+          schemaVersion: 1,
+          engine: "tesseract",
+          text: "Memória visual",
+        }),
+        failure,
+      ),
+    ).toBe(true);
+    expect(failure).not.toHaveBeenCalled();
+    expect(
+      prepare.mock.calls.some(([sql]) => sql.startsWith("SELECT result_id")),
+    ).toBe(true);
+  });
+});

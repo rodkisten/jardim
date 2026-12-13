@@ -3,7 +3,7 @@ import { recognizeOrbImage } from "./image-ocr-transport";
 import { processImageOcr } from "./image-ocr-worker";
 import { backfillImageOcr } from "./image-ocr-backfill";
 
-/** Keep each scheduled invocation bounded to one recognition job and one backfill page. */
+/** Keep each scheduled invocation bounded to ten recognition jobs and one backfill page. */
 export async function runImageOcr(
   env: Env & { IMAGE_OCR_ENABLED?: string },
   reportFailure?: FailureReporter,
