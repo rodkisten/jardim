@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { decodeWaveform } from "../utils/decode-waveform";
+import { readServerWaveform } from "../utils/server-waveform";
 import { mediaCache, cacheMetadata, pruneMetadata } from "../utils/media-cache";
 import { validWaveform } from "../utils/waveform";
 
@@ -33,7 +34,7 @@ export function useVoiceWaveform(id: string, url: string) {
         return;
       }
       try {
-        const decoded = await decodeWaveform(url, signal);
+        const decoded = (await readServerWaveform(url, signal)) ?? await decodeWaveform(url, signal);
         if (signal.aborted) return;
         setResult({ state: "ready", ...decoded });
         void cacheMetadata(id, { ...decoded, waveformVersion: 2 })

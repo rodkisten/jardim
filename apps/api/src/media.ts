@@ -128,7 +128,18 @@ export async function media(
     }
   }
   if (!original && request.method === "GET" && !request.headers.has("Range")) {
-    const preset = new URL(request.url).searchParams.get("preset");
+    const query = new URL(request.url).searchParams;
+    if (query.get("waveform") === "1") {
+      const head = await env.MEDIA.head(storageKey);
+      if (!head || !head.httpMetadata?.contentType?.startsWith("audio/"))
+        return new Response(null, { status: 404 });
+      const sidecar = await env.MEDIA.get("waveforms/v1/" + id + "/" + head.etag + ".json");
+      if (!sidecar) return new Response(null, { status: 404 });
+      return new Response(sidecar.body, {
+        headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+      });
+    }
+    const preset = query.get("preset");
     if (preset === "thumbnail" || preset === "preview" || preset === "cover") {
       const source = await env.MEDIA.get(storageKey);
       if (source) {
