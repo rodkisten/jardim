@@ -2,10 +2,10 @@ import { VoiceTransport } from "./voiceTransport";
 
 export async function createNativeVoiceSession(context: AudioContext, stream: MediaStream, bitrate: number) {
   await context.audioWorklet.addModule(new URL("./voice-pcm.worklet.js", import.meta.url));
-  const worker = new Worker(new URL("./voice-recording.worker.ts", import.meta.url), { type: "module" });
-  const transport = new VoiceTransport(worker);
   const source = context.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(context, "jardim-voice-pcm");
+  const worker = new Worker(new URL("./voice-recording.worker.ts", import.meta.url), { type: "module" });
+  const transport = new VoiceTransport(worker);
   let failed = false;
   let resolveResult: (blob: Blob | undefined) => void = () => {};
   const result = new Promise<Blob | undefined>((resolve) => { resolveResult = resolve; });
@@ -40,15 +40,20 @@ export async function createNativeVoiceSession(context: AudioContext, stream: Me
   node.port.onmessage = ({ data }) => {
     try {
       if (data.type === "pcm") transport.push(new Float32Array(data.buffer));
-      else if (data.type === "drained" && finishing) transport.finish();
+      else if (data.type === "drained" && data.reason === "flush" && finishing) transport.finish();
     } catch { cancel(); }
   };
   timer = setTimeout(cancel, 2000);
   worker.postMessage({ type: "init", sampleRate: context.sampleRate, bitrate });
   if (!(await initialized)) return undefined;
   clearTimeout(timer);
-  source.connect(node);
-  node.connect(context.destination);
+  try {
+    source.connect(node);
+    node.connect(context.destination);
+  } catch {
+    cancel();
+    return undefined;
+  }
   return {
     start() { if (!failed) node.port.postMessage("start"); },
     pause() { if (!failed) node.port.postMessage("pause"); },

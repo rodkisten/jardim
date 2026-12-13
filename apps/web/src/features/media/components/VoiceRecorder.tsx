@@ -171,7 +171,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           "audio/mp4"
         ).split(";")[0];
         const original = new Blob(chunks, { type });
-        const native = !s.cancelled && s.native ? await s.native.finish() : undefined;
+        const native = !s.cancelled && s.native ? await s.native.finish().catch(() => undefined) : undefined;
         const blob = native && native.size <= 11 * 1024 * 1024 ? native : original;
         const outputType = blob.type || type;
         release(s);
@@ -196,7 +196,10 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         try {
           const context = new AudioContext();
           s.context = context;
-          await context.resume();
+          await Promise.race([
+            context.resume(),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Audio context resume timeout")), 1500)),
+          ]);
           const native = await createNativeVoiceSession(context, stream, quality);
           if (session.current !== s || !mounted.current) { native?.cancel(); return; }
           s.native = native;

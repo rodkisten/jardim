@@ -11,7 +11,7 @@ class VoicePcm extends AudioWorkletProcessor {
       if (data === "pause" || data === "flush") {
         this.active = false;
         this.emit();
-        this.port.postMessage({ type: "drained" });
+        this.port.postMessage({ type: "drained", reason: data });
       }
     };
   }
