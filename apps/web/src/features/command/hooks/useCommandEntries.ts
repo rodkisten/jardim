@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { modules, useModules } from "../../../hooks/useModules";
 import { useMemories } from "../../../hooks/useMemories";
@@ -29,6 +30,10 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
   const { memories } = useMemories();
   const { text: imageText, jobs } = useImageOcr(memories);
   const { matches: cloudMatches, ranks, publications, library } = useCloudOcrSearch(memories, query);
+  const corpus = useMemo(() => memories.map((memory) => ({
+    memory,
+    text: normalize(memory.title + " " + memory.body + " " + memory.tags.join(" ")),
+  })), [memories]);
   const term = normalize(query.trim());
   const imageTerm = normalizeOcrText(query);
   const destinations = [
@@ -46,16 +51,15 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
       run: () => void navigate({ to: item.path }),
     }));
   const results = term
-    ? memories
+    ? corpus
         .filter(
-          (memory) =>
-            normalize(
-              memory.title + " " + memory.body + " " + memory.tags.join(" "),
-            ).includes(term) || ranks.has(memory.id) ||
+          ({ memory, text }) =>
+            text.includes(term) || ranks.has(memory.id) ||
             normalizeOcrText(imageText.get(memory.id) ?? "").includes(
               imageTerm,
             ),
         )
+        .map(({ memory }) => memory)
         .sort((a,b) => (ranks.get(b.id) ?? 0) - (ranks.get(a.id) ?? 0))
         .slice(0, 8)
     : [];

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Command } from "@rodkisten/girassol/react/cmdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, ArrowUpRight, BookOpen, X, Star, FileText, Compass, ScanText } from "lucide-react";
@@ -36,14 +36,28 @@ export function JardimCommand() {
       }),
     });
   const raw = useSearch({ from: "__root__", select: (search) => search.commandQuery ?? "" });
-  const { text: query, filters } = parseQuery(raw);
+  const { text: urlQuery, filters } = useMemo(() => parseQuery(raw), [raw]);
+  const [draft, setDraft] = useState(urlQuery);
+  const [query, setQuery] = useState(urlQuery);
+  useEffect(() => {
+    setDraft(urlQuery);
+    setQuery(urlQuery);
+  }, [urlQuery, open]);
+  useEffect(() => {
+    if (!open || draft === urlQuery) return;
+    const timer = setTimeout(() => {
+      setQuery(draft);
+      updateQuery(draft, filters);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [draft, raw, open]);
   const updateQuery = (text: string, next: Filter[]) =>
     void overlayNavigate({
       to: ".",
       replace: true,
       search: (old) => ({ ...old, commandQuery: serializeQuery(text, next) || undefined }),
     });
-  const setFilters = (next: Filter[]) => updateQuery(query, next);
+  const setFilters = (next: Filter[]) => updateQuery(draft, next);
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
   const visible = entries.filter((entry) => matchesFilters(filters, categoryOf(entry), !!history.find((item) => item.key === entry.key)?.favorite));
@@ -88,10 +102,10 @@ export function JardimCommand() {
         <div className="flex items-center gap-3 border-b border-border p-3">
           <Search className="size-5 shrink-0 text-primary" />
           <Command.Input
-            value={query}
-            onValueChange={(value) => updateQuery(value, filters)}
+            value={draft}
+            onValueChange={setDraft}
             onKeyDown={(event) => {
-              if (event.key === "Backspace" && !query && filters.length) {
+              if (event.key === "Backspace" && !draft && filters.length) {
                 event.preventDefault();
                 setFilters(filters.slice(0, -1));
               }
