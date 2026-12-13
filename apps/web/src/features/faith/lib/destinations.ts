@@ -54,6 +54,12 @@ export function faithDestinations(rosary: { type: string }) {
       icon: CalendarDays,
     },
     {
+      id: "missal",
+      title: "Missale Romanum",
+      description: "Missal Romano · acompanhar e estudar a Missa",
+      icon: Cross,
+    },
+    {
       id: "readings",
       title: "Liturgia diária",
       description: "Escute a Palavra",
