@@ -176,7 +176,8 @@ Referência de direção visual: https://githubnext.com/. Girassol passa a usar 
 
 - [x] Editor recolhido por padrão, aberto por **Nova memória** em diálogo modal, com foco e fechamento nativos. Fechar preserva o rascunho durante a sessão; salvar fecha o editor. Ao fechar durante captura, câmera e microfone são liberados e a gravação em andamento é descartada.
 - [x] Memórias somente com mídia, sem obrigar título/texto: o título é preenchido conforme o anexo. Fotos/áudio/vídeo têm prévia antes de salvar.
-- [x] Áudio com forma de onda derivada das amostras reais, reprodução/pausa, busca e velocidades 1×/1,5×/2×. A decodificação é iniciada quando o player entra na área visível; formato sem suporte indica indisponibilidade, sem simular barras.
+- [x] Áudio com forma de onda de 64 picos derivados dos canais decodificados, iniciada antes da reprodução quando o anexo é montado próximo à área visível; toque e arraste na onda permitem buscar a posição. Cache local versionado; sem barras simuladas quando o formato não é decodificável.
+- [x] Navegação entre notas reais com contagem e ordenação coerentes, excluindo capturas externas e registros de reprodução do Spotify. Links e tags de mídia em notas manuais não as excluem. As atividades permanecem no histórico.
 - [x] Medidor de frequências reais do microfone durante captura, contador, pausa/retomada e descarte. Gravações limitadas a 30 segundos ativos e 12 MiB; limite de cinco anexos preservado.
 - [x] Mensagens de vídeo circulares com câmera frontal/traseira escolhida antes de gravar, prévia, anel de progresso, reprodução por toque, busca, velocidade e opção de ampliar/recolher. Um player pausa os demais ao iniciar.
 - [x] Cidade salva na conta e no dispositivo; última previsão disponível offline e atualização automática ao retornar/reconectar/mudar de dia. Sem localização automática. Memória antiga de clima com coordenadas pode recuperar a cidade durante atualização.
