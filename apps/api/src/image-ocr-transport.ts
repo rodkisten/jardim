@@ -48,7 +48,18 @@ export async function recognizeOrbImage(
         signal: AbortSignal.timeout(115000),
       }),
     );
-  } catch {
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : "";
+    const safeMessage = message
+      .replace(/https?:[^\\s]+/gi, "[url]")
+      .replace(/[a-zA-Z0-9_=-]{24,}/g, "[redacted]")
+      .slice(0, 240);
+
+    console.error("[ocr-binding]", {
+      name: cause instanceof Error ? cause.name : "Unknown",
+      message: safeMessage,
+    });
+
     throw Error("ocr_service_binding_failed");
   }
   if (!response.ok) {
