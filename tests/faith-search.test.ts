@@ -39,9 +39,15 @@ describe("faith search", () => {
       missalPrayer: "II",
       work: undefined,
     });
-    expect(validateFaithSearch({ ...search, view: "home" }).missalSection).toBeUndefined();
-    expect(validateFaithSearch({ ...search, missalSection: "other" }).missalSection).toBeUndefined();
-    expect(validateFaithSearch({ ...search, missalMode: "other" }).missalMode).toBeUndefined();
+    expect(
+      validateFaithSearch({ ...search, view: "home" }).missalSection,
+    ).toBeUndefined();
+    expect(
+      validateFaithSearch({ ...search, missalSection: "other" }).missalSection,
+    ).toBeUndefined();
+    expect(
+      validateFaithSearch({ ...search, missalMode: "other" }).missalMode,
+    ).toBeUndefined();
   });
   it("preserves valid reading indices", () => {
     expect(validateFaithSearch({ reading: 0 }).reading).toBe(0);

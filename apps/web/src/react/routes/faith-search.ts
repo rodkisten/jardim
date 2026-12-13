@@ -1,4 +1,7 @@
-import { missalSectionIds, type MissalSection } from "../../features/faith/lib/missal";
+import {
+  missalSectionIds,
+  type MissalSection,
+} from "../../features/faith/lib/missal";
 
 export function validateFaithSearch(search: Record<string, unknown>): {
   view?: string;
