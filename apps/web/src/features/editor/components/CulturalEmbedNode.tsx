@@ -19,6 +19,7 @@ import {
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { safeWebUrl } from "../../../utils/link-preview";
 import { LinkCard } from "../../../components/LinkPreviews";
+import { isTweetLink } from "../../../components/GardenTweet";
 import { embedUrl, culturalLink } from "../../../utils/cultural-link";
 
 import {
@@ -317,7 +318,7 @@ export const CulturalEmbedNode = Node.create({
               attrs: {
                 href: url.href,
                 mode: embedUrl(url.href) ? "embed" : "card",
-                chooseMode: culturalLink(url.href)?.provider !== "Spotify",
+                chooseMode: !isTweetLink(url.href) && culturalLink(url.href)?.provider !== "Spotify",
               },
             });
           },

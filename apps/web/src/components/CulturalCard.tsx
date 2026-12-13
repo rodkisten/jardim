@@ -4,7 +4,13 @@ import { embedUrl } from "../utils/cultural-link";
 import { useEffect, useState } from "react";
 import { culturalLink } from "../utils/cultural-link";
 import { loadLink, type LinkMetadata } from "../utils/link-cache";
+import { GardenTweet, isTweetLink } from "./GardenTweet";
+
 export function CulturalCard({ value }: { value: string }) {
+  return isTweetLink(value) ? <GardenTweet value={value} /> : <GenericCulturalCard value={value} />;
+}
+
+function GenericCulturalCard({ value }: { value: string }) {
   const link = culturalLink(value);
   const href = link?.href;
   const [metadata, setMetadata] = useState<LinkMetadata>();

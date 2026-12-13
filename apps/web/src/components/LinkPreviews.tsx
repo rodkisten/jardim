@@ -12,7 +12,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { extractLinks, describeLink } from "../utils/link-preview";
 import { loadLink, type LinkMetadata } from "../utils/link-cache";
 import { reportPreview } from "../utils/preview-image";
+import { GardenTweet, isTweetLink } from "./GardenTweet";
+
 export function LinkCard({ value }: { value: string }) {
+  return isTweetLink(value) ? <GardenTweet value={value} /> : <GenericLinkCard value={value} />;
+}
+
+function GenericLinkCard({ value }: { value: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);

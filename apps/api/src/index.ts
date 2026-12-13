@@ -16,6 +16,7 @@ import { oracle } from "./oracle";
 import { discovery } from "./discovery";
 import { ingestInbox, listInbox, decideInbox } from "./inbox";
 import { linkThumbnail } from "./link-preview";
+import { tweetPreview } from "./tweet-preview";
 import { lectio } from "./lectio";
 import { faith } from "./faith";
 import { alexandriaRoute } from "./alexandria/route";
@@ -582,6 +583,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
   if (previewAsset && ["GET", "HEAD"].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
+  if (path === "/v2/tweet-preview" && request.method === "GET")
+    return tweetPreview(env, url);
   if (path === "/v2/link-preview" && request.method === "GET")
     return enrichedPreview(env, url);
   if (path === "/v2/link-thumbnail" && request.method === "GET")
@@ -1128,7 +1131,7 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
       result.headers.set("X-Frame-Options", "DENY");
       result.headers.set(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://errors.migos.club; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://open.spotify.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org https://pbs.twimg.com; font-src 'self' data:; media-src 'self' blob: https://video.twimg.com; connect-src 'self' https://errors.migos.club; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       );
       return result;
     },
