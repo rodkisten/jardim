@@ -8,7 +8,7 @@ type OcrEnv = Env & {
 export async function recognizeOrbImage(
   env: OcrEnv,
   image: R2ObjectBody,
-  correlationId = crypto.randomUUID(),
+  correlationId: string = crypto.randomUUID(),
 ): Promise<unknown> {
   const { ORB_MEDIA, ORB_MEDIA_API, ORB_MEDIA_TOKEN } = env;
   if (!ORB_MEDIA || !ORB_MEDIA_API || !ORB_MEDIA_TOKEN)
