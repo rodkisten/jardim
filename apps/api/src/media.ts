@@ -1,4 +1,5 @@
 import { renderOrbImage } from "./orb-media";
+import { generateWaveform } from "./audio-waveform";
 import { z, mediaTypes } from "@rodkisten/jardim-contracts";
 const MAX = 12 * 1024 * 1024;
 const ORIGINAL_MAX = 24 * 1024 * 1024;
@@ -133,8 +134,9 @@ export async function media(
       const head = await env.MEDIA.head(storageKey);
       if (!head || !head.httpMetadata?.contentType?.startsWith("audio/"))
         return new Response(null, { status: 404 });
-      const sidecar = await env.MEDIA.get("waveforms/v1/" + id + "/" + head.etag + ".json");
-      if (!sidecar) return new Response(null, { status: 404 });
+      const cacheKey = "waveforms/v1/" + id + "/" + head.etag + ".json";
+      const sidecar = await env.MEDIA.get(cacheKey);
+      if (!sidecar) return generateWaveform(env, id, head.etag, cacheKey);
       return new Response(sidecar.body, {
         headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
       });
