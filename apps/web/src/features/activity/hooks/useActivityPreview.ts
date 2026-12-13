@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getCachedLinkSync, loadLink } from "../../../utils/link-cache";
+import { getCachedLinkSync, loadLink, type LinkMetadata } from "../../../utils/link-cache";
 import { isPreview } from "../../../utils/preview";
 
-export function useActivityPreview(url: string | undefined, enabled: boolean) {
+export function useActivityPreview(url: string | undefined, enabled: boolean, prepared?: Pick<LinkMetadata, "title" | "description" | "host" | "imageAsset" | "iconAsset">) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
@@ -33,7 +33,7 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
     queryKey: ["activity-preview", url],
     queryFn: async ({ signal }) =>
       url ? ((await loadLink(url, signal)) ?? null) : null,
-    enabled: Boolean(enabled && near && url && !isPreview),
+    enabled: Boolean(enabled && near && url && !isPreview && !prepared),
     initialData: () => url ? getCachedLinkSync(url) : undefined,
     initialDataUpdatedAt: () => url ? getCachedLinkSync(url)?.updatedAt : undefined,
     staleTime: 300_000,
@@ -44,7 +44,7 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
   });
   return {
     ref,
-    metadata: enabled ? query.data : undefined,
-    loading: enabled && query.data === undefined,
+    metadata: enabled ? (prepared && url ? { ...prepared, url, updatedAt: 0, image: undefined, icon: undefined } : query.data) : undefined,
+    loading: enabled && !prepared && query.data === undefined,
   };
 }

@@ -9,6 +9,7 @@ type ActivityRow = {
   url: string;
   device: string | null;
   mediaMetadata: string | null;
+  previewPayload: string | null;
 };
 function queryText(value: string | null, max: number) {
   return (value || "").trim().slice(0, max);
@@ -77,16 +78,18 @@ export async function activityList(env: Env, url: URL) {
   const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
   const rows = await env.DB.prepare(
     `SELECT a.id,a.source,a.product,a.detail,a.observed_at AS observedAt,
-      a.received_at AS receivedAt,a.url,d.name AS device,a.media_metadata AS mediaMetadata
+      a.received_at AS receivedAt,a.url,d.name AS device,a.media_metadata AS mediaMetadata,m.payload AS previewPayload
       FROM activity_records a LEFT JOIN capture_devices d ON d.id=a.device_id
+      LEFT JOIN media_enrichment m ON m.url=a.url AND m.state='complete'
       ${where} ORDER BY a.observed_at DESC,a.id DESC LIMIT ?`,
   )
     .bind(...bindings, limit + 1)
     .all<ActivityRow>();
   const items = rows.results
     .slice(0, limit)
-    .map(({ mediaMetadata, ...row }) => ({
+    .map(({ mediaMetadata, previewPayload, ...row }) => ({
       ...row,
+      ...(previewPayload ? { preview: JSON.parse(previewPayload) as unknown } : {}),
       ...(mediaMetadata
         ? { mediaMetadata: JSON.parse(mediaMetadata) as unknown }
         : {}),

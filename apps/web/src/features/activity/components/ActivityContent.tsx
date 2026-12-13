@@ -34,9 +34,10 @@ export function ActivityContent({
   const { ref, metadata, loading } = useActivityPreview(
     presentation.previewUrl,
     active,
+    presentation.previewUrl === item.url ? item.preview : undefined,
   );
   const origin = presentation.previewUrl ? getOrigin(presentation.previewUrl) : undefined;
-  const site = useActivityPreview(origin, allowed && Boolean(origin));
+  const site = useActivityPreview(origin, allowed && Boolean(origin) && !metadata?.iconAsset);
   const iconAsset = site.metadata?.iconAsset ?? metadata?.iconAsset;
   useEffect(() => {
     onIconAsset?.(iconAsset);

@@ -14,6 +14,7 @@ export type ActivityRecord = {
   receivedAt: string;
   url: string;
   device: string | null;
+  preview?: { title: string; description: string; host: string; imageAsset?: string; iconAsset?: string };
   mediaMetadata?: MediaBatchResult["records"][number]["metadata"];
 };
 export type CaptureLog = {
