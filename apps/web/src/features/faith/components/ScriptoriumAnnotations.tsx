@@ -425,16 +425,7 @@ export function AnnotatedUnit({
                       active ? (active.color ?? "purple") : undefined
                     }
                     className={[
-                      active
-                        ? "box-decoration-clone rounded-sm " +
-                          ({
-                            yellow: "bg-amber-400/35",
-                            green: "bg-emerald-400/35",
-                            blue: "bg-blue-400/35",
-                            pink: "bg-pink-400/35",
-                            purple: "bg-violet-400/35",
-                          } as Record<string, string>)[active.color ?? "purple"]
-                        : "",
+                      active ? "scriptorium-marker" : "",
                       footnote && onFootnote ? "scriptorium-footnote-link" : "",
                     ].join(" ")}
                   >
