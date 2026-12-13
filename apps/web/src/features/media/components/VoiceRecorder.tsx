@@ -4,6 +4,7 @@ import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 import { createNativeVoiceSession } from "./voiceNativeSession";
+import { createVoiceStudio } from "./voiceStudio";
 
 import {
   saveVoiceDraft,
@@ -19,6 +20,7 @@ type Props = {
 type Session = {
   recorder: MediaRecorder;
   stream: MediaStream;
+  processed?: MediaStream;
   context?: AudioContext;
   meter?: AudioWorkletNode;
   native?: Awaited<ReturnType<typeof createNativeVoiceSession>>;
@@ -39,7 +41,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   >("idle");
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
-  const [quality, setQuality] = useState(128000);
+  const [quality, setQuality] = useState(192000);
   const [experimental, setExperimental] = useState(false);
   const [recovered, setRecovered] = useState<
     Awaited<ReturnType<typeof listVoiceDrafts>>
@@ -71,6 +73,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       s.meter.disconnect();
     }
     clearInterval(s.timer);
+    s.processed?.getTracks().forEach((t) => t.stop());
     s.stream.getTracks().forEach((t) => t.stop());
     void s.context?.close().catch(() => undefined);
     if (session.current === s) session.current = null;
@@ -106,9 +109,9 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         audio: {
           channelCount: { ideal: 1 },
           sampleRate: { ideal: 48000 },
-          echoCancellation: { ideal: true },
-          noiseSuppression: { ideal: true },
-          autoGainControl: { ideal: true },
+          echoCancellation: { ideal: false },
+          noiseSuppression: { ideal: false },
+          autoGainControl: { ideal: false },
         },
       });
       if (!mounted.current) {
@@ -121,11 +124,38 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         "audio/mp4",
         "audio/webm",
       ].find((t) => MediaRecorder.isTypeSupported(t));
-      const recorder = new MediaRecorder(stream, {
+      const studio = await createVoiceStudio(stream).catch(() => undefined);
+      if (!mounted.current) {
+        studio?.stream.getTracks().forEach((track) => track.stop());
+        void studio?.context.close();
+        stream.getTracks().forEach((track) => track.stop());
+        setUpdateBlocker("voice-recording", false);
+        return;
+      }
+      const recordingStream = studio?.stream ?? stream;
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(recordingStream, {
         ...(mimeType ? { mimeType } : {}),
         audioBitsPerSecond: quality,
+        });
+      } catch (error) {
+        studio?.stream.getTracks().forEach((track) => track.stop());
+        void studio?.context.close();
+        throw error;
+      }
+      const s: Session = { recorder, stream, processed: studio?.stream, context: studio?.context, frame: 0, cancelled: false };
+      const settings = stream.getAudioTracks()[0]?.getSettings();
+      console.info("audio.capture.config", {
+        sampleRate: settings?.sampleRate,
+        channelCount: settings?.channelCount,
+        echoCancellation: settings?.echoCancellation,
+        noiseSuppression: settings?.noiseSuppression,
+        autoGainControl: settings?.autoGainControl,
+        mastering: Boolean(studio),
+        mime: recorder.mimeType,
+        bitrate: recorder.audioBitsPerSecond,
       });
-      const s: Session = { recorder, stream, frame: 0, cancelled: false };
       session.current = s;
       const chunks: Blob[] = [];
       const draftId = crypto.randomUUID();
@@ -194,13 +224,13 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       };
       if (experimental) {
         try {
-          const context = new AudioContext();
+          const context = s.context ?? new AudioContext();
           s.context = context;
           await Promise.race([
             context.resume(),
             new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Audio context resume timeout")), 1500)),
           ]);
-          const native = await createNativeVoiceSession(context, stream, quality);
+          const native = await createNativeVoiceSession(context, recordingStream, quality);
           if (session.current !== s || !mounted.current) { native?.cancel(); return; }
           s.native = native;
         } catch { /* Preserve the MediaRecorder path. */ }
@@ -216,7 +246,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
       try {
         const context = s.context ?? new AudioContext();
         s.context = context;
-        const source = context.createMediaStreamSource(stream);
+        const source = context.createMediaStreamSource(recordingStream);
         void context.resume().catch(() => undefined);
         if (context.audioWorklet && typeof AudioWorkletNode !== "undefined") {
           try {
