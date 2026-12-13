@@ -2,6 +2,7 @@ import { useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { loadTrack } from "./track-data";
+import { spotifyPreviewAlbum } from "../../utils/spotify-preview-album";
 
 const number = new Intl.NumberFormat("pt-BR");
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
@@ -24,6 +25,9 @@ export function TrackDetail() {
   }, [metadata?.image, artwork]);
   const title = track?.title ?? metadata?.title ?? "Faixa do Spotify";
   const cover = artwork ?? (metadata?.image ? blobUrl : undefined);
+  const preview = spotifyPreviewAlbum(metadata?.description);
+  const [ambientFailed, setAmbientFailed] = useState(false);
+  useEffect(() => setAmbientFailed(false), [ambient]);
   const stats = [
     { label: "Reproduções registradas", value: track ? number.format(track.plays) : "—", Icon: Headphones },
     { label: "Tempo ouvido conhecido", value: track?.knownDuration ? duration(track.playedMs) : "—", Icon: Clock },
@@ -32,7 +36,7 @@ export function TrackDetail() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-4 pb-24 pt-4 sm:px-8">
       <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-6 text-white sm:p-10">
-        {ambient && <img src={ambient} alt="" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover opacity-50" />}
+        {ambient && !ambientFailed ? <img src={ambient} onError={() => setAmbientFailed(true)} alt="" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover opacity-80" /> : cover && <img src={cover} alt="" className="pointer-events-none absolute -left-16 -top-16 -z-20 size-80 scale-125 object-cover opacity-60 blur-3xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent to-neutral-950/90" />
         <p className="mb-6 text-xs font-medium tracking-widest text-white/70">JARDIM · RESONANCE</p>
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
@@ -42,16 +46,16 @@ export function TrackDetail() {
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Spotify · Faixa</p>
             <h1 className="break-words text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
-            <p className="text-sm text-white/80">{[track?.artist, track?.album].filter(Boolean).join(" · ")}</p>
+            <p className="text-sm text-white/80">{[track?.artist || preview?.artist, track?.album || preview?.album].filter(Boolean).join(" · ")}</p>
             <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-900">Ouvir no Spotify <ArrowUpRight className="size-4" /></a>
           </div>
         </div>
       </header>
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Sua história</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {stats.map(({ label, value, Icon }) => (
-            <div key={label} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+            <div key={label} className="space-y-2 rounded-2xl border border-border bg-card p-3 last:col-span-2 sm:last:col-span-1">
               <Icon className="size-4 text-muted-foreground" />
               <p className="text-2xl font-semibold tabular-nums">{value}</p>
               <p className="text-xs text-muted-foreground">{label}</p>

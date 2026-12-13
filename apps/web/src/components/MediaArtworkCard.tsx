@@ -7,12 +7,14 @@ import { Music2, Video } from "lucide-react";
 import { ambientSeed } from "../utils/ambient-seed";
 import { loadLink } from "../utils/link-cache";
 import { musicDB } from "../utils/music-insights-local";
+import { spotifyPreviewAlbum } from "../utils/spotify-preview-album";
 
 const SPOTIFY_TRACK_RE =
   /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/;
 
 type LinkMetadata = {
   title: string;
+  description?: string;
   image?: Blob;
   imageAsset?: string;
 };
@@ -110,9 +112,10 @@ export function MediaArtworkCard({
     !backdropReady && !backdropFailed && (!metadataSettled || !!metadata?.imageAsset);
 
   const resolvedTitle = title || metadata?.title;
+  const preview = trackId ? spotifyPreviewAlbum(metadata?.description) : undefined;
   const resolvedSubtitle =
     subtitle ||
-    [listening?.artist, listening?.album].filter(Boolean).join(" · ");
+    [listening?.artist || preview?.artist, listening?.album || preview?.album].filter(Boolean).join(" · ");
 
   return (
     <a

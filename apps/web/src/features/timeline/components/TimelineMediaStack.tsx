@@ -82,7 +82,7 @@ export function TimelineMediaStack({
             provider={culturalLink(href)?.provider}
             title={heading}
             subtitle={subtitle}
-            lookupListening={false}
+            lookupListening={!subtitle}
           />
         ))}
       </div>
@@ -133,7 +133,7 @@ export function TimelineMediaStack({
                     </span>
                     {track && (
                       <span className="block truncate text-xs text-muted-foreground">
-                        {[track.artist, isPlaylist ? track.album : undefined]
+                        {[track.artist, track.album, track.playedMs === undefined ? undefined : `${Math.floor(track.playedMs / 60000)}:${String(Math.floor(track.playedMs / 1000) % 60).padStart(2, "0")}`]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
