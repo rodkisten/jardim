@@ -4,6 +4,9 @@ import { Button } from "@rodkisten/girassol/react";
 import { mediaTime } from "../utils/waveform";
 import { useVoiceWaveform } from "../hooks/useVoiceWaveform";
 
+const playbackRates = [1, 1.25, 1.5, 2] as const;
+let activeAudio: HTMLAudioElement | null = null;
+
 export function VoicePlayer({ id, url }: { id: string; url: string }) {
   return <VoicePlayback key={JSON.stringify([id, url])} id={id} url={url} />;
 }
@@ -14,6 +17,12 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [rateIndex, setRateIndex] = useState(0);
+  function cycleRate() {
+    const next = (rateIndex + 1) % playbackRates.length;
+    if (audio.current) audio.current.playbackRate = playbackRates[next];
+    setRateIndex(next);
+  }
   const [error, setError] = useState("");
   const total =
     Number.isFinite(duration) && duration > 0
@@ -58,9 +67,20 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={(event) => {
+          const current = event.currentTarget;
+          if (activeAudio && activeAudio !== current) activeAudio.pause();
+          activeAudio = current;
+          setPlaying(true);
+        }}
+        onPause={(event) => {
+          if (activeAudio === event.currentTarget) activeAudio = null;
+          setPlaying(false);
+        }}
+        onEnded={(event) => {
+          if (activeAudio === event.currentTarget) activeAudio = null;
+          setPlaying(false);
+        }}
         onError={() => setError("Não foi possível carregar o áudio.")}
       />
       <div className="flex items-center gap-3">
@@ -82,7 +102,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
             {result.state === "ready" && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center gap-px"
+                className="pointer-events-none absolute inset-0 flex items-center justify-between gap-px"
               >
                 {result.peaks.map((peak, index) => (
                   <span
@@ -90,8 +110,8 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
                     data-waveform-peak={peak}
                     className={
                       index / result.peaks.length < progress
-                        ? "min-w-0 flex-1 rounded-full bg-primary"
-                        : "min-w-0 flex-1 rounded-full bg-muted-foreground/55"
+                        ? "min-w-0 flex-1 max-w-[2px] rounded-full bg-primary"
+                        : "min-w-0 flex-1 max-w-[2px] rounded-full bg-muted-foreground/55"
                     }
                     style={{ height: Math.max(4, peak * 95) + "%" }}
                   />
@@ -148,6 +168,9 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
             </p>
           )}
         </div>
+        <Button type="button" variant="ghost" size="sm" className="shrink-0 rounded-full px-2 text-xs tabular-nums" aria-label={"Alterar velocidade: " + playbackRates[rateIndex] + " vezes"} onClick={cycleRate}>
+          {playbackRates[rateIndex]}×
+        </Button>
       </div>
       {error && (
         <p role="alert" className="mt-2 text-xs">
