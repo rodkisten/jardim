@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 
-type TweetMedia = {
-  type: "photo" | "video";
-  url: string;
-  poster?: string;
-};
+import { GardenTweetGallery, type TweetMedia } from "./GardenTweetGallery";
 
 type Tweet = {
   id: string;
@@ -46,7 +42,7 @@ function cdn(value: unknown, host: string): value is string {
   }
 }
 
-function parseTweet(value: unknown, depth = 0): Tweet | undefined {
+export function parseTweet(value: unknown, depth = 0): Tweet | undefined {
   if (!value || typeof value !== "object") return undefined;
   const post = value as Partial<Tweet>;
   if (
@@ -58,9 +54,16 @@ function parseTweet(value: unknown, depth = 0): Tweet | undefined {
   ) return undefined;
   const media = post.media.filter((item) =>
     item && ((item.type === "photo" && cdn(item.url, "pbs.twimg.com")) ||
-    (item.type === "video" && cdn(item.url, "video.twimg.com") &&
+    ((item.type === "video" || item.type === "gif") && cdn(item.url, "video.twimg.com") &&
       (!item.poster || cdn(item.poster, "pbs.twimg.com"))))
-  ).slice(0, 4);
+  ).slice(0, 4).map((item) => ({
+    type: item.type,
+    url: item.url,
+    poster: cdn(item.poster, "pbs.twimg.com") ? item.poster : undefined,
+    width: typeof item.width === "number" && Number.isFinite(item.width) && item.width > 0 ? item.width : undefined,
+    height: typeof item.height === "number" && Number.isFinite(item.height) && item.height > 0 ? item.height : undefined,
+    alt: typeof item.alt === "string" ? item.alt.slice(0, 1000) : undefined,
+  }));
   return {
     id: post.id, username: post.username, name: post.name, text: post.text,
     url: "https://x.com/" + post.username + "/status/" + post.id,
@@ -102,17 +105,7 @@ function TweetCard({ tweet }: { tweet: Tweet }) {
           <span className="ml-auto text-xl" aria-label="X">𝕏</span>
         </header>
         <div className="pointer-events-auto"><TweetText text={tweet.text} /></div>
-        {tweet.media.length > 0 && (
-          <div className={"pointer-events-auto grid gap-1 overflow-hidden rounded-lg " + (tweet.media.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
-            {tweet.media.map((item) => item.type === "photo" ? (
-              <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
-                <img src={item.url} alt="Foto da publicação" referrerPolicy="no-referrer" className="max-h-96 w-full object-contain" />
-              </a>
-            ) : (
-              <video key={item.url} src={item.url} poster={item.poster} controls playsInline preload="metadata" className="max-h-96 w-full rounded-lg bg-black" />
-            ))}
-          </div>
-        )}
+        {tweet.media.length > 0 && <GardenTweetGallery key={tweet.id} media={tweet.media} />}
         {tweet.quote && <div className="pointer-events-auto"><TweetCard tweet={tweet.quote} /></div>}
         <footer className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <a href={tweet.url} target="_blank" rel="noopener noreferrer">
