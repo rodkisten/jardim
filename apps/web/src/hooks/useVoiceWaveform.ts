@@ -34,7 +34,7 @@ export function useVoiceWaveform(id: string, url: string) {
         return;
       }
       try {
-        const decoded = (await readServerWaveform(url, signal)) ?? await decodeWaveform(url, signal);
+        const decoded = (await readServerWaveform("/v2/media/" + encodeURIComponent(id), signal)) ?? await decodeWaveform(url, signal);
         if (signal.aborted) return;
         setResult({ state: "ready", ...decoded });
         void cacheMetadata(id, { ...decoded, waveformVersion: 2 })

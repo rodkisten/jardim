@@ -144,7 +144,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
             <p className="mt-1 text-[11px] text-muted-foreground" role="status">
               {result.state === "loading"
                 ? "Preparando forma de onda…"
-                : "Forma de onda indisponível neste dispositivo."}
+                : "Forma de onda ainda indisponível."}
             </p>
           )}
         </div>

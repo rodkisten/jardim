@@ -4,7 +4,9 @@ import { VideoPlayer } from "./VideoPlayer";
 import { VoicePlayer } from "./VoicePlayer";
 import { ImageOcrPanel } from "./ImageOcrPanel";
 import { ImageViewer } from "./ImageViewer";
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useContext, useCallback, useEffect, useState } from "react";
+
+export const HideInlineAudio = createContext(false); 
 import { Button } from "@rodkisten/girassol/react";
 import {
   readImageDimensions,
@@ -36,7 +38,8 @@ function decodeHeaderFilename(
   }
 }
 
-export function Attachment({ id }: { id: string }) {
+export function Attachment({ id, audioOnly = false }: { id: string; audioOnly?: boolean }) {
+  const hideAudio = useContext(HideInlineAudio);
   const { ref, ready } = useNearViewport<HTMLDivElement>("320px");
   const [media, setMedia] = useState<Media | null>(null);
   const [error, setError] = useState("");
@@ -228,6 +231,8 @@ export function Attachment({ id }: { id: string }) {
   }
 
   const isImage = media.type.startsWith("image/");
+  const isAudio = media.type.startsWith("audio/");
+  if ((audioOnly && !isAudio) || (!audioOnly && hideAudio && isAudio)) return null;
 
   return (
     <figure className="space-y-1 overflow-hidden rounded-lg">
