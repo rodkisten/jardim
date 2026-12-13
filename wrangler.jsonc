@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "jardim",
   "main": "dist/worker.js",
+  "upload_source_maps": true,
   "assets": {
     "directory": "./dist/web",
     "binding": "OCR_ASSETS",

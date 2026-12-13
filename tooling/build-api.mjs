@@ -14,6 +14,8 @@ await build({
   outfile: "dist/worker.js",
   bundle: true,
   minify: true,
+  // Keep linked server maps outside the public dist/web asset directory.
+  sourcemap: true,
   format: "esm",
   platform: "browser",
   // These runtime modules are supplied by Workers with nodejs_compat.

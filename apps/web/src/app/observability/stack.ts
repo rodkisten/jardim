@@ -1,5 +1,6 @@
 type SafeFrame = {
   filename: string;
+  abs_path: string;
   function: string;
   lineno: number;
   colno?: number;
@@ -32,8 +33,10 @@ export function safeStackFrames(error: unknown, origin: string): SafeFrame[] {
       const fnName = fnMatch?.[1]?.slice(0, 60) || "?";
 
       frames.push({
-        // app:/// permite que o Sentry/Rustrak resolva Source Maps sem expor o domínio real
-        filename: `app://${url.pathname}`,
+        // Preserve the exact generated asset URL for SDK debug-ID lookup.
+        // The origin and static asset pathname have already been allowlisted.
+        filename: `${url.origin}${url.pathname}`,
+        abs_path: `${url.origin}${url.pathname}`,
         function: fnName,
         lineno,
         ...(colno !== undefined && Number.isFinite(colno) ? { colno } : {}),
