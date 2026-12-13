@@ -57,7 +57,7 @@ export function SearchMemories() {
       </div>
       {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
         <div role="status" className="text-xs text-muted-foreground">
-          OCR · {ocr.complete} imagens processadas
+          OCR · {ocr.complete} imagens no cache deste dispositivo
           {ocr.pending > 0 && ` · ${ocr.pending} anexos pendentes`}
           {ocr.failed > 0 && (
             <button
