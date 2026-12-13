@@ -6,6 +6,7 @@ import { Rosarium } from "./Rosarium";
 import { Lectio } from "./Lectio";
 import { validDate, readings } from "../../../utils/faith";
 import type { useFaithPage } from "../hooks/useFaithPage";
+import { Missal } from "./Missal";
 import { FaithReader } from "./FaithReader";
 import { FaithSaints } from "./FaithSaints";
 import { FaithCalendar } from "./FaithCalendar";
@@ -48,6 +49,7 @@ export function FaithPanels({
       <FaithCalendar data={data} date={date} onSelect={state.setDate} />
     ),
     rosary: <Rosarium key={date + rosary.type} date={date} rosary={rosary} />,
+    missal: <Missal state={state} />,
     readings: <FaithReader state={state} />,
     lectio: validDate(date) && (
       <Lectio

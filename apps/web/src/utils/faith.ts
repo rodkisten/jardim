@@ -69,6 +69,9 @@ export type FaithData = {
     celebration?: unknown;
     color?: unknown;
     liturgicalSeason?: unknown;
+    source?: unknown;
+    prayers?: unknown;
+    antiphons?: unknown;
   };
   readings: { status: string; items?: unknown };
   saints: {

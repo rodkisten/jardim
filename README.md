@@ -7,6 +7,40 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Missale Romanum · Santuário
+
+Leitor para acompanhar e estudar a Missa em `/faith?view=missal`. O índice de cinco partes é uma divisão de navegação (o rito da comunhão pertence à Liturgia Eucarística). A interface usa a data, a cor, as leituras e, quando disponíveis, as antífonas e orações já retornadas pelo provedor comunitário de liturgia. Esse conteúdo suplementar não é uma edição certificada da tradução da CNBB. O guia de estudo é separado dos textos litúrgicos.
+
+O modo Missa é imersivo e usa a mesma preferência de tamanho de fonte da Liturgia diária. A seleção de parte, data e oração eucarística está na URL. As orações eucarísticas opcionais de uma edição importada exigem seleção explícita; não são presumidas pelo calendário. O texto integral da terceira edição típica brasileira não é distribuído pelo Jardim. Referências: [CNBB, lançamento da terceira edição (2023)](https://www.cnbb.org.br/cnbb-lanca-a-traducao-brasileira-da-terceira-edicao-tipica-do-missal-romano/), [Catecismo §§ 1345–1355](https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html) e [documentação da Liturgia Diária v2](https://github.com/Dancrf/liturgia-diaria/blob/main/docs/v2/README.md).
+
+Importação local: em Edições e fontes, selecione um JSON de uma edição autorizada, com até 12 MB. Formato v1 (exemplo sintético, não texto litúrgico):
+
+```json
+{
+  "version": 1,
+  "title": "Título da edição",
+  "edition": "Identificação e ano da edição",
+  "locale": "pt-BR",
+  "attribution": "Editora e fonte",
+  "rights": "Licença ou autorização de uso",
+  "entries": [
+    {
+      "id": "exemplo-1",
+      "section": "initial",
+      "kind": "rubric",
+      "title": "Exemplo",
+      "text": "Texto sintético de demonstração",
+      "page": "10"
+    }
+  ]
+}
+```
+
+- `section`: `initial`, `word`, `eucharist`, `communion`, `final`; `kind`: `prayer`, `response`, `rubric`, `chant`. IDs únicos; blocos seguem a ordem do arquivo. `locale`: `pt-BR` ou `la`.
+- `date` opcional (AAAA-MM-DD) vincula o bloco ao próprio de uma data específica; sem data, o bloco pertence ao ordinário. `option` opcional identifica uma alternativa da oração eucarística apenas na seção `eucharist`. O usuário seleciona a alternativa em uso.
+- Não há certificação automática da licença, do calendário completo ou da fidelidade da transcrição. Edição e destaques permanecem num Dexie exclusivo; a substituição não apaga as marcações anteriores, mas não as aplica a novos textos. PDF/EPUB permanecem disponíveis pelo Scriptorium, sem conversão automática para o formato do Missal.
+- Pendentes: aquisição de corpus oficial autorizado, mapeamento do próprio do tempo e dos santos, sincronização de anotações entre aparelhos, validação em produção e Safari/iPhone.
+
 ### GardenTweet · preview nativo de publicações do X
 
 A implementação inicial usa o bloco social existente do editor e os cards da timeline, preservando a URL e o formato do documento. A rota autenticada `/v2/tweet-preview` delega a resolução ao Orb Media e não utiliza iframes. Em caso de indisponibilidade, mantém o link original.

@@ -21,6 +21,7 @@ export function useFaithPage() {
     "ejaculations",
     "dates",
     "readings",
+    "missal",
     "lectio",
     "rosary",
     "saints",
@@ -100,6 +101,9 @@ export function useFaithPage() {
         view: id === "home" ? undefined : id,
         reading: undefined,
         work: undefined,
+        missalSection: undefined,
+        missalMode: undefined,
+        missalPrayer: undefined,
       }),
     });
   }
