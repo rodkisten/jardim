@@ -13,6 +13,10 @@ import {
 } from "./scriptorium-reading";
 import { ScriptoriumAnnotationPanel } from "./ScriptoriumAnnotationPanel";
 import { ScriptoriumSelection } from "./ScriptoriumSelection";
+import {
+  ScriptoriumBiblePopover,
+  type ScriptureTarget,
+} from "./ScriptoriumBiblePopover";
 import { ScriptoriumOutline } from "./ScriptoriumOutline";
 import {
   AnnotatedUnit,
@@ -100,6 +104,7 @@ export function ScriptoriumReader({
   const [chapter, setChapter] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [showOutline, setShowOutline] = useState(false);
+  const [scripture, setScripture] = useState<ScriptureTarget | null>(null);
   const [footnote, setFootnote] = useState<{
     number: string;
     text: string;
@@ -196,10 +201,18 @@ export function ScriptoriumReader({
         immersive={immersive}
         editorial={editorial}
         footnotes={notes}
+        onScripture={(target) => {
+          setShowTools(false);
+          setShowOutline(false);
+          setShowAnnotations(false);
+          setFootnote(null);
+          setScripture(target);
+        }}
         onFootnote={(note) => {
           setShowTools(false);
           setShowOutline(false);
           setShowAnnotations(false);
+          setScripture(null);
           setFootnote(note);
         }}
       />
@@ -519,6 +532,13 @@ export function ScriptoriumReader({
       <div className="scriptorium-reading-content space-y-6">
         {units.slice(collapseCount).map(renderUnit)}
       </div>
+      {scripture && (
+        <ScriptoriumBiblePopover
+          key={scripture.label}
+          target={scripture}
+          onClose={() => setScripture(null)}
+        />
+      )}
       <ScriptoriumSelection reader={reader} units={units} state={annotations} />
       <div
         className="scriptorium-progress"

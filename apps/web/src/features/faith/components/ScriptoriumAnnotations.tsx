@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { scriptureRuns, runOffsets } from "./scriptorium-scripture";
+import type { ScriptureTarget } from "./ScriptoriumBiblePopover";
 import {
   displayReference,
   editorialBlocks,
@@ -234,12 +236,14 @@ export function AnnotatedUnit({
   editorial = false,
   footnotes,
   onFootnote,
+  onScripture,
 }: {
   unit: { id: number; ordinal?: number; reference: string; body: string };
   immersive?: boolean;
   editorial?: boolean;
   footnotes?: Map<string, Footnote[]>;
   onFootnote?: (value: Footnote) => void;
+  onScripture?: (target: ScriptureTarget) => void;
   state: ReturnType<typeof useScriptoriumAnnotations>;
 }) {
   const blocks = useMemo(
@@ -248,6 +252,16 @@ export function AnnotatedUnit({
         ? editorialBlocks(unit.body)
         : [{ start: 0, end: unit.body.length, kind: "paragraph" as const }],
     [editorial, unit.body],
+  );
+  const hasScripture = Boolean(onScripture);
+  const runsByBlock = useMemo(
+    () =>
+      blocks.map((block) =>
+        hasScripture
+          ? scriptureRuns(unit.body, block)
+          : [{ start: block.start, end: block.end }],
+      ),
+    [blocks, unit.body, hasScripture],
   );
   const markerRanges = useMemo(
     () =>
@@ -363,14 +377,7 @@ export function AnnotatedUnit({
             : "whitespace-pre-wrap break-words font-serif text-[length:inherit] leading-[1.8]"
         }
       >
-        {blocks.map((block) => {
-          const offsets = [
-            block.start,
-            ...boundaries.filter(
-              (offset) => offset > block.start && offset < block.end,
-            ),
-            block.end,
-          ];
+        {blocks.map((block, blockIndex) => {
           return (
             <span
               key={block.start}
@@ -380,56 +387,90 @@ export function AnnotatedUnit({
                   : undefined
               }
             >
-              {offsets.slice(0, -1).map((start, index) => {
-                const end = offsets[index + 1]!;
-                const active = highlights.find(
-                  (item) =>
-                    (item.start_offset ?? 0) <= start &&
-                    (item.end_offset ?? unit.body.length) >= end,
-                );
-                const marker = markerRanges.find(
-                  (item) => item.start <= start && item.end >= end,
-                );
-                const footnote =
-                  marker &&
-                  resolveFootnote(footnotes, marker.number, unit.ordinal ?? 0);
+              {runsByBlock[blockIndex]!.map((run) => {
+                const offsets = runOffsets(run, boundaries);
+                const segments = offsets.slice(0, -1).map((start, index) => {
+                  const end = offsets[index + 1]!;
+                  const active = highlights.find(
+                    (item) =>
+                      (item.start_offset ?? 0) <= start &&
+                      (item.end_offset ?? unit.body.length) >= end,
+                  );
+                  const marker = markerRanges.find(
+                    (item) => item.start <= start && item.end >= end,
+                  );
+                  const footnote =
+                    marker &&
+                    resolveFootnote(
+                      footnotes,
+                      marker.number,
+                      unit.ordinal ?? 0,
+                    );
+                  return (
+                    <span
+                      key={start}
+                      role={footnote && onFootnote ? "button" : undefined}
+                      tabIndex={footnote && onFootnote ? 0 : undefined}
+                      aria-label={
+                        footnote && onFootnote
+                          ? "Abrir nota " + footnote.number
+                          : undefined
+                      }
+                      onClick={
+                        footnote && onFootnote
+                          ? () => {
+                              if (window.getSelection()?.isCollapsed !== false)
+                                onFootnote(footnote);
+                            }
+                          : undefined
+                      }
+                      onKeyDown={
+                        footnote && onFootnote
+                          ? (event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                onFootnote(footnote);
+                              }
+                            }
+                          : undefined
+                      }
+                      data-marker-tone={
+                        active ? (active.color ?? "purple") : undefined
+                      }
+                      className={[
+                        active ? "scriptorium-marker" : "",
+                        footnote && onFootnote
+                          ? "scriptorium-footnote-link"
+                          : "",
+                      ].join(" ")}
+                    >
+                      {unit.body.slice(start, end)}
+                    </span>
+                  );
+                });
+                if (!run.label || !onScripture)
+                  return <span key={run.start}>{segments}</span>;
+                const label = run.label;
                 return (
                   <span
-                    key={start}
-                    role={footnote && onFootnote ? "button" : undefined}
-                    tabIndex={footnote && onFootnote ? 0 : undefined}
-                    aria-label={
-                      footnote && onFootnote
-                        ? "Abrir nota " + footnote.number
-                        : undefined
-                    }
-                    onClick={
-                      footnote && onFootnote
-                        ? () => {
-                            if (window.getSelection()?.isCollapsed !== false)
-                              onFootnote(footnote);
-                          }
-                        : undefined
-                    }
-                    onKeyDown={
-                      footnote && onFootnote
-                        ? (event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              onFootnote(footnote);
-                            }
-                          }
-                        : undefined
-                    }
-                    data-marker-tone={
-                      active ? (active.color ?? "purple") : undefined
-                    }
-                    className={[
-                      active ? "scriptorium-marker" : "",
-                      footnote && onFootnote ? "scriptorium-footnote-link" : "",
-                    ].join(" ")}
+                    key={run.start}
+                    className="scriptorium-scripture-link"
+                    role="button"
+                    tabIndex={0}
+                    aria-haspopup="dialog"
+                    aria-label={"Consultar " + label + " na Bíblia"}
+                    onClick={(event) => {
+                      if (window.getSelection()?.isCollapsed !== false)
+                        onScripture({ label, anchor: event.currentTarget });
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onScripture({ label, anchor: event.currentTarget });
+                      }
+                    }}
                   >
-                    {unit.body.slice(start, end)}
+                    {segments}
                   </span>
                 );
               })}

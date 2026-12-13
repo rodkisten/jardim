@@ -340,3 +340,19 @@
     flex-wrap: wrap;
   }
 }
+
+/* Keep the original text selectable and preserve annotation ink inside a reference. */
+.scriptorium-scripture-link {
+  color: var(--editorial-accent, var(--jardim-brand-readable, var(--primary)));
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 65%, transparent);
+}
+.scriptorium-scripture-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
