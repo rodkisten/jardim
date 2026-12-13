@@ -136,7 +136,11 @@ export function GardenTweet({ value }: { value: string }) {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]),
           cache: "no-store",
         });
-        const tweet = response.ok ? parseTweet((await response.json()).tweet) : undefined;
+        const payload: unknown = response.ok ? await response.json() : null;
+        const tweet =
+          payload && typeof payload === "object" && "tweet" in payload
+            ? parseTweet(payload.tweet)
+            : undefined;
         if (!controller.signal.aborted) setState({ value, tweet });
       } catch {
         if (!controller.signal.aborted) setState({ value });
