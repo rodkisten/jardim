@@ -47,10 +47,17 @@ describe("Private Markdown media", () => {
     });
     expect(markdownMediaIds(source)).toEqual([id]);
   });
+  it("deduplicates attachment identifiers without dropping repeated blocks", () => {
+    const source = marker + "\n\n" + marker;
+    expect(markdownMediaIds(source)).toEqual([id]);
+    expect(gardenMarkdownParts(source)).toHaveLength(2);
+  });
   it("ignores code samples, invalid IDs and external URLs", () => {
     expect(markdownMediaIds("```md\n" + marker + "\n```")).toEqual([]);
     expect(markdownMediaIds("![Anexo](jardim-media:bad)")).toEqual([]);
-    expect(markdownMediaIds("![Anexo](https://example.com/image.png)")).toEqual([]);
+    expect(markdownMediaIds("![Anexo](https://example.com/image.png)")).toEqual(
+      [],
+    );
   });
 });
 
