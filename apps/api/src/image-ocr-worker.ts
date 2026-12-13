@@ -9,7 +9,10 @@ const Result = z
   })
   .passthrough();
 
-type Recognize = (image: R2ObjectBody) => Promise<unknown>;
+type Recognize = (
+  image: R2ObjectBody,
+  correlationId: string,
+) => Promise<unknown>;
 type Claim = NonNullable<Awaited<ReturnType<typeof claimImageOcr>>>;
 
 async function persist(env: Env, job: Claim, input: unknown) {
@@ -25,7 +28,7 @@ async function persist(env: Env, job: Claim, input: unknown) {
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase();
-  await env.DB.batch([
+  const writes = await env.DB.batch([
     env.DB.prepare(
       "INSERT INTO image_ocr_results(id,sha256,profile,engine,raw_text,normalized_text,payload,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM image_ocr_jobs WHERE sha256=? AND profile=? AND lease_token=? AND state='running' AND lease_until>?)",
     ).bind(
@@ -46,6 +49,14 @@ async function persist(env: Env, job: Claim, input: unknown) {
       "UPDATE image_ocr_jobs SET state='complete',result_id=?,lease_token=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running' AND lease_until>?",
     ).bind(id, now, job.sha256, job.profile, job.lease_token, now),
   ]);
+  if (writes[0]?.meta.changes !== 1 || writes[1]?.meta.changes !== 1)
+    throw Error("ocr_lease_lost");
+  console.info("ocr.stage", {
+    worker: "jardim",
+    correlationId: job.lease_token,
+    stage: "d1_fts_persisted",
+    durationMs: Date.now() - now,
+  });
 }
 
 async function fail(env: Env, job: Claim, cause: unknown) {
@@ -55,7 +66,9 @@ async function fail(env: Env, job: Claim, cause: unknown) {
     : "recognition_failed";
   console.warn("[image-ocr]", {
     code,
+    correlationId: job.lease_token,
     attempts: job.attempts,
+    permanent: code === "ocr_invalid_source" || code === "ocr_remote_http_415",
     errorType: cause instanceof Error ? cause.name : "Unknown",
   });
   const now = Date.now();
@@ -63,7 +76,11 @@ async function fail(env: Env, job: Claim, cause: unknown) {
     "UPDATE image_ocr_jobs SET state=?,retry_at=?,lease_token=NULL,lease_until=NULL,error=?,updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running'",
   )
     .bind(
-      job.attempts >= 5 ? "failed" : "pending",
+      job.attempts >= 5 ||
+        code === "ocr_invalid_source" ||
+        code === "ocr_remote_http_415"
+        ? "failed"
+        : "pending",
       now + Math.min(3600000, 60000 * 2 ** job.attempts),
       code,
       now,
@@ -79,23 +96,35 @@ export async function processImageOcr(env: Env, recognize: Recognize) {
   const job = await claimImageOcr(env);
   if (!job) return false;
   try {
-    if (job.attempts > 5) throw Error("ocr_retry_exhausted");
+    console.info("ocr.stage", {
+      worker: "jardim",
+      correlationId: job.lease_token,
+      stage: "claim",
+      attempts: job.attempts,
+    });
     const refs = await env.DB.prepare(
       "SELECT media_id FROM image_ocr_refs WHERE sha256=? AND profile=? ORDER BY media_id LIMIT 20",
     )
       .bind(job.sha256, job.profile)
       .all<{ media_id: string }>();
     for (const ref of refs.results) {
+      const readStarted = Date.now();
       const image = await env.MEDIA.get(ref.media_id).catch(() => {
         throw Error("ocr_r2_read_failed");
       });
       if (!image) continue;
+      console.info("ocr.stage", {
+        worker: "jardim",
+        correlationId: job.lease_token,
+        stage: "r2_read",
+        durationMs: Date.now() - readStarted,
+      });
       if (image.customMetadata?.sha256 !== job.sha256) {
         await image.body.cancel();
         continue;
       }
       try {
-        const recognized = await recognize(image);
+        const recognized = await recognize(image, job.lease_token);
         await persist(env, job, recognized).catch((cause) => {
           if (cause instanceof Error && cause.message.startsWith("ocr_"))
             throw cause;

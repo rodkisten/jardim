@@ -8,6 +8,7 @@ type OcrEnv = Env & {
 export async function recognizeOrbImage(
   env: OcrEnv,
   image: R2ObjectBody,
+  correlationId = crypto.randomUUID(),
 ): Promise<unknown> {
   const { ORB_MEDIA, ORB_MEDIA_API, ORB_MEDIA_TOKEN } = env;
   if (!ORB_MEDIA || !ORB_MEDIA_API || !ORB_MEDIA_TOKEN)
@@ -21,6 +22,7 @@ export async function recognizeOrbImage(
     !["image/png", "image/jpeg", "image/webp"].includes(type)
   )
     throw Error("ocr_invalid_source");
+  const started = Date.now();
   const key = "originals/tenants/jardim/ocr/" + digest;
   try {
     if (!(await ORB_MEDIA.head(key))) {
@@ -34,6 +36,13 @@ export async function recognizeOrbImage(
     throw Error("ocr_r2_stage_failed");
   }
 
+  console.info("ocr.stage", {
+    worker: "jardim",
+    correlationId,
+    stage: "r2_staging",
+    durationMs: Date.now() - started,
+  });
+  const bindingStarted = Date.now();
   let response: Response;
   try {
     response = await ORB_MEDIA_API.fetch(
@@ -42,6 +51,7 @@ export async function recognizeOrbImage(
         headers: {
           Authorization: "Bearer " + ORB_MEDIA_TOKEN,
           "Content-Type": "application/json",
+          "X-OCR-Correlation-ID": correlationId,
         },
         body: JSON.stringify({ key }),
         // The binding runtime supports manual redirects; never forward credentials.
@@ -52,10 +62,20 @@ export async function recognizeOrbImage(
   } catch (cause) {
     console.error("[ocr-binding]", {
       code: "ocr_service_binding_failed",
+      correlationId,
+      stage: "service_binding",
+      durationMs: Date.now() - bindingStarted,
       errorType: cause instanceof TypeError ? "TypeError" : "Other",
     });
     throw Error("ocr_service_binding_failed");
   }
+  console.info("ocr.stage", {
+    worker: "jardim",
+    correlationId,
+    stage: "service_binding",
+    status: response.status,
+    durationMs: Date.now() - bindingStarted,
+  });
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
     throw Error(`ocr_remote_http_${response.status}`);

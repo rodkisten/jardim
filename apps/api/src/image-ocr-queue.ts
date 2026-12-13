@@ -26,7 +26,7 @@ export async function enqueueImageOcr(env: Env, id: string, retry = false) {
   if (retry)
     statements.push(
       env.DB.prepare(
-        "UPDATE image_ocr_jobs SET state='pending',attempts=0,retry_at=0,lease_token=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE sha256=? AND profile=? AND state IN ('failed','complete')",
+        "UPDATE image_ocr_jobs SET state='pending',attempts=0,retry_at=0,lease_token=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE sha256=? AND profile=? AND state='failed'",
       ).bind(now, digest, profile),
     );
   await env.DB.batch(statements);
@@ -45,8 +45,13 @@ export async function imageOcrStatus(env: Env) {
 /** Claim a due job atomically, including expired leases. */
 export async function claimImageOcr(env: Env, now = Date.now()) {
   const token = crypto.randomUUID();
+  await env.DB.prepare(
+    "UPDATE image_ocr_jobs SET state='failed',error='ocr_retry_exhausted',lease_token=NULL,lease_until=NULL,updated_at=? WHERE profile=? AND attempts>=5 AND ((state='pending' AND retry_at<=?) OR (state='running' AND lease_until<=?))",
+  )
+    .bind(now, profile, now, now)
+    .run();
   return env.DB.prepare(
-    "UPDATE image_ocr_jobs SET state='running',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE (sha256,profile)=(SELECT sha256,profile FROM image_ocr_jobs WHERE profile=? AND ((state='pending' AND retry_at<=?) OR (state='running' AND lease_until<=?)) ORDER BY retry_at,sha256 LIMIT 1) RETURNING sha256,profile,attempts,lease_token",
+    "UPDATE image_ocr_jobs SET state='running',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE (sha256,profile)=(SELECT sha256,profile FROM image_ocr_jobs WHERE profile=? AND attempts<5 AND ((state='pending' AND retry_at<=?) OR (state='running' AND lease_until<=?)) ORDER BY retry_at,sha256 LIMIT 1) RETURNING sha256,profile,attempts,lease_token",
   )
     .bind(token, now + 300000, now, profile, now, now)
     .first<{

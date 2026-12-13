@@ -11,8 +11,12 @@ describe("OCR service binding request", () => {
     } as unknown as R2ObjectBody;
     const fetcher = vi.fn(async (request: Request) => {
       // Workerd without fetch_redirect_error rejects this mode before dispatch.
-      if (request.redirect === "error") throw new TypeError("Invalid redirect value");
-      return Response.json({ schemaVersion: 1, engine: "tesseract", text: "Memória visual" }, { status });
+      if (request.redirect === "error")
+        throw new TypeError("Invalid redirect value");
+      return Response.json(
+        { schemaVersion: 1, engine: "tesseract", text: "Memória visual" },
+        { status },
+      );
     });
     const env = {
       ORB_MEDIA: { head: async () => ({}) },
@@ -24,14 +28,20 @@ describe("OCR service binding request", () => {
 
   it("dispatches with manual redirect mode and tenant-scoped key", async () => {
     const { env, image, fetcher } = fixture();
-    await expect(recognizeOrbImage(env, image)).resolves.toMatchObject({ text: "Memória visual" });
+    await expect(recognizeOrbImage(env, image)).resolves.toMatchObject({
+      text: "Memória visual",
+    });
     const request = fetcher.mock.calls[0]![0];
     expect(request.redirect).toBe("manual");
-    expect(await request.json()).toEqual({ key: "originals/tenants/jardim/ocr/" + "a".repeat(64) });
+    expect(await request.json()).toEqual({
+      key: "originals/tenants/jardim/ocr/" + "a".repeat(64),
+    });
   });
 
   it("rejects redirects instead of forwarding credentials", async () => {
     const { env, image } = fixture(302);
-    await expect(recognizeOrbImage(env, image)).rejects.toThrow("ocr_remote_http_302");
+    await expect(recognizeOrbImage(env, image)).rejects.toThrow(
+      "ocr_remote_http_302",
+    );
   });
 });
