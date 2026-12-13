@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTweetLink } from "./GardenTweet";
+import { isTweetLink } from "../apps/web/src/components/GardenTweet";
 
 describe("GardenTweet", () => {
   it("accepts only HTTPS public post URL forms", () => {
