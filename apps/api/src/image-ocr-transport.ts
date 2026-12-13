@@ -44,26 +44,20 @@ export async function recognizeOrbImage(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ key }),
-        redirect: "error",
+        // The binding runtime supports manual redirects; never forward credentials.
+        redirect: "manual",
         signal: AbortSignal.timeout(115000),
       }),
     );
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : "";
-    const safeMessage = message
-      .replace(/https?:[^\\s]+/gi, "[url]")
-      .replace(/[a-zA-Z0-9_=-]{24,}/g, "[redacted]")
-      .slice(0, 240);
-
     console.error("[ocr-binding]", {
-      name: cause instanceof Error ? cause.name : "Unknown",
-      message: safeMessage,
+      code: "ocr_service_binding_failed",
+      errorType: cause instanceof TypeError ? "TypeError" : "Other",
     });
-
     throw Error("ocr_service_binding_failed");
   }
   if (!response.ok) {
-    await response.body?.cancel();
+    await response.body?.cancel().catch(() => undefined);
     throw Error(`ocr_remote_http_${response.status}`);
   }
   try {
