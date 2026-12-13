@@ -17,7 +17,13 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
   return (
     <article
       className="space-y-2.5 rounded-2xl border border-border/70 bg-card p-3 sm:p-4"
-      style={{ backgroundImage: `radial-gradient(ellipse 65% 85% at 0% 0%, color-mix(in srgb, ${tone} 10%, transparent), transparent 75%)` } as CSSProperties}
+      style={ambient ? {
+        backgroundImage: `linear-gradient(110deg, transparent, var(--card) 75%), url("${ambient}")`,
+        backgroundSize: "100% 100%, 120px 100px",
+        backgroundPosition: "left top",
+        backgroundRepeat: "no-repeat",
+        backgroundBlendMode: "normal, soft-light",
+      } : undefined}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="min-w-0 break-words">
