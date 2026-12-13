@@ -1,4 +1,5 @@
 import { ScriptureHtml } from "./ScriptureHtml";
+import { Attachment } from "../../components/Attachment";
 import { SocialPreview } from "../editor/components/CulturalEmbedNode";
 import { parseSocialMarker } from "../../utils/social-marker";
 import { GardenCodeBlock } from "./GardenCodeBlock";
@@ -78,6 +79,8 @@ export function GardenMarkdown({
               <ScriptureHtml html={part.html} />
             </div>
           );
+        if (part.type === "media")
+          return <Attachment key={i} id={part.id} />;
         if (part.type === "social") {
           const marker = parseSocialMarker(part.source);
           return marker ? (

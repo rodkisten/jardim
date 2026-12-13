@@ -4,6 +4,7 @@ import {
   gardenMarkdownParts,
   markdownDiagnostics,
   markdownRoundTripMatches,
+  markdownMediaIds,
   renderMarkdown,
 } from "../apps/web/src/utils/markdown-engine";
 
@@ -30,6 +31,26 @@ describe("Markdown workbench", () => {
         (d) => d.from >= 0 && d.to <= diary.length && d.severity === "warning",
       ),
     ).toBe(true);
+  });
+});
+
+describe("Private Markdown media", () => {
+  const id = "4abf4a39-3f76-416e-a8da-a60e9ad5db1a";
+  const marker = "![Imagem de teste sintética](jardim-media:" + id + ")";
+  it("renders the persisted OCR canary as an attachment before its prose", () => {
+    const source = marker + "\n\nPublicação privada.";
+    const parts = gardenMarkdownParts(source);
+    expect(parts[0]).toEqual({ type: "media", source: marker, id });
+    expect(parts[1]).toMatchObject({
+      type: "html",
+      html: expect.stringContaining("Publicação privada."),
+    });
+    expect(markdownMediaIds(source)).toEqual([id]);
+  });
+  it("ignores code samples, invalid IDs and external URLs", () => {
+    expect(markdownMediaIds("```md\n" + marker + "\n```")).toEqual([]);
+    expect(markdownMediaIds("![Anexo](jardim-media:bad)")).toEqual([]);
+    expect(markdownMediaIds("![Anexo](https://example.com/image.png)")).toEqual([]);
   });
 });
 

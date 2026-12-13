@@ -1,4 +1,5 @@
 import { parseSocialMarker } from "./social-marker";
+import { mediaMarkerId } from "./markdown-media";
 import { measureSync } from "../app/observability/performance";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -219,6 +220,7 @@ export function describeMarkdownMismatch(
 export type GardenMarkdownPart =
   | { type: "html"; html: string }
   | { type: "social"; source: string }
+  | { type: "media"; source: string; id: string }
   | { type: "garden"; source: string }
   | { type: "mermaid"; source: string }
   | { type: "code"; source: string; language: string };
@@ -275,7 +277,14 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
         start === undefined || end === undefined
           ? ""
           : normalized.slice(start, end);
-      if (parseSocialMarker(marker)) {
+      const id =
+        node.children.length === 1 && node.children[0]?.type === "image"
+          ? mediaMarkerId(marker)
+          : undefined;
+      if (id) {
+        flush();
+        parts.push({ type: "media", source: marker, id });
+      } else if (parseSocialMarker(marker)) {
         flush();
         parts.push({ type: "social", source: marker });
       } else pending.push(node);
@@ -283,6 +292,17 @@ function computeGardenParts(source: string): GardenMarkdownPart[] {
   }
   flush();
   return parts;
+}
+
+export function markdownMediaIds(source: string): string[] {
+  if (!source.includes("jardim-media:")) return [];
+  return [
+    ...new Set(
+      gardenMarkdownParts(source).flatMap((part) =>
+        part.type === "media" ? [part.id] : [],
+      ),
+    ),
+  ];
 }
 
 /** Remove only matching top-level fenced blocks, preserving unrelated source bytes. */

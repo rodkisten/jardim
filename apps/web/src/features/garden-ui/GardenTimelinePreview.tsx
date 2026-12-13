@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Attachment } from "../../components/Attachment";
 import { gardenMarkdownParts } from "../../utils/markdown-engine";
 import { readTheme, themeStyle } from "./GardenMarkdown";
 import { GardenWidget } from "./GardenWidget";
@@ -23,6 +24,7 @@ export function GardenTimelinePreview({
     return result.ok ? [part.source] : [];
   });
   const intro = parts.find((part) => part.type === "html");
+  const media = parts.find((part) => part.type === "media");
   return (
     <div className="garden-feed-preview space-y-2 font-sans text-sm">
       {intro?.type === "html" && (
@@ -31,6 +33,7 @@ export function GardenTimelinePreview({
           dangerouslySetInnerHTML={{ __html: intro.html }}
         />
       )}
+      {media?.type === "media" && <Attachment id={media.id} />}
       {widgets.length > 0 && (
         <div
           className="not-prose garden-theme-scope relative max-h-80 overflow-hidden rounded-[20px]"

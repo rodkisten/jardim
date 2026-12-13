@@ -9,7 +9,10 @@ import {
   memoryTransitionEnabled,
 } from "../../../utils/memory-transition";
 import { culturalLink } from "../../../utils/cultural-link";
-import { hasGardenMarkdown } from "../../../utils/markdown-engine";
+import {
+  hasGardenMarkdown,
+  markdownMediaIds,
+} from "../../../utils/markdown-engine";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { timelineAtmosphere } from "../../garden-ui/timeline-atmosphere";
 import "../../garden-ui/garden-ui.css";
@@ -64,13 +67,18 @@ export function MemoryCard({
   }, [router, memory.id, context, timeline]);
   const kind = timelineKind(memory);
   const body = memory.body.replace(/\[anexo:[^\]]+\]/g, "").trim();
-  const attachments = [...new Set(attachmentIds(memory.body))];
+  const markdownIds = markdownMediaIds(memory.body);
+  const attachments = [
+    ...new Set([...attachmentIds(memory.body), ...markdownIds]),
+  ];
   const links = extractLinks(body);
   const spotify = links.find(
     (link) => culturalLink(link)?.provider === "Spotify",
   );
   const structured =
-    !!memory.richDocument?.content?.length || hasGardenMarkdown(memory.body);
+    !!memory.richDocument?.content?.length ||
+    hasGardenMarkdown(memory.body) ||
+    markdownIds.length > 0;
   const atmosphere = useMemo(
     () => timelineAtmosphere(memory.body, !compact && !album),
     [compact, album, memory.body],

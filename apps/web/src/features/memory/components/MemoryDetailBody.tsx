@@ -4,6 +4,10 @@ import { PetalasReader } from "../../../components/PetalasReader";
 import { memoryTransitionName } from "../../../utils/memory-transition";
 import { SentioPanel } from "../../../components/SentioPanel";
 import { inlineMediaIds } from "../../../utils/inline-media";
+import {
+  hasGardenMarkdown,
+  markdownMediaIds,
+} from "../../../utils/markdown-engine";
 import { MemoryActions } from "./MemoryActions";
 import { HashtagMemories, Hashtag } from "../../../components/Hashtag";
 import { memoryHashtags } from "../../../utils/hashtags";
@@ -19,6 +23,9 @@ export function MemoryDetailBody({
   memory: NonNullable<Model["memory"]>;
   hashtagIndex: Model["hashtagIndex"];
 }) {
+  const inlineIds = inlineMediaIds(memory.richDocument);
+  if (!memory.richDocument || hasGardenMarkdown(memory.body))
+    for (const id of markdownMediaIds(memory.body)) inlineIds.add(id);
   return (
     <>
       <p className="text-xs text-muted-foreground">
@@ -52,9 +59,7 @@ export function MemoryDetailBody({
                 ) && <SentioPanel key={memory.id} memory={memory} />}
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {attachmentIds(memory.body)
-                    .filter(
-                      (id) => !inlineMediaIds(memory.richDocument).has(id),
-                    )
+                    .filter((id) => !inlineIds.has(id))
                     .map((id) => (
                       <Attachment key={id} id={id} />
                     ))}
