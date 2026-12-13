@@ -152,6 +152,7 @@ it("reports a caught request exception once and preserves the 500 response", asy
 
 it("preserves fixed diagnostic phrases, error types and executable function names", () => {
   const event = createEventFilter()({
+    type: undefined,
     exception: {
       values: [
         {
