@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
+import { createNativeVoiceSession } from "./voiceNativeSession";
 
 import {
   saveVoiceDraft,
@@ -20,6 +21,7 @@ type Session = {
   stream: MediaStream;
   context?: AudioContext;
   meter?: AudioWorkletNode;
+  native?: Awaited<ReturnType<typeof createNativeVoiceSession>>;
   frame: number;
   timer?: ReturnType<typeof setInterval>;
   cancelled: boolean;
@@ -38,6 +40,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [quality, setQuality] = useState(128000);
+  const [experimental, setExperimental] = useState(false);
   const [recovered, setRecovered] = useState<
     Awaited<ReturnType<typeof listVoiceDrafts>>
   >([]);
@@ -60,6 +63,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     setRecovered((old) => old.filter((item) => item.id !== draft.id));
   }
   function release(s: Session) {
+    s.native?.cancel();
     cancelAnimationFrame(s.frame);
     if (s.meter) {
       s.meter.port.onmessage = null;
@@ -160,13 +164,16 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         );
         if (recorder.state !== "inactive") recorder.stop();
       };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         const type = (
           recorder.mimeType ||
           chunks[0]?.type ||
           "audio/mp4"
         ).split(";")[0];
-        const blob = new Blob(chunks, { type });
+        const original = new Blob(chunks, { type });
+        const native = !s.cancelled && s.native ? await s.native.finish() : undefined;
+        const blob = native && native.size <= 11 * 1024 * 1024 ? native : original;
+        const outputType = blob.type || type;
         release(s);
         if (!mounted.current) return;
         if (s.cancelled)
@@ -180,12 +187,23 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
               [blob],
               "voz-" +
                 crypto.randomUUID() +
-                (type === "audio/mp4" ? ".m4a" : ".webm"),
-              { type },
+                (outputType === "audio/mp4" ? ".m4a" : ".webm"),
+              { type: outputType },
             ),
           ]);
       };
+      if (experimental) {
+        try {
+          const context = new AudioContext();
+          s.context = context;
+          await context.resume();
+          const native = await createNativeVoiceSession(context, stream, quality);
+          if (session.current !== s || !mounted.current) { native?.cancel(); return; }
+          s.native = native;
+        } catch { /* Preserve the MediaRecorder path. */ }
+      }
       recorder.start(500);
+      s.native?.start();
       setSeconds(0);
       setPeaks([]);
       setState("recording");
@@ -193,7 +211,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         if (recorder.state === "recording") setSeconds((v) => v + 1);
       }, 1000);
       try {
-        const context = new AudioContext();
+        const context = s.context ?? new AudioContext();
         s.context = context;
         const source = context.createMediaStreamSource(stream);
         void context.resume().catch(() => undefined);
@@ -309,6 +327,10 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         >
           <Mic className="size-4" /> Gravar áudio
         </Button>
+        <label className="flex items-center gap-1 text-xs">
+          <input type="checkbox" checked={experimental} onChange={(e) => setExperimental(e.target.checked)} />
+          WebCodecs (experimental)
+        </label>
         <select
           aria-label="Qualidade solicitada"
           className="rounded border border-border bg-background p-1 text-xs"
@@ -361,9 +383,11 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
             const r = session.current?.recorder;
             if (r?.state === "recording") {
               r.pause();
+              session.current?.native?.pause();
               setState("paused");
             } else if (r?.state === "paused") {
               r.resume();
+              session.current?.native?.start();
               setState("recording");
             }
           }}
