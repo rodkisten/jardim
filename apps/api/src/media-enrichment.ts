@@ -87,29 +87,29 @@ export async function processMediaEnrichment(env: Env) {
             direct ?? (await linkPreview(request)),
           );
           if (!response.ok) throw Error("Preview unavailable");
-          const data = (await response.json()) as { imageAsset?: string };
-          const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(
-            data.imageAsset ?? "",
-          )?.[1];
-          if (!id) throw Error("No stored image");
-          await enqueueAmbientVariants(env, id);
-          // The preview asset is content-addressed, so identical album covers share derivatives.
-          const marker = "preview-assets/enriched/v1/" + id;
-          if (!(await env.MEDIA.head(marker))) {
-            for (const preset of ["thumbnail", "ambient"]) {
-              const target = new URL(data.imageAsset!, env.APP_ORIGIN);
+          const data = (await response.json()) as {
+            imageAsset?: string;
+            iconAsset?: string;
+          };
+          const assets = [
+            { asset: data.imageAsset, presets: ["thumbnail", "preview", "ambient"] },
+            { asset: data.iconAsset, presets: ["favicon", "ambient"] },
+          ];
+          for (const { asset, presets } of assets) {
+            const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(asset ?? "")?.[1];
+            if (!id || !asset) continue;
+            const marker = "preview-assets/enriched/v2/" + id + "/" + presets.join("-");
+            if (await env.MEDIA.head(marker)) continue;
+            for (const preset of presets) {
+              const target = new URL(asset, env.APP_ORIGIN);
               target.searchParams.set("preset", preset);
-              const rendered = await readPreviewAsset(
-                new Request(target),
-                env,
-                id,
-              );
+              const rendered = await readPreviewAsset(new Request(target), env, id);
               const engine = rendered.headers.get("X-Jardim-Media-Engine");
               await rendered.body?.cancel();
-              if (!rendered.ok || !engine)
-                throw Error("Media transform unavailable");
+              if (!rendered.ok || !engine) throw Error("Media transform unavailable");
             }
             await env.MEDIA.put(marker, "complete");
+            if (asset === data.imageAsset) await enqueueAmbientVariants(env, id);
           }
           await env.DB.prepare(
             "UPDATE media_enrichment SET state='complete',payload=? WHERE url=? AND attempts=?",
