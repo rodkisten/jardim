@@ -9,6 +9,8 @@
 
 ### Alexandria · ingestão patrística de domínio público
 
+- Referências bíblicas selecionáveis no texto dos livros, com prévia da Bíblia de Jerusalém sob demanda e links de navegação. Um único popover por leitor, preservando os offsets das anotações, inclusive destaques parciais da referência. Validação: typecheck, build e testes na VPS, smoke Chromium móvel com dados sintéticos; Safari real ainda não verificado.
+
 - Importação administrativa por workflow manual, com manifesto restrito de edições Gutenberg, validação de limites e cobertura textual, originais privados no R2 e registro de procedência associado ao SHA-256.
 - Preserva as edições e anotações existentes; a execução de produção e a conferência do catálogo são verificações independentes.
 - Coleção portuguesa: Confissões (13 livros), Imitação de Cristo (115 capítulos) e Regra de São Bento (74 capítulos), EPUBs Une Sacra com SHA-256 revisado, atribuição e licença CC BY-NC-SA 4.0; traduções automáticas por IA, não edições acadêmicas. Importação e contagem no D1 de produção confirmadas.
