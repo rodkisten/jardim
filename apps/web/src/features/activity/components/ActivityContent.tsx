@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Image } from "lucide-react";
 import { useModules } from "../../../hooks/useModules";
 import { isPreview } from "../../../utils/preview";
 import { useActivityPreview } from "../hooks/useActivityPreview";
@@ -7,6 +5,14 @@ import type { ActivityPresentation } from "../lib/presentation";
 import type { ActivityRecord } from "../lib/types";
 import { ActivityActions } from "./ActivityActions";
 import { ActivityThumbnail } from "./ActivityThumbnail";
+
+function getOrigin(url: string) {
+  try {
+    return new URL(url).origin + "/";
+  } catch {
+    return undefined;
+  }
+}
 
 export function ActivityContent({
   item,
@@ -16,21 +22,18 @@ export function ActivityContent({
   presentation: ActivityPresentation;
 }) {
   const { richCards, providers } = useModules();
-  const [requested, setRequested] = useState(false);
   const allowed =
     !isPreview &&
     richCards &&
     providers[presentation.provider] &&
     Boolean(presentation.previewUrl);
-  const active = allowed && Boolean(presentation.automatic || requested);
+  const active = allowed;
   const { ref, metadata, loading } = useActivityPreview(
     presentation.previewUrl,
     active,
   );
-  const origin = presentation.href
-    ? new URL(presentation.href).origin + "/"
-    : undefined;
-  const site = useActivityPreview(origin, Boolean(origin));
+  const origin = presentation.previewUrl ? getOrigin(presentation.previewUrl) : undefined;
+  const site = useActivityPreview(origin, allowed && Boolean(origin));
   const title =
     presentation.context || presentation.kind === "repository"
       ? presentation.title
@@ -59,12 +62,12 @@ export function ActivityContent({
           </span>
         </span>
         {presentation.context && (
-          <span className="block break-all text-xs leading-relaxed text-muted-foreground">
+          <span className="block truncate text-xs leading-relaxed text-muted-foreground">
             {presentation.context}
           </span>
         )}
         {description && (
-          <span className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {description}
           </span>
         )}
@@ -86,7 +89,7 @@ export function ActivityContent({
   return (
     <div ref={ref} className="min-w-0 space-y-2">
       <div ref={site.ref} className="h-px" />
-      <div className="flex min-w-0 items-start gap-2">
+      <div className="relative flex min-w-0 items-start gap-2">
         <div
           className={
             presentation.provider === "YouTube"
@@ -98,15 +101,6 @@ export function ActivityContent({
         </div>
         <ActivityActions item={item} href={presentation.href} />
       </div>
-      {allowed && !active && (
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs text-primary focus-visible:ring-2 focus-visible:ring-primary"
-          onClick={() => setRequested(true)}
-        >
-          <Image className="size-3.5" /> Carregar preview
-        </button>
-      )}
     </div>
   );
 }

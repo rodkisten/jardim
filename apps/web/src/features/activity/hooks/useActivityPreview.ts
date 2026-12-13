@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { loadLink } from "../../../utils/link-cache";
+import { getCachedLinkSync, loadLink } from "../../../utils/link-cache";
 import { isPreview } from "../../../utils/preview";
 
 export function useActivityPreview(url: string | undefined, enabled: boolean) {
@@ -22,7 +22,7 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
           observer.disconnect();
         }
       },
-      { rootMargin: "240px 0px" },
+      { rootMargin: "1600px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -34,6 +34,8 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
     queryFn: async ({ signal }) =>
       url ? ((await loadLink(url, signal)) ?? null) : null,
     enabled: Boolean(enabled && near && url && !isPreview),
+    initialData: () => url ? getCachedLinkSync(url) : undefined,
+    initialDataUpdatedAt: () => url ? getCachedLinkSync(url)?.updatedAt : undefined,
     staleTime: 300_000,
     gcTime: 300_000,
     networkMode: "always",
@@ -43,6 +45,6 @@ export function useActivityPreview(url: string | undefined, enabled: boolean) {
   return {
     ref,
     metadata: enabled ? query.data : undefined,
-    loading: enabled && near && query.isFetching,
+    loading: enabled && query.data === undefined,
   };
 }

@@ -75,12 +75,12 @@ export function ActivityThumbnail({
       ? "aspect-[2/3] w-20 sm:w-24"
       : kind === "music"
         ? "aspect-square w-24 sm:w-28"
-        : "aspect-video w-28 sm:w-40";
+        : "aspect-[5/4] w-[90px] sm:w-32";
   const remoteIcon =
     navigator.onLine && iconAsset ? iconAsset + "?preset=favicon" : "";
   const iconSource =
     remoteIcon && failedIcon !== remoteIcon ? remoteIcon : favicon;
-  if (!source && !loading) {
+  if (!source && !loading && !wide) {
     return (
       <span
         className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
@@ -90,7 +90,7 @@ export function ActivityThumbnail({
           <img
             src={iconSource}
             alt=""
-            loading="lazy"
+            loading="eager"
             referrerPolicy="no-referrer"
             onError={() => setFailedIcon(iconSource)}
             className="size-6 object-contain"
