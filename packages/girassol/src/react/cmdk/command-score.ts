@@ -154,9 +154,9 @@ function commandScoreInner(
     if (
       abbrIdx + 1 < abbrLen &&
       index > 0 &&
-      ((score < SCORE_TRANSPOSITION && lowerStr.charCodeAt(index - 1) === lowerAbbr.charAt(abbrIdx + 1)) ||
-        (lowerAbbr.charCodeAt(abbrIdx + 1) === lowerAbbr.charAt(abbrIdx) &&
-          lowerStr.charCodeAt(index - 1) !== lowerAbbr.charAt(abbrIdx)))
+      ((score < SCORE_TRANSPOSITION && lowerStr.charCodeAt(index - 1) === lowerAbbr.charCodeAt(abbrIdx + 1)) ||
+        (lowerAbbr.charCodeAt(abbrIdx + 1) === lowerAbbr.charCodeAt(abbrIdx) &&
+          lowerStr.charCodeAt(index - 1) !== lowerAbbr.charCodeAt(abbrIdx)))
     ) {
       const transposedScore = commandScoreInner(str, abbr, lowerStr, lowerAbbr, index + 1, abbrIdx + 2, memo, abbrStride)
       const weightedTransposed = transposedScore * SCORE_TRANSPOSITION

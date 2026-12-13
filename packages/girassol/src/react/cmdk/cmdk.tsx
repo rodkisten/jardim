@@ -213,8 +213,8 @@ function Command(props: CommandProps) {
   }))
 
   const allItems = useLazyRef<Set<string>>(() => new Set())
-  const allGroups = useLazyRef>>(() => new Map())
-  const ids = useLazyRef>(() => new Map())
+  const allGroups = useLazyRef<Map<string, Set<string>>>(() => new Map())
+  const ids = useLazyRef<Map<string, CachedItemEntry>>(() => new Map())
   const listeners = useLazyRef<Set<() => void>>(() => new Set())
   const propsRef = useAsRef(props)
 
@@ -1014,7 +1014,7 @@ function useValue(
  * Batches imperative layout tasks via microtask without triggering React state re-renders.
  */
 function useMicrotaskBatcher() {
-  const queueRef = useLazyRef void>>(() => new Map())
+  const queueRef = useLazyRef<Map<string, () => void>>(() => new Map())
   const scheduledRef = React.useRef(false)
 
   return React.useCallback((key: string, fn: () => void) => {
