@@ -584,7 +584,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (previewAsset && ["GET", "HEAD"].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
   if (path === "/v2/tweet-preview" && request.method === "GET")
-    return tweetPreview(env, url);
+    return tweetPreview(env, url, request);
   if (path === "/v2/link-preview" && request.method === "GET")
     return enrichedPreview(env, url);
   if (path === "/v2/link-thumbnail" && request.method === "GET")
