@@ -7,10 +7,10 @@ import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
 import { SearchHighlight } from './SearchHighlight';
 
-const categories = ["Tudo", "Notas", "Acervo", "OCR", "Navegação"] as const;
-type Category = (typeof categories)[number];
+import { parseQuery, matchesFilters, type Filter, type Source } from "../features/command/lib/query";
+import { QueryFilters } from "../features/command/components/QueryFilters";
 
-function categoryOf(entry: { key: string; description: string }): Category {
+function categoryOf(entry: { key: string; description: string }): Source {
   if (entry.key.startsWith("library:")) return "Acervo";
   if (entry.key.startsWith("/") || entry.key.startsWith("faith:") || entry.key.startsWith("settings:")) return "Navegação";
   if (entry.description.startsWith("OCR · ")) return "OCR";
@@ -36,10 +36,10 @@ export function JardimCommand() {
       }),
     });
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<Category>("Tudo");
+  const [filters, setFilters] = useState<Filter[]>([]);
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
-  const visible = entries.filter((entry) => category === "Tudo" || categoryOf(entry) === category);
+  const visible = entries.filter((entry) => matchesFilters(filters, categoryOf(entry), !!history.find((item) => item.key === entry.key)?.favorite));
   function activate(entry: (typeof entries)[number]) {
     void remember(entry.key);
     setOpen(false);
@@ -56,7 +56,7 @@ export function JardimCommand() {
     return () => window.removeEventListener("keydown", keyboard);
   }, []);
   useEffect(() => {
-    if (!open) { setQuery(""); setCategory("Tudo"); }
+    if (!open) { setQuery(""); setFilters([]); }
   }, [open]);
   return (
     <>
@@ -85,7 +85,17 @@ export function JardimCommand() {
           <Search className="size-5 shrink-0 text-primary" />
           <Command.Input
             value={query}
-            onValueChange={setQuery}
+            onValueChange={(value) => {
+              if (/\s$/.test(value)) {
+                const parsed = parseQuery(value);
+                if (parsed.filters.length) {
+                  setFilters((old) => [...old, ...parsed.filters]);
+                  setQuery(parsed.text);
+                  return;
+                }
+              }
+              setQuery(value);
+            }}
             placeholder="O que você procura?"
             className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none"
           />
@@ -98,15 +108,7 @@ export function JardimCommand() {
             <X className="size-5" />
           </button>
         </div>
-        <div role="group" aria-label="Categorias" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
-          {categories.map((item) => (
-            <button key={item} type="button" aria-pressed={category === item}
-              onClick={() => setCategory(item)}
-              className="shrink-0 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground">
-              {item}
-            </button>
-          ))}
-        </div>
+        <QueryFilters filters={filters} onChange={setFilters} />
         <Command.List className="max-h-[55dvh] overflow-y-auto overscroll-contain p-2">
           {storageError && (
             <p role="status" className="p-2 text-xs text-muted-foreground">
