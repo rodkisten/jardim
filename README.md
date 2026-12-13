@@ -7,6 +7,15 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### GardenTweet · preview nativo de publicações do X
+
+A implementação inicial usa o bloco social existente do editor e os cards da timeline, preservando a URL e o formato do documento. A rota autenticada `/v2/tweet-preview` delega a resolução ao Orb Media e não utiliza iframes. Em caso de indisponibilidade, mantém o link original.
+
+- API oficial mediante `MEDIA_X_BEARER_TOKEN`, ou FxTwitter quando `MEDIA_FXTWITTER_ENABLED=true` e nenhum token oficial estiver definido. Não há troca de provider para contornar restrições de acesso.
+- Cache breve de 60 segundos para posts resolvidos, sem arquivamento permanente na nota. Fotos e vídeos são carregados diretamente dos CDNs públicos autorizados pela CSP.
+- Ativação de provider, derivados Imagor/Vinyl com expiração e validação em produção permanecem pendentes.
+- Referências: [X Display Requirements](https://docs.x.com/developer-terms/display-requirements), [X Developer Policy](https://docs.x.com/developer-terms/policy), [FxEmbed API](https://docs.fxembed.com/api/introduction/).
+
 ### Alexandria · ingestão patrística de domínio público
 
 - Referências bíblicas selecionáveis no texto dos livros, com prévia da Bíblia de Jerusalém sob demanda e links de navegação. Um único popover por leitor, preservando os offsets das anotações, inclusive destaques parciais da referência. Validação: typecheck, build e testes na VPS, smoke Chromium móvel com dados sintéticos; Safari real ainda não verificado.
