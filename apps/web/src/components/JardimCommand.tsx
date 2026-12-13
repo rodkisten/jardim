@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import { Command } from "@rodkisten/girassol/react/cmdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Search, ArrowUpRight, BookOpen, X, Star } from "lucide-react";
+import { Search, ArrowUpRight, BookOpen, X, Star, FileText, Compass, ScanText } from "lucide-react";
 import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
 import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
 import { SearchHighlight } from './SearchHighlight';
+
+const categories = ["Tudo", "Notas", "Acervo", "OCR", "Navegação"] as const;
+type Category = (typeof categories)[number];
+
+function categoryOf(entry: { key: string; description: string }): Category {
+  if (entry.key.startsWith("library:")) return "Acervo";
+  if (entry.key.startsWith("/") || entry.key.startsWith("faith:") || entry.key.startsWith("settings:")) return "Navegação";
+  if (entry.description.startsWith("OCR · ")) return "OCR";
+  return "Notas";
+}
 
 export function JardimCommand() {
   const open = useSearch({
@@ -26,8 +36,10 @@ export function JardimCommand() {
       }),
     });
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<Category>("Tudo");
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
+  const visible = entries.filter((entry) => category === "Tudo" || categoryOf(entry) === category);
   function activate(entry: (typeof entries)[number]) {
     void remember(entry.key);
     setOpen(false);
@@ -44,7 +56,7 @@ export function JardimCommand() {
     return () => window.removeEventListener("keydown", keyboard);
   }, []);
   useEffect(() => {
-    if (!open) setQuery("");
+    if (!open) { setQuery(""); setCategory("Tudo"); }
   }, [open]);
   return (
     <>
@@ -86,20 +98,33 @@ export function JardimCommand() {
             <X className="size-5" />
           </button>
         </div>
+        <div role="group" aria-label="Categorias" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
+          {categories.map((item) => (
+            <button key={item} type="button" aria-pressed={category === item}
+              onClick={() => setCategory(item)}
+              className="shrink-0 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground">
+              {item}
+            </button>
+          ))}
+        </div>
         <Command.List className="max-h-[55dvh] overflow-y-auto overscroll-contain p-2">
           {storageError && (
             <p role="status" className="p-2 text-xs text-muted-foreground">
               Histórico local indisponível.
             </p>
           )}
-          {entries.map((entry) => (
+          {visible.length > 0 && <p className="px-3 py-2 text-xs font-medium text-muted-foreground">{query ? "Resultados" : "Acesso rápido"} · {visible.length}</p>}
+          {visible.map((entry) => {
+            const kind = categoryOf(entry);
+            const Icon = kind === "Acervo" ? BookOpen : kind === "OCR" ? ScanText : kind === "Navegação" ? Compass : FileText;
+            return (
             <div key={entry.key} className="flex items-center gap-1">
               <Command.Item
                 value={entry.key}
                 onSelect={() => activate(entry)}
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-3 text-left data-[selected=true]:bg-muted"
               >
-                <BookOpen className="size-4 shrink-0 text-primary" />
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background"><Icon className="size-4 text-muted-foreground" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
                     <SearchHighlight text={entry.label} query={query} />
@@ -108,6 +133,7 @@ export function JardimCommand() {
                     <SearchHighlight text={entry.description} query={query} />
                   </span>
                 </span>
+                <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{kind}</span>
                 <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
               </Command.Item>
               <button
@@ -134,8 +160,8 @@ export function JardimCommand() {
                 />
               </button>
             </div>
-          ))}
-          {!entries.length && (
+          ); })}
+          {!visible.length && (
             <p className="p-5 text-center text-sm text-muted-foreground">
               Nenhum resultado encontrado.
             </p>
