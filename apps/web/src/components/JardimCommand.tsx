@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Command } from "@rodkisten/girassol/react/cmdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, ArrowUpRight, BookOpen, X, Star, FileText, Compass, ScanText } from "lucide-react";
@@ -39,7 +39,10 @@ export function JardimCommand() {
   const { text: urlQuery, filters } = useMemo(() => parseQuery(raw), [raw]);
   const [draft, setDraft] = useState(urlQuery);
   const [query, setQuery] = useState(urlQuery);
+  const pendingUrl = useRef<string | null>(null);
   useEffect(() => {
+    if (!open) { pendingUrl.current = null; return; }
+    if (pendingUrl.current === urlQuery) { pendingUrl.current = null; return; }
     setDraft(urlQuery);
     setQuery(urlQuery);
   }, [urlQuery, open]);
@@ -47,6 +50,7 @@ export function JardimCommand() {
     if (!open || draft === urlQuery) return;
     const timer = setTimeout(() => {
       setQuery(draft);
+      pendingUrl.current = draft;
       updateQuery(draft, filters);
     }, 180);
     return () => clearTimeout(timer);
@@ -57,7 +61,7 @@ export function JardimCommand() {
       replace: true,
       search: (old) => ({ ...old, commandQuery: serializeQuery(text, next) || undefined }),
     });
-  const setFilters = (next: Filter[]) => updateQuery(draft, next);
+  const setFilters = (next: Filter[]) => { pendingUrl.current = draft; setQuery(draft); updateQuery(draft, next); };
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
   const visible = entries.filter((entry) => matchesFilters(filters, categoryOf(entry), !!history.find((item) => item.key === entry.key)?.favorite));
