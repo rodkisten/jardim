@@ -1,6 +1,7 @@
 import "./ui/surface-shapes.css";
 import "./timeline-presence.css";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { useNearViewport } from "../hooks/useNearViewport";
 import { Music2, Video } from "lucide-react";
 import { ambientSeed } from "../utils/ambient-seed";
@@ -31,6 +32,8 @@ export function MediaArtworkCard({
   lookupListening?: boolean;
   ambientIdentity?: string;
 }) {
+  const router = useRouter();
+  const trackId = SPOTIFY_TRACK_RE.exec(href)?.[1];
   const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [metadataSettled, setMetadataSettled] = useState(false);
@@ -115,8 +118,16 @@ export function MediaArtworkCard({
     <a
       ref={ref}
       data-artwork-ready={ready}
-      href={href}
-      target="_blank"
+      href={trackId ? `/media/track/${trackId}` : href}
+      onPointerEnter={() => {
+        if (trackId) void router.preloadRoute({ to: "/media/track/$id", params: { id: trackId } });
+      }}
+      onClick={(event) => {
+        if (!trackId || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        void router.navigate({ to: "/media/track/$id", params: { id: trackId } });
+      }}
+      target={trackId ? undefined : "_blank"}
       rel="noopener noreferrer"
       className="jardim-artwork-entry relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle [--squircle-radius:22px] p-4 text-white focus-visible:outline focus-visible:outline-primary"
       style={{ backgroundColor: "#252525" }}
@@ -213,7 +224,7 @@ export function MediaArtworkCard({
         )}
 
         <span className="block text-xs text-white/80">
-          Abrir no {provider} ↗
+          {trackId ? "Explorar faixa →" : `Abrir no ${provider} ↗` }
         </span>
       </span>
     </a>

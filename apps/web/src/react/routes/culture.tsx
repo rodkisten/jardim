@@ -321,7 +321,21 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     ),
   });
 
+  const track = createRoute({
+    getParentRoute: () => parent,
+    path: "/media/track/$id",
+    loader: ({ params, abortController }) =>
+      import("../../features/media/track-data").then(({ loadTrack }) =>
+        loadTrack(params.id, abortController.signal),
+      ),
+    component: lazyRouteComponent(
+      () => import("../../features/media/TrackDetail"),
+      "TrackDetail",
+    ),
+  });
+
   return [
+    track,
     faith,
     bible,
     bibleBook,

@@ -1,0 +1,84 @@
+import { useLoaderData } from "@tanstack/react-router";
+import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { loadTrack } from "./track-data";
+
+const number = new Intl.NumberFormat("pt-BR");
+const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
+
+function duration(ms: number) {
+  const minutes = Math.floor(ms / 60000);
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
+}
+
+export function TrackDetail() {
+  const { href, track, history, artwork, ambient, metadata } = useLoaderData({
+    strict: false,
+  }) as Awaited<ReturnType<typeof loadTrack>>;
+  const [blobUrl, setBlobUrl] = useState<string>();
+  useEffect(() => {
+    if (!metadata?.image || artwork) return;
+    const url = URL.createObjectURL(metadata.image);
+    setBlobUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [metadata?.image, artwork]);
+  const title = track?.title ?? metadata?.title ?? "Faixa do Spotify";
+  const cover = artwork ?? (metadata?.image ? blobUrl : undefined);
+  const stats = [
+    { label: "Reproduções registradas", value: track ? number.format(track.plays) : "—", Icon: Headphones },
+    { label: "Tempo ouvido conhecido", value: track?.knownDuration ? duration(track.playedMs) : "—", Icon: Clock },
+    { label: "Primeiro registro", value: track ? date.format(new Date(track.first)) : "—", Icon: CalendarDays },
+  ];
+  return (
+    <main className="mx-auto w-full max-w-5xl space-y-8 px-4 pb-24 pt-4 sm:px-8">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-6 text-white sm:p-10">
+        {ambient && <img src={ambient} alt="" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover opacity-50" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent to-neutral-950/90" />
+        <p className="mb-6 text-xs font-medium tracking-widest text-white/70">JARDIM · RESONANCE</p>
+        <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
+          <div className="grid aspect-square w-48 max-w-full shrink-0 place-items-center self-center overflow-hidden rounded-2xl bg-white/10 shadow-xl sm:self-auto">
+            {cover ? <img src={cover} alt={title} className="size-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
+          </div>
+          <div className="min-w-0 space-y-3">
+            <p className="text-xs text-white/70">Spotify · Faixa</p>
+            <h1 className="break-words text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
+            <p className="text-sm text-white/80">{[track?.artist, track?.album].filter(Boolean).join(" · ")}</p>
+            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-900">Ouvir no Spotify <ArrowUpRight className="size-4" /></a>
+          </div>
+        </div>
+      </header>
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold tracking-tight">Sua história</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {stats.map(({ label, value, Icon }) => (
+            <div key={label} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+              <Icon className="size-4 text-muted-foreground" />
+              <p className="text-2xl font-semibold tabular-nums">{value}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">Baseado no histórico importado neste dispositivo. Registros sem duração não entram no tempo ouvido.</p>
+      </section>
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold tracking-tight">Anatomia da faixa</h2>
+        {track?.features.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {track.features.map((feature, index) => <div key={index} className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">{feature.dimension}</p>
+            <p className="text-xl font-semibold tabular-nums">{number.format(feature.value)}</p>
+            <p className="text-xs text-muted-foreground">{feature.provider}</p>
+          </div>)}
+        </div> : <p className="text-sm text-muted-foreground">Ainda não há dados acústicos registrados.</p>}
+      </section>
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold tracking-tight">Últimas reproduções</h2>
+        {history.length ? <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
+          {history.slice(0, 30).map((row) => <div key={row.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+            <time dateTime={row.occurredAt}>{date.format(new Date(row.occurredAt))}</time>
+            <span className="text-muted-foreground">{row.playedMs === undefined ? "Duração desconhecida" : `${Math.floor(row.playedMs / 60000)}:${String(Math.floor(row.playedMs / 1000) % 60).padStart(2, "0")}`}</span>
+          </div>)}
+        </div> : <p className="text-sm text-muted-foreground">Nenhuma reprodução registrada neste dispositivo.</p>}
+      </section>
+    </main>
+  );
+}
