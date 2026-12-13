@@ -16,15 +16,20 @@ export function ActivityEntry({ item }: { item: ActivityRecord }) {
 
   return (
     <article
-      className="space-y-2.5 rounded-2xl border border-border/70 bg-card p-3 sm:p-4"
-      style={ambient ? {
-        backgroundImage: `linear-gradient(110deg, transparent, var(--card) 75%), url("${ambient}")`,
-        backgroundSize: "100% 100%, 120px 100px",
-        backgroundPosition: "left top",
-        backgroundRepeat: "no-repeat",
-        backgroundBlendMode: "normal, soft-light",
-      } : undefined}
+      className="relative isolate overflow-hidden space-y-2.5 rounded-2xl border border-border/70 bg-card p-3 sm:p-4"
     >
+      {ambient && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-36 opacity-25"
+          style={{
+            backgroundImage: `url("${ambient}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "left center",
+            maskImage: "radial-gradient(ellipse 100% 80% at -10% 30%, black 0%, transparent 100%)",
+          }}
+        />
+      )}
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="min-w-0 break-words">
           <span className="font-medium text-foreground">{item.product}</span>
