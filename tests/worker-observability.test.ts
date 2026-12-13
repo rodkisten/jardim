@@ -4,6 +4,7 @@ import {
   createEventFilter,
   createFailureReporter,
   rustrakDsn,
+  requestDiagnostics,
   sentryOptions,
 } from "../apps/api/src/observability";
 
@@ -146,6 +147,7 @@ it("reports a caught request exception once and preserves the 500 response", asy
     "request",
     failure,
     response.headers.get("X-Request-ID"),
+    { route: "/auth/login", method: "POST" },
   );
 });
 
@@ -175,4 +177,24 @@ it("preserves fixed diagnostic phrases, error types and executable function name
     { type: "AggregateError", value: "database unavailable" },
   ]);
   expect(JSON.stringify(event)).not.toContain("private-note");
+});
+
+it("captures only static route labels, method and validated inbound trace IDs", () => {
+  const trace = "a".repeat(32);
+  const context = requestDiagnostics(
+    new Request("https://jardim.migos.club/v2/private-note?token=secret", {
+      headers: { traceparent: `00-${trace}-${"b".repeat(16)}-01` },
+    }),
+  );
+  expect(context).toEqual({ route: "/v2/*", method: "GET", trace_id: trace });
+  const capture = vi.fn();
+  createFailureReporter(capture)("request", new Error("private"), requestId, context);
+  expect(capture).toHaveBeenCalledWith(expect.any(Error), {
+    tags: { source: "request", request_id: requestId, ...context },
+  });
+  const event = createEventFilter()({
+    tags: { source: "request", ...context, secret: "private" },
+  });
+  expect(event?.tags).toMatchObject(context);
+  expect(JSON.stringify(event)).not.toContain("private");
 });

@@ -1,5 +1,5 @@
 import { publishEntry, readPublication } from "./publications";
-import type { FailureReporter } from "./observability";
+import { requestDiagnostics, type FailureReporter } from "./observability";
 import { enrichedPreview, processMediaEnrichment } from "./media-enrichment";
 import { readPreviewAsset } from "./preview-assets";
 import { enrichCapturedPages } from "./page-metadata-jobs";
@@ -1057,6 +1057,7 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
     },
     async fetch(request: Request, env: Env, _ctx?: ExecutionContext) {
       const requestId = crypto.randomUUID();
+      const requestContext = requestDiagnostics(request);
       const url = new URL(request.url);
       let response: Response;
       let reportedFailure = false;
@@ -1073,7 +1074,7 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
             error: message,
           }),
         );
-        reportFailure("request", err, requestId);
+        reportFailure("request", err, requestId, requestContext);
         reportedFailure = true;
         response = jsonError(
           500,
@@ -1092,6 +1093,7 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
           "response",
           new Error("Worker returned HTTP 5xx"),
           requestId,
+          requestContext,
         );
       }
       const result = new Response(response.body, response);
@@ -1120,7 +1122,7 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
           } catch (err) {
             // A temporary renewal failure must not invalidate an authenticated response.
             console.warn("session.renewal_failed");
-            reportFailure("session", err, requestId);
+            reportFailure("session", err, requestId, requestContext);
           }
         }
       }

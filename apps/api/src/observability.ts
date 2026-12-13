@@ -14,10 +14,109 @@ const sources = [
 type Failure = (typeof sources)[number];
 type TelemetryEnv = { RUSTRAK_DSN?: string; APP_RELEASE?: string };
 
+const publicRouteLabels = new Set([
+  "/v1/events/batch",
+  "/v2/spotify/callback",
+  "/v2/inbox/events",
+  "/v2/faith/publications",
+  "/faith/publications",
+  "/auth/login",
+  "/v2/cultural-import",
+  "/v2/activity",
+  "/v2/activity/overview",
+  "/v2/inbox",
+  "/v2/tweet-preview",
+  "/v2/link-preview",
+  "/v2/link-thumbnail",
+  "/v2/preview-diagnostics",
+  "/auth/logout",
+  "/faith/scriptorium",
+  "/faith/lectio",
+  "/faith/saints/image",
+  "/faith/saints/calendar",
+  "/faith",
+  "/v2/search",
+  "/v2/ocr/search",
+  "/v2/ocr/status",
+  "/v2/cloud-sync/status",
+  "/v2/cloud-sync/pull",
+  "/v2/cloud-sync/push",
+  "/v2/preferences",
+  "/v2/discovery/cities",
+  "/v2/discovery/books",
+  "/v2/intelligence/plan",
+  "/v2/intelligence/search",
+  "/v2/oracle/usage",
+  "/v2/oracle/astro",
+  "/v2/integrations",
+  "/v2/music/acoustic-enrichment",
+  "/v2/lastfm/history",
+  "/v2/spotify/history",
+  "/v2/spotify/track",
+  "/v2/spotify/start",
+  "/v2/spotify/sync",
+  "/v2/spotify",
+  "/v2/tmdb/imdb",
+  "/v2/tmdb/search",
+  "/v2/weather",
+  "/v2/weather/search",
+  "/v2/capsules",
+  "/v2/mutations",
+  "/v2/sync/pull",
+  "/v1/devices",
+  "/v1/sync/push",
+  "/v1/memories",
+  "/v1/sync/pull",
+  "/v1/sync/bootstrap",
+  "/v1/*",
+  "/v2/*",
+  "/faith/*",
+  "/auth/*",
+  "/frontend",
+]);
+const httpMethods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+const traceIdPattern = /^(?!0{32}$)[a-f0-9]{32}$/;
+type RequestContext = { route: string; method: string; trace_id?: string };
+
+// Static labels only; never send a path parameter, query, cookie, or body.
+export function requestDiagnostics(request: Request): RequestContext {
+  const path = new URL(request.url).pathname;
+  const prefix = ["/v1", "/v2", "/faith", "/auth"].find((value) =>
+    path.startsWith(value + "/"),
+  );
+  const label = publicRouteLabels.has(path)
+    ? path
+    : prefix
+      ? prefix + "/*"
+      : "/frontend";
+  const trace = /^00-([a-f0-9]{32})-([a-f0-9]{16})-[a-f0-9]{2}$/.exec(
+    request.headers.get("traceparent") ?? "",
+  );
+  return {
+    route: label,
+    method: httpMethods.has(request.method) ? request.method : "OTHER",
+    ...(trace && traceIdPattern.test(trace[1]!) && !/^0{16}$/.test(trace[2]!)
+      ? { trace_id: trace[1] }
+      : {}),
+  };
+}
+
+function safeRequestTags(tags: Record<string, unknown> | undefined): Record<string, string> {
+  const route = tags?.route;
+  const method = tags?.method;
+  const traceId = tags?.trace_id;
+  return {
+    ...(typeof route === "string" && publicRouteLabels.has(route) ? { route } : {}),
+    ...(typeof method === "string" && httpMethods.has(method) ? { method } : {}),
+    ...(typeof traceId === "string" && traceIdPattern.test(traceId) ? { trace_id: traceId } : {}),
+  };
+}
+
 export type FailureReporter = (
   source: Failure,
   error: unknown,
   requestId?: string,
+  requestContext?: RequestContext,
 ) => void;
 
 type Capture = (
@@ -49,11 +148,12 @@ export function rustrakDsn(value?: string) {
 }
 
 export function createFailureReporter(capture: Capture): FailureReporter {
-  return (source, error, requestId) => {
+  return (source, error, requestId, requestContext) => {
     try {
       capture(error instanceof Error ? error : new Error("Non-Error thrown"), {
         tags: {
           source,
+          ...safeRequestTags(requestContext),
           ...(requestId && requestIdPattern.test(requestId)
             ? { request_id: requestId }
             : {}),
@@ -160,6 +260,7 @@ export function createEventFilter(now = Date.now) {
         runtime: "cloudflare-worker",
         service: "jardim-api",
         source,
+        ...safeRequestTags(event.tags),
         ...(typeof requestId === "string" && requestIdPattern.test(requestId)
           ? { request_id: requestId }
           : {}),
