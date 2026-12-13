@@ -148,3 +148,30 @@ it("reports a caught request exception once and preserves the 500 response", asy
     response.headers.get("X-Request-ID"),
   );
 });
+
+
+it("preserves fixed diagnostic phrases, error types and executable function names", () => {
+  const event = createEventFilter()({
+    exception: {
+      values: [
+        {
+          type: "TypeError",
+          value: "Cannot read properties of undefined (reading 'private-note')",
+          stacktrace: {
+            frames: [{ filename: "worker.js", function: "handleRequest", lineno: 12 }],
+          },
+        },
+        { type: "AggregateError", value: "database unavailable" },
+      ],
+    },
+  });
+  expect(event?.exception?.values).toMatchObject([
+    {
+      type: "TypeError",
+      value: "Cannot access property on null or undefined",
+      stacktrace: { frames: [{ function: "handleRequest", lineno: 12 }] },
+    },
+    { type: "AggregateError", value: "database unavailable" },
+  ]);
+  expect(JSON.stringify(event)).not.toContain("private-note");
+});

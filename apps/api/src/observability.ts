@@ -66,6 +66,34 @@ export function createFailureReporter(capture: Capture): FailureReporter {
   };
 }
 
+// Exception messages can contain diary content, SQL parameters or credentials.
+// Only fixed diagnostic phrases and engine error categories are exported.
+const safeMessages = new Set([
+  "Invariant failed",
+  "database unavailable",
+  "Scheduled Spotify sync failed",
+  "Failed to fetch",
+  "NetworkError when attempting to fetch resource.",
+  "The operation was aborted.",
+]);
+
+function diagnosticMessage(value: string | undefined, source: Failure): string {
+  if (value && safeMessages.has(value)) return value;
+  if (/^(?:Cannot read properties of (?:undefined|null)|undefined is not an object|null is not an object)/.test(value ?? "")) {
+    return "Cannot access property on null or undefined";
+  }
+  if (/^(?:Maximum call stack size exceeded|too much recursion)$/.test(value ?? "")) {
+    return "Maximum call stack size exceeded";
+  }
+  return "Worker failure: " + source;
+}
+
+function safeFunctionName(value?: string) {
+  return value && /^[a-zA-Z_$][a-zA-Z0-9_$.]{0,79}$/.test(value)
+    ? value
+    : undefined;
+}
+
 export function createEventFilter(now = Date.now) {
   let windowStart = 0;
   let sent = 0;
@@ -90,12 +118,12 @@ export function createEventFilter(now = Date.now) {
           : "uncaught";
     const requestId = event.tags?.request_id;
     const exception = event.exception?.values?.map((value) => ({
-      type: ["TypeError", "RangeError", "SyntaxError", "ReferenceError"].includes(
+      type: ["TypeError", "RangeError", "SyntaxError", "ReferenceError", "URIError", "AggregateError"].includes(
         value.type ?? "",
       )
         ? value.type
         : "Error",
-      value: "Worker failure: " + source,
+      value: diagnosticMessage(value.value, source),
       stacktrace: {
         frames: value.stacktrace?.frames?.map((frame) => ({
           // Keep only executable locations; no source context, locals or URLs.
@@ -104,6 +132,7 @@ export function createEventFilter(now = Date.now) {
           )
             ? frame.filename
             : undefined,
+          function: safeFunctionName(frame.function),
           lineno: frame.lineno,
           colno: frame.colno,
           in_app: frame.in_app,
