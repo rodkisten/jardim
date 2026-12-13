@@ -91,30 +91,11 @@ export async function processMediaEnrichment(env: Env) {
             imageAsset?: string;
             iconAsset?: string;
           };
-          const assets = [
-            { asset: data.imageAsset, presets: ["thumbnail", "preview", "ambient"] },
-            { asset: data.iconAsset, presets: ["favicon", "ambient"] },
-          ];
-          for (const { asset, presets } of assets) {
-            const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(asset ?? "")?.[1];
-            if (!id || !asset) continue;
-            const marker = "preview-assets/enriched/v2/" + id + "/" + presets.join("-");
-            if (await env.MEDIA.head(marker)) continue;
-            for (const preset of presets) {
-              const target = new URL(asset, env.APP_ORIGIN);
-              target.searchParams.set("preset", preset);
-              const rendered = await readPreviewAsset(new Request(target), env, id);
-              const engine = rendered.headers.get("X-Jardim-Media-Engine");
-              await rendered.body?.cancel();
-              if (!rendered.ok || !engine) throw Error("Media transform unavailable");
-            }
-            await env.MEDIA.put(marker, "complete");
-            if (asset === data.imageAsset) await enqueueAmbientVariants(env, id);
-          }
+          await prepareDerivatives(env, data);
           await env.DB.prepare(
             "UPDATE media_enrichment SET state='complete',payload=? WHERE url=? AND attempts=?",
           )
-            .bind(JSON.stringify(data), row.url, row.attempts + 1)
+            .bind(JSON.stringify({ ...data, derivativeVersion: 2 }), row.url, row.attempts + 1)
             .run();
         } catch {
           await env.DB.prepare(
@@ -131,6 +112,7 @@ export async function processMediaEnrichment(env: Env) {
       }),
     );
   }
+  if (Date.now() < deadline) await upgradeCompletedPreviews(env);
   await processAmbientVariants(env);
 }
 
@@ -163,4 +145,43 @@ async function spotifyArtworkPreview(env: Env, url: string) {
     host: "open.spotify.com",
     image,
   });
+}
+
+async function prepareDerivatives(env: Env, data: { imageAsset?: string; iconAsset?: string }) {
+  const assets = [
+    { asset: data.imageAsset, presets: ["thumbnail", "preview", "ambient"] },
+    { asset: data.iconAsset, presets: ["favicon", "ambient"] },
+  ];
+  for (const { asset, presets } of assets) {
+    const id = /^\/v2\/preview-assets\/([a-f0-9]{64})$/.exec(asset ?? "")?.[1];
+    if (!id || !asset) continue;
+    const marker = "preview-assets/enriched/v2/" + id + "/" + presets.join("-");
+    if (await env.MEDIA.head(marker)) continue;
+    for (const preset of presets) {
+      const target = new URL(asset, env.APP_ORIGIN);
+      target.searchParams.set("preset", preset);
+      const rendered = await readPreviewAsset(new Request(target), env, id);
+      const engine = rendered.headers.get("X-Jardim-Media-Engine");
+      await rendered.body?.cancel();
+      if (!rendered.ok || !engine) throw Error("Media transform unavailable");
+    }
+    await env.MEDIA.put(marker, "complete");
+    if (asset === data.imageAsset) await enqueueAmbientVariants(env, id);
+  }
+}
+
+/** Upgrade stored previews without refetching private browsing URLs. */
+async function upgradeCompletedPreviews(env: Env) {
+  const rows = await env.DB.prepare(
+    "SELECT url,payload FROM media_enrichment WHERE state='complete' AND json_valid(payload) AND COALESCE(json_extract(payload,'$.derivativeVersion'),0)<2 AND retry_at<=? ORDER BY retry_at LIMIT 4",
+  ).bind(Date.now()).all<{url: string; payload: string}>();
+  for (const row of rows.results) {
+    try {
+      const data = JSON.parse(row.payload);
+      await prepareDerivatives(env, data);
+      await env.DB.prepare("UPDATE media_enrichment SET payload=? WHERE url=? AND payload=? AND state='complete'").bind(JSON.stringify({...data, derivativeVersion: 2}), row.url, row.payload).run();
+    } catch {
+      await env.DB.prepare("UPDATE media_enrichment SET retry_at=? WHERE url=? AND payload=?").bind(Date.now()+3600000,row.url,row.payload).run();
+    }
+  }
 }
