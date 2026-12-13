@@ -1,4 +1,5 @@
 import { z } from "@rodkisten/jardim-contracts";
+import type { FailureReporter } from "./observability";
 import { claimImageOcr } from "./image-ocr-queue";
 
 const Result = z
@@ -59,7 +60,12 @@ async function persist(env: Env, job: Claim, input: unknown) {
   });
 }
 
-async function fail(env: Env, job: Claim, cause: unknown) {
+async function fail(
+  env: Env,
+  job: Claim,
+  cause: unknown,
+  reportFailure?: FailureReporter,
+) {
   const message = cause instanceof Error ? cause.message : "";
   const code = /^(ocr_[a-z_]+|ocr_remote_http_[1-5][0-9]{2})$/.test(message)
     ? message
@@ -71,6 +77,7 @@ async function fail(env: Env, job: Claim, cause: unknown) {
     permanent: code === "ocr_invalid_source" || code === "ocr_remote_http_415",
     errorType: cause instanceof Error ? cause.name : "Unknown",
   });
+  reportFailure?.("ocr", new Error(code), job.lease_token);
   const now = Date.now();
   await env.DB.prepare(
     "UPDATE image_ocr_jobs SET state=?,retry_at=?,lease_token=NULL,lease_until=NULL,error=?,updated_at=? WHERE sha256=? AND profile=? AND lease_token=? AND state='running'",
@@ -92,7 +99,11 @@ async function fail(env: Env, job: Claim, cause: unknown) {
 }
 
 /** Process one job using an injected recognition transport. */
-export async function processImageOcr(env: Env, recognize: Recognize) {
+export async function processImageOcr(
+  env: Env,
+  recognize: Recognize,
+  reportFailure?: FailureReporter,
+) {
   const job = await claimImageOcr(env);
   if (!job) return false;
   try {
@@ -138,7 +149,7 @@ export async function processImageOcr(env: Env, recognize: Recognize) {
     }
     throw Error("ocr_source_unavailable");
   } catch (cause) {
-    await fail(env, job, cause);
+    await fail(env, job, cause, reportFailure);
   }
   return true;
 }

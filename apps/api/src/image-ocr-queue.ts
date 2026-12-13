@@ -9,7 +9,23 @@ export async function enqueueImageOcr(env: Env, id: string, retry = false) {
     return new Response("Invalid ID", { status: 400 });
   const object = await env.MEDIA.head(id);
   if (!object) return new Response("Not found", { status: 404 });
-  if (!supported.has(object.httpMetadata?.contentType ?? ""))
+  return enqueueStoredImageOcr(env, id, object, retry);
+}
+
+/** Reuse trusted R2 list metadata during incremental recovery. */
+export async function enqueueStoredImageOcr(
+  env: Env,
+  id: string,
+  object: R2Object,
+  retry = false,
+) {
+  if (!z.uuid().safeParse(id).success)
+    return new Response("Invalid ID", { status: 400 });
+  if (
+    object.size <= 0 ||
+    object.size > 12 * 1024 * 1024 ||
+    !supported.has(object.httpMetadata?.contentType ?? "")
+  )
     return new Response("Unsupported image", { status: 415 });
   const digest = object.customMetadata?.sha256;
   if (!digest || !/^[a-f0-9]{64}$/.test(digest))
@@ -51,7 +67,7 @@ export async function claimImageOcr(env: Env, now = Date.now()) {
     .bind(now, profile, now, now)
     .run();
   return env.DB.prepare(
-    "UPDATE image_ocr_jobs SET state='running',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE (sha256,profile)=(SELECT sha256,profile FROM image_ocr_jobs WHERE profile=? AND attempts<5 AND ((state='pending' AND retry_at<=?) OR (state='running' AND lease_until<=?)) ORDER BY retry_at,sha256 LIMIT 1) RETURNING sha256,profile,attempts,lease_token",
+    "UPDATE image_ocr_jobs SET state='running',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE (sha256,profile)=(SELECT sha256,profile FROM image_ocr_jobs WHERE profile=? AND attempts<5 AND ((state='pending' AND retry_at<=?) OR (state='running' AND lease_until<=?)) ORDER BY CASE WHEN retry_at=0 THEN updated_at ELSE retry_at END,sha256 LIMIT 1) RETURNING sha256,profile,attempts,lease_token",
   )
     .bind(token, now + 300000, now, profile, now, now)
     .first<{

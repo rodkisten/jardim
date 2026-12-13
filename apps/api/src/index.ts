@@ -815,7 +815,18 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const originalMedia = path.match(/^\/v2\/media\/([a-f0-9-]{36})\/original$/);
   if (originalMedia) return media(request, env, originalMedia[1], true);
   const artifact = path.match(/^\/v2\/media\/([a-f0-9-]{36})$/);
-  if (artifact) return media(request, env, artifact[1]);
+  if (artifact) {
+    const response = await media(request, env, artifact[1]);
+    if (request.method === "PUT" && response.ok) {
+      try {
+        await enqueueImageOcr(env, artifact[1]);
+      } catch {
+        // The attachment remains available; scheduled backfill recovers queue insertion.
+        console.warn("ocr.enqueue_failed");
+      }
+    }
+    return response;
+  }
   if (path === "/v2/mutations" && request.method === "POST") {
     const text = await limitedBody(request, 4 * 1024 * 1024);
     return text === null
@@ -1001,9 +1012,7 @@ export async function limitedBody(request: Request, limit: number) {
 
 import { runImageOcr } from "./image-ocr-runner";
 
-export function createWorker(
-  reportFailure: FailureReporter = () => undefined,
-) {
+export function createWorker(reportFailure: FailureReporter = () => undefined) {
   return {
     async scheduled(
       _controller: ScheduledController,
@@ -1023,7 +1032,7 @@ export function createWorker(
         reportFailure("media", err);
       }
       try {
-        await runImageOcr(env);
+        await runImageOcr(env, reportFailure);
       } catch (err) {
         console.warn("image.ocr_scheduled_failed");
         reportFailure("ocr", err);
