@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Command } from "@rodkisten/girassol/react/cmdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, ArrowUpRight, BookOpen, X, Star } from "lucide-react";
 import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
@@ -7,8 +8,6 @@ import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 import { SearchHighlight } from './SearchHighlight';
 
 export function JardimCommand() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const open = useSearch({
     from: "__root__",
     select: (search) => search.overlay === "command",
@@ -27,20 +26,11 @@ export function JardimCommand() {
       }),
     });
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
   const { history, storageError, remember } = useCommandHistory(open);
   const entries = useCommandEntries(query, history);
-  const current = Math.min(selected, Math.max(0, entries.length - 1));
-  useEffect(() => {
-    if (open)
-      dialog.current
-        ?.querySelector('[data-command-current="true"]')
-        ?.scrollIntoView({ block: "nearest" });
-  }, [open, current]);
-  function activate(index: number) {
-    const entry = entries[index];
-    if (!entry) return;
+  function activate(entry: (typeof entries)[number]) {
     void remember(entry.key);
+    setOpen(false);
     entry.run();
   }
   useEffect(() => {
@@ -54,13 +44,7 @@ export function JardimCommand() {
     return () => window.removeEventListener("keydown", keyboard);
   }, []);
   useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      input.current?.focus();
-    }
-    if (!open && element.open) element.close();
+    if (!open) setQuery("");
   }, [open]);
   return (
     <>
@@ -75,49 +59,23 @@ export function JardimCommand() {
           ⌘K
         </kbd>
       </button>
-      <dialog
-        ref={dialog}
-        onCancel={(event) => {
-          event.preventDefault();
-          setOpen(false);
-        }}
-        onClose={() => {
-          setQuery("");
-          setSelected(0);
-        }}
-        className="jardim-command-dialog fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] m-auto max-h-[80dvh] w-[calc(100%_-_24px)] max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/60"
-        aria-label="Jardim Command"
+      <Command.Dialog
+        open={open}
+        onOpenChange={setOpen}
+        shouldFilter={false}
+        loop
+        vimBindings={false}
+        label="Pesquisa global"
+        overlayClassName="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+        contentClassName="fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl sm:top-[12vh]"
       >
         <div className="flex items-center gap-3 border-b border-border p-3">
           <Search className="size-5 shrink-0 text-primary" />
-          <input
-            ref={input}
-            aria-label="Pesquisar comandos e memórias"
+          <Command.Input
             value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSelected(0);
-            }}
+            onValueChange={setQuery}
             placeholder="O que você procura?"
-            className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                setSelected(
-                  Math.max(
-                    0,
-                    Math.min(
-                      entries.length - 1,
-                      current + (event.key === "ArrowDown" ? 1 : -1),
-                    ),
-                  ),
-                );
-              }
-              if (event.key === "Enter") {
-                event.preventDefault();
-                activate(current);
-              }
-            }}
+            className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none"
           />
           <button
             type="button"
@@ -128,22 +86,18 @@ export function JardimCommand() {
             <X className="size-5" />
           </button>
         </div>
-        <div className="max-h-[60dvh] space-y-1 overflow-y-auto p-2">
+        <Command.List className="max-h-[55dvh] overflow-y-auto overscroll-contain p-2">
           {storageError && (
             <p role="status" className="p-2 text-xs text-muted-foreground">
               Histórico local indisponível.
             </p>
           )}
-          {entries.map((entry, index) => (
+          {entries.map((entry) => (
             <div key={entry.key} className="flex items-center gap-1">
-              <button
-                type="button"
-                data-command-current={index === current}
-                onClick={() => activate(index)}
-                className={
-                  "flex w-full items-center gap-3 rounded-xl p-3 text-left " +
-                  (index === current ? "bg-muted" : "")
-                }
+              <Command.Item
+                value={entry.key}
+                onSelect={() => activate(entry)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-3 text-left data-[selected=true]:bg-muted"
               >
                 <BookOpen className="size-4 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
@@ -155,7 +109,7 @@ export function JardimCommand() {
                   </span>
                 </span>
                 <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
-              </button>
+              </Command.Item>
               <button
                 type="button"
                 aria-label={"Favoritar " + entry.label}
@@ -186,11 +140,11 @@ export function JardimCommand() {
               Nenhum resultado encontrado.
             </p>
           )}
-        </div>
+        </Command.List>
         <p className="border-t border-border p-3 text-xs text-muted-foreground">
           ↑ ↓ Navegar · Enter Abrir · Esc Fechar
         </p>
-      </dialog>
+      </Command.Dialog>
     </>
   );
 }
