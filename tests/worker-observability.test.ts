@@ -193,6 +193,7 @@ it("captures only static route labels, method and validated inbound trace IDs", 
     tags: { source: "request", request_id: requestId, ...context },
   });
   const event = createEventFilter()({
+    type: undefined,
     tags: { source: "request", ...context, secret: "private" },
   });
   expect(event?.tags).toMatchObject(context);
