@@ -92,15 +92,23 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     setUpdateBlocker("voice-recording", true);
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: { ideal: 1 },
+          sampleRate: { ideal: 48000 },
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+        },
+      });
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
         setUpdateBlocker("voice-recording", false);
         return;
       }
       const mimeType = [
-        "audio/mp4",
         "audio/webm;codecs=opus",
+        "audio/mp4",
         "audio/webm",
       ].find((t) => MediaRecorder.isTypeSupported(t));
       const recorder = new MediaRecorder(stream, {
@@ -295,12 +303,18 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         </span>
       </div>
-      <div aria-hidden="true" className="flex h-14 items-center gap-0.5">
-        {peaks.map((p, i) => (
+      <div
+        aria-hidden="true"
+        className="flex h-14 items-center justify-center gap-[2px] overflow-hidden"
+      >
+        {Array.from({ length: 48 }, (_, i) => (
           <span
             key={i}
-            className="flex-1 rounded bg-primary"
-            style={{ height: Math.max(3, p * 100) + "%" }}
+            className="w-[1.5px] shrink-0 rounded-full bg-primary"
+            style={{
+              height: Math.max(3, (peaks[i] ?? 0) * 100) + "%",
+              opacity: i < peaks.length ? 1 : 0.25,
+            }}
           />
         ))}
       </div>
