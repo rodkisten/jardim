@@ -34,8 +34,8 @@ function lightningSmoothCornersPlugin(): Plugin {
           source,
           {
             auto: true,
-            autoMinSize: 5,
-            scale: 1.715,
+            autoMinSize: 3,
+            scale: 2.2,
             rootFontSize: 16,
             vars,
           },
