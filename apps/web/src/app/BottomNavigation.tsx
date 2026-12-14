@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  AudioLines,
   BookOpen,
   CalendarDays,
   Cross,
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
   { to: "/capsules", label: "Cápsulas", icon: Layers },
   { to: "/faith", label: "Fé", icon: Cross },
   { to: "/acervo", label: "Acervo", icon: LibraryBig },
+  { to: "/studio", label: "Studio", icon: AudioLines },
 ] as const;
 
 const NAV_ITEMS_BY_PATH = new Map(NAV_ITEMS.map((item) => [item.to, item]));

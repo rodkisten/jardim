@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 export const modules = [
+  { id: "studio", label: "Studio", description: "Estúdio e catálogo de gravações", path: "/studio" },
   {
     id: "insights",
     label: "Insights",
@@ -126,6 +127,7 @@ const defaults: Preferences = {
     Web: true,
   },
   modules: {
+    studio: true,
     insights: true,
     astro: true,
     herbarium: true,

@@ -1,0 +1,43 @@
+import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { AudioLines, MapPin, Search } from "lucide-react";
+import { Button } from "@rodkisten/girassol/react";
+import { VoiceRecorder } from "../../media/components/VoiceRecorder";
+import { MediaPreview } from "../../media/components/MediaPreview";
+import { studioDb, type StudioLocation } from "../studio-store";
+
+export function Studio() {
+  const [title, setTitle] = useState("");
+  const [query, setQuery] = useState("");
+  const [location, setLocation] = useState<StudioLocation>();
+  const [error, setError] = useState("");
+  const recordings = useLiveQuery(() => studioDb.recordings.orderBy("createdAt").reverse().toArray(), []) ?? [];
+  function locate() {
+    if (!navigator.geolocation) { setError("Localização indisponível."); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setLocation({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy });
+    }, () => setError("Não foi possível obter a localização."), { timeout: 10000, maximumAge: 0 });
+  }
+  async function save(files: File[]) {
+    try {
+      await studioDb.recordings.bulkAdd(files.filter(file => file.type.startsWith("audio/")).map(file => ({
+        id: crypto.randomUUID(), blob: file, name: file.name, lastModified: file.lastModified,
+        title: title.trim() || "Gravação de voz", createdAt: Date.now(), location,
+      })));
+      setTitle(""); setLocation(undefined); setError("");
+    } catch { setError("Não foi possível salvar no catálogo local."); }
+  }
+  return <section className="mx-auto max-w-2xl space-y-6 pb-24">
+    <header className="space-y-2"><p className="text-xs uppercase tracking-widest text-muted-foreground">Jardim / Studio</p><h1 className="text-3xl font-semibold tracking-tight">Estúdio.</h1><p className="text-sm text-muted-foreground">Um lugar para guardar sua voz.</p></header>
+    <div className="space-y-4 rounded-3xl border border-border bg-card p-4">
+      <div className="flex items-center gap-2 text-primary"><AudioLines className="size-5"/><span className="text-xs font-medium uppercase tracking-widest">Nova sessão</span></div>
+      <input aria-label="Título da gravação" placeholder="Título opcional" value={title} maxLength={160} onChange={e => setTitle(e.target.value)} className="w-full rounded-xl bg-muted/40 p-3 text-sm"/>
+      <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="ghost" size="sm" onClick={locate}><MapPin className="size-4"/>{location ? "Localização adicionada" : "Adicionar localização"}</Button>{location && <Button type="button" variant="ghost" size="sm" onClick={() => setLocation(undefined)}>Remover</Button>}</div>
+      <VoiceRecorder onFiles={files => void save(files)} onError={setError} onFallback={() => setError("Microfone indisponível.")}/>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </div>
+    <div className="space-y-3"><h2 className="text-xl font-medium">Minha biblioteca</h2><label className="flex items-center gap-2 rounded-xl border border-border p-3"><Search className="size-4"/><input aria-label="Buscar gravações" placeholder="Buscar pelo título" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm"/></label>
+    {recordings.filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/></article>)}
+    {!recordings.length && <p className="text-sm text-muted-foreground">Suas gravações aparecerão aqui. Catálogo local neste dispositivo.</p>}</div>
+  </section>;
+}

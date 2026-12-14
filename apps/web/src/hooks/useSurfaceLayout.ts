@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 export const surfaces = {
-  navigation: ["/", "/timeline", "/diary", "/capsules", "/faith", "/acervo"],
+  navigation: ["/", "/timeline", "/diary", "/capsules", "/faith", "/acervo", "/studio"],
   astro: ["sky", "date", "profile", "oracle", "lunar", "compare", "maps"],
   mood: ["checkin", "calendar", "trends", "history"],
   faith: ["calendar", "rosary", "readings", "lectio", "saints", "notes"],
