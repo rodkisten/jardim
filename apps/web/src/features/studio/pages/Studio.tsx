@@ -4,7 +4,8 @@ import { AudioLines, MapPin, Search } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { VoiceRecorder } from "../../media/components/VoiceRecorder";
 import { MediaPreview } from "../../media/components/MediaPreview";
-import { studioDb, type StudioLocation } from "../studio-store";
+import { studioDb, type StudioLocation, type StudioRecording } from "../studio-store";
+import { uploadDraftAttachments } from "../../../utils/composer-cloud-media";
 
 export function Studio() {
   const [title, setTitle] = useState("");
@@ -13,6 +14,17 @@ export function Studio() {
   const [location, setLocation] = useState<StudioLocation>();
   const [error, setError] = useState("");
   const recordings = useLiveQuery(() => studioDb.recordings.orderBy("createdAt").reverse().toArray(), []) ?? [];
+  const [uploading, setUploading] = useState<string>();
+  async function syncRecording(recording: StudioRecording) {
+    if (uploading) return;
+    setUploading(recording.id);
+    setError("");
+    try {
+      const [manifest] = await uploadDraftAttachments([recording], () => true);
+      await studioDb.recordings.update(recording.id, { mediaId: manifest.mediaId });
+    } catch { setError("Não foi possível enviar a gravação. Sua cópia local foi preservada."); }
+    finally { setUploading(undefined); }
+  }
   function locate() {
     if (!navigator.geolocation) { setError("Localização indisponível."); return; }
     navigator.geolocation.getCurrentPosition(({ coords }) => {
@@ -38,7 +50,7 @@ export function Studio() {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
     <div className="space-y-3"><div className="flex items-center justify-between gap-2"><div><h2 className="text-xl font-medium">Minha biblioteca</h2><p className="text-xs text-muted-foreground">{recordings.length} gravações · neste dispositivo</p></div><Button type="button" size="sm" variant="ghost" onClick={() => setSort(s => s === "recent" ? "oldest" : "recent")}>{sort === "recent" ? "Recentes" : "Antigas"}</Button></div><label className="flex items-center gap-2 rounded-xl border border-border p-3"><Search className="size-4"/><input aria-label="Buscar gravações" placeholder="Buscar pelo título" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm"/></label>
-    {(sort === "recent" ? recordings : [...recordings].reverse()).filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/></article>)}
+    {(sort === "recent" ? recordings : [...recordings].reverse()).filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{r.mediaId ? "Áudio enviado" : "Cópia local"}</span>{!r.mediaId && <Button type="button" size="sm" variant="ghost" disabled={Boolean(uploading)} onClick={() => void syncRecording(r)}>{uploading === r.id ? "Enviando…" : "Enviar áudio"}</Button>}</div></article>)}
     {!recordings.length && <p className="text-sm text-muted-foreground">Suas gravações aparecerão aqui. Catálogo local neste dispositivo.</p>}</div>
   </section>;
 }
