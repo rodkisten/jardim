@@ -1,12 +1,15 @@
 import { enhanceVoicePcm } from "./voiceNeural";
 
-export async function enhanceRecordedVoice(original: Blob, strength: number, bitrate: number): Promise<Blob> {
+export async function enhanceRecordedVoice(original: Blob, strength: number): Promise<Blob> {
   if (!strength || original.size > 11 * 1024 * 1024) return original;
   const context = new AudioContext({ sampleRate: 48000 });
   try {
     const decoded = await context.decodeAudioData(await original.arrayBuffer());
     if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels !== 1) return original;
-    const pcm = await enhanceVoicePcm(decoded.getChannelData(0), 48000, strength);
+    if (44 + decoded.length * 2 > 11 * 1024 * 1024) return original;
+    const input = decoded.getChannelData(0);
+    const pcm = await enhanceVoicePcm(input, 48000, strength);
+    if (pcm === input) return original;
     // Lossless PCM container avoids a second lossy encoding pass.
     const bytes = new ArrayBuffer(44 + pcm.length * 2);
     if (bytes.byteLength > 11 * 1024 * 1024) return original;
