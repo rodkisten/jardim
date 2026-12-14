@@ -2,13 +2,14 @@ import { expose, transfer } from "comlink";
 import { VoiceEncoder } from "./voiceEncoder";
 import { createVoiceMuxer } from "./voiceMuxer";
 import { Rnnoise } from "@shiguredo/rnnoise-wasm";
+import { voiceSpectrum } from "./voiceSpectrum";
 import { normalizeVoiceLoudness, integratedLoudness, estimatedPeak } from "./voiceLoudness";
 
 let model: ReturnType<typeof Rnnoise.load> | undefined;
 const api = {
   measure(pcm: Float32Array<ArrayBuffer>) {
     if(pcm.length>48000*600) throw new Error("Audio exceeds processing budget");
-    return {lufs:integratedLoudness(pcm),estimatedDbtp:20*Math.log10(estimatedPeak(pcm))};
+    return {lufs:integratedLoudness(pcm),estimatedDbtp:20*Math.log10(estimatedPeak(pcm)), spectrum:voiceSpectrum(pcm)};
   },
   normalize(pcm: Float32Array<ArrayBuffer>) {
     if (pcm.length > 48000 * 600) throw new Error("Audio exceeds processing budget");

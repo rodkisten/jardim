@@ -36,6 +36,15 @@ export function StudioAudioLab({processed,raw}:{processed:Blob;raw?:Blob}){
         <p className="text-xs text-muted-foreground">{label}</p>
         {value?<><p className="text-xl font-semibold tabular-nums">{format(value.lufs)} <span className="text-xs font-normal">LUFS</span></p><p className="text-sm tabular-nums">{format(value.estimatedDbtp)} dBTP estimado</p></>:<p className="text-xs">Indisponível</p>}
       </div>)}
+      <div className="col-span-2 space-y-3 border-t border-border pt-3">
+        <h3 className="text-sm font-medium">Distribuição espectral</h3>
+        <p className="text-xs text-muted-foreground">RAW (cinza) · Processado (cor do tema)</p>
+        {["0–100 Hz","100–300 Hz","300–1k Hz","1–3,4k Hz","3,4–8k Hz","8–24k Hz"].map((label,i)=><div key={label} className="space-y-1">
+          <div className="flex justify-between text-xs"><span>{label}</span><span>{results.processed.spectrum[i]?.toFixed(1)}%</span></div>
+          {results.raw&&<div className="h-1 rounded-full bg-muted"><div className="h-full rounded-full bg-muted-foreground/60" style={{width:results.raw.spectrum[i]+"%"}}/></div>}
+          <div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:results.processed.spectrum[i]+"%"}}/></div>
+        </div>)}
+      </div>
       <p className="col-span-2 text-xs text-muted-foreground">Referência Podcast: −16 LUFS. Pico interpolado 4×, não certificado.</p>
     </div>}
   </section>;
