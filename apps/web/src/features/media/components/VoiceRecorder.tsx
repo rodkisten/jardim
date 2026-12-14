@@ -10,6 +10,7 @@ import { createVoiceStudio } from "./voiceStudio";
 import { VoiceMasterControls } from "./VoiceMasterControls";
 import { masterDefaults } from "./voiceMasterSettings";
 import { studioDb } from "../../studio/studio-store";
+import { syncStudioAudio } from "../../studio/studio-sync";
 import { audioExtension, downloadVoiceDiagnostic, type VoiceDiagnostics } from "./voiceDiagnostics";
 import { voiceProfiles, voiceConstraints, type VoiceProfile, type NoiseMode } from "./voiceProfiles";
 
@@ -281,6 +282,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
               lastModified: Date.now(), createdAt: Date.now(), title: catalogTitle?.trim() || "Gravação de voz",
               location: catalogLocation, raw: diagnostic.raw, diagnostics: diagnostic.settings,
             });
+            void syncStudioAudio().catch(() => undefined);
             await writes;
             await deleteVoiceDraft(draftId);
           } catch {
