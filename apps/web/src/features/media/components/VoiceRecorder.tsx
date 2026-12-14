@@ -9,6 +9,7 @@ import { enhanceRecordedVoice } from "./voiceNeuralFinalize";
 import { createVoiceStudio } from "./voiceStudio";
 import { VoiceMasterControls } from "./VoiceMasterControls";
 import { masterDefaults } from "./voiceMasterSettings";
+import { audioExtension, downloadVoiceDiagnostic, type VoiceDiagnostics } from "./voiceDiagnostics";
 import { voiceProfiles, voiceConstraints, type VoiceProfile, type NoiseMode } from "./voiceProfiles";
 
 import {
@@ -32,6 +33,7 @@ type Session = {
   frame: number;
   timer?: ReturnType<typeof setInterval>;
   cancelled: boolean;
+  rawRecorder?: MediaRecorder;
 };
 export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   const session = useRef<Session | null>(null);
@@ -45,6 +47,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     "idle" | "starting" | "recording" | "paused" | "stopping"
   >("idle");
   const [seconds, setSeconds] = useState(0);
+  const [diagnostics, setDiagnostics] = useState<VoiceDiagnostics>();
   const [dynamics, setDynamics] = useState<{ input: number; output: number; gain: number; reduction: number; clipped: number }>();
   const [peaks, setPeaks] = useState<number[]>([]);
   const [profile, setProfile] = useState<VoiceProfile>("studio");
@@ -177,6 +180,24 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           setDynamics((old) => ({ input: old?.input ?? 0, output: d.outputPeak, gain: old?.gain ?? 0, reduction: d.reductionDb - studio.compressor.reduction, clipped: old?.clipped ?? 0 }));
         };
       }
+      const rawChunks: Blob[] = [];
+      let rawBytes = 0;
+      let rawComplete = Promise.resolve();
+      if (studio) {
+        try {
+          const raw = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: quality });
+          s.rawRecorder = raw;
+          rawComplete = new Promise<void>(resolve => {
+            raw.onstop = () => resolve();
+            raw.onerror = () => resolve();
+          });
+          raw.ondataavailable = e => {
+            rawBytes += e.data.size;
+            if (rawBytes <= 12 * 1024 * 1024) rawChunks.push(e.data);
+            else if (raw.state !== "inactive") raw.stop();
+          };
+        } catch { /* Diagnostics must not prevent capture. */ }
+      }
       const chunks: Blob[] = [];
       const envelope: number[] = [];
       const appendLevel = (level: number) => { if (envelope.length < 45000) envelope.push(level); };
@@ -225,6 +246,9 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           "audio/mp4"
         ).split(";")[0];
         const original = new Blob(chunks, { type });
+        if (s.rawRecorder && s.rawRecorder.state !== "inactive") s.rawRecorder.stop();
+        await Promise.race([rawComplete, new Promise<void>(resolve => window.setTimeout(resolve, 1500))]);
+        const raw = studio ? new Blob(rawChunks, { type: s.rawRecorder?.mimeType.split(";")[0] || type }) : original;
         const native = !s.cancelled && s.native ? await s.native.finish().catch(() => undefined) : undefined;
         const captured = native && native.size <= 11 * 1024 * 1024 ? native : original;
         const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength, quality).catch(() => captured) : captured;
@@ -237,6 +261,17 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
             .then(() => deleteVoiceDraft(draftId))
             .catch(() => undefined);
         setState("idle");
+        if (!s.cancelled && blob.size) {
+          const { deviceId: _device, groupId: _group, ...captureSettings } = settings ?? {};
+          setDiagnostics({ id: draftId, raw: rawBytes > 12 * 1024 * 1024 ? new Blob() : raw, processed: blob, settings: {
+            schemaVersion: 1, id: draftId, profile, noise, neuralStrength, requestedBitrate: quality,
+            actualBitrate: recorder.audioBitsPerSecond, experimental, nativeUsed: captured === native,
+            masteringApplied: Boolean(studio), master: { ...master }, captureSettings,
+            rawStage: "microphone stream after browser capture processing", rawMime: raw.type,
+            processedMime: blob.type, rawBytes: raw.size, processedBytes: blob.size,
+            neuralOutputUsed: blob !== captured, createdAt: new Date().toISOString(),
+          } });
+        }
         if (!s.cancelled && blob.size)
           callbacks.current.onFiles([
             new File(
@@ -263,6 +298,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         } catch { /* Preserve the MediaRecorder path. */ }
       }
       recorder.start(500);
+      try { s.rawRecorder?.start(500); } catch { s.rawRecorder = undefined; }
       s.native?.start();
       setSeconds(0);
       setPeaks([]);
@@ -349,6 +385,15 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
+        {diagnostics && <div className="basis-full space-y-2 rounded-xl border border-border p-3">
+          <p className="text-sm font-medium">Exportar diagnóstico da última gravação</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={!diagnostics.raw.size} onClick={() => downloadVoiceDiagnostic(diagnostics.raw, diagnostics.id + "-raw." + audioExtension(diagnostics.raw))}>Baixar RAW</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => downloadVoiceDiagnostic(diagnostics.processed, diagnostics.id + "-processed." + audioExtension(diagnostics.processed))}>Baixar processado</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => downloadVoiceDiagnostic(new Blob([JSON.stringify(diagnostics.settings, null, 2)], { type: "application/json" }), diagnostics.id + "-settings.json")}>Configurações JSON</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">RAW anterior ao DSP do Jardim, mas sujeito aos ajustes do microfone do navegador.</p>
+        </div>}
         {recovered.map((draft) => (
           <div
             key={draft.id}
@@ -468,10 +513,12 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
             const r = session.current?.recorder;
             if (r?.state === "recording") {
               r.pause();
+              if (session.current?.rawRecorder?.state === "recording") session.current.rawRecorder.pause();
               session.current?.native?.pause();
               setState("paused");
             } else if (r?.state === "paused") {
               r.resume();
+              if (session.current?.rawRecorder?.state === "paused") session.current.rawRecorder.resume();
               session.current?.native?.start();
               setState("recording");
             }
