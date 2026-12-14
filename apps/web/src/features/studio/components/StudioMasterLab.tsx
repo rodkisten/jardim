@@ -1,11 +1,18 @@
 import {useEffect,useState} from "react";
+import {VoicePlayer} from "../../../components/VoicePlayer";
+import {draftMediaId} from "../../../utils/composer-cloud-media";
+import {downloadVoiceDiagnostic,audioExtension} from "../../media/components/voiceDiagnostics";
 import {useLiveQuery} from "dexie-react-hooks";
 import {studioDb} from "../studio-store";
 import {enhanceRecordedVoice} from "../../media/components/voiceNeuralFinalize";
 function Preview({blob,label}:{blob:Blob;label:string}){
-  const [url,setUrl]=useState("");
-  useEffect(()=>{const next=URL.createObjectURL(blob);setUrl(next);return()=>URL.revokeObjectURL(next);},[blob]);
-  return <div className="space-y-1"><p className="text-xs text-muted-foreground">{label}</p>{url&&<audio className="w-full" controls preload="metadata" src={url}/>}</div>;
+  const [source,setSource]=useState<{blob:Blob;url:string;id:string}>();
+  useEffect(()=>{
+    const url=URL.createObjectURL(blob);let active=true;
+    void draftMediaId(blob).then(id=>{if(active)setSource({blob,url,id});}).catch(()=>{if(active)setSource({blob,url,id:crypto.randomUUID()});});
+    return()=>{active=false;URL.revokeObjectURL(url);};
+  },[blob]);
+  return <div className="space-y-1"><p className="text-xs text-muted-foreground">{label}</p>{source?.blob===blob&&<VoicePlayer id={source.id} url={source.url}/>}</div>;
 }
 export function StudioMasterLab({id,raw,processed}:{id:string;raw?:Blob;processed:Blob}){
   const versions=useLiveQuery(()=>studioDb.masters.where("recordingId").equals(id).toArray(),[id],[]);
@@ -32,7 +39,11 @@ export function StudioMasterLab({id,raw,processed}:{id:string;raw?:Blob;processe
     {versions.length>=10&&<p className="text-xs">Limite de dez versões locais por gravação.</p>}
     {[...versions].sort((a,b)=>b.createdAt-a.createdAt).map(v=><div key={v.id} className="space-y-2 border-t pt-3">
       <Preview blob={v.blob} label={"RNNoise "+v.strength+"% · "+new Date(v.createdAt).toLocaleString("pt-BR")}/>
-      <button type="button" className="text-xs text-muted-foreground" onClick={()=>{if(confirm("Excluir apenas esta versão?"))void studioDb.masters.delete(v.id);}}>Excluir versão</button>
+      <div className="flex flex-wrap gap-4 text-xs">
+        <button type="button" onClick={()=>downloadVoiceDiagnostic(v.blob,v.id+"."+audioExtension(v.blob))}>Baixar áudio</button>
+        <button type="button" onClick={()=>downloadVoiceDiagnostic(new Blob([JSON.stringify({strength:v.strength,metrics:v.metrics},null,2)],{type:"application/json"}),v.id+"-metrics.json")}>Métricas JSON</button>
+        <button type="button" className="text-muted-foreground" onClick={()=>{if(confirm("Excluir apenas esta versão?"))void studioDb.masters.delete(v.id).catch(()=>setError("Não foi possível excluir a versão."));}}>Excluir versão</button>
+      </div>
     </div>)}
   </section>;
 }
