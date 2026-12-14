@@ -28,7 +28,7 @@ export async function decodeWaveform(url: string, signal: AbortSignal) {
   try {
     if (!Offline && !Live) throw Error("Web Audio unavailable");
     const context = Offline ? new Offline(1, 1, 44100) : (live = new Live());
-    const decoded = await context.decodeAudioData(buffer);
+    const decoded = await context.decodeAudioData(buffer.slice(0));
     signal.throwIfAborted();
     const channels = Array.from(
       { length: decoded.numberOfChannels },
@@ -42,6 +42,9 @@ export async function decodeWaveform(url: string, signal: AbortSignal) {
     )
       throw Error("Empty decoded audio");
     return { peaks, duration: decoded.duration };
+  } catch (error) {
+    signal.throwIfAborted();
+    try { return await (await import("./opus-waveform")).decodeOpusWaveform(buffer, signal); } catch { throw error; }
   } finally {
     if (live) void live.close().catch(() => undefined);
   }
