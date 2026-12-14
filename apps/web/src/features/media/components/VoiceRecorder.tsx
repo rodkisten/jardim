@@ -1,5 +1,6 @@
 import { DisplayDate } from "../../../components/DisplayDate";
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
@@ -25,6 +26,7 @@ type Props = {
   onError: (message: string) => void;
   onFallback: () => void;
   catalogTitle?: string;
+  sharedTransition?: boolean;
   catalogLocation?: import("../../studio/studio-store").StudioLocation;
 };
 type Session = {
@@ -39,7 +41,9 @@ type Session = {
   cancelled: boolean;
   rawRecorder?: MediaRecorder;
 };
-export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, catalogLocation }: Props) {
+export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, catalogLocation, sharedTransition }: Props) {
+  const reducedMotion = useReducedMotion();
+  const [recordingId, setRecordingId] = useState<string>();
   const session = useRef<Session | null>(null);
   const mounted = useRef(true);
   const starting = useRef(false);
@@ -206,6 +210,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
       const envelope: number[] = [];
       const appendLevel = (level: number) => { if (envelope.length < 45000) envelope.push(level); };
       const draftId = crypto.randomUUID();
+      setRecordingId(draftId);
       let writes = Promise.resolve();
       let storageFailed = false;
       let bytes = 0;
@@ -245,6 +250,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
       };
       recorder.onstop = async () => {
         if (mounted.current) setState("stopping");
+        setUpdateBlocker("voice-finalizing", true);
         try {
         const type = (
           recorder.mimeType ||
@@ -304,6 +310,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
           callbacks.current.onError("Não foi possível finalizar o áudio. A recuperação local foi mantida.");
         } finally {
           if (session.current === s) release(s);
+          setUpdateBlocker("voice-finalizing", false);
           if (mounted.current) setState("idle");
         }
       };
@@ -407,14 +414,14 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
     s.recorder.stop();
   }
   if (state === "stopping") return (
-    <div role="status" aria-busy="true" className="flex min-h-48 basis-full flex-col items-center justify-center gap-4 rounded-2xl bg-muted/20 p-5">
+    <motion.div layoutId={sharedTransition && !reducedMotion && recordingId ? "studio-recording-"+recordingId : undefined} transition={{duration:0.4,ease:[0.22,1,0.36,1]}} role="status" aria-busy="true" className="flex min-h-48 basis-full flex-col items-center justify-center gap-4 rounded-2xl bg-muted/20 p-5">
       <style>{`@keyframes jardim-save-wave { 0%,100% { transform:scaleY(.15); opacity:.35 } 50% { transform:scaleY(1); opacity:.9 } } @media(prefers-reduced-motion:reduce){ .jardim-save-bar { animation:none!important; transform:scaleY(.35) } }`}</style>
       <div aria-hidden="true" className="flex h-16 items-center justify-center gap-[3px]">
         {Array.from({length:40},(_,i)=><span key={i} className="jardim-save-bar w-[2px] rounded-full bg-primary" style={{height: 12+36*Math.sin(Math.PI*(i+1)/41),animation:"jardim-save-wave 1.6s ease-in-out infinite",animationDelay: `${-i*0.065}s`}}/>)}
       </div>
       <span className="text-sm font-medium">Preparando sua gravação…</span>
       <span className="text-xs text-muted-foreground">Processando áudio e salvando no dispositivo</span>
-    </div>
+    </motion.div>
   );
   if (state === "idle")
     return (
