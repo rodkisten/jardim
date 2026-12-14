@@ -9,6 +9,7 @@ import { enhanceRecordedVoice } from "./voiceNeuralFinalize";
 import { createVoiceStudio } from "./voiceStudio";
 import { VoiceMasterControls } from "./VoiceMasterControls";
 import { masterDefaults } from "./voiceMasterSettings";
+import { studioDb } from "../../studio/studio-store";
 import { audioExtension, downloadVoiceDiagnostic, type VoiceDiagnostics } from "./voiceDiagnostics";
 import { voiceProfiles, voiceConstraints, type VoiceProfile, type NoiseMode } from "./voiceProfiles";
 
@@ -22,6 +23,8 @@ type Props = {
   onFiles: (files: File[]) => void;
   onError: (message: string) => void;
   onFallback: () => void;
+  catalogTitle?: string;
+  catalogLocation?: import("../../studio/studio-store").StudioLocation;
 };
 type Session = {
   recorder: MediaRecorder;
@@ -35,7 +38,7 @@ type Session = {
   cancelled: boolean;
   rawRecorder?: MediaRecorder;
 };
-export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
+export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, catalogLocation }: Props) {
   const session = useRef<Session | null>(null);
   const mounted = useRef(true);
   const starting = useRef(false);
@@ -263,14 +266,26 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         setState("idle");
         if (!s.cancelled && blob.size) {
           const { deviceId: _device, groupId: _group, ...captureSettings } = settings ?? {};
-          setDiagnostics({ id: draftId, raw: rawBytes > 12 * 1024 * 1024 ? new Blob() : raw, processed: blob, settings: {
+          const diagnostic: VoiceDiagnostics = { id: draftId, raw: rawBytes > 12 * 1024 * 1024 ? new Blob() : raw, processed: blob, settings: {
             schemaVersion: 1, id: draftId, profile, noise, neuralStrength, requestedBitrate: quality,
             actualBitrate: recorder.audioBitsPerSecond, experimental, nativeUsed: captured === native,
             masteringApplied: Boolean(studio), master: { ...master }, captureSettings,
             rawStage: "microphone stream after browser capture processing", rawMime: raw.type,
             processedMime: blob.type, rawBytes: raw.size, processedBytes: blob.size,
             neuralOutputUsed: blob !== captured, createdAt: new Date().toISOString(),
-          } });
+          } };
+          setDiagnostics(diagnostic);
+          try {
+            await studioDb.recordings.put({
+              id: draftId, blob, name: "voz-" + draftId + "." + audioExtension(blob),
+              lastModified: Date.now(), createdAt: Date.now(), title: catalogTitle?.trim() || "Gravação de voz",
+              location: catalogLocation, raw: diagnostic.raw, diagnostics: diagnostic.settings,
+            });
+            await writes;
+            await deleteVoiceDraft(draftId);
+          } catch {
+            callbacks.current.onError("Não foi possível salvar no Studio. A recuperação local foi mantida.");
+          }
         }
         if (!s.cancelled && blob.size)
           callbacks.current.onFiles([

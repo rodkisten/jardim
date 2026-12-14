@@ -6,6 +6,7 @@ import { VoiceRecorder } from "../../media/components/VoiceRecorder";
 import { MediaPreview } from "../../media/components/MediaPreview";
 import { studioDb, type StudioLocation, type StudioRecording } from "../studio-store";
 import { uploadDraftAttachments } from "../../../utils/composer-cloud-media";
+import { audioExtension, downloadVoiceDiagnostic } from "../../media/components/voiceDiagnostics";
 
 export function Studio() {
   const [title, setTitle] = useState("");
@@ -33,10 +34,16 @@ export function Studio() {
   }
   async function save(files: File[]) {
     try {
-      await studioDb.recordings.bulkAdd(files.filter(file => file.type.startsWith("audio/")).map(file => ({
-        id: crypto.randomUUID(), blob: file, name: file.name, lastModified: file.lastModified,
-        title: title.trim() || "Gravação de voz", createdAt: Date.now(), location,
-      })));
+      // Finalized recordings are already saved by the shared recorder.
+      // Recovered recordings still need an independent catalog entry.
+      for (const file of files) {
+        if (!file.type.startsWith("audio/")) continue;
+        const existing = await studioDb.recordings.where("createdAt").above(Date.now() - 60000).toArray();
+        const { draftMediaId } = await import("../../../utils/composer-cloud-media");
+        const hash = await draftMediaId(file);
+        if ((await Promise.all(existing.map(r => draftMediaId(r.blob)))).includes(hash)) continue;
+        await studioDb.recordings.add({ id: crypto.randomUUID(), blob: file, name: file.name, lastModified: file.lastModified, title: title.trim() || "Gravação de voz", createdAt: Date.now(), location });
+      }
       setTitle(""); setLocation(undefined); setError("");
     } catch { setError("Não foi possível salvar no catálogo local."); }
   }
@@ -46,11 +53,11 @@ export function Studio() {
       <div className="flex items-center gap-2 text-primary"><AudioLines className="size-5"/><span className="text-xs font-medium uppercase tracking-widest">Nova sessão</span></div>
       <input aria-label="Título da gravação" placeholder="Título opcional" value={title} maxLength={160} onChange={e => setTitle(e.target.value)} className="w-full rounded-xl bg-muted/40 p-3 text-sm"/>
       <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="ghost" size="sm" onClick={locate}><MapPin className="size-4"/>{location ? "Localização adicionada" : "Adicionar localização"}</Button>{location && <Button type="button" variant="ghost" size="sm" onClick={() => setLocation(undefined)}>Remover</Button>}</div>
-      <VoiceRecorder onFiles={files => void save(files)} onError={setError} onFallback={() => setError("Microfone indisponível.")}/>
+      <VoiceRecorder catalogTitle={title} catalogLocation={location} onFiles={files => void save(files)} onError={setError} onFallback={() => setError("Microfone indisponível.")}/>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
     <div className="space-y-3"><div className="flex items-center justify-between gap-2"><div><h2 className="text-xl font-medium">Minha biblioteca</h2><p className="text-xs text-muted-foreground">{recordings.length} gravações · neste dispositivo</p></div><Button type="button" size="sm" variant="ghost" onClick={() => setSort(s => s === "recent" ? "oldest" : "recent")}>{sort === "recent" ? "Recentes" : "Antigas"}</Button></div><label className="flex items-center gap-2 rounded-xl border border-border p-3"><Search className="size-4"/><input aria-label="Buscar gravações" placeholder="Buscar pelo título" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm"/></label>
-    {(sort === "recent" ? recordings : [...recordings].reverse()).filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{r.mediaId ? "Áudio enviado" : "Cópia local"}</span>{!r.mediaId && <Button type="button" size="sm" variant="ghost" disabled={Boolean(uploading)} onClick={() => void syncRecording(r)}>{uploading === r.id ? "Enviando…" : "Enviar áudio"}</Button>}</div></article>)}
+    {(sort === "recent" ? recordings : [...recordings].reverse()).filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/><div className="flex flex-wrap gap-2">{r.raw?.size ? <Button type="button" size="sm" variant="ghost" onClick={() => downloadVoiceDiagnostic(r.raw!, r.id + "-raw." + audioExtension(r.raw!))}>RAW</Button> : null}<Button type="button" size="sm" variant="ghost" onClick={() => downloadVoiceDiagnostic(r.blob, r.id + "-processed." + audioExtension(r.blob))}>Baixar áudio</Button>{r.diagnostics && <Button type="button" size="sm" variant="ghost" onClick={() => downloadVoiceDiagnostic(new Blob([JSON.stringify(r.diagnostics, null, 2)], {type:"application/json"}), r.id + "-settings.json")}>JSON</Button>}<Button type="button" size="sm" variant="ghost" onClick={() => { if (window.confirm("Excluir esta gravação do catálogo local?")) void studioDb.recordings.delete(r.id).catch(() => setError("Não foi possível excluir.")); }}>Excluir</Button></div><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{r.mediaId ? "Áudio enviado" : "Cópia local"}</span>{!r.mediaId && <Button type="button" size="sm" variant="ghost" disabled={Boolean(uploading)} onClick={() => void syncRecording(r)}>{uploading === r.id ? "Enviando…" : "Enviar áudio"}</Button>}</div></article>)}
     {!recordings.length && <p className="text-sm text-muted-foreground">Suas gravações aparecerão aqui. Catálogo local neste dispositivo.</p>}</div>
   </section>;
 }
