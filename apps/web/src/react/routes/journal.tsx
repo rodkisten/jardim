@@ -118,5 +118,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   });
 
   const studio = createRoute({ getParentRoute: () => parent, path: "/studio", component: lazyRouteComponent(() => import("../../features/studio/pages/Studio"), "Studio") });
-  return [home, timeline, diary, capsules, search, detail, conflicts, studio] as const;
+  const LazyStudioDetail = lazyRouteComponent(() => import("../../features/studio/pages/StudioDetail"), "StudioDetail");
+  const studioDetail = createRoute({ getParentRoute: () => parent, path: "/studio/$id", component: () => <LazyStudioDetail id={useParams({from:"/studio/$id"}).id}/> });
+  return [home, timeline, diary, capsules, search, detail, conflicts, studio, studioDetail] as const;
 }
