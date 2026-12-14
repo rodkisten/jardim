@@ -38,7 +38,27 @@ export async function createVoiceStudio(stream: MediaStream, settings: MasterSet
     guard.release.value = 0.12;
     const output = context.createMediaStreamDestination();
     output.channelCount = 1;
-    source.connect(highpass).connect(bass).connect(presence).connect(compressor).connect(gain).connect(guard).connect(output);
+    let adaptive: AudioWorkletNode | undefined;
+    let limiter: AudioWorkletNode | undefined;
+    try {
+      await Promise.race([
+        context.audioWorklet.addModule(new URL("./voice-dynamics.worklet.js", import.meta.url)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Dynamics worklet timeout")), 1500)),
+      ]);
+      adaptive = new AudioWorkletNode(context, "jardim-voice-dynamics", { outputChannelCount: [1], processorOptions: { target: config.agcTarget, maxGain: config.agcMax } });
+      limiter = new AudioWorkletNode(context, "jardim-voice-dynamics", { outputChannelCount: [1], processorOptions: { enabled: false } });
+    } catch {
+      adaptive?.disconnect();
+      limiter?.disconnect();
+      adaptive = undefined;
+      limiter = undefined;
+    }
+    if (adaptive && limiter) {
+      source.connect(highpass).connect(adaptive).connect(bass).connect(presence).connect(compressor).connect(gain).connect(limiter).connect(output);
+    } else {
+      source.connect(highpass).connect(bass).connect(presence).connect(compressor).connect(gain).connect(guard).connect(output);
+    }
+    console.info("audio.dynamics.config", { adaptive: Boolean(adaptive), lookaheadMs: limiter ? 5 : 0, sampleRate: context.sampleRate });
     return { context, stream: output.stream };
   } catch (error) {
     await context.close().catch(() => undefined);

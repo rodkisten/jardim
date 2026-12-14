@@ -1,4 +1,4 @@
-export const masterDefaults = { gain: 9, bass: 2, presence: 1.5, threshold: -24, ratio: 3, attack: 5, release: 180 };
+export const masterDefaults = { gain: 9, bass: 2, presence: 1.5, threshold: -24, ratio: 3, attack: 5, release: 180, agcTarget: -20, agcMax: 12 };
 export type MasterSettings = typeof masterDefaults;
 export const masterControls = [
   ["gain", "Ganho", -12, 18, 0.5, "dB"],
@@ -8,6 +8,8 @@ export const masterControls = [
   ["ratio", "Ratio", 1, 8, 0.1, ":1"],
   ["attack", "Attack", 1, 100, 1, "ms"],
   ["release", "Release", 30, 500, 10, "ms"],
+  ["agcTarget", "AGC alvo", -30, -12, 1, "dBFS"],
+  ["agcMax", "AGC máximo", 0, 18, 1, "dB"],
 ] as const;
 export function sanitizeMaster(value: unknown): MasterSettings {
   const result = { ...masterDefaults };
