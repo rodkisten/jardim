@@ -9,6 +9,7 @@ import { studioDb, type StudioLocation } from "../studio-store";
 export function Studio() {
   const [title, setTitle] = useState("");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"recent" | "oldest">("recent");
   const [location, setLocation] = useState<StudioLocation>();
   const [error, setError] = useState("");
   const recordings = useLiveQuery(() => studioDb.recordings.orderBy("createdAt").reverse().toArray(), []) ?? [];
@@ -29,15 +30,15 @@ export function Studio() {
   }
   return <section className="mx-auto max-w-2xl space-y-6 pb-24">
     <header className="space-y-2"><p className="text-xs uppercase tracking-widest text-muted-foreground">Jardim / Studio</p><h1 className="text-3xl font-semibold tracking-tight">Estúdio.</h1><p className="text-sm text-muted-foreground">Um lugar para guardar sua voz.</p></header>
-    <div className="space-y-4 rounded-3xl border border-border bg-card p-4">
+    <div className="relative space-y-4 overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm"><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/10 to-transparent"/>
       <div className="flex items-center gap-2 text-primary"><AudioLines className="size-5"/><span className="text-xs font-medium uppercase tracking-widest">Nova sessão</span></div>
       <input aria-label="Título da gravação" placeholder="Título opcional" value={title} maxLength={160} onChange={e => setTitle(e.target.value)} className="w-full rounded-xl bg-muted/40 p-3 text-sm"/>
       <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="ghost" size="sm" onClick={locate}><MapPin className="size-4"/>{location ? "Localização adicionada" : "Adicionar localização"}</Button>{location && <Button type="button" variant="ghost" size="sm" onClick={() => setLocation(undefined)}>Remover</Button>}</div>
       <VoiceRecorder onFiles={files => void save(files)} onError={setError} onFallback={() => setError("Microfone indisponível.")}/>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
-    <div className="space-y-3"><h2 className="text-xl font-medium">Minha biblioteca</h2><label className="flex items-center gap-2 rounded-xl border border-border p-3"><Search className="size-4"/><input aria-label="Buscar gravações" placeholder="Buscar pelo título" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm"/></label>
-    {recordings.filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/></article>)}
+    <div className="space-y-3"><div className="flex items-center justify-between gap-2"><div><h2 className="text-xl font-medium">Minha biblioteca</h2><p className="text-xs text-muted-foreground">{recordings.length} gravações · neste dispositivo</p></div><Button type="button" size="sm" variant="ghost" onClick={() => setSort(s => s === "recent" ? "oldest" : "recent")}>{sort === "recent" ? "Recentes" : "Antigas"}</Button></div><label className="flex items-center gap-2 rounded-xl border border-border p-3"><Search className="size-4"/><input aria-label="Buscar gravações" placeholder="Buscar pelo título" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm"/></label>
+    {(sort === "recent" ? recordings : [...recordings].reverse()).filter(r => r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(r => <article key={r.id} className="space-y-2 rounded-2xl border border-border bg-card p-3"><h3 className="font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString("pt-BR")}{r.location ? " · Localização registrada" : ""}</p><MediaPreview attachment={r}/></article>)}
     {!recordings.length && <p className="text-sm text-muted-foreground">Suas gravações aparecerão aqui. Catálogo local neste dispositivo.</p>}</div>
   </section>;
 }
