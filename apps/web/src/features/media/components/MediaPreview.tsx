@@ -1,6 +1,7 @@
 import "photoswipe/style.css";
 import { useEffect, useState } from "react";
 import type { ComposerAttachment } from "../../../utils/composer-store";
+import { draftMediaId } from "../../../utils/composer-cloud-media";
 import { VoicePlayer } from "../../../components/VoicePlayer";
 export function MediaPreview({
   attachment,
@@ -8,6 +9,7 @@ export function MediaPreview({
   attachment: ComposerAttachment;
 }) {
   const [url, setUrl] = useState("");
+  const [identity, setIdentity] = useState<{ blob: Blob; id: string }>();
   const [fallback, setFallback] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -21,6 +23,12 @@ export function MediaPreview({
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [blob]);
+  useEffect(() => {
+    if (!blob.type.startsWith("audio/")) return;
+    let active = true;
+    void draftMediaId(blob).then((id) => { if (active) setIdentity({ blob, id }); }).catch(() => { if (active) setIdentity({ blob, id: attachment.id ?? attachment.name + attachment.lastModified }); });
+    return () => { active = false; };
+  }, [blob, attachment.id, attachment.name, attachment.lastModified]);
   if (failed)
     return (
       <p role="alert" className="rounded bg-muted p-3 text-xs">
@@ -64,10 +72,10 @@ export function MediaPreview({
         className="h-28 w-full rounded-lg bg-black object-contain"
       />
     );
-  if (type.startsWith("audio/"))
+  if (type.startsWith("audio/") && identity?.blob === blob)
     return (
       <VoicePlayer
-        id={attachment.id ?? attachment.name + attachment.lastModified}
+        id={identity.id}
         url={url}
       />
     );
