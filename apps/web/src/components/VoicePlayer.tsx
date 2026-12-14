@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Play, Pause } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { mediaTime } from "../utils/waveform";
@@ -17,6 +17,16 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [pending, setPending] = useState(false);
+  const intent = useRef(0);
+  useEffect(() => {
+    const el = audio.current;
+    return () => {
+      intent.current++;
+      el?.pause();
+      if (activeAudio === el) activeAudio = null;
+    };
+  }, []);
   const [rateIndex, setRateIndex] = useState(0);
   function cycleRate() {
     const next = (rateIndex + 1) % playbackRates.length;
@@ -35,13 +45,26 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
     const el = audio.current;
     if (!el) return;
     setError("");
+    const request = ++intent.current;
+    if (!el.paused || pending) {
+      el.pause();
+      setPending(false);
+      return;
+    }
+    if (activeAudio && activeAudio !== el) activeAudio.pause();
+    activeAudio = el;
+    setPending(true);
     try {
-      if (el.paused) {
-        await el.play();
-        if (result.state === "unavailable") retry();
-      } else el.pause();
-    } catch {
-      setError("Não foi possível reproduzir o áudio.");
+      // Invoke play directly inside the tap, before any asynchronous work.
+      await el.play();
+      if (intent.current !== request) return;
+      if (result.state === "unavailable") retry();
+    } catch (cause) {
+      if (intent.current !== request) return;
+      if (activeAudio === el) activeAudio = null;
+      setError(cause instanceof DOMException && cause.name === "NotAllowedError" ? "O navegador bloqueou a reprodução. Toque para tentar novamente." : "Não foi possível reproduzir o áudio.");
+    } finally {
+      if (intent.current === request) setPending(false);
     }
   }
   function seek(value: number) {
@@ -67,10 +90,11 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onPlay={(event) => {
+        onPlaying={(event) => {
           const current = event.currentTarget;
           if (activeAudio && activeAudio !== current) activeAudio.pause();
           activeAudio = current;
+          setPending(false);
           setPlaying(true);
         }}
         onPause={(event) => {
@@ -89,10 +113,11 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
           variant="outline"
           size="icon"
           className="size-11 shrink-0 rounded-full"
-          aria-label={playing ? "Pausar" : "Reproduzir"}
+          aria-busy={pending}
+          aria-label={playing || pending ? "Pausar" : "Reproduzir"}
           onClick={() => void toggle()}
         >
-          {playing ? <Pause /> : <Play />}
+          {playing || pending ? <Pause /> : <Play />}
         </Button>
         <div className="min-w-0 flex-1">
           <div

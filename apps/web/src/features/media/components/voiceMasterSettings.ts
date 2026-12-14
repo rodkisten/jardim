@@ -1,11 +1,11 @@
-export const masterDefaults = { gain: 6, bass: 2, presence: 1.5, threshold: -20, ratio: 2, attack: 15, release: 150 };
+export const masterDefaults = { gain: 9, bass: 2, presence: 1.5, threshold: -24, ratio: 3, attack: 5, release: 180 };
 export type MasterSettings = typeof masterDefaults;
 export const masterControls = [
-  ["gain", "Ganho", -12, 12, 0.5, "dB"],
+  ["gain", "Ganho", -12, 18, 0.5, "dB"],
   ["bass", "Graves", -6, 6, 0.5, "dB"],
   ["presence", "Presença", -6, 6, 0.5, "dB"],
   ["threshold", "Threshold", -40, -6, 1, "dB"],
-  ["ratio", "Ratio", 1, 4, 0.1, ":1"],
+  ["ratio", "Ratio", 1, 8, 0.1, ":1"],
   ["attack", "Attack", 1, 100, 1, "ms"],
   ["release", "Release", 30, 500, 10, "ms"],
 ] as const;

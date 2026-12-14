@@ -31,11 +31,11 @@ export async function createVoiceStudio(stream: MediaStream, settings: MasterSet
     const gain = context.createGain();
     gain.gain.value = 10 ** (config.gain / 20);
     const guard = context.createDynamicsCompressor();
-    guard.threshold.value = -3;
+    guard.threshold.value = -6;
     guard.knee.value = 0;
-    guard.ratio.value = 12;
-    guard.attack.value = 0.003;
-    guard.release.value = 0.08;
+    guard.ratio.value = 20;
+    guard.attack.value = 0.001;
+    guard.release.value = 0.12;
     const output = context.createMediaStreamDestination();
     output.channelCount = 1;
     source.connect(highpass).connect(bass).connect(presence).connect(compressor).connect(gain).connect(guard).connect(output);
