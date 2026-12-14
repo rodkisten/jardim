@@ -11,7 +11,7 @@ export async function createVoiceStudio(stream: MediaStream, settings: MasterSet
     const source = context.createMediaStreamSource(stream);
     const highpass = context.createBiquadFilter();
     highpass.type = "highpass";
-    highpass.frequency.value = 70;
+    highpass.frequency.value = config.highpass;
     highpass.Q.value = 0.707;
     const bass = context.createBiquadFilter();
     bass.type = "lowshelf";
