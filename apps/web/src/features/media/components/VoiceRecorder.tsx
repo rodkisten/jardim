@@ -4,6 +4,7 @@ import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 import { createNativeVoiceSession } from "./voiceNativeSession";
+import { enhanceRecordedVoice } from "./voiceNeuralFinalize";
 import { createVoiceStudio } from "./voiceStudio";
 import { VoiceMasterControls } from "./VoiceMasterControls";
 import { masterDefaults } from "./voiceMasterSettings";
@@ -50,6 +51,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   const [noise, setNoise] = useState<NoiseMode>("off");
   const [quality, setQuality] = useState(192000);
   const [experimental, setExperimental] = useState(false);
+  const [neuralStrength, setNeuralStrength] = useState(0);
   const [recovered, setRecovered] = useState<
     Awaited<ReturnType<typeof listVoiceDrafts>>
   >([]);
@@ -219,7 +221,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         ).split(";")[0];
         const original = new Blob(chunks, { type });
         const native = !s.cancelled && s.native ? await s.native.finish().catch(() => undefined) : undefined;
-        const blob = native && native.size <= 11 * 1024 * 1024 ? native : original;
+        const captured = native && native.size <= 11 * 1024 * 1024 ? native : original;
+        const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength, quality).catch(() => captured) : captured;
         const outputType = blob.type || type;
         release(s);
         if (!mounted.current) return;
@@ -408,6 +411,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <option value={256000}>256 kbps</option>
         </select>
           </div>
+        {profile !== "music" && <label className="mt-3 flex flex-col gap-1 text-xs">Redução neural · {Math.round(neuralStrength * 100)}%<input type="range" min={0} max={0.7} step={0.05} value={neuralStrength} onChange={(event) => setNeuralStrength(Number(event.target.value))} /></label>}
         {profile === "podcast" && <VoiceMasterControls value={master} onChange={setMaster} />}
         </details>
       </div>

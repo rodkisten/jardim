@@ -1,4 +1,6 @@
 import { wrap, transfer, releaseProxy } from "comlink";
+import { VoiceEncoder } from "./voiceEncoder";
+import { createVoiceMuxer } from "./voiceMuxer";
 import type { NeuralAudioApi } from "./voiceNeural.worker";
 
 /** Offline enhancement only. Keep the original PCM intact on failure. */
