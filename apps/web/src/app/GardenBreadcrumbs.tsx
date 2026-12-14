@@ -1,3 +1,5 @@
+import { useLiveQuery } from "dexie-react-hooks";
+import { studioDb } from "../features/studio/studio-store";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from "lucide-react";
@@ -24,6 +26,7 @@ const labels = {
   "/activity": "Atividades",
   "/vault": "Cofre",
   "/lab": "Laboratório",
+  "/studio": "Studio",
 } as const;
 
 function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
@@ -75,7 +78,14 @@ function FaithBreadcrumbs() {
   );
 }
 
+function StudioBreadcrumbs({pathname}:{pathname:string}) {
+  const id=pathname.slice("/studio/".length);
+  const recording=useLiveQuery(()=>studioDb.recordings.get(id),[id]);
+  return <BreadcrumbTrail label={recording?.title || "Gravação"} studioChild />;
+}
+
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
+  if (pathname.startsWith("/studio/")) return <StudioBreadcrumbs pathname={pathname}/>;
   if (pathname === "/faith") return <FaithBreadcrumbs />;
   if (pathname.startsWith("/memories/"))
     return <MemoryBreadcrumbs pathname={pathname} />;
@@ -126,6 +136,7 @@ function BreadcrumbModuleMenu() {
 function BreadcrumbTrail({
   label,
   memory = false,
+  studioChild = false,
   context,
   faithChild = false,
   faithDate,
@@ -133,6 +144,7 @@ function BreadcrumbTrail({
   faithView,
 }: {
   label?: string;
+  studioChild?: boolean;
   faithChild?: boolean;
   faithDate?: string;
   faithSection?: string;
@@ -157,6 +169,7 @@ function BreadcrumbTrail({
             <span className="hidden sm:inline">Jardim</span>
           </Link>
         </li>
+        {studioChild && <li className="flex shrink-0 items-center gap-2"><ChevronRight aria-hidden="true" className="size-3 opacity-50"/><Link to="/studio" className="transition-colors hover:text-foreground">Studio</Link></li>}
         {faithChild && (
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />

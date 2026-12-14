@@ -193,7 +193,7 @@ export function Shell() {
         )}
       </main>
 
-      {pathname === "/" && (
+      {(pathname === "/" || pathname === "/studio" || pathname.startsWith("/studio/")) && (
         <BottomNavigation pathname={pathname} editing={editing} />
       )}
       <FloatingCreateAction
