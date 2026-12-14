@@ -3,6 +3,22 @@ import { waveform } from "../../../utils/waveform";
 import { cacheMetadata } from "../../../utils/media-cache";
 import { draftMediaId } from "../../../utils/composer-cloud-media";
 
+function rms(pcm: Float32Array) {
+  let sum = 0;
+  for (const sample of pcm) {
+    if (!Number.isFinite(sample)) return NaN;
+    sum += sample * sample;
+  }
+  return Math.sqrt(sum / Math.max(1, pcm.length));
+}
+
+function preservesSignal(original: Float32Array, candidate: Float32Array) {
+  const before = rms(original);
+  const after = rms(candidate);
+  return Number.isFinite(before) && Number.isFinite(after) &&
+    candidate.length > 0 && (before < 0.0001 || after >= before * 0.15);
+}
+
 async function cacheEnhanced(blob: Blob, pcm: Float32Array) {
   try {
     await cacheMetadata(await draftMediaId(blob), { peaks: waveform(pcm, 64), duration: pcm.length / 48000, waveformVersion: 2 });
@@ -18,9 +34,16 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
     if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels !== 1) return original;
     const input = decoded.getChannelData(0);
     const pcm = await enhanceVoicePcm(input, 48000, strength);
-    if (pcm === input) return original;
+    if (pcm === input || !preservesSignal(input, pcm)) return original;
     const encoded = await encodeEnhancedPcm(pcm, bitrate);
-    if (encoded) return await cacheEnhanced(encoded, pcm);
+    if (encoded) {
+      try {
+        const verified = await context.decodeAudioData(await encoded.arrayBuffer());
+        const output = verified.getChannelData(0);
+        if (Math.abs(verified.duration - decoded.duration) < 0.25 && preservesSignal(pcm, output))
+          return await cacheEnhanced(encoded, output);
+      } catch { /* Fall back to PCM rather than publish an unplayable container. */ }
+    }
     if (44 + pcm.length * 2 > 11 * 1024 * 1024) return original;
     // Lossless PCM container avoids a second lossy encoding pass.
     const bytes = new ArrayBuffer(44 + pcm.length * 2);
@@ -33,5 +56,6 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
     tag(36, "data"); view.setUint32(40, pcm.length * 2, true);
     for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, pcm[i])) * 32767), true);
     return await cacheEnhanced(new Blob([bytes], { type: "audio/wav" }), pcm);
-  } finally { await context.close().catch(() => undefined); }
+  } catch { return original; }
+  finally { await context.close().catch(() => undefined); }
 }
