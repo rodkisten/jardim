@@ -222,7 +222,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         const original = new Blob(chunks, { type });
         const native = !s.cancelled && s.native ? await s.native.finish().catch(() => undefined) : undefined;
         const captured = native && native.size <= 11 * 1024 * 1024 ? native : original;
-        const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength).catch(() => captured) : captured;
+        const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength, quality).catch(() => captured) : captured;
         const outputType = blob.type || type;
         release(s);
         if (!mounted.current) return;

@@ -1,8 +1,32 @@
 import { expose, transfer } from "comlink";
+import { VoiceEncoder } from "./voiceEncoder";
+import { createVoiceMuxer } from "./voiceMuxer";
 import { Rnnoise } from "@shiguredo/rnnoise-wasm";
 
 let model: ReturnType<typeof Rnnoise.load> | undefined;
 const api = {
+  async encode(pcm: Float32Array<ArrayBuffer>, bitrate: number): Promise<Blob | undefined> {
+    if (typeof AudioEncoder === "undefined" || !pcm.length || pcm.length > 48000 * 600) return;
+    for (const codec of ["opus", "mp4a.40.2"] as const) {
+      let encoder: VoiceEncoder | undefined;
+      try {
+        const config = { codec, sampleRate: 48000, numberOfChannels: 1, bitrate: Math.max(64000, Math.min(256000, bitrate)) };
+        if (!(await AudioEncoder.isConfigSupported(config)).supported) continue;
+        const muxer = await createVoiceMuxer(codec === "opus" ? "opus" : "aac");
+        let failure: DOMException | undefined;
+        encoder = new VoiceEncoder(config, (chunk, metadata) => muxer.add(chunk, metadata), (error) => { failure = error; });
+        for (let offset = 0; offset < pcm.length; offset += 4800) {
+          if (failure) throw failure;
+          await encoder.push(pcm.slice(offset, offset + 4800));
+        }
+        await encoder.finish();
+        if (failure) throw failure;
+        const blob = await muxer.finish();
+        if (blob.size && blob.size <= 11 * 1024 * 1024) return blob;
+      } catch { /* Try the next supported codec. */ }
+      finally { encoder?.close(); }
+    }
+  },
   async process(pcm: Float32Array<ArrayBuffer>, sampleRate: number, strength: number) {
     if (sampleRate !== 48000 || pcm.length > 48000 * 600 || !Number.isFinite(strength)) throw new Error("Unsupported neural audio input");
     const mix = Math.max(0, Math.min(1, strength));
