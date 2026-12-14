@@ -34,7 +34,7 @@ export function StudioAudioLab({processed,raw}:{processed:Blob;raw?:Blob}){
     {results&&<div className="grid grid-cols-2 gap-2" aria-live="polite">
       {([["Processado",results.processed],["RAW",results.raw]] as const).map(([label,value])=><div key={label} className="space-y-2 rounded-xl bg-muted/30 p-3">
         <p className="text-xs text-muted-foreground">{label}</p>
-        {value?<><p className="text-xl font-semibold tabular-nums">{format(value.lufs)} <span className="text-xs font-normal">LUFS</span></p><p className="text-sm tabular-nums">{format(value.estimatedDbtp)} dBTP estimado</p></>:<p className="text-xs">Indisponível</p>}
+        {value?<><p className="text-xl font-semibold tabular-nums">{format(value.lufs)} <span className="text-xs font-normal">LUFS</span></p><p className="text-sm tabular-nums">{format(value.estimatedDbtp)} dBTP estimado</p><p className="text-xs">Piso P10: {format(value.activity.floorDb ?? NaN)} dBFS</p><p className="text-xs">Contraste P90/P10: {format(value.activity.contrastDb ?? NaN)} dB</p><p className="text-xs">Atividade energética: {format(value.activity.activePercent)}%</p></>:<p className="text-xs">Indisponível</p>}
       </div>)}
       <div className="col-span-2 space-y-3 border-t border-border pt-3">
         <h3 className="text-sm font-medium">Distribuição espectral</h3>
@@ -45,7 +45,7 @@ export function StudioAudioLab({processed,raw}:{processed:Blob;raw?:Blob}){
           <div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:results.processed.spectrum[i]+"%"}}/></div>
         </div>)}
       </div>
-      <p className="col-span-2 text-xs text-muted-foreground">Referência Podcast: −16 LUFS. Pico interpolado 4×, não certificado.</p>
+      <p className="col-span-2 text-xs text-muted-foreground">Atividade e contraste são estimativas energéticas, não VAD neural ou SNR calibrado. Referência Podcast: −16 LUFS. Pico interpolado 4×, não certificado.</p>
     </div>}
   </section>;
 }

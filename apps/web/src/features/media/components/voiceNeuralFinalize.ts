@@ -31,8 +31,12 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
   const context = new AudioContext({ sampleRate: 48000 });
   try {
     const decoded = await context.decodeAudioData(await original.arrayBuffer());
-    if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels !== 1) return original;
-    const input = decoded.getChannelData(0);
+    if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels > 2) return original;
+    const input = new Float32Array(decoded.length);
+    for(let c=0;c<decoded.numberOfChannels;c++){
+      const channel=decoded.getChannelData(c);
+      for(let i=0;i<input.length;i++)input[i]=input[i]!+channel[i]!/decoded.numberOfChannels;
+    }
     let metrics: Record<string, unknown> | undefined;
     let pcm = await enhanceVoicePcm(input, 48000, strength);
     if (!preservesSignal(input, pcm)) pcm = input;
