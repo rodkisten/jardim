@@ -5,6 +5,8 @@ import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 import { createNativeVoiceSession } from "./voiceNativeSession";
 import { createVoiceStudio } from "./voiceStudio";
+import { VoiceMasterControls } from "./VoiceMasterControls";
+import { masterDefaults } from "./voiceMasterSettings";
 import { voiceProfiles, voiceConstraints, type VoiceProfile, type NoiseMode } from "./voiceProfiles";
 
 import {
@@ -43,6 +45,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [profile, setProfile] = useState<VoiceProfile>("studio");
+  const [master, setMaster] = useState(masterDefaults);
   const [noise, setNoise] = useState<NoiseMode>("off");
   const [quality, setQuality] = useState(192000);
   const [experimental, setExperimental] = useState(false);
@@ -121,7 +124,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         "audio/mp4",
         "audio/webm",
       ].find((t) => MediaRecorder.isTypeSupported(t));
-      const studio = profile === "podcast" ? await createVoiceStudio(stream).catch(() => undefined) : undefined;
+      const studio = profile === "podcast" ? await createVoiceStudio(stream, master).catch(() => undefined) : undefined;
       if (!mounted.current) {
         studio?.stream.getTracks().forEach((track) => track.stop());
         void studio?.context.close();
@@ -152,6 +155,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         profile,
         noise,
         mastering: Boolean(studio),
+        master: studio ? master : undefined,
         mime: recorder.mimeType,
         bitrate: recorder.audioBitsPerSecond,
       });
@@ -386,6 +390,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <option value={192000}>192 kbps</option>
           <option value={256000}>256 kbps</option>
         </select>
+        {profile === "podcast" && <VoiceMasterControls value={master} onChange={setMaster} />}
       </div>
     );
   return (
