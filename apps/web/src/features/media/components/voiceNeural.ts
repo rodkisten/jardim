@@ -5,14 +5,14 @@ export async function encodeEnhancedPcm(pcm: Float32Array, bitrate: number) {
   const worker = new Worker(new URL("./voiceNeural.worker.ts", import.meta.url), { type: "module" });
   const remote = wrap<NeuralAudioApi>(worker);
   const copy = new Float32Array(pcm);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   try {
     return await Promise.race([
       remote.encode(transfer(copy, [copy.buffer]), bitrate),
-      new Promise<undefined>((resolve) => { timer = setTimeout(resolve, 30000); }),
+      new Promise<undefined>((resolve) => { timer = window.setTimeout(resolve, 30000); }),
     ]);
   } catch { return undefined; }
-  finally { clearTimeout(timer); remote[releaseProxy](); worker.terminate(); }
+  finally { window.clearTimeout(timer); remote[releaseProxy](); worker.terminate(); }
 }
 
 /** Offline enhancement only. Keep the original PCM intact on failure. */
@@ -21,16 +21,16 @@ export async function enhanceVoicePcm(input: Float32Array, sampleRate: number, s
   const worker = new Worker(new URL("./voiceNeural.worker.ts", import.meta.url), { type: "module" });
   const remote = wrap<NeuralAudioApi>(worker);
   const copy = new Float32Array(input);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   try {
     return await Promise.race([
       remote.process(transfer(copy, [copy.buffer]), sampleRate, strength),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Neural processing timeout")), 60000); }),
+      new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error("Neural processing timeout")), 60000); }),
     ]);
   } catch {
     return input;
   } finally {
-    clearTimeout(timer);
+    window.clearTimeout(timer);
     remote[releaseProxy]();
     worker.terminate();
   }
