@@ -5,6 +5,7 @@ import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 import { createNativeVoiceSession } from "./voiceNativeSession";
 import { createVoiceStudio } from "./voiceStudio";
+import { voiceProfiles, voiceConstraints, type VoiceProfile, type NoiseMode } from "./voiceProfiles";
 
 import {
   saveVoiceDraft,
@@ -41,6 +42,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
   >("idle");
   const [seconds, setSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
+  const [profile, setProfile] = useState<VoiceProfile>("studio");
+  const [noise, setNoise] = useState<NoiseMode>("off");
   const [quality, setQuality] = useState(192000);
   const [experimental, setExperimental] = useState(false);
   const [recovered, setRecovered] = useState<
@@ -106,13 +109,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: { ideal: 1 },
-          sampleRate: { ideal: 48000 },
-          echoCancellation: { ideal: false },
-          noiseSuppression: { ideal: false },
-          autoGainControl: { ideal: false },
-        },
+        audio: voiceConstraints(profile, noise),
       });
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
@@ -124,7 +121,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         "audio/mp4",
         "audio/webm",
       ].find((t) => MediaRecorder.isTypeSupported(t));
-      const studio = await createVoiceStudio(stream).catch(() => undefined);
+      const studio = profile === "podcast" ? await createVoiceStudio(stream).catch(() => undefined) : undefined;
       if (!mounted.current) {
         studio?.stream.getTracks().forEach((track) => track.stop());
         void studio?.context.close();
@@ -152,6 +149,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         echoCancellation: settings?.echoCancellation,
         noiseSuppression: settings?.noiseSuppression,
         autoGainControl: settings?.autoGainControl,
+        profile,
+        noise,
         mastering: Boolean(studio),
         mime: recorder.mimeType,
         bitrate: recorder.audioBitsPerSecond,
@@ -222,7 +221,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
             ),
           ]);
       };
-      if (experimental) {
+      // The native encoder currently accepts mono PCM only.
+      if (experimental && profile !== "music") {
         try {
           const context = s.context ?? new AudioContext();
           s.context = context;
@@ -360,8 +360,19 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         >
           <Mic className="size-4" /> Gravar áudio
         </Button>
+        <div className="flex basis-full flex-wrap gap-1" role="group" aria-label="Perfil de áudio">
+          {(Object.keys(voiceProfiles) as VoiceProfile[]).map((mode) => (
+            <Button key={mode} type="button" size="sm" variant={profile === mode ? "default" : "outline"} aria-pressed={profile === mode} onClick={() => { setProfile(mode); setQuality(voiceProfiles[mode].bitrate); }}>
+              {voiceProfiles[mode].label}
+            </Button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={noise === "browser"} onChange={(e) => setNoise(e.target.checked ? "browser" : "off")} />
+          Redução de ruído do dispositivo
+        </label>
         <label className="flex items-center gap-1 text-xs">
-          <input type="checkbox" checked={experimental} onChange={(e) => setExperimental(e.target.checked)} />
+          <input type="checkbox" disabled={profile === "music"} checked={experimental && profile !== "music"} onChange={(e) => setExperimental(e.target.checked)} />
           WebCodecs (experimental)
         </label>
         <select
@@ -373,6 +384,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <option value={64000}>64 kbps</option>
           <option value={128000}>128 kbps</option>
           <option value={192000}>192 kbps</option>
+          <option value={256000}>256 kbps</option>
         </select>
       </div>
     );
