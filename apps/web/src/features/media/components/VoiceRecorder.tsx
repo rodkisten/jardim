@@ -4,6 +4,7 @@ import { Button } from "@rodkisten/girassol/react";
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { setUpdateBlocker } from "../../../utils/update-guard";
 import { createNativeVoiceSession } from "./voiceNativeSession";
+import { cacheCapturedWaveform } from "./voiceCapturedWaveform";
 import { enhanceRecordedVoice } from "./voiceNeuralFinalize";
 import { createVoiceStudio } from "./voiceStudio";
 import { VoiceMasterControls } from "./VoiceMasterControls";
@@ -228,6 +229,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         const captured = native && native.size <= 11 * 1024 * 1024 ? native : original;
         const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength, quality).catch(() => captured) : captured;
         const outputType = blob.type || type;
+        if (!s.cancelled && blob === captured) await cacheCapturedWaveform(blob, envelope).catch(() => undefined);
         release(s);
         if (!mounted.current) return;
         if (s.cancelled)
