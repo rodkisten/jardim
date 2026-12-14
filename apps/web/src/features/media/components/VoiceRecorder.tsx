@@ -402,16 +402,15 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
   if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
-        {diagnostics && <div className="basis-full space-y-2 rounded-xl border border-border p-3">
-          <p className="text-sm font-medium">Exportar diagnóstico da última gravação</p>
+        {diagnostics && <details className="basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Diagnóstico da última gravação</summary><div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={!diagnostics.raw.size} onClick={() => downloadVoiceDiagnostic(diagnostics.raw, diagnostics.id + "-raw." + audioExtension(diagnostics.raw))}>Baixar RAW</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => downloadVoiceDiagnostic(diagnostics.processed, diagnostics.id + "-processed." + audioExtension(diagnostics.processed))}>Baixar processado</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => downloadVoiceDiagnostic(new Blob([JSON.stringify(diagnostics.settings, null, 2)], { type: "application/json" }), diagnostics.id + "-settings.json")}>Configurações JSON</Button>
           </div>
           <p className="text-xs text-muted-foreground">RAW anterior ao DSP do Jardim, mas sujeito aos ajustes do microfone do navegador.</p>
-        </div>}
-        {recovered.map((draft) => (
+        </div></details>}
+        {recovered.length > 0 && <details className="basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Gravações recuperáveis ({recovered.length})</summary><div className="mt-3 space-y-2">{recovered.map((draft) => (
           <div
             key={draft.id}
             className="basis-full rounded border border-border p-2 text-sm"
@@ -442,7 +441,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
               Excluir cópia local
             </Button>
           </div>
-        ))}
+        ))}</div></details>}
         <Button
           type="button"
           variant="outline"
