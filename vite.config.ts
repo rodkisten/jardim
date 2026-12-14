@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import "./tooling/pwa-icons.mjs";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
+import { rustrakBuildOptions } from "./tooling/rustrak.config.mjs";
 import { VitePWA } from "vite-plugin-pwa";
 import {
   collectRadiusTokens,
@@ -46,17 +47,8 @@ function lightningSmoothCornersPlugin(): Plugin {
   };
 }
 
-const uploadSourceMaps = process.env.RUSTRAK_UPLOAD_SOURCEMAPS === "1";
-const authToken = process.env.SENTRY_AUTH_TOKEN;
-const clientId = process.env.CF_ACCESS_CLIENT_ID;
-const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
-
-if (
-  uploadSourceMaps &&
-  (!authToken || !clientId || !clientSecret || !process.env.VITE_APP_RELEASE)
-) {
-  throw new Error("Missing Rustrak source map upload configuration");
-}
+const rustrakOptions = rustrakBuildOptions();
+const uploadSourceMaps = Boolean(rustrakOptions);
 
 export default defineConfig({
   root: fileURLToPath(new URL("./apps/web", import.meta.url)),
@@ -111,26 +103,10 @@ export default defineConfig({
       },
     }),
 
-    ...(uploadSourceMaps
+    ...(rustrakOptions
       ? [
           sentryVitePlugin({
-            url: "https://errors.migos.club",
-            org: "rustrak",
-            project: "jardim",
-            authToken,
-
-            headers: {
-              "CF-Access-Client-Id": clientId!,
-              "CF-Access-Client-Secret": clientSecret!,
-            },
-
-            telemetry: false,
-
-            release: {
-              name: process.env.VITE_APP_RELEASE,
-              create: false,
-              finalize: false,
-            },
+            ...rustrakOptions,
 
             sourcemaps: {
               delete: true,
