@@ -2,9 +2,15 @@ import { expose, transfer } from "comlink";
 import { VoiceEncoder } from "./voiceEncoder";
 import { createVoiceMuxer } from "./voiceMuxer";
 import { Rnnoise } from "@shiguredo/rnnoise-wasm";
+import { normalizeVoiceLoudness } from "./voiceLoudness";
 
 let model: ReturnType<typeof Rnnoise.load> | undefined;
 const api = {
+  normalize(pcm: Float32Array<ArrayBuffer>) {
+    if (pcm.length > 48000 * 600) throw new Error("Audio exceeds processing budget");
+    const metrics = normalizeVoiceLoudness(pcm);
+    return transfer({pcm, metrics}, [pcm.buffer]);
+  },
   async encode(pcm: Float32Array<ArrayBuffer>, bitrate: number): Promise<Blob | undefined> {
     if (typeof AudioEncoder === "undefined" || !pcm.length || pcm.length > 48000 * 600) return;
     for (const codec of ["opus", "mp4a.40.2"] as const) {

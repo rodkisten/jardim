@@ -263,7 +263,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
         const raw = studio ? new Blob(rawChunks, { type: s.rawRecorder?.mimeType.split(";")[0] || type }) : original;
         const native = !s.cancelled && s.native ? await s.native.finish().catch(() => undefined) : undefined;
         const captured = native && native.size <= 11 * 1024 * 1024 ? native : original;
-        const blob = !s.cancelled && profile !== "music" && neuralStrength > 0 ? await enhanceRecordedVoice(captured, neuralStrength, quality).catch(() => captured) : captured;
+        let loudness: Record<string, unknown> | undefined;
+        const blob = !s.cancelled && profile !== "music" && (neuralStrength > 0 || profile === "podcast") ? await enhanceRecordedVoice(captured, neuralStrength, quality, profile === "podcast", metrics => { loudness = metrics; }).catch(() => captured) : captured;
         const outputType = blob.type || type;
         if (!s.cancelled && blob === captured) await cacheCapturedWaveform(blob, envelope).catch(() => undefined);
         release(s);
@@ -280,7 +281,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
             masteringApplied: Boolean(studio), master: { ...master }, captureSettings,
             rawStage: "microphone stream after browser capture processing", rawMime: raw.type,
             processedMime: blob.type, rawBytes: raw.size, processedBytes: blob.size,
-            neuralOutputUsed: blob !== captured, createdAt: new Date().toISOString(),
+            loudness: blob !== captured ? loudness : undefined, offlineOutputUsed: blob !== captured, neuralOutputUsed: neuralStrength > 0 && blob !== captured, createdAt: new Date().toISOString(),
           } };
           setDiagnostics(diagnostic);
           try {

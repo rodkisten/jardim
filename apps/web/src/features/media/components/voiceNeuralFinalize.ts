@@ -1,4 +1,4 @@
-import { enhanceVoicePcm, encodeEnhancedPcm } from "./voiceNeural";
+import { enhanceVoicePcm, encodeEnhancedPcm, normalizeVoicePcm } from "./voiceNeural";
 import { waveform } from "../../../utils/waveform";
 import { cacheMetadata } from "../../../utils/media-cache";
 import { draftMediaId } from "../../../utils/composer-cloud-media";
@@ -26,15 +26,23 @@ async function cacheEnhanced(blob: Blob, pcm: Float32Array) {
   return blob;
 }
 
-export async function enhanceRecordedVoice(original: Blob, strength: number, bitrate: number): Promise<Blob> {
-  if (!strength || original.size > 11 * 1024 * 1024) return original;
+export async function enhanceRecordedVoice(original: Blob, strength: number, bitrate: number, normalize = false, onMetrics?: (metrics: Record<string, unknown>) => void): Promise<Blob> {
+  if ((!strength && !normalize) || original.size > 11 * 1024 * 1024) return original;
   const context = new AudioContext({ sampleRate: 48000 });
   try {
     const decoded = await context.decodeAudioData(await original.arrayBuffer());
     if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels !== 1) return original;
     const input = decoded.getChannelData(0);
-    const pcm = await enhanceVoicePcm(input, 48000, strength);
-    if (pcm === input || !preservesSignal(input, pcm)) return original;
+    let pcm = await enhanceVoicePcm(input, 48000, strength);
+    if (!preservesSignal(input, pcm)) pcm = input;
+    if (normalize) {
+      const result = await normalizeVoicePcm(pcm);
+      if (result && preservesSignal(input,result.pcm)) {
+        pcm = result.pcm;
+        onMetrics?.({...result.metrics, stage:"pre-encode", target:-16, peakType:"sample"});
+      }
+    }
+    if (pcm === input) return original;
     const encoded = await encodeEnhancedPcm(pcm, bitrate);
     if (encoded) {
       try {
