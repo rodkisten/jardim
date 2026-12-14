@@ -1,10 +1,11 @@
+import {adaptiveVoiceGain} from "./voiceAdaptiveGain";
 import {sanitizeMaster,type MasterSettings} from "./voiceMasterSettings";
-/** Offline equivalent of the static live mastering stages. AGC is handled separately. */
+/** Offline equivalent of the static live mastering stages. Adaptive gain precedes the static filters. */
 export async function offlineMaster(input:Float32Array,settings:MasterSettings){
   const config=sanitizeMaster(settings);
   const ctx=new OfflineAudioContext(1,input.length,48000);
   const buffer=ctx.createBuffer(1,input.length,48000);
-  buffer.copyToChannel(new Float32Array(input),0);
+  buffer.copyToChannel(adaptiveVoiceGain(input,config.agcTarget,config.agcMax),0);
   const source=ctx.createBufferSource();source.buffer=buffer;
   const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=config.highpass;hp.Q.value=.707;
   const bass=ctx.createBiquadFilter();bass.type="lowshelf";bass.frequency.value=180;bass.gain.value=config.bass;

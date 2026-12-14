@@ -28,7 +28,7 @@ export function StudioMasterLab({id,raw,processed}:{id:string;raw?:Blob;processe
     <Preview blob={processed} label="Master original"/>
     <div className="flex flex-wrap gap-2">{[0,15,25,35,50].map(n=><button key={n} type="button" disabled={busy} aria-pressed={strength===n} className={strength===n?"rounded-lg bg-primary px-3 py-2 text-primary-foreground":"rounded-lg border px-3 py-2"} onClick={()=>setStrength(n)}>{n}%</button>)}</div>
     <details className="space-y-3"><summary className="cursor-pointer text-sm">Equalização e dinâmica</summary>
-      {masterControls.filter(([key])=>key!=="agcTarget"&&key!=="agcMax").map(([key,label,min,max,step,unit])=><label key={key} className="block space-y-1 text-xs"><span className="flex justify-between"><span>{label}</span><span>{master[key]} {unit}</span></span><input className="w-full accent-primary" type="range" min={min} max={max} step={step} value={master[key]} disabled={busy} onChange={e=>setMaster(prev=>({...prev,[key]:Number(e.target.value)}))}/></label>)}
+      {masterControls.map(([key,label,min,max,step,unit])=><label key={key} className="block space-y-1 text-xs"><span className="flex justify-between"><span>{label}</span><span>{master[key]} {unit}</span></span><input className="w-full accent-primary" type="range" min={min} max={max} step={step} value={master[key]} disabled={busy} onChange={e=>setMaster(prev=>({...prev,[key]:Number(e.target.value)}))}/></label>)}
       <button type="button" disabled={busy} className="text-xs" onClick={()=>setMaster({...masterDefaults})}>Restaurar padrão</button>
     </details>
     <button type="button" disabled={busy||!raw?.size||versions.length>=10} className="rounded-lg border px-3 py-2 text-sm" onClick={async()=>{
