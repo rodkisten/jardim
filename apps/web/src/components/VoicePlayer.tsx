@@ -7,11 +7,13 @@ import { useVoiceWaveform } from "../hooks/useVoiceWaveform";
 const playbackRates = [1, 1.25, 1.5, 2] as const;
 let activeAudio: HTMLAudioElement | null = null;
 
-export function VoicePlayer({ id, url }: { id: string; url: string }) {
-  return <VoicePlayback key={JSON.stringify([id, url])} id={id} url={url} />;
+export function VoicePlayer({ id, url, variant = "compact" }: { id: string; url: string; variant?: "compact" | "standard" | "immersive" }) {
+  return <VoicePlayback key={JSON.stringify([id, url])} id={id} url={url} variant={variant} />;
 }
 
-function VoicePlayback({ id, url }: { id: string; url: string }) {
+function VoicePlayback({ id, url, variant }: { id: string; url: string; variant: "compact" | "standard" | "immersive" }) {
+  const [scrubbing, setScrubbing] = useState(false);
+  const immersive = variant === "immersive";
   const audio = useRef<HTMLAudioElement>(null);
   const { result, retry } = useVoiceWaveform(id, url);
   const [time, setTime] = useState(0);
@@ -126,13 +128,13 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
         </Button>
         <div className="min-w-0 flex-1">
           <div
-            className="relative flex h-8 items-center rounded-md focus-within:ring-2 focus-within:ring-ring"
+            className={"relative flex items-center rounded-md focus-within:ring-2 focus-within:ring-ring " + (immersive ? "h-32" : variant === "standard" ? "h-14" : "h-8")}
             data-waveform-state={result.state}
           >
             {result.state === "ready" && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-between gap-px"
+                className={"pointer-events-none absolute inset-0 flex justify-between gap-px " + (immersive ? "items-end bottom-1/3" : "items-center")}
               >
                 {result.peaks.map((peak, index) => (
                   <span
@@ -148,6 +150,8 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
                 ))}
               </div>
             )}
+            {immersive && result.state === "ready" && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-1/3 items-start justify-between gap-px" style={{maskImage:"linear-gradient(to bottom, black, transparent)",filter:"blur(0.6px)"}}>{result.peaks.map((peak,index) => <span key={index} className={"min-w-0 flex-1 max-w-[2px] rounded-full opacity-40 " + (index / result.peaks.length < progress ? "bg-primary" : "bg-muted-foreground")} style={{height:Math.max(4,peak*95)+"%"}}/>)}</div>}
+            {scrubbing && total > 0 && <span aria-hidden="true" className="pointer-events-none absolute -top-7 z-10 rounded-lg bg-primary px-2 py-1 text-xs font-medium tabular-nums text-primary-foreground shadow-sm" style={{left: "clamp(24px, " + progress*100 + "%, calc(100% - 24px))",transform:"translateX(-50%)"}}>{mediaTime(time)}</span>}
             <input
               aria-label="Posição do áudio"
               aria-valuetext={mediaTime(time) + " de " + mediaTime(total)}
@@ -165,6 +169,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
                       event.preventDefault();
                       event.currentTarget.focus({ preventScroll: true });
                       event.currentTarget.setPointerCapture(event.pointerId);
+                      setScrubbing(true);
                       seekPointer(event);
                     }
                   : undefined
@@ -179,6 +184,9 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
                     }
                   : undefined
               }
+              onPointerUp={() => setScrubbing(false)}
+              onPointerCancel={() => setScrubbing(false)}
+              onLostPointerCapture={() => setScrubbing(false)}
               className={
                 result.state === "ready"
                   ? "absolute inset-0 h-full w-full cursor-pointer touch-none opacity-0"
