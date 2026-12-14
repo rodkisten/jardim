@@ -194,6 +194,22 @@ function safeFunctionName(value?: string) {
     : undefined;
 }
 
+// Preserve only build-generated executable paths and debug identifiers.
+function safeCodePath(value?: string) {
+  return value && /^(?:(?:app|file):\/\/\/)?(?:dist\/)?(?:worker|index)\.js$/.test(value)
+    ? value
+    : undefined;
+}
+
+function safeDebugImages(event: ErrorEvent) {
+  return event.debug_meta?.images?.flatMap((image) => {
+    if (image.type !== "sourcemap") return [];
+    const codeFile = safeCodePath(image.code_file);
+    if (!codeFile || !requestIdPattern.test(image.debug_id ?? "")) return [];
+    return [{ type: "sourcemap" as const, code_file: codeFile, debug_id: image.debug_id }];
+  });
+}
+
 export function createEventFilter(now = Date.now) {
   let windowStart = 0;
   let sent = 0;
@@ -227,11 +243,8 @@ export function createEventFilter(now = Date.now) {
       stacktrace: {
         frames: value.stacktrace?.frames?.map((frame) => ({
           // Keep only executable locations; no source context, locals or URLs.
-          filename: /^(?:(?:app|file):\/\/\/)?(?:dist\/)?(?:worker|index)\.js$/.test(
-            frame.filename ?? "",
-          )
-            ? frame.filename
-            : undefined,
+          filename: safeCodePath(frame.filename),
+          abs_path: safeCodePath(frame.abs_path),
           function: safeFunctionName(frame.function),
           lineno: frame.lineno,
           colno: frame.colno,
@@ -240,12 +253,15 @@ export function createEventFilter(now = Date.now) {
       },
     }));
 
+    const debugImages = safeDebugImages(event);
+
     // Build an allowlisted event instead of trying to redact arbitrary personal data.
     return {
       type: event.type,
       event_id: event.event_id,
       timestamp: event.timestamp,
       platform: "javascript",
+      ...(debugImages?.length ? { debug_meta: { images: debugImages } } : {}),
       level: "error",
       environment: "production",
       release: releasePattern.test(event.release ?? "")
