@@ -6,6 +6,7 @@ import {
   Activity,
   Settings,
   Ellipsis,
+  RefreshCw,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { ReaderNavigation } from "./ReaderNavigation";
@@ -53,6 +54,7 @@ export function AppHeader({
       >
         <InboxIcon className="size-5" />
       </Link>
+      <button type="button" aria-label="Verificar atualização do Jardim" title="Atualizar Jardim" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted" onClick={() => window.dispatchEvent(new Event("jardim:check-update"))}><RefreshCw className="size-4"/></button>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button

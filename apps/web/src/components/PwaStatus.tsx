@@ -19,6 +19,18 @@ export function PwaStatus() {
         .then((registration) => registration?.update())
         .catch(() => undefined);
     };
+    const manualUpdate = async () => {
+      if (hasUpdateBlockers()) { window.alert("Aguarde a gravação ou o rascunho ser salvo antes de atualizar."); return; }
+      if (!navigator.onLine) { window.alert("Sem conexão para verificar atualizações."); return; }
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if (!registration) { window.location.reload(); return; }
+        await registration.update();
+        if (registration.waiting || registration.installing) setUpdate(true);
+        else window.alert("Nenhuma nova versão detectada.");
+      } catch { window.alert("Não foi possível verificar atualizações. Tente novamente."); }
+    };
+    window.addEventListener("jardim:check-update", manualUpdate);
     const updateTimer = window.setInterval(checkUpdate, 60000);
     document.addEventListener("visibilitychange", checkUpdate);
     window.addEventListener("online", online);
@@ -39,6 +51,7 @@ export function PwaStatus() {
       setApply(() => fn);
     }
     return () => {
+      window.removeEventListener("jardim:check-update", manualUpdate);
       window.clearInterval(updateTimer);
       document.removeEventListener("visibilitychange", checkUpdate);
       window.removeEventListener("online", online);
