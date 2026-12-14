@@ -1091,9 +1091,9 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
       if (response.status >= 500 && !reportedFailure) {
         reportFailure(
           "response",
-          new Error("Worker returned HTTP 5xx"),
+          new Error(`Worker returned HTTP ${response.status}`),
           requestId,
-          requestContext,
+          { ...requestContext, http_status: String(response.status) },
         );
       }
       const result = new Response(response.body, response);

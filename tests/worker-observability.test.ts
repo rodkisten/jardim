@@ -179,6 +179,18 @@ it("preserves fixed diagnostic phrases, error types and executable function name
   expect(JSON.stringify(event)).not.toContain("private-note");
 });
 
+it("groups response failures by safe route and HTTP status", () => {
+  const event = createEventFilter()({
+    type: undefined,
+    tags: { source: "response", route: "/v2/tweet-preview", http_status: "502", secret: "private" },
+    exception: { values: [{ value: "Worker returned HTTP 502" }] },
+  });
+  expect(event?.fingerprint).toEqual(["worker-response", "/v2/tweet-preview", "502"]);
+  expect(event?.tags?.http_status).toBe("502");
+  expect(event?.exception?.values?.[0]?.value).toBe("Worker returned HTTP 502");
+  expect(JSON.stringify(event)).not.toContain("private");
+});
+
 it("captures only static route labels, method and validated inbound trace IDs", () => {
   const trace = "a".repeat(32);
   const context = requestDiagnostics(

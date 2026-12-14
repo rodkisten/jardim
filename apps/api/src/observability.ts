@@ -76,7 +76,7 @@ const publicRouteLabels = new Set([
 ]);
 const httpMethods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const traceIdPattern = /^(?!0{32}$)[a-f0-9]{32}$/;
-type RequestContext = { route: string; method: string; trace_id?: string };
+type RequestContext = { route: string; method: string; trace_id?: string; http_status?: string };
 
 // Static labels only; never send a path parameter, query, cookie, or body.
 export function requestDiagnostics(request: Request): RequestContext {
@@ -105,7 +105,9 @@ function safeRequestTags(tags: Record<string, unknown> | undefined): Record<stri
   const route = tags?.route;
   const method = tags?.method;
   const traceId = tags?.trace_id;
+  const status = tags?.http_status;
   return {
+    ...(typeof status === "string" && /^5[0-9]{2}$/.test(status) ? { http_status: status } : {}),
     ...(typeof route === "string" && publicRouteLabels.has(route) ? { route } : {}),
     ...(typeof method === "string" && httpMethods.has(method) ? { method } : {}),
     ...(typeof traceId === "string" && traceIdPattern.test(traceId) ? { trace_id: traceId } : {}),
@@ -179,6 +181,7 @@ const safeMessages = new Set([
 
 function diagnosticMessage(value: string | undefined, source: Failure): string {
   if (value && safeMessages.has(value)) return value;
+  if (source === "response" && /^Worker returned HTTP 5[0-9]{2}$/.test(value ?? "")) return value!;
   if (/^(?:Cannot read properties of (?:undefined|null)|undefined is not an object|null is not an object)/.test(value ?? "")) {
     return "Cannot access property on null or undefined";
   }
@@ -269,7 +272,9 @@ export function createEventFilter(now = Date.now) {
         : undefined,
       exception: exception ? { values: exception } : undefined,
       message: exception?.length ? undefined : "Worker failure: " + source,
-      fingerprint: exception?.some((value) => value.stacktrace.frames?.length)
+      fingerprint: source === "response"
+        ? ["worker-response", safeRequestTags(event.tags).route ?? "unknown", safeRequestTags(event.tags).http_status ?? "unknown"]
+        : exception?.some((value) => value.stacktrace.frames?.length)
         ? ["{{ default }}", source]
         : ["worker", source],
       tags: {
