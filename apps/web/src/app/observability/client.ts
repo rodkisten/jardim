@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/react";
 import { safeStackFrames } from "./stack";
 
-type ErrorSource = "react" | "window" | "promise";
+type ErrorSource = "react" | "window" | "promise" | "diary.publish";
+export type PublicationStage = "flushDraft" | "saveComposer" | "prepareMemoryInput" | "db.plant" | "clearComposer" | "onPublished";
 
 const ALLOWED_ERRORS = new Set([
   "Error",
@@ -11,6 +12,15 @@ const ALLOWED_ERRORS = new Set([
   "SyntaxError",
   "URIError",
   "AggregateError",
+  "NotFoundError",
+  "InvalidStateError",
+  "TransactionInactiveError",
+  "AbortError",
+  "QuotaExceededError",
+  "DataError",
+  "ConstraintError",
+  "DatabaseClosedError",
+  "SchemaError",
 ]);
 
 const recent = new Map<string, number>();
@@ -40,7 +50,7 @@ function sanitizeMessage(error: unknown): string {
     .slice(0, 200);
 }
 
-export function captureError(error: unknown, source: ErrorSource) {
+export function captureError(error: unknown, source: ErrorSource, stage?: PublicationStage) {
   if (!initialized) return;
 
   try {
@@ -49,13 +59,14 @@ export function captureError(error: unknown, source: ErrorSource) {
         ? error.name
         : "Error";
 
-    const message = sanitizeMessage(error);
+    const message = source === "diary.publish" ? `${name} during ${stage ?? "unknown"}` : sanitizeMessage(error);
     const frames = safeStackFrames(error, window.location.origin);
 
     // O Sentry espera os frames em ordem reversa (o último item é o ponto exato da falha).
     const top = frames.at(-1);
     const fingerprint = [
       source,
+      stage ?? "",
       name,
       top?.filename ?? "unknown",
       top?.lineno ?? 0,
@@ -82,6 +93,7 @@ export function captureError(error: unknown, source: ErrorSource) {
       level: "error",
       message: `${name} (${source}): ${message}`,
       fingerprint: [fingerprint],
+      tags: { service: "jardim-web", source, ...(stage ? { stage, feature: "diary", operation: "publish" } : {}) },
       exception: {
         values: [
           {
@@ -136,6 +148,7 @@ export function initializeErrorReporting() {
           level: event.level,
           message: event.message,
           fingerprint: event.fingerprint,
+          tags: event.tags ? Object.fromEntries(Object.entries(event.tags).filter(([key]) => ["service", "source", "stage", "feature", "operation"].includes(key))) : undefined,
           exception: event.exception,
           debug_meta: event.debug_meta,
         };

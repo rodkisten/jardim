@@ -11,6 +11,7 @@ import {
   setUpdateBlocker,
   hasMarkdownBlockers,
 } from "../../../utils/update-guard";
+import { captureError, type PublicationStage } from "../../../app/observability/client";
 import { prepareMemoryInput } from "../lib/prepare-memory-input";
 
 type PublicationOptions = {
@@ -89,6 +90,7 @@ export function useDiaryPublication({
     setUpdateBlocker("composer-submit", true);
     setError("");
     const value = current.current;
+    let stage: PublicationStage = "flushDraft";
     try {
       // A durable revision is required before publishing so interrupted retries share an identity.
       await flushDraft();
@@ -97,6 +99,7 @@ export function useDiaryPublication({
           "O rascunho mudou durante o salvamento. Publique novamente.",
         );
       }
+      stage = "saveComposer";
       if (!revision.current)
         revision.current = await saveComposer(
           value,
@@ -104,7 +107,9 @@ export function useDiaryPublication({
           revision.current,
         );
       const publishedRevision = revision.current;
+      stage = "prepareMemoryInput";
       const input = prepareMemoryInput(value);
+      stage = "db.plant";
       await db.plant(
         input,
         value.attachments.map(({ blob, name, id, original, originalName }) => ({
@@ -121,6 +126,7 @@ export function useDiaryPublication({
           "A versão anterior foi publicada. As alterações recentes foram preservadas.",
         );
       }
+      stage = "clearComposer";
       await clearComposer(undefined, publishedRevision);
       if (current.current !== value) return;
       dirty.current = false;
@@ -131,8 +137,10 @@ export function useDiaryPublication({
         /* Legacy draft cleanup is best effort. */
       }
       setUpdateBlocker("composer", false);
+      stage = "onPublished";
       await onPublished();
     } catch (e) {
+      captureError(e, "diary.publish", stage);
       setError(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       publishing.current = false;
