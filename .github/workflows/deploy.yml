@@ -95,6 +95,23 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare final Worker artifacts
+        shell: bash
+        run: bash tooling/prepare-worker-release.sh
+
+      - name: Upload final Worker source maps
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          SENTRY_URL: https://errors.migos.club
+          SENTRY_ORG: rustrak
+          SENTRY_PROJECT: jardim
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --package=@sentry/cli@4.8.0 dlx sentry-cli --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" sourcemaps upload --org rustrak --project jardim --release "$GITHUB_SHA" dist/worker-release
+
       - name: Apply additive D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -124,7 +141,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$RUSTRAK_DSN"
-          pnpm exec wrangler deploy --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
+          (cd dist/worker-release && sha256sum -c SHA256SUMS)
+          pnpm exec wrangler deploy "$PWD/dist/worker-release/worker.js" --config "$PWD/wrangler.jsonc" --no-bundle --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
 
       - name: Deployment summary
         if: success() && steps.freshness.outputs.skip != 'true'
