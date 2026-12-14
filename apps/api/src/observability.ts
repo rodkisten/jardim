@@ -199,7 +199,7 @@ function safeFunctionName(value?: string) {
 
 // Preserve only build-generated executable paths and debug identifiers.
 function safeCodePath(value?: string) {
-  return value && /^(?:(?:app|file):\/\/\/)?(?:dist\/)?(?:worker|index)\.js$/.test(value)
+  return value && /^(?:(?:app|file):\/\/\/|\.\/|\/)?(?:dist\/(?:worker-release\/)?)?(?:worker|index)\.js$/.test(value)
     ? value
     : undefined;
 }

@@ -179,6 +179,23 @@ it("preserves fixed diagnostic phrases, error types and executable function name
   expect(JSON.stringify(event)).not.toContain("private-note");
 });
 
+it("retains matching safe Worker debug images without exporting private paths", () => {
+  const event = createEventFilter()({
+    type: undefined,
+    debug_meta: { images: [
+      { type: "sourcemap", code_file: "./worker.js", debug_id: requestId },
+      { type: "sourcemap", code_file: "/dist/worker-release/worker.js", debug_id: requestId },
+      { type: "sourcemap", code_file: "https://example.com/private/worker.js", debug_id: requestId },
+    ] },
+    exception: { values: [{ stacktrace: { frames: [
+      { filename: "./worker.js", abs_path: "./worker.js", lineno: 12, colno: 4 },
+    ] } }] },
+  });
+  expect(event?.debug_meta?.images).toHaveLength(2);
+  expect(event?.exception?.values?.[0]?.stacktrace?.frames?.[0]?.abs_path).toBe("./worker.js");
+  expect(JSON.stringify(event)).not.toContain("private");
+});
+
 it("groups response failures by safe route and HTTP status", () => {
   const event = createEventFilter()({
     type: undefined,
