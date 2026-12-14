@@ -45,13 +45,42 @@ export function estimatedPeak(pcm: Float32Array) {
   return peak;
 }
 
-/** Peak-constrained gain using interpolated peak estimate. Never boosts silence. */
+/** Offline lookahead limiter with a monotonic peak deque and smooth release. */
+export function limitVoicePeaks(pcm: Float32Array, ceiling=10**(-2/20)) {
+  const lookahead=240, release=Math.exp(-1/5760);
+  const deque=new Int32Array(lookahead+2);
+  let head=0,tail=0,gain=1,minGain=1;
+  const capacity=deque.length;
+  for(let i=0,j=0;i<pcm.length;i++){
+    while(head!==tail&&deque[head]!<i)head=(head+1)%capacity;
+    while(j<pcm.length&&j<=i+lookahead){
+      while(head!==tail){
+        const last=(tail+capacity-1)%capacity;
+        if(Math.abs(pcm[deque[last]!]!)>Math.abs(pcm[j]!))break;
+        tail=last;
+      }
+      deque[tail]=j++;tail=(tail+1)%capacity;
+    }
+    const peak=head===tail?0:Math.abs(pcm[deque[head]!]!);
+    const target=peak>ceiling?ceiling/peak:1;
+    gain=Math.min(target,1-(1-gain)*release);
+    minGain=Math.min(minGain,gain);
+    pcm[i]=pcm[i]!*gain;
+  }
+  return -20*Math.log10(minGain);
+}
+
+/** Loudness gain, lookahead dynamics and final interpolated peak guard. */
 export function normalizeVoiceLoudness(pcm: Float32Array,target=-16) {
   const before=integratedLoudness(pcm);
   const peak=estimatedPeak(pcm);
   if(!Number.isFinite(before)||!Number.isFinite(peak)||peak===0)return {before,after:before,gainDb:0};
-  const gainDb=Math.min(24,target-before,-1.5-20*Math.log10(peak));
+  const gainDb=Math.min(24,target-before);
   const gain=10**(gainDb/20);
   for(let i=0;i<pcm.length;i++)pcm[i]=pcm[i]!*gain;
-  return {before,after:integratedLoudness(pcm),gainDb};
+  const reductionDb=limitVoicePeaks(pcm);
+  const finalPeak=estimatedPeak(pcm);
+  const guard=Math.min(1,10**(-1.5/20)/Math.max(1e-12,finalPeak));
+  for(let i=0;i<pcm.length;i++)pcm[i]=pcm[i]!*guard;
+  return {before,after:integratedLoudness(pcm),gainDb:gainDb+20*Math.log10(guard),reductionDb,estimatedDbtp:20*Math.log10(finalPeak*guard)};
 }
