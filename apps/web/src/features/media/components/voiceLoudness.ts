@@ -26,11 +26,29 @@ export function integratedLoudness(pcm: Float32Array): number {
   return gated.length?loudness(mean(gated)):-Infinity;
 }
 
-/** Peak-constrained gain, not a true-peak limiter. Never boosts silence. */
+/** Four-phase windowed-sinc interpolation. Estimated true peak, not a certified meter. */
+export function estimatedPeak(pcm: Float32Array) {
+  let peak=0;
+  const radius=12;
+  const phases=Array.from({length:3},(_,p)=>Array.from({length:radius*2},(_,j)=>{
+    const x=j-radius+1-(p+1)/4;
+    return Math.sin(Math.PI*x)/(Math.PI*x)*(0.5+0.5*Math.cos(Math.PI*x/radius));
+  }));
+  for(let i=0;i<pcm.length;i++){
+    peak=Math.max(peak,Math.abs(pcm[i]!));
+    for(const weights of phases){
+      let value=0;
+      for(let j=0;j<weights.length;j++)value+=(pcm[i+j-radius+1]??0)*weights[j]!;
+      peak=Math.max(peak,Math.abs(value));
+    }
+  }
+  return peak;
+}
+
+/** Peak-constrained gain using interpolated peak estimate. Never boosts silence. */
 export function normalizeVoiceLoudness(pcm: Float32Array,target=-16) {
   const before=integratedLoudness(pcm);
-  let peak=0;
-  for(const x of pcm)peak=Math.max(peak,Math.abs(x));
+  const peak=estimatedPeak(pcm);
   if(!Number.isFinite(before)||!Number.isFinite(peak)||peak===0)return {before,after:before,gainDb:0};
   const gainDb=Math.min(24,target-before,-1.5-20*Math.log10(peak));
   const gain=10**(gainDb/20);

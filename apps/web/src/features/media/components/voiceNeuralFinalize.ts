@@ -1,4 +1,4 @@
-import { enhanceVoicePcm, encodeEnhancedPcm, normalizeVoicePcm } from "./voiceNeural";
+import { enhanceVoicePcm, encodeEnhancedPcm, normalizeVoicePcm, measureVoicePcm } from "./voiceNeural";
 import { waveform } from "../../../utils/waveform";
 import { cacheMetadata } from "../../../utils/media-cache";
 import { draftMediaId } from "../../../utils/composer-cloud-media";
@@ -33,13 +33,15 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
     const decoded = await context.decodeAudioData(await original.arrayBuffer());
     if (decoded.sampleRate !== 48000 || decoded.duration > 600 || decoded.numberOfChannels !== 1) return original;
     const input = decoded.getChannelData(0);
+    let metrics: Record<string, unknown> | undefined;
     let pcm = await enhanceVoicePcm(input, 48000, strength);
     if (!preservesSignal(input, pcm)) pcm = input;
     if (normalize) {
       const result = await normalizeVoicePcm(pcm);
       if (result && preservesSignal(input,result.pcm)) {
         pcm = result.pcm;
-        onMetrics?.({...result.metrics, stage:"pre-encode", target:-16, peakType:"sample"});
+        metrics = {...result.metrics, stage:"pre-encode", target:-16, peakType:"estimated-4x"};
+        onMetrics?.(metrics);
       }
     }
     if (pcm === input) return original;
@@ -48,8 +50,10 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
       try {
         const verified = await context.decodeAudioData(await encoded.arrayBuffer());
         const output = verified.getChannelData(0);
-        if (Math.abs(verified.duration - decoded.duration) < 0.25 && preservesSignal(pcm, output))
+        if (Math.abs(verified.duration - decoded.duration) < 0.25 && preservesSignal(pcm, output)) {
+          if(normalize) onMetrics?.({...metrics,postEncode:await measureVoicePcm(output)});
           return await cacheEnhanced(encoded, output);
+        }
       } catch { /* Fall back to PCM rather than publish an unplayable container. */ }
     }
     if (44 + pcm.length * 2 > 11 * 1024 * 1024) return original;
