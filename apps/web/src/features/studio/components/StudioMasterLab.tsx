@@ -4,6 +4,7 @@ import {draftMediaId} from "../../../utils/composer-cloud-media";
 import {downloadVoiceDiagnostic,audioExtension} from "../../media/components/voiceDiagnostics";
 import {useLiveQuery} from "dexie-react-hooks";
 import {studioDb} from "../studio-store";
+import {masterDefaults,masterControls,type MasterSettings} from "../../media/components/voiceMasterSettings";
 import {enhanceRecordedVoice} from "../../media/components/voiceNeuralFinalize";
 function Preview({blob,label}:{blob:Blob;label:string}){
   const [source,setSource]=useState<{blob:Blob;url:string;id:string}>();
@@ -17,6 +18,7 @@ function Preview({blob,label}:{blob:Blob;label:string}){
 export function StudioMasterLab({id,raw,processed}:{id:string;raw?:Blob;processed:Blob}){
   const versions=useLiveQuery(()=>studioDb.masters.where("recordingId").equals(id).toArray(),[id],[]);
   const [strength,setStrength]=useState(15);
+  const [master,setMaster]=useState<MasterSettings>({...masterDefaults});
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   return <section className="space-y-4 rounded-2xl border border-border p-4">
@@ -25,12 +27,16 @@ export function StudioMasterLab({id,raw,processed}:{id:string;raw?:Blob;processe
     {raw?.size?<Preview blob={raw} label="RAW original"/>:<p className="text-sm">RAW indisponível. Não é possível gerar uma comparação controlada.</p>}
     <Preview blob={processed} label="Master original"/>
     <div className="flex flex-wrap gap-2">{[0,15,25,35,50].map(n=><button key={n} type="button" disabled={busy} aria-pressed={strength===n} className={strength===n?"rounded-lg bg-primary px-3 py-2 text-primary-foreground":"rounded-lg border px-3 py-2"} onClick={()=>setStrength(n)}>{n}%</button>)}</div>
+    <details className="space-y-3"><summary className="cursor-pointer text-sm">Equalização e dinâmica</summary>
+      {masterControls.filter(([key])=>key!=="agcTarget"&&key!=="agcMax").map(([key,label,min,max,step,unit])=><label key={key} className="block space-y-1 text-xs"><span className="flex justify-between"><span>{label}</span><span>{master[key]} {unit}</span></span><input className="w-full accent-primary" type="range" min={min} max={max} step={step} value={master[key]} disabled={busy} onChange={e=>setMaster(prev=>({...prev,[key]:Number(e.target.value)}))}/></label>)}
+      <button type="button" disabled={busy} className="text-xs" onClick={()=>setMaster({...masterDefaults})}>Restaurar padrão</button>
+    </details>
     <button type="button" disabled={busy||!raw?.size||versions.length>=10} className="rounded-lg border px-3 py-2 text-sm" onClick={async()=>{
       if(!raw)return;
       setBusy(true);setError("");
       try{
         let metrics:Record<string,unknown>|undefined;
-        const blob=await enhanceRecordedVoice(raw,strength/100,192000,true,m=>{metrics=m;});
+        const blob=await enhanceRecordedVoice(raw,strength/100,192000,true,m=>{metrics={...m,master};},master);
         if(blob===raw||!metrics)throw new Error("Processamento indisponível");
         await studioDb.masters.add({id:crypto.randomUUID(),recordingId:id,createdAt:Date.now(),strength,blob,metrics});
       }catch{setError("Não foi possível gerar a versão. O original foi preservado.");}finally{setBusy(false);}

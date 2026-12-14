@@ -1,4 +1,6 @@
 import { enhanceVoicePcm, encodeEnhancedPcm, normalizeVoicePcm, measureVoicePcm } from "./voiceNeural";
+import { offlineMaster } from "./voiceOfflineMaster";
+import type { MasterSettings } from "./voiceMasterSettings";
 import { waveform } from "../../../utils/waveform";
 import { cacheMetadata } from "../../../utils/media-cache";
 import { draftMediaId } from "../../../utils/composer-cloud-media";
@@ -26,7 +28,7 @@ async function cacheEnhanced(blob: Blob, pcm: Float32Array) {
   return blob;
 }
 
-export async function enhanceRecordedVoice(original: Blob, strength: number, bitrate: number, normalize = false, onMetrics?: (metrics: Record<string, unknown>) => void): Promise<Blob> {
+export async function enhanceRecordedVoice(original: Blob, strength: number, bitrate: number, normalize = false, onMetrics?: (metrics: Record<string, unknown>) => void, master?: MasterSettings): Promise<Blob> {
   if ((!strength && !normalize) || original.size > 11 * 1024 * 1024) return original;
   const context = new AudioContext({ sampleRate: 48000 });
   try {
@@ -40,6 +42,7 @@ export async function enhanceRecordedVoice(original: Blob, strength: number, bit
     let metrics: Record<string, unknown> | undefined;
     let pcm = await enhanceVoicePcm(input, 48000, strength);
     if (!preservesSignal(input, pcm)) pcm = input;
+    if (master) pcm = await offlineMaster(pcm, master);
     if (normalize) {
       const result = await normalizeVoicePcm(pcm);
       if (result && preservesSignal(input,result.pcm)) {
