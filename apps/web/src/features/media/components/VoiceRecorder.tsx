@@ -244,6 +244,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
         if (recorder.state !== "inactive") recorder.stop();
       };
       recorder.onstop = async () => {
+        if (mounted.current) setState("stopping");
+        try {
         const type = (
           recorder.mimeType ||
           chunks[0]?.type ||
@@ -264,7 +266,6 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
           void writes
             .then(() => deleteVoiceDraft(draftId))
             .catch(() => undefined);
-        setState("idle");
         if (!s.cancelled && blob.size) {
           const { deviceId: _device, groupId: _group, ...captureSettings } = settings ?? {};
           const diagnostic: VoiceDiagnostics = { id: draftId, raw: rawBytes > 12 * 1024 * 1024 ? new Blob() : raw, processed: blob, settings: {
@@ -299,6 +300,12 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
               { type: outputType },
             ),
           ]);
+        } catch {
+          callbacks.current.onError("Não foi possível finalizar o áudio. A recuperação local foi mantida.");
+        } finally {
+          if (session.current === s) release(s);
+          if (mounted.current) setState("idle");
+        }
       };
       // The native encoder currently accepts mono PCM only.
       if (experimental && profile !== "music") {
@@ -399,6 +406,16 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
     setState("stopping");
     s.recorder.stop();
   }
+  if (state === "stopping") return (
+    <div role="status" aria-busy="true" className="flex min-h-48 basis-full flex-col items-center justify-center gap-4 rounded-2xl bg-muted/20 p-5">
+      <style>{`@keyframes jardim-save-wave { 0%,100% { transform:scaleY(.15); opacity:.35 } 50% { transform:scaleY(1); opacity:.9 } } @media(prefers-reduced-motion:reduce){ .jardim-save-bar { animation:none!important; transform:scaleY(.35) } }`}</style>
+      <div aria-hidden="true" className="flex h-16 items-center justify-center gap-[3px]">
+        {Array.from({length:40},(_,i)=><span key={i} className="jardim-save-bar w-[2px] rounded-full bg-primary" style={{height: 12+36*Math.sin(Math.PI*(i+1)/41),animation:"jardim-save-wave 1.6s ease-in-out infinite",animationDelay: `${-i*0.065}s`}}/>)}
+      </div>
+      <span className="text-sm font-medium">Preparando sua gravação…</span>
+      <span className="text-xs text-muted-foreground">Processando áudio e salvando no dispositivo</span>
+    </div>
+  );
   if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -492,9 +509,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
             ? "Pausado"
             : state === "starting"
               ? "Abrindo microfone…"
-              : state === "stopping"
-                ? "Finalizando…"
-                : "Gravando"}
+              : "Gravando"}
         </span>
         <span className="tabular-nums">
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
