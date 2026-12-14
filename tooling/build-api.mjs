@@ -1,4 +1,7 @@
 import { build } from "esbuild";
+import { sentryEsbuildPlugin } from "@sentry/esbuild-plugin";
+import { rustrakBuildOptions } from "./rustrak.config.mjs";
+
 import { fileURLToPath } from "node:url";
 import { copyFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -8,6 +11,8 @@ await import("./build-capture.mjs");
 await import("./build-pwa.mjs");
 await import("./assets.mjs");
 const root = fileURLToPath(new URL("../", import.meta.url));
+const rustrakOptions = rustrakBuildOptions();
+
 await build({
   absWorkingDir: root,
   entryPoints: ["apps/api/src/worker.ts"],
@@ -35,5 +40,15 @@ await build({
         });
       },
     },
+    ...(rustrakOptions
+      ? [
+          sentryEsbuildPlugin({
+            ...rustrakOptions,
+            sourcemaps: {
+              assets: ["./dist/worker.js", "./dist/worker.js.map"],
+            },
+          }),
+        ]
+      : []),
   ],
 });

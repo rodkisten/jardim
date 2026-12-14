@@ -206,6 +206,9 @@ importers:
       '@rodkisten/jardim-local-db':
         specifier: workspace:*
         version: link:packages/local-db
+      '@sentry/esbuild-plugin':
+        specifier: ^11.27.0
+        version: 11.27.0(rollup@4.68.8)
       '@sentry/vite-plugin':
         specifier: ^11.24.0
         version: 11.24.0(rollup@4.68.8)
@@ -3849,6 +3852,18 @@ packages:
       webpack:
         optional: true
 
+  '@sentry/bundler-plugins@11.27.0':
+    resolution: {integrity: sha512-ykJeB2X5tc4o22QRuCInKmRto2GwMgBRQv50sBHiNBO/JnEwFV5fzA1Wp4FPnncAru8ZoUzylNxY/amnH1dZcQ==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+    peerDependencies:
+      rollup: '>=3.2.0'
+      webpack: '>=5.1.0'
+    peerDependenciesMeta:
+      rollup:
+        optional: true
+      webpack:
+        optional: true
+
   '@sentry/cloudflare@11.24.0':
     resolution: {integrity: sha512-/II0M48rHWS6g+CXAUOvSobgowA1vjrMlKHv59n057GbTtRnm+ir7Sv8YnesEdPl5OX3GTGRJqokhvXTgRFnRQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
@@ -3868,8 +3883,20 @@ packages:
     resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
     engines: {node: '>=14'}
 
+  '@sentry/conventions@0.38.0':
+    resolution: {integrity: sha512-JMjECG8vRRZUffebxoqx9BVorVd0J0u4t9xJGY3E2VAGce47v/C6JutV+5muoEXHgDrx68OnMFaQA8qNeD/0tw==}
+    engines: {node: '>=14'}
+
   '@sentry/core@11.24.0':
     resolution: {integrity: sha512-iDz/1vLF9CmJlZhhiK8I8lr6T2F0o+1A6SiniP65rnYc/3HmYJkwIeQtEGoDLN7KnHwAHH3UQKCMqz44/gzgAA==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/core@11.27.0':
+    resolution: {integrity: sha512-XOWLFj4ffYQTlLTSggrXW4dUgRv8FGvnGgQ2M9NoVw0frdpiXvuugmp3zWzVh3vq2qzE06kPlvFTr9lU2i/K2Q==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/esbuild-plugin@11.27.0':
+    resolution: {integrity: sha512-sAMk5RE31T38FG++EPysFxVUIXvbpg2OaV0khsG7o6Bp5Oz8CvhQpxvGIp2OKV9YBNJpsOrNAnzeexIu5RM5RQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/feedback@11.24.0':
@@ -10919,6 +10946,16 @@ snapshots:
     optionalDependencies:
       rollup: 4.68.8
 
+  '@sentry/bundler-plugins@11.27.0(rollup@4.68.8)':
+    dependencies:
+      '@sentry/core': 11.27.0
+      glob: 14.0.8
+      magic-string: 1.4.5
+      oxc-parser: 0.152.0
+      sentry: 0.50.0
+    optionalDependencies:
+      rollup: 4.68.8
+
   '@sentry/cloudflare@11.24.0(@cloudflare/workers-types@5.20261112.1)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(wrangler@4.161.0(@cloudflare/workers-types@5.20261112.1)(@types/node@26.6.6))':
     dependencies:
       '@opentelemetry/api': 1.10.0
@@ -10938,9 +10975,22 @@ snapshots:
 
   '@sentry/conventions@0.37.0': {}
 
+  '@sentry/conventions@0.38.0': {}
+
   '@sentry/core@11.24.0':
     dependencies:
       '@sentry/conventions': 0.37.0
+
+  '@sentry/core@11.27.0':
+    dependencies:
+      '@sentry/conventions': 0.38.0
+
+  '@sentry/esbuild-plugin@11.27.0(rollup@4.68.8)':
+    dependencies:
+      '@sentry/bundler-plugins': 11.27.0(rollup@4.68.8)
+    transitivePeerDependencies:
+      - rollup
+      - webpack
 
   '@sentry/feedback@11.24.0':
     dependencies:
