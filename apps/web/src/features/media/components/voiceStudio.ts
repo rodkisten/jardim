@@ -59,7 +59,7 @@ export async function createVoiceStudio(stream: MediaStream, settings: MasterSet
       source.connect(highpass).connect(bass).connect(presence).connect(compressor).connect(gain).connect(guard).connect(output);
     }
     console.info("audio.dynamics.config", { adaptive: Boolean(adaptive), lookaheadMs: limiter ? 5 : 0, sampleRate: context.sampleRate });
-    return { context, stream: output.stream };
+    return { context, stream: output.stream, adaptive, limiter, compressor };
   } catch (error) {
     await context.close().catch(() => undefined);
     throw error;

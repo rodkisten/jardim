@@ -17,6 +17,10 @@ class VoiceDynamics extends AudioWorkletProcessor {
     this.slow = 1 - Math.exp(-1 / (sampleRate * 0.8));
     this.release = 1 - Math.exp(-1 / (sampleRate * 0.12));
     this.hold = 0;
+    this.reportFrames = 0;
+    this.inputPeak = 0;
+    this.outputPeak = 0;
+    this.clipped = 0;
   }
   process(inputs, outputs) {
     const input = inputs[0]?.[0];
@@ -30,6 +34,8 @@ class VoiceDynamics extends AudioWorkletProcessor {
       // Never increase gain during near-silence; return gently toward unity.
       const wanted = this.enabled && rms > 0.012 ? Math.max(0.25, Math.min(this.maxGain, this.target / rms)) : 1;
       this.gain += (wanted - this.gain) * (wanted < this.gain ? this.fast : this.slow);
+      this.inputPeak = Math.max(this.inputPeak, Math.abs(x));
+      if (Math.abs(x) >= 0.999) this.clipped++;
       const amplified = x * this.gain;
       const peak = Math.abs(amplified);
       const needed = peak > this.ceiling ? this.ceiling / peak : 1;
@@ -45,6 +51,15 @@ class VoiceDynamics extends AudioWorkletProcessor {
       this.delay[this.cursor] = amplified;
       this.cursor = (this.cursor + 1) % this.delay.length;
       output[i] = Math.max(-this.ceiling, Math.min(this.ceiling, delayed * this.limit));
+      this.outputPeak = Math.max(this.outputPeak, Math.abs(output[i]));
+    }
+    this.reportFrames += output.length;
+    if (this.reportFrames >= sampleRate / 5) {
+      this.port?.postMessage({ inputPeak: this.inputPeak, outputPeak: this.outputPeak, rms: Math.sqrt(this.rms), gainDb: 20 * Math.log10(this.gain), reductionDb: -20 * Math.log10(this.limit), clipped: this.clipped });
+      this.reportFrames = 0;
+      this.inputPeak = 0;
+      this.outputPeak = 0;
+      this.clipped = 0;
     }
     return true;
   }

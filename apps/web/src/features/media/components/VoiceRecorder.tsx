@@ -43,6 +43,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
     "idle" | "starting" | "recording" | "paused" | "stopping"
   >("idle");
   const [seconds, setSeconds] = useState(0);
+  const [dynamics, setDynamics] = useState<{ input: number; output: number; gain: number; reduction: number; clipped: number }>();
   const [peaks, setPeaks] = useState<number[]>([]);
   const [profile, setProfile] = useState<VoiceProfile>("studio");
   const [master, setMaster] = useState(masterDefaults);
@@ -160,6 +161,19 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         bitrate: recorder.audioBitsPerSecond,
       });
       session.current = s;
+      setDynamics(undefined);
+      if (studio?.adaptive && studio.limiter) {
+        studio.adaptive.port.onmessage = (event) => {
+          if (session.current !== s || recorder.state !== "recording") return;
+          const d = event.data;
+          setDynamics((old) => ({ input: d.inputPeak, output: old?.output ?? 0, gain: d.gainDb, reduction: old?.reduction ?? 0, clipped: d.clipped }));
+        };
+        studio.limiter.port.onmessage = (event) => {
+          if (session.current !== s || recorder.state !== "recording") return;
+          const d = event.data;
+          setDynamics((old) => ({ input: old?.input ?? 0, output: d.outputPeak, gain: old?.gain ?? 0, reduction: d.reductionDb - studio.compressor.reduction, clipped: old?.clipped ?? 0 }));
+        };
+      }
       const chunks: Blob[] = [];
       const draftId = crypto.randomUUID();
       let writes = Promise.resolve();
@@ -424,6 +438,10 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           />
         ))}
       </div>
+      {dynamics && <div className="space-y-2 rounded-lg bg-muted/30 p-2 text-xs tabular-nums">
+        {([["Entrada", dynamics.input], ["Saída", dynamics.output]] as const).map(([label, peak]) => <div key={label} className="flex items-center gap-2"><span className="w-12">{label}</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: Math.min(100, Math.max(0, (20 * Math.log10(Math.max(0.001, peak)) + 60) / 60 * 100)) + "%" }} /></div><span>{(20 * Math.log10(Math.max(0.001, peak))).toFixed(1)} dBFS</span></div>)}
+        <div className="flex flex-wrap justify-between gap-2"><span>AGC {dynamics.gain.toFixed(1)} dB</span><span>Redução {dynamics.reduction.toFixed(1)} dB</span>{dynamics.clipped > 0 && <span role="status" className="text-destructive">Entrada saturada</span>}</div>
+      </div>}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
