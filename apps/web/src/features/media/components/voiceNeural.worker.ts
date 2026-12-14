@@ -8,9 +8,26 @@ import { normalizeVoiceLoudness, integratedLoudness, estimatedPeak } from "./voi
 
 let model: ReturnType<typeof Rnnoise.load> | undefined;
 const api = {
-  measure(pcm: Float32Array<ArrayBuffer>) {
+  async measure(pcm: Float32Array<ArrayBuffer>) {
     if(pcm.length>48000*600) throw new Error("Audio exceeds processing budget");
-    return {lufs:integratedLoudness(pcm),estimatedDbtp:20*Math.log10(estimatedPeak(pcm)), spectrum:voiceSpectrum(pcm), activity:voiceActivity(pcm)};
+    const metrics={lufs:integratedLoudness(pcm),estimatedDbtp:20*Math.log10(estimatedPeak(pcm)), spectrum:voiceSpectrum(pcm), activity:voiceActivity(pcm)};
+    let neural:{speechPercent:number;meanProbability:number;frames:number}|null=null;
+    try {
+      model ??= Rnnoise.load();
+      const state=(await model).createDenoiseState();
+      const frame=new Float32Array(480);
+      let frames=0,active=0,sum=0;
+      try{
+        for(let offset=0;offset+480<=pcm.length;offset+=480){
+          for(let i=0;i<480;i++)frame[i]=Math.max(-1,Math.min(1,pcm[offset+i]!))*32767;
+          const probability:unknown=state.processFrame(frame);
+          if(typeof probability!=="number"||!Number.isFinite(probability)||probability<0||probability>1)break;
+          frames++;sum+=probability;if(probability>=.5)active++;
+        }
+        if(frames===Math.floor(pcm.length/480)&&frames>0)neural={speechPercent:100*active/frames,meanProbability:sum/frames,frames};
+      }finally{state.destroy();}
+    }catch{model=undefined;}
+    return {...metrics,neural};
   },
   normalize(pcm: Float32Array<ArrayBuffer>) {
     if (pcm.length > 48000 * 600) throw new Error("Audio exceeds processing budget");
