@@ -177,6 +177,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         };
       }
       const chunks: Blob[] = [];
+      const envelope: number[] = [];
+      const appendLevel = (level: number) => { if (envelope.length < 45000) envelope.push(level); };
       const draftId = crypto.randomUUID();
       let writes = Promise.resolve();
       let storageFailed = false;
@@ -190,6 +192,8 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           chunks: [...chunks],
           mime: recorder.mimeType || e.data.type,
           updated: Date.now(),
+          envelope: [...envelope],
+          intervalMs: 80,
         };
         writes = writes
           .then(async () => {
@@ -285,6 +289,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
                 Number.isFinite(event.data)
               ) {
                 const level = Math.max(0, Math.min(1, event.data));
+                appendLevel(level);
                 setPeaks((old) => [...old.slice(-47), level]);
               }
             };
@@ -308,6 +313,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
             let sum = 0;
             for (const value of data) sum += value * value;
             const level = Math.min(1, Math.sqrt(sum / data.length) * 5);
+            appendLevel(level);
             setPeaks((old) => [...old.slice(-47), level]);
             last = now;
           }
