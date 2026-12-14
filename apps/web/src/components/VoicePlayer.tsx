@@ -56,6 +56,10 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
     setPending(true);
     try {
       // Invoke play directly inside the tap, before any asynchronous work.
+      el.muted = false;
+      if (el.ended || el.currentTime < 0.05) {
+        try { el.currentTime = 0; } catch { /* Metadata may not be available yet. */ }
+      }
       await el.play();
       if (intent.current !== request) return;
       if (result.state === "unavailable") retry();
@@ -82,11 +86,12 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
     if (box.width > 0) seek(((event.clientX - box.left) / box.width) * total);
   }
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
+    <div className="rounded-2xl bg-muted/25 px-3 py-2">
       <audio
         ref={audio}
         src={url}
-        preload="metadata"
+        preload="auto"
+        playsInline
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -110,7 +115,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
       <div className="flex items-center gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="default"
           size="icon"
           className="size-11 shrink-0 rounded-full"
           aria-busy={pending}
@@ -121,7 +126,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
         </Button>
         <div className="min-w-0 flex-1">
           <div
-            className="relative flex h-11 items-center rounded-md focus-within:ring-2 focus-within:ring-ring"
+            className="relative flex h-8 items-center rounded-md focus-within:ring-2 focus-within:ring-ring"
             data-waveform-state={result.state}
           >
             {result.state === "ready" && (
@@ -177,7 +182,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
               className={
                 result.state === "ready"
                   ? "absolute inset-0 h-full w-full cursor-pointer touch-none opacity-0"
-                  : "w-full accent-primary"
+                  : "h-1 w-full accent-primary"
               }
             />
           </div>
@@ -189,7 +194,7 @@ function VoicePlayback({ id, url }: { id: string; url: string }) {
             <p className="mt-1 text-[11px] text-muted-foreground" role="status">
               {result.state === "loading"
                 ? "Preparando forma de onda…"
-                : "Forma de onda ainda indisponível."}
+                : "Prévia de áudio"}
             </p>
           )}
         </div>

@@ -378,13 +378,16 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
         >
           <Mic className="size-4" /> Gravar áudio
         </Button>
-        <div className="flex basis-full flex-wrap gap-1" role="group" aria-label="Perfil de áudio">
+        <div className="grid basis-full grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1" role="group" aria-label="Perfil de áudio">
           {(Object.keys(voiceProfiles) as VoiceProfile[]).map((mode) => (
-            <Button key={mode} type="button" size="sm" variant={profile === mode ? "default" : "outline"} aria-pressed={profile === mode} onClick={() => { setProfile(mode); setQuality(voiceProfiles[mode].bitrate); }}>
+            <Button key={mode} type="button" size="sm" className="rounded-lg" variant={profile === mode ? "default" : "ghost"} aria-pressed={profile === mode} onClick={() => { setProfile(mode); setQuality(voiceProfiles[mode].bitrate); }}>
               {voiceProfiles[mode].label}
             </Button>
           ))}
         </div>
+        <details className="basis-full rounded-xl bg-muted/20 px-3 py-2 text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Configurações de captura</summary>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" checked={noise === "browser"} onChange={(e) => setNoise(e.target.checked ? "browser" : "off")} />
           Redução de ruído do dispositivo
@@ -404,7 +407,9 @@ export function VoiceRecorder({ onFiles, onError, onFallback }: Props) {
           <option value={192000}>192 kbps</option>
           <option value={256000}>256 kbps</option>
         </select>
+          </div>
         {profile === "podcast" && <VoiceMasterControls value={master} onChange={setMaster} />}
+        </details>
       </div>
     );
   return (
