@@ -9,10 +9,32 @@ function crc32(bytes: Uint8Array) {
   return (crc ^ -1) >>> 0;
 }
 
+async function toWav(blob: Blob): Promise<Blob> {
+  const context = new AudioContext();
+  try {
+    const audio = await context.decodeAudioData(await blob.arrayBuffer());
+    const channels = audio.numberOfChannels;
+    const size = audio.length * channels * 2;
+    if (size > 128 * 1024 * 1024) throw new Error("PCM export exceeds memory budget");
+    const buffer = new ArrayBuffer(44 + size), view = new DataView(buffer);
+    const tag = (offset: number, value: string) => { for (let i=0;i<value.length;i++) view.setUint8(offset+i,value.charCodeAt(i)); };
+    tag(0,"RIFF"); view.setUint32(4,36+size,true); tag(8,"WAVE"); tag(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,channels,true); view.setUint32(24,audio.sampleRate,true); view.setUint32(28,audio.sampleRate*channels*2,true); view.setUint16(32,channels*2,true); view.setUint16(34,16,true); tag(36,"data"); view.setUint32(40,size,true);
+    const samples = Array.from({length:channels},(_,i)=>audio.getChannelData(i));
+    for(let i=0;i<audio.length;i++) for(let c=0;c<channels;c++){const x=Math.max(-1,Math.min(1,samples[c]![i]!));view.setInt16(44+(i*channels+c)*2,Math.round(x*(x<0?32768:32767)),true);}
+    return new Blob([buffer],{type:"audio/wav"});
+  } finally { await context.close(); }
+}
+
 export async function exportVoiceAnalysis(id: string, processed: Blob, raw?: Blob, settings?: Record<string, unknown>) {
   const entries = [{name:"processed."+audioExtension(processed),blob:processed}];
   if (raw?.size) entries.push({name:"raw."+audioExtension(raw),blob:raw});
-  entries.push({name:"settings.json",blob:new Blob([JSON.stringify({id,rawAvailable:Boolean(raw?.size),settings:settings??null},null,2)],{type:"application/json"})});
+  const wavErrors: string[] = [];
+  for (const [name, blob] of [["processed",processed],["raw",raw]] as const) {
+    if (!blob?.size || audioExtension(blob)==="wav") continue;
+    try { entries.push({name:name+".wav",blob:await toWav(blob)}); }
+    catch { wavErrors.push(name); }
+  }
+  entries.push({name:"settings.json",blob:new Blob([JSON.stringify({id,rawAvailable:Boolean(raw?.size),wavErrors,wavNote:"PCM16 decoded at browser AudioContext sample rate; originals preserved.",settings:settings??null},null,2)],{type:"application/json"})});
   const parts: BlobPart[] = [], directory: BlobPart[] = [];
   let offset = 0, centralSize = 0;
   for (const entry of entries) {
