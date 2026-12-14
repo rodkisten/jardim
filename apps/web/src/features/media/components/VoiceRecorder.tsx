@@ -402,7 +402,13 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
   if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
-        {diagnostics && <details className="basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Diagnóstico da última gravação</summary><div className="mt-3 space-y-2">
+        <div className="order-first flex basis-full flex-col items-center gap-4 py-5">
+          <span className="text-4xl font-light tabular-nums tracking-tight">00:00</span>
+          <div aria-hidden="true" className="flex h-12 w-full items-center justify-center gap-[3px]">{Array.from({length:64},(_,i)=><span key={i} className="h-[2px] w-[2px] rounded-full bg-muted-foreground/40"/>)}</div>
+          <button type="button" aria-label="Gravar áudio" onClick={() => void start()} className="flex size-16 items-center justify-center rounded-full bg-red-500 text-white ring-4 ring-red-500/15"><Mic className="size-7"/></button>
+          <span className="text-xs text-muted-foreground">{voiceProfiles[profile].label} · {quality/1000} kbps</span>
+        </div>
+        {diagnostics && <details className="order-last basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Diagnóstico da última gravação</summary><div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={!diagnostics.raw.size} onClick={() => downloadVoiceDiagnostic(diagnostics.raw, diagnostics.id + "-raw." + audioExtension(diagnostics.raw))}>Baixar RAW</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => downloadVoiceDiagnostic(diagnostics.processed, diagnostics.id + "-processed." + audioExtension(diagnostics.processed))}>Baixar processado</Button>
@@ -410,7 +416,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
           </div>
           <p className="text-xs text-muted-foreground">RAW anterior ao DSP do Jardim, mas sujeito aos ajustes do microfone do navegador.</p>
         </div></details>}
-        {recovered.length > 0 && <details className="basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Gravações recuperáveis ({recovered.length})</summary><div className="mt-3 space-y-2">{recovered.map((draft) => (
+        {recovered.length > 0 && <details className="order-last basis-full rounded-xl bg-muted/20 p-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Gravações recuperáveis ({recovered.length})</summary><div className="mt-3 space-y-2">{recovered.map((draft) => (
           <div
             key={draft.id}
             className="basis-full rounded border border-border p-2 text-sm"
@@ -442,14 +448,7 @@ export function VoiceRecorder({ onFiles, onError, onFallback, catalogTitle, cata
             </Button>
           </div>
         ))}</div></details>}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void start()}
-        >
-          <Mic className="size-4" /> Gravar áudio
-        </Button>
+
         <div className="grid basis-full grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1" role="group" aria-label="Perfil de áudio">
           {(Object.keys(voiceProfiles) as VoiceProfile[]).map((mode) => (
             <Button key={mode} type="button" size="sm" className="rounded-lg" variant={profile === mode ? "default" : "ghost"} aria-pressed={profile === mode} onClick={() => { setProfile(mode); setQuality(voiceProfiles[mode].bitrate); }}>
