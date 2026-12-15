@@ -17,6 +17,7 @@ jobs:
           node-version: '24'
       - run: npm install --global pnpm@12.23.0
       - run: bash experiments/rsc-lab/verify.sh
+      - run: bash experiments/rsc-lab/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
