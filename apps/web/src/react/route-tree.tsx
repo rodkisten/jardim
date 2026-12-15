@@ -21,4 +21,4 @@ export function createGardenRouteTree(){
  return root.addChildren(createGardenRoutes(root));
 }
 
-export function createGardenRoutes<T extends import("@tanstack/react-router").AnyRootRoute>(parent:T){return [...journalRoutes(parent),...cultureRoutes(parent),...systemRoutes(parent)] as const;}
+export function createGardenRoutes<T extends import("@tanstack/react-router").AnyRootRoute>(parent:T, options: {clientOnly?: boolean} = {}){return [...journalRoutes(parent,options),...cultureRoutes(parent,options),...systemRoutes(parent,options)] as const;}

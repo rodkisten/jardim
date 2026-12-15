@@ -3,9 +3,10 @@ import {
   lazyRouteComponent,
   type AnyRootRoute,
 } from "@tanstack/react-router";
-export function systemRoutes<T extends AnyRootRoute>(parent: T) {
+export function systemRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean } = {}) {
   const settings = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/settings",
     validateSearch: (
       search: Record<string, unknown>,
@@ -19,6 +20,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const integrations = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/integrations",
     component: lazyRouteComponent(
       () => import("../../features/integrations/pages/Integrations"),
@@ -27,6 +29,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const inboxRoute = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/inbox",
     component: lazyRouteComponent(
       () => import("../../features/inbox/pages/Inbox"),
@@ -35,6 +38,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const activity = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/activity",
     validateSearch: (
       search: Record<string, unknown>,
@@ -63,6 +67,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const vault = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/vault",
     component: lazyRouteComponent(
       () => import("../../features/vault/pages/Vault"),
@@ -72,6 +77,7 @@ export function systemRoutes<T extends AnyRootRoute>(parent: T) {
 
   const lab = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/lab",
     validateSearch: (
       search: Record<string, unknown>,

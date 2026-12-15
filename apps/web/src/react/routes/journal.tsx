@@ -10,14 +10,16 @@ import {
 } from "../../utils/timeline-context"
 import { normalizeTag } from "../../utils/hashtags"
 import { Home } from "../../features/home/pages/Home"
-export function journalRoutes<T extends AnyRootRoute>(parent: T) {
+export function journalRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean } = {}) {
   const home = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/",
     component: Home,
   })
   const timeline = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/timeline",
     validateSearch: parseTimelineSearch,
     component: lazyRouteComponent(
@@ -27,6 +29,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   })
   const diary = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/diary",
     component: lazyRouteComponent(
       () => import("../../features/diary/pages/Diary"),
@@ -35,6 +38,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   })
   const capsules = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/capsules",
     validateSearch: (
       search: Record<string, unknown>,
@@ -53,6 +57,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   })
   const search = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/search",
     validateSearch: (
       search: Record<string, unknown>,
@@ -83,6 +88,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   )
   const detail = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/memories/$id",
     validateSearch: (
       search: Record<string, unknown>,
@@ -120,6 +126,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   })
   const conflicts = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/conflicts",
     component: lazyRouteComponent(
       () => import("../../features/conflicts/pages/Conflicts"),
@@ -129,6 +136,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
 
   const studio = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/studio",
     component: lazyRouteComponent(
       () => import("../../features/studio/pages/Studio"),
@@ -141,6 +149,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   )
   const studioDetail = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/studio/$id",
     component: () => (
       <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />
