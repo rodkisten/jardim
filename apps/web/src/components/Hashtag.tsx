@@ -49,7 +49,7 @@ export function Hashtag({
       onOpenChange={(open) => {
         if (!held.current)
           void navigate({
-            search: (old) =>
+            search: (old: Record<string, unknown>) =>
               open
                 ? { ...old, hashtag: tag, hashtagInstance: instance }
                 : old.hashtagInstance === instance
