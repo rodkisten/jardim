@@ -30,4 +30,7 @@ echo 'PASS application routes and liquid navigation'
 curl -fsS http://127.0.0.1:4180/reading/arquitetura -o "$tmp/reading"
 grep -q 'Arquitetura que floresce' "$tmp/reading"
 echo 'PASS editorial reading route'
+curl -fsS http://127.0.0.1:4180/original -o "$tmp/original"
+grep -q 'aria-busy="true"' "$tmp/original"
+echo "PASS original shell route SSR fallback"
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"

@@ -5,3 +5,5 @@
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-serif: "Fraunces Variable", serif;
 }
+
+@source "../../web/src";

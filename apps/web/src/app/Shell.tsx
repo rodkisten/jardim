@@ -69,7 +69,7 @@ function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
   )
 }
 
-export function Shell() {
+export function Shell({ children, enableBrowserServices = true }: { children?: import("react").ReactNode; enableBrowserServices?: boolean } = {}) {
 
   const preferences = useModules()
   const editing = useLayoutEditing()
@@ -119,7 +119,7 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? "true" : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
-      <BrowserRuntime pathname={pathname} />
+      {enableBrowserServices && <BrowserRuntime pathname={pathname} />}
       {!immersiveBible && !readingBook && !noteEditing && (
         <AppHeader
           insights={preferences.modules.insights}
@@ -156,7 +156,7 @@ export function Shell() {
           <DisabledModuleNotice />
         ) : (
           <RouteMotion pathname={pathname}>
-            <Outlet />
+            {children ?? <Outlet />}
           </RouteMotion>
         )}
         {!immersiveBible && !readingBook && !noteEditing && (
