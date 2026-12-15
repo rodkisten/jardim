@@ -1,3 +1,5 @@
+import "../../web/src/react/shell.css";
+import "../../web/src/react/motion.css";
 import {Component,lazy,Suspense,useEffect,useState,type ReactNode} from "react";
 const Shell=lazy(()=>import("../../web/src/app/Shell").then(m=>({default:m.Shell})));
 class ShellBoundary extends Component<{children:ReactNode},{error:Error|null}>{

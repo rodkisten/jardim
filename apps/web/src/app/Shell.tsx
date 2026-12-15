@@ -166,9 +166,7 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
         )}
       </main>
 
-      {(pathname === "/" ||
-        pathname === "/studio" ||
-        pathname.startsWith("/studio/")) && (
+      {!immersiveBible && !readingBook && !noteEditing && (
         <BottomNavigation pathname={pathname} editing={editing} />
       )}
       <FloatingCreateAction
