@@ -1,0 +1,23 @@
+name: Jardim Start Workspace Compatibility
+on:
+  push:
+    branches: [feat/rsc-lab]
+    paths: ['apps/web/src/**', 'packages/**', 'experiments/start-lab/**', '.github/workflows/start-workspace.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.23.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm install --no-frozen-lockfile
+        working-directory: experiments/start-lab
+      - run: pnpm build && pnpm typecheck && bash smoke.sh
+        working-directory: experiments/start-lab
