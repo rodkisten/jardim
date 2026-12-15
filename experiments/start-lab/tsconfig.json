@@ -61,6 +61,9 @@
       ],
       "react/jsx-dev-runtime": [
         "./node_modules/@types/react/jsx-dev-runtime.d.ts"
+      ],
+      "zod": [
+        "./node_modules/zod"
       ]
     }
   },

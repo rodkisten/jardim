@@ -17,5 +17,8 @@ if grep -q '<script>alert(' "$tmp/html"; then exit 1; fi
 if grep -q 'href="javascript:' "$tmp/html"; then exit 1; fi
 grep -q 'O jardim do Rod' "$tmp/html"
 grep -q 'rel="stylesheet"' "$tmp/html"
+for type in metric progress callout counter timeline; do
+  grep -q "data-garden-type=\"$type\"" "$tmp/html"
+done
 echo 'PASS shared Garden Markdown core and sanitized HTML'
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"
