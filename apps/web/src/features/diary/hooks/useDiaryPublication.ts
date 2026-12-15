@@ -2,6 +2,7 @@ import { useState, type MutableRefObject, type FormEvent } from "react";
 import { exportComposerRecovery } from "../../../utils/composer-recovery";
 import {
   saveComposer,
+  loadComposer,
   clearComposer,
   type ComposerSnapshot,
 } from "../../../utils/composer-store";
@@ -109,10 +110,19 @@ export function useDiaryPublication({
       const publishedRevision = revision.current;
       stage = "prepareMemoryInput";
       const input = prepareMemoryInput(value);
+      // Use durable attachment copies instead of transient browser File handles.
+      const persisted = await loadComposer();
+      if (
+        persisted.revision !== publishedRevision ||
+        persisted.attachments.length !== value.attachments.length ||
+        current.current !== value
+      ) {
+        throw new Error("O rascunho mudou ou possui anexos indisponíveis. Publique novamente.");
+      }
       stage = "db.plant";
       await db.plant(
         input,
-        value.attachments.map(({ blob, name, id, original, originalName }) => ({
+        persisted.attachments.map(({ blob, name, id, original, originalName }) => ({
           blob,
           name,
           id,

@@ -63,3 +63,28 @@ test("publication cleanup cannot erase a newer persisted draft", async () => {
     await garden.delete();
   }
 });
+
+test("durable draft attachment survives an expired original handle", async () => {
+  const composer = new ComposerDB("expired-draft-" + crypto.randomUUID());
+  const garden = new GardenDB("expired-memory-" + crypto.randomUUID());
+  try {
+    const initial = await loadComposer(composer);
+    const blob = new Blob(["image"], { type: "image/png" });
+    const revision = await saveComposer({
+      ...initial,
+      attachments: [{ blob, name: "photo.png", lastModified: 0, id: crypto.randomUUID() }],
+    }, composer);
+    blob.arrayBuffer = async () => { throw new DOMException("File unavailable", "NotFoundError"); };
+    const input = { title: "Hoje", body: "Memória", tags: [] };
+    await expect(garden.plant(input, [{ blob, name: "photo.png" }], revision)).rejects.toThrow();
+    const persisted = await loadComposer(composer);
+    expect(persisted.revision).toBe(revision);
+    await garden.plant(input, persisted.attachments, revision);
+    expect(await garden.memories.count()).toBe(1);
+    expect(await garden.outbox.count()).toBe(1);
+    expect(await garden.attachments.count()).toBe(1);
+  } finally {
+    await composer.delete();
+    await garden.delete();
+  }
+});
