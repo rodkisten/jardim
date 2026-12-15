@@ -211,14 +211,14 @@ function persist(next: Preferences) {
   current = next;
   emit();
 }
-window.addEventListener("storage", (e) => {
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => {
   if (e.key === key || e.key === null) {
     current = read();
     emit();
   }
 });
 export function useModules() {
-  return useSyncExternalStore(subscribe, () => current);
+  return useSyncExternalStore(subscribe, () => current, () => defaults);
 }
 export function setModule(id: ModuleId, enabled: boolean) {
   persist({ ...current, modules: { ...current.modules, [id]: enabled } });

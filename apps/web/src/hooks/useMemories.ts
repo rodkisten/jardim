@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react";
 import type { Memory } from "@rodkisten/jardim-contracts";
 
 type State = { memories: Memory[]; loading: boolean; error: string | null };
-let snapshot: State = { memories: [], loading: true, error: null };
+const serverSnapshot: State = { memories: [], loading: true, error: null };
+let snapshot: State = serverSnapshot;
 const listeners = new Set<() => void>();
 let subscription: { unsubscribe(): void } | undefined;
 
@@ -46,5 +47,5 @@ function getSnapshot() {
 }
 
 export function useMemories() {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, () => serverSnapshot);
 }

@@ -38,6 +38,7 @@ function read(): State {
     return {};
   }
 }
+const serverSnapshot: State = {};
 let current = read();
 const listeners = new Set<() => void>();
 function emit() {
@@ -60,7 +61,7 @@ export function useSurfaceLayout<S extends Surface>(name: S) {
   const state = useSyncExternalStore(
     subscribe,
     () => current,
-    () => current,
+    () => serverSnapshot,
   );
   return (state[name] ??
     surfaces[name]) as readonly (typeof surfaces)[S][number][];

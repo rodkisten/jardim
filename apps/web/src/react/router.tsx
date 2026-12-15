@@ -23,8 +23,12 @@ const root = createRootRouteWithContext<RouterContext>()({
 });
 import { legacyRoute } from "../utils/spa-navigation";
 import { queryClient, type RouterContext } from "./query-client";
-const legacy = legacyRoute(window.location.pathname, window.location.hash);
-if (legacy) window.history.replaceState(window.history.state, "", legacy);
+export function normalizeBrowserLocation() {
+  if (typeof window === "undefined") return;
+  const legacy = legacyRoute(window.location.pathname, window.location.hash);
+  if (legacy) window.history.replaceState(window.history.state, "", legacy);
+}
+normalizeBrowserLocation();
 export const router = createRouter({
   routeTree: root.addChildren([
     ...journalRoutes(root),
