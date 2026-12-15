@@ -23,6 +23,7 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
+      - run: bash smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
