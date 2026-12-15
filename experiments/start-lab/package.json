@@ -30,6 +30,7 @@
     "@types/react": "19.2.13",
     "@types/react-dom": "19.3.0",
     "@cloudflare/vite-plugin": "1.23.1",
-    "wrangler": "4.63.0"
+    "wrangler": "4.63.0",
+    "@types/node": "^24.0.0"
   }
 }

@@ -12,9 +12,36 @@
       "DOM.Iterable"
     ],
     "types": [
-      "vite/client"
+      "vite/client",
+      "node"
     ],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "unified": [
+        "./node_modules/unified"
+      ],
+      "remark-parse": [
+        "./node_modules/remark-parse"
+      ],
+      "remark-gfm": [
+        "./node_modules/remark-gfm"
+      ],
+      "remark-frontmatter": [
+        "./node_modules/remark-frontmatter"
+      ],
+      "remark-rehype": [
+        "./node_modules/remark-rehype"
+      ],
+      "rehype-sanitize": [
+        "./node_modules/rehype-sanitize"
+      ],
+      "rehype-stringify": [
+        "./node_modules/rehype-stringify"
+      ],
+      "unist-util-visit": [
+        "./node_modules/unist-util-visit"
+      ]
+    }
   },
   "include": [
     "src",
