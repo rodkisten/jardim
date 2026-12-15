@@ -3,12 +3,14 @@ const Shell=lazy(()=>import("../../web/src/app/Shell").then(m=>({default:m.Shell
 class ShellBoundary extends Component<{children:ReactNode},{error:Error|null}>{
  state={error:null as Error|null};
  static getDerivedStateFromError(error:Error){return {error};}
+ componentDidCatch(error:Error,info:import("react").ErrorInfo){console.error("Jardim route startup",location.pathname,error,info.componentStack);}
+
  render(){return this.state.error?<Failure message={this.state.error.message}/>:this.props.children;}
 }
 function Failure({message}:{message:string}){return <main role="alert" className="mx-auto max-w-lg space-y-4 p-6"><h1 className="text-xl font-semibold">Não foi possível abrir o Jardim</h1><p className="break-words text-sm text-muted-foreground">{message}</p><button className="rounded-full bg-primary px-5 py-3 text-primary-foreground" onClick={()=>location.reload()}>Tentar novamente</button></main>}
 export function OriginalShell({children}:{children:ReactNode}){
  const [mounted,setMounted]=useState(false);
  useEffect(()=>{let active=true;Promise.all([import("../../web/src/hooks/useTheme"),import("../../web/src/hooks/useAccent")]).then(([theme,accent])=>{if(!active)return;theme.initializeTheme();accent.initializeAccent();setMounted(true)}).catch(error=>{console.error("Jardim appearance initialization",error);if(active)setMounted(true)});return ()=>{active=false}},[]);
- return mounted?<ShellBoundary><Suspense fallback={<Loading/>}><Shell enableBrowserServices={false}>{children}</Shell></Suspense></ShellBoundary>:<Loading/>;
+ return mounted?<ShellBoundary key={typeof location==="undefined"?"":location.pathname}><Suspense fallback={<Loading/>}><Shell enableBrowserServices={false}>{children}</Shell></Suspense></ShellBoundary>:<Loading/>;
 }
 function Loading(){const [slow,setSlow]=useState(false);useEffect(()=>{const timer=setTimeout(()=>setSlow(true),15000);return ()=>clearTimeout(timer)},[]);return slow?<Failure message="A inicialização está demorando mais que o esperado."/>:<main aria-busy="true" className="mx-auto max-w-3xl space-y-4 p-4"><div className="h-12 animate-pulse rounded-2xl bg-muted"/><div className="h-48 animate-pulse rounded-3xl bg-muted"/></main>}
