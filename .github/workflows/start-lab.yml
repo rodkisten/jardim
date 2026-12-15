@@ -1,0 +1,31 @@
+name: Start RSC Lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/rsc-lab]
+    paths: ['experiments/start-lab/**', '.github/workflows/start-lab.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/start-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.23.0
+        working-directory: .
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: start-lab-lockfile
+          path: experiments/start-lab/pnpm-lock.yaml
+          if-no-files-found: ignore

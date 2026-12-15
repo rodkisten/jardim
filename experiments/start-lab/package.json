@@ -1,0 +1,24 @@
+{
+  "name": "@rodkisten/jardim-start-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-start": "latest",
+    "@tanstack/react-router": "latest",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-rsc": "0.5.41",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.3.8",
+    "typescript": "6.0.3",
+    "@types/react": "19.2.13",
+    "@types/react-dom": "19.3.0"
+  }
+}
