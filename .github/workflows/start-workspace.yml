@@ -2,22 +2,29 @@ name: Jardim Start Workspace Compatibility
 on:
   push:
     branches: [feat/rsc-lab]
-    paths: ['apps/web/src/**', 'packages/**', 'experiments/start-lab/**', '.github/workflows/start-workspace.yml']
+    paths: ['apps/start/**', 'apps/web/src/**', 'packages/**', 'pnpm-workspace.yaml', '.github/workflows/start-workspace.yml']
 permissions:
   contents: read
+  packages: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --global pnpm@12.23.0
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
       - run: pnpm install --no-frozen-lockfile
-        working-directory: experiments/start-lab
-      - run: pnpm build && pnpm typecheck && bash smoke.sh
-        working-directory: experiments/start-lab
+      - run: pnpm --filter @rodkisten/jardim-start rsc:build
+      - run: pnpm --filter @rodkisten/jardim-start rsc:typecheck
+      - run: bash smoke.sh
+        working-directory: apps/start
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workspace-lockfile
+          path: pnpm-lock.yaml

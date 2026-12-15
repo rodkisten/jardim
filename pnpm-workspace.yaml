@@ -10,6 +10,7 @@ allowBuilds:
   prisma: true
   tesseract.js: false
   workerd: true
+  sharp: true
 
 minimumReleaseAgeExclude:
   - "@rodkisten/code-standards"

@@ -8,8 +8,15 @@
     "jsxImportSource": "react",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": ["node", "vite/client"],
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "noEmit": true
   },
   "include": [
@@ -27,6 +34,7 @@
     "apps/web/src/components",
     "apps/web/src/hooks",
     "apps/web/src/utils",
-    "packages/girassol/src/react"
+    "packages/girassol/src/react",
+    "apps/start"
   ]
 }

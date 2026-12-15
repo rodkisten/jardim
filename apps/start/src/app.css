@@ -1,0 +1,7 @@
+@import "../../../packages/girassol/src/react/theme.css";
+@source "./";
+@source "../../../packages/girassol/src/react";
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", serif;
+}
