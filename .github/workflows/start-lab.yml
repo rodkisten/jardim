@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/rsc-lab]
-    paths: ['experiments/start-lab/**', '.github/workflows/start-lab.yml']
+    paths: ['experiments/start-lab/**', 'apps/web/src/utils/markdown-core.ts', '.github/workflows/start-lab.yml']
 permissions:
   contents: read
 jobs:

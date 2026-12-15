@@ -10,5 +10,10 @@ for i in $(seq 1 60); do
 done
 grep -q 'Alexandria via TanStack Start' "$tmp/html"
 grep -q 'Interações:' "$tmp/html"
-echo 'PASS Start RSC HTML in workerd'
+grep -q '<strong>sintética</strong>' "$tmp/html"
+grep -q 'jardim-table-scroll' "$tmp/html"
+grep -q 'data-garden-part="garden"' "$tmp/html"
+if grep -q '<script>alert(' "$tmp/html"; then exit 1; fi
+if grep -q 'href="javascript:' "$tmp/html"; then exit 1; fi
+echo 'PASS shared Garden Markdown core and sanitized HTML'
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"

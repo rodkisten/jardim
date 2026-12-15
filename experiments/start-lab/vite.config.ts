@@ -1,9 +1,11 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import rsc from "@vitejs/plugin-rsc";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
+  resolve: { alias: Object.fromEntries(["unified","remark-parse","remark-gfm","remark-frontmatter","remark-rehype","rehype-sanitize","rehype-stringify","unist-util-visit"].map(name => [name, fileURLToPath(new URL("./node_modules/" + name, import.meta.url))])) },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr", childEnvironments: ["rsc"] } }),
     tanstackStart({ rsc: { enabled: true } }),

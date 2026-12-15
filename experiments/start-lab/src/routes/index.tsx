@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
+import { GardenReading } from "../garden-reading";
 import { Counter } from "../counter";
 const getReading = createServerFn({ method: "GET" }).handler(async () => {
-  const Reading = await renderServerComponent(<article><h2>Alexandria via TanStack Start</h2><p>Leitura sintética renderizada no servidor.</p></article>);
+  const Reading = await renderServerComponent(<GardenReading />);
   return { Reading };
 });
 export const Route = createFileRoute("/")({
