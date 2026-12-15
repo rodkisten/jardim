@@ -1,28 +1,12 @@
-import { Shell } from "../app/Shell";
-import { journalRoutes } from "./routes/journal";
-import { cultureRoutes } from "./routes/culture";
-import { systemRoutes } from "./routes/system";
+import {createGardenRouteTree} from "./route-tree";
 import { SurfaceLoading } from "../components/SurfaceState";
 import {
-  createRootRouteWithContext,
   createRouter,
   Link,
   createBrowserHistory,
 } from "@tanstack/react-router";
-const root = createRootRouteWithContext<RouterContext>()({
-  component: Shell,
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { overlay?: "command" | "modules"; commandQuery?: string } => ({
-    commandQuery: typeof search.commandQuery === "string" ? search.commandQuery : undefined,
-    overlay:
-      search.overlay === "command" || search.overlay === "modules"
-        ? search.overlay
-        : undefined,
-  }),
-});
 import { legacyRoute } from "../utils/spa-navigation";
-import { queryClient, type RouterContext } from "./query-client";
+import { queryClient } from "./query-client";
 export function normalizeBrowserLocation() {
   if (typeof window === "undefined") return;
   const legacy = legacyRoute(window.location.pathname, window.location.hash);
@@ -30,11 +14,7 @@ export function normalizeBrowserLocation() {
 }
 normalizeBrowserLocation();
 export const router = createRouter({
-  routeTree: root.addChildren([
-    ...journalRoutes(root),
-    ...cultureRoutes(root),
-    ...systemRoutes(root),
-  ]),
+  routeTree: createGardenRouteTree(),
   history: createBrowserHistory(),
   scrollRestoration: true,
   context: { queryClient },

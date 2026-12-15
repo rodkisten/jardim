@@ -1,0 +1,22 @@
+import {Shell} from "../app/Shell";
+import {journalRoutes} from "./routes/journal";
+import {cultureRoutes} from "./routes/culture";
+import {systemRoutes} from "./routes/system";
+import {createRootRouteWithContext} from "@tanstack/react-router";
+import type {RouterContext} from "./query-client";
+export function createGardenRouteTree(){
+  const root = createRootRouteWithContext<RouterContext>()({
+  component: Shell,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { overlay?: "command" | "modules"; commandQuery?: string } => ({
+    commandQuery: typeof search.commandQuery === "string" ? search.commandQuery : undefined,
+    overlay:
+      search.overlay === "command" || search.overlay === "modules"
+        ? search.overlay
+        : undefined,
+  }),
+});
+
+ return root.addChildren([...journalRoutes(root),...cultureRoutes(root),...systemRoutes(root)]);
+}

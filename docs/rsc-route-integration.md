@@ -1,0 +1,2 @@
+# Shared route tree
+The SPA now obtains its route tree from createGardenRouteTree. The factory preserves all 26 original route definitions and search validators, including the track loader and lazy detail routes. This is a prerequisite for Start integration, not a claim that those routes are SSR-safe. The original Shell starts sync and OCR and imports browser dependencies; it must remain client-only until those dependencies are audited. Keep the Start generated tree separate until a supported single-router integration is verified. No private data on the public lab.
