@@ -82,7 +82,7 @@ export default defineConfig({
 
             headers: {
               "CF-Access-Client-Id": clientId!,
-              "CF-Access-Client-Secret": [REDACTED],
+              "CF-Access-Client-Secret": clientSecret!,
             },
 
             telemetry: false,
