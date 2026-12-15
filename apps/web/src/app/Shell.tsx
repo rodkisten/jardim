@@ -1,10 +1,7 @@
-import { useEffect, useLayoutEffect } from "react"
-import { startImageOcr } from "../utils/image-ocr-runtime"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { Link, Outlet, useRouterState, useSearch } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 
-import { useCloudAutoSync } from "../utils/cloud-sync-auto"
-import { areaForPath } from "../utils/area-theme"
 import { useLayoutEditing } from "../hooks/useLayoutEditing"
 import { useModules, moduleForPath } from "../hooks/useModules"
 import { useScrollActions } from "../hooks/useScrollActions"
@@ -19,20 +16,11 @@ import { GardenBreadcrumbs } from "./GardenBreadcrumbs"
 import { BottomNavigation } from "./BottomNavigation"
 import { ModuleExplorer } from "./ModuleExplorer"
 
-/* ============================================================================
- * TODO(EXTRACT): Mover este hook para `src/hooks/useDocumentArea.ts`
- * Motivo: Manipulação imperativa de atributos globais no `document.documentElement`
- * não deve poluir o componente estrutural do Shell.
- * ============================================================================ */
-function useDocumentArea(pathname: string) {
-  const area = areaForPath(pathname)
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.area = area
-    return () => {
-      delete document.documentElement.dataset.area
-    }
-  }, [area])
+const BrowserEffects = lazy(() => import("./ShellBrowserEffects"))
+function BrowserRuntime({pathname}:{pathname:string}) {
+  const [mounted,setMounted]=useState(false)
+  useEffect(()=>setMounted(true),[])
+  return mounted ? <Suspense fallback={null}><BrowserEffects pathname={pathname}/></Suspense> : null
 }
 
 /* ============================================================================
@@ -82,8 +70,6 @@ function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
 }
 
 export function Shell() {
-  useCloudAutoSync()
-  useEffect(() => startImageOcr(), [])
 
   const preferences = useModules()
   const editing = useLayoutEditing()
@@ -96,15 +82,6 @@ export function Shell() {
     select: (search) => search.overlay === "modules",
   })
 
-  useDocumentArea(pathname)
-  useLayoutEffect(() => {
-    if (pathname !== "/timeline" && pathname !== "/activity") return
-    const root = document.documentElement
-    root.dataset.dateSnap = "true"
-    return () => {
-      delete root.dataset.dateSnap
-    }
-  }, [pathname])
   const actionsHidden = useScrollActions(pathname)
 
   const activeModule = moduleForPath(pathname)
@@ -142,6 +119,7 @@ export function Shell() {
       data-actions-hidden={shouldHideActions ? "true" : undefined}
       className="jardim-shell mx-auto min-h-dvh max-w-3xl"
     >
+      <BrowserRuntime pathname={pathname} />
       {!immersiveBible && !readingBook && !noteEditing && (
         <AppHeader
           insights={preferences.modules.insights}
