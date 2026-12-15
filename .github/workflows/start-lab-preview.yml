@@ -1,6 +1,11 @@
 name: Start RSC Lab Preview
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/rsc-lab]
+    paths:
+      - 'experiments/start-lab/**'
+      - '.github/workflows/start-lab-preview.yml'
 permissions:
   contents: read
 concurrency:
