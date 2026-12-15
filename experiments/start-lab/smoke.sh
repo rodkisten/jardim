@@ -25,5 +25,6 @@ curl -fsS http://127.0.0.1:4180/alexandria -o "$tmp/alexandria"
 grep -q 'Alexandria via TanStack Start' "$tmp/alexandria"
 curl -fsS http://127.0.0.1:4180/studio -o "$tmp/studio"
 grep -q 'Integração ainda pendente' "$tmp/studio"
-echo 'PASS application routes'
+grep -q 'data-liquid-navigation' "$tmp/html"
+echo 'PASS application routes and liquid navigation'
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"

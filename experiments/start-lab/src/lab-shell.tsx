@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { sections } from "./navigation";
+import { LiquidNavigation } from "./liquid-navigation";
 import { CommandPalette } from "./command-palette";
 export function LabShell({children}: {children: ReactNode}) {
   const pathname=useRouterState({select:s=>s.location.pathname});
@@ -20,6 +21,6 @@ export function LabShell({children}: {children: ReactNode}) {
         <footer className="border-t border-border pt-4 text-xs text-muted-foreground">RSC Lab · Dados sintéticos · Sem acesso à produção</footer>
       </main>
     </div>
-    <nav aria-label="Navegação móvel" className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-border bg-background/90 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">{sections.map(s=><Link key={s.to} to={s.to} activeOptions={{exact:true}} activeProps={{className:"bg-muted text-foreground"}} className="flex min-w-20 flex-col items-center gap-1 rounded-2xl px-3 py-2 text-xs text-muted-foreground"><span aria-hidden="true" className="text-xl leading-none">{s.icon}</span>{s.label}</Link>)}</nav>
+    <LiquidNavigation/>
   </div>;
 }
