@@ -2,7 +2,7 @@
   "name": "jardim-start-workspace",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-02-05",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "observability": {
     "enabled": true
