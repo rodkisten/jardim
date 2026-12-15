@@ -67,6 +67,9 @@
       ],
       "@rodkisten/jardim-contracts/overview": [
         "../../packages/contracts/src/overview.ts"
+      ],
+      "lucide-react": [
+        "./node_modules/lucide-react"
       ]
     }
   },
