@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState, useLayoutEffect } from "react"
 import { Link, Outlet, useRouterState, useSearch } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 
 import { useLayoutEditing } from "../hooks/useLayoutEditing"
 import { useModules, moduleForPath } from "../hooks/useModules"
+import { areaForPath } from "../utils/area-theme"
 import { useScrollActions } from "../hooks/useScrollActions"
 
 import { RouteMotion } from "../react/RouteMotion"
@@ -82,6 +83,7 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
     select: (search) => search.overlay === "modules",
   })
 
+  useLayoutEffect(()=>{const root=document.documentElement;root.dataset.area=areaForPath(pathname);if(pathname==="/timeline"||pathname==="/activity")root.dataset.dateSnap="true";return ()=>{delete root.dataset.area;delete root.dataset.dateSnap}},[pathname])
   const actionsHidden = useScrollActions(pathname)
 
   const activeModule = moduleForPath(pathname)

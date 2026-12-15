@@ -1,9 +1,7 @@
+@import "../../web/src/react/shadcn.css";
 @import "../../../packages/girassol/src/react/theme.css";
-@source "./";
-@source "../../../packages/girassol/src/react";
-@theme {
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-serif: "Fraunces Variable", serif;
-}
-
+@import "../../web/src/react/shell.css";
+@import "../../web/src/react/motion.css";
 @source "../../web/src";
+@source "../../../packages/girassol/src/react";
+@source "./";
