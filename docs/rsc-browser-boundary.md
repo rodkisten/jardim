@@ -1,0 +1,2 @@
+# Browser boundary
+GardenBrowserApp is the existing application, with its original Shell, router, query provider, PWA status and telemetry. Browser initialization is explicit. The legacy entry delegates to it. Do not mount this router inside a Start RouterProvider: that would create competing navigation ownership. Next integration must reuse route definitions under one router or isolate the legacy runtime as a separate document. Keep the public lab synthetic and never attach production data.
