@@ -1,8 +1,14 @@
-import {lazy,Suspense,useEffect,useState} from "react";
+import {Component,lazy,Suspense,useEffect,useState,type ReactNode} from "react";
 const Shell=lazy(()=>import("../../web/src/app/Shell").then(m=>({default:m.Shell})));
-export function OriginalShell({children}:{children:import("react").ReactNode}){
+class ShellBoundary extends Component<{children:ReactNode},{error:Error|null}>{
+ state={error:null as Error|null};
+ static getDerivedStateFromError(error:Error){return {error};}
+ render(){return this.state.error?<Failure message={this.state.error.message}/>:this.props.children;}
+}
+function Failure({message}:{message:string}){return <main role="alert" className="mx-auto max-w-lg space-y-4 p-6"><h1 className="text-xl font-semibold">Não foi possível abrir o Jardim</h1><p className="break-words text-sm text-muted-foreground">{message}</p><button className="rounded-full bg-primary px-5 py-3 text-primary-foreground" onClick={()=>location.reload()}>Tentar novamente</button></main>}
+export function OriginalShell({children}:{children:ReactNode}){
  const [mounted,setMounted]=useState(false);
  useEffect(()=>setMounted(true),[]);
- return mounted?<Suspense fallback={<Loading/>}><Shell enableBrowserServices={false}>{children}</Shell></Suspense>:<Loading/>;
+ return mounted?<ShellBoundary><Suspense fallback={<Loading/>}><Shell enableBrowserServices={false}>{children}</Shell></Suspense></ShellBoundary>:<Loading/>;
 }
-function Loading(){return <main aria-busy="true" className="mx-auto max-w-3xl space-y-4 p-4"><div className="h-12 animate-pulse rounded-2xl bg-muted"/><div className="h-48 animate-pulse rounded-3xl bg-muted"/></main>}
+function Loading(){const [slow,setSlow]=useState(false);useEffect(()=>{const timer=setTimeout(()=>setSlow(true),15000);return ()=>clearTimeout(timer)},[]);return slow?<Failure message="A inicialização está demorando mais que o esperado."/>:<main aria-busy="true" className="mx-auto max-w-3xl space-y-4 p-4"><div className="h-12 animate-pulse rounded-2xl bg-muted"/><div className="h-48 animate-pulse rounded-3xl bg-muted"/></main>}
