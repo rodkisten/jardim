@@ -1,0 +1,3 @@
+# Garden RSC Lab
+
+Standalone experiment based on the Vite starter-cf-single reference (f066114c3e6bf18f5209ff3d3ef6bf1ab46d3866). Deliberately outside the root workspace globs; install with `pnpm --ignore-workspace install` from this directory. Vite 7 baseline matches upstream; Vite 8 and TanStack Start compatibility are separate gates. RSC plugin version and lockfile must be resolved and validated before any deployment. No production data, bindings, cron, server actions or deployment scripts. Run `pnpm dev`, inspect `/` and `/_.rsc`, then `pnpm build` and `pnpm typecheck`. Synthetic delayed reading and interactive counter test streaming and hydration. Client navigation is not implemented yet.
