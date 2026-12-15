@@ -1,0 +1,25 @@
+name: RSC Lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/rsc-lab]
+    paths: ['experiments/rsc-lab/**', '.github/workflows/rsc-lab.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.23.0
+      - run: bash experiments/rsc-lab/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rsc-lab-lockfile
+          path: experiments/rsc-lab/pnpm-lock.yaml
+          if-no-files-found: ignore
