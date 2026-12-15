@@ -14,6 +14,7 @@ concurrency:
 jobs:
   preview:
     if: github.ref == 'refs/heads/feat/rsc-lab'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -34,6 +35,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing Cloudflare token"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing Cloudflare account"; exit 1; }
           pnpm exec wrangler deploy --name jardim-start-lab
