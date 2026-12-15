@@ -40,6 +40,18 @@
       ],
       "unist-util-visit": [
         "./node_modules/unist-util-visit"
+      ],
+      "@radix-ui/react-slot": [
+        "./node_modules/@radix-ui/react-slot"
+      ],
+      "class-variance-authority": [
+        "./node_modules/class-variance-authority"
+      ],
+      "clsx": [
+        "./node_modules/clsx"
+      ],
+      "tailwind-merge": [
+        "./node_modules/tailwind-merge"
       ]
     }
   },

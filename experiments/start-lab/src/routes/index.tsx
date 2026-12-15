@@ -3,15 +3,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { GardenReading } from "../garden-reading";
 import { Counter } from "../counter";
+import { LabShell } from "../lab-shell";
 const getReading = createServerFn({ method: "GET" }).handler(async () => {
   const Reading = await renderServerComponent(<GardenReading />);
   return { Reading };
 });
-export const Route = createFileRoute("/")({
-  loader: () => getReading(),
-  component: Home,
-});
+export const Route = createFileRoute("/")({ loader: () => getReading(), component: Home });
 function Home() {
   const { Reading } = Route.useLoaderData();
-  return <main><h1>Garden Start Lab</h1>{Reading}<Counter /></main>;
+  return <LabShell><div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]"><section className="min-w-0">{Reading}</section><aside className="min-w-0"><Counter /></aside></div></LabShell>;
 }
