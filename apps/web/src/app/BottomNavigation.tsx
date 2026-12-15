@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { DropdownMenu as Dropdown } from "radix-ui";
 import { Link } from "@tanstack/react-router";
 import {
   AudioLines,
@@ -7,6 +8,7 @@ import {
   Cross,
   House,
   Layers,
+  Ellipsis,
   LibraryBig,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -73,6 +75,17 @@ export function BottomNavigation({
       return !mod || Boolean(modules[mod.id]);
     });
 
+  const navRef = useRef<HTMLElement>(null);
+  const [slots, setSlots] = useState<number>(7);
+  useEffect(() => {
+    const node = navRef.current;
+    if (!node || rail || editing) return;
+    const measure = () => setSlots(Math.max(1, Math.floor((node.clientWidth - 12 + 4) / 52)));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [rail, editing]);
   const activeIndex = visibleItems.findIndex((item) =>
     isRouteActive(pathname, item.to),
   );
@@ -115,6 +128,17 @@ export function BottomNavigation({
         ))}
       </nav>
     );
+  if (!editing) {
+    const count = slots >= visibleItems.length ? visibleItems.length : Math.max(0, slots - 1);
+    const shown = visibleItems.slice(0, count), hidden = visibleItems.slice(count);
+    const active = (to: string) => isRouteActive(pathname, to) || (to === "/faith" && pathname.startsWith("/fe/"));
+    const glass = "border border-border/70 bg-card/75 shadow-[inset_0_1px_1px_rgba(255,255,255,.12),0_12px_36px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150";
+    const item = "flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full transition-[background,color,transform] active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring ";
+    return <nav ref={navRef} aria-label="Navegação principal" className={"jardim-nav fixed flex gap-1 !rounded-full !p-1.5 "+glass}>
+      {shown.map(({to,label,icon:Icon})=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} onClick={onNavigate} viewTransition={canUseViewTransition(pathname,to)} className={item+(active(to)?"bg-foreground/10 text-foreground":"text-muted-foreground")}><Icon className="size-6" strokeWidth={active(to)?2.5:1.7}/></Link>)}
+      {hidden.length>0&&<Dropdown.Root><Dropdown.Trigger aria-label="Mais seções" className={item+(hidden.some(s=>active(s.to))?"bg-foreground/10 text-foreground":"text-muted-foreground")}><Ellipsis className="size-6"/></Dropdown.Trigger><Dropdown.Portal><Dropdown.Content side="top" align="end" sideOffset={12} collisionPadding={12} className={glass+" z-[100] min-w-48 rounded-3xl p-2 outline-none"}>{hidden.map(({to,label,icon:Icon})=><Dropdown.Item key={to} asChild><Link to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none data-[highlighted]:bg-foreground/10"><Icon className="size-5"/>{label}{active(to)&&<span className="ml-auto size-1.5 rounded-full bg-primary"/>}</Link></Dropdown.Item>)}</Dropdown.Content></Dropdown.Portal></Dropdown.Root>}
+    </nav>;
+  }
   return (
     <LayoutSortable
       order={visibleItems.map((item) => item.to)}

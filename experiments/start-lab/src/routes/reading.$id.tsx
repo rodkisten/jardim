@@ -5,7 +5,7 @@ import {computeGardenParts} from "../../../../apps/web/src/utils/markdown-core";
 import {readings} from "../reading-library";
 import {ReaderControls} from "../reader-controls";
 import {LabShell} from "../lab-shell";
-const load=createServerFn({method:"GET"}).inputValidator((id:string)=>id).handler(async({data})=>{
+const load=createServerFn({method:"GET"}).validator((id:string)=>id).handler(async({data})=>{
  const reading=readings.find(r=>r.id===data);if(!reading)throw notFound();
  const index=readings.indexOf(reading);
  const Content=await renderServerComponent(<article className="space-y-5 [&_h2]:text-[1.5em] [&_p]:my-5 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:italic">{computeGardenParts(reading.markdown).map((p,i)=>p.type==="html"?<div key={i} dangerouslySetInnerHTML={{__html:p.html}}/>:null)}</article>);
