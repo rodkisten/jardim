@@ -10,7 +10,7 @@ const glass="border border-white/15 bg-card/75 shadow-[inset_0_1px_1px_rgba(255,
 const item="relative flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full text-muted-foreground transition-[background,color,transform] duration-200 active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring";
 export function LiquidNavigation(){
   const ref=useRef<HTMLElement>(null);
-  const [capacity,setCapacity]=useState(sections.length);
+  const [capacity,setCapacity]=useState<number>(sections.length);
   const pathname=useRouterState({select:s=>s.location.pathname});
   useEffect(()=>{
     const node=ref.current;if(!node)return;

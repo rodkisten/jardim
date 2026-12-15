@@ -27,4 +27,7 @@ curl -fsS http://127.0.0.1:4180/studio -o "$tmp/studio"
 grep -q 'Integração ainda pendente' "$tmp/studio"
 grep -q 'data-liquid-navigation' "$tmp/html"
 echo 'PASS application routes and liquid navigation'
+curl -fsS http://127.0.0.1:4180/reading/arquitetura -o "$tmp/reading"
+grep -q 'Arquitetura que floresce' "$tmp/reading"
+echo 'PASS editorial reading route'
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"
