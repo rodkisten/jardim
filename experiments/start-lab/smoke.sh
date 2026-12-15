@@ -21,4 +21,9 @@ for type in metric progress callout counter timeline; do
   grep -q "data-garden-type=\"$type\"" "$tmp/html"
 done
 echo 'PASS shared Garden Markdown core and sanitized HTML'
+curl -fsS http://127.0.0.1:4180/alexandria -o "$tmp/alexandria"
+grep -q 'Alexandria via TanStack Start' "$tmp/alexandria"
+curl -fsS http://127.0.0.1:4180/studio -o "$tmp/studio"
+grep -q 'Integração ainda pendente' "$tmp/studio"
+echo 'PASS application routes'
 pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"
