@@ -64,6 +64,9 @@
       ],
       "zod": [
         "./node_modules/zod"
+      ],
+      "@rodkisten/jardim-contracts/overview": [
+        "../../packages/contracts/src/overview.ts"
       ]
     }
   },
