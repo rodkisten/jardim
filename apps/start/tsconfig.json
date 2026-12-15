@@ -15,7 +15,12 @@
       "vite/client",
       "node"
     ],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "../web/src/*"
+      ]
+    }
   },
   "include": [
     "src",

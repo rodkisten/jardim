@@ -26,7 +26,7 @@ export function JardimCommand() {
   const setOpen = (value: boolean | ((previous: boolean) => boolean)) =>
     void overlayNavigate({
       to: ".",
-      search: (old) => ({
+      search: (old: Record<string, unknown>) => ({
         ...old,
         overlay: (
           typeof value === "function" ? value(old.overlay === "command") : value
@@ -59,7 +59,7 @@ export function JardimCommand() {
     void overlayNavigate({
       to: ".",
       replace: true,
-      search: (old) => ({ ...old, commandQuery: serializeQuery(text, next) || undefined }),
+      search: (old: Record<string, unknown>) => ({ ...old, commandQuery: serializeQuery(text, next) || undefined }),
     });
   const setFilters = (next: Filter[]) => { pendingUrl.current = draft; setQuery(draft); updateQuery(draft, next); };
   const { history, storageError, remember } = useCommandHistory(open);

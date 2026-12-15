@@ -8,7 +8,7 @@ export function ModuleExplorer({ exploring }: { exploring: boolean }) {
   const toggleExplorer = () =>
     void navigate({
       to: ".",
-      search: (old) => ({
+      search: (old: Record<string, unknown>) => ({
         ...old,
         overlay: exploring ? undefined : ("modules" as const),
       }),
