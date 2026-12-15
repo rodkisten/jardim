@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 
-// Keep actions available at rest, on upward scroll and for keyboard users.
+// Collapse on downward scroll; expand on upward scroll or near the top.
 export function useScrollActions(pathname: string) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     setHidden(false);
     let last = window.scrollY;
     let frame = 0;
-    let idle: ReturnType<typeof setTimeout>;
     const scroll = () => {
-      clearTimeout(idle);
-      idle = setTimeout(() => setHidden(false), 700);
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -24,7 +21,6 @@ export function useScrollActions(pathname: string) {
     return () => {
       window.removeEventListener("scroll", scroll);
       cancelAnimationFrame(frame);
-      clearTimeout(idle);
     };
   }, [pathname]);
   return hidden;

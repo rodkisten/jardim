@@ -21,6 +21,7 @@ interface BottomNavigationProps {
   pathname: string;
   editing: boolean;
   rail?: boolean;
+  collapsed?: boolean;
   onNavigate?: () => void;
 }
 
@@ -62,6 +63,7 @@ export function BottomNavigation({
   pathname,
   editing,
   rail = false,
+  collapsed = false,
   onNavigate,
 }: BottomNavigationProps) {
   const { modules } = useModules();
@@ -75,12 +77,13 @@ export function BottomNavigation({
       return !mod || Boolean(modules[mod.id]);
     });
 
+  const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const [slots, setSlots] = useState<number>(7);
   useEffect(() => {
     const node = navRef.current;
     if (!node || rail || editing) return;
-    const measure = () => setSlots(Math.max(1, Math.floor((node.clientWidth - 12 + 4) / 52)));
+    const measure = () => setSlots(Math.max(1, Math.floor((Math.min(window.innerWidth - 24, 448) - 8) / 52)));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
@@ -133,11 +136,15 @@ export function BottomNavigation({
     const count = slots >= visibleItems.length ? visibleItems.length : Math.max(0, slots - 1);
     const shown = visibleItems.slice(0, count), hidden = visibleItems.slice(count);
     const active = (to: string) => isRouteActive(pathname, to) || (to === "/faith" && pathname.startsWith("/fe/"));
-    const glass = "border border-border/70 bg-card/75 shadow-[inset_0_1px_1px_rgba(255,255,255,.12),0_12px_36px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150";
-    const item = "flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full transition-[background,color,transform] active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring ";
-    return <nav ref={navRef} aria-label="Navegação principal" className={"jardim-nav fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[calc(100%-1.5rem)] max-w-[28rem] -translate-x-1/2 gap-1 !rounded-full !p-1.5 "+glass}>
-      {shown.map(({to,label,icon:Icon})=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} onClick={onNavigate} viewTransition={canUseViewTransition(pathname,to)} className={item+(active(to)?"bg-foreground/10 text-foreground":"text-muted-foreground")}><Icon className="size-6" strokeWidth={active(to)?2.5:1.7}/></Link>)}
-      {hidden.length>0&&<Dropdown.Root><Dropdown.Trigger aria-label="Mais seções" className={item+(hidden.some(s=>active(s.to))?"bg-foreground/10 text-foreground":"text-muted-foreground")}><Plus className="size-6"/></Dropdown.Trigger><Dropdown.Portal><Dropdown.Content side="top" align="end" sideOffset={12} collisionPadding={12} className={glass+" z-[100] min-w-48 rounded-3xl p-2 outline-none"}>{hidden.map(({to,label,icon:Icon})=><Dropdown.Item key={to} asChild><Link to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none data-[highlighted]:bg-foreground/10"><Icon className="size-5"/>{label}{active(to)&&<span className="ml-auto size-1.5 rounded-full bg-primary"/>}</Link></Dropdown.Item>)}</Dropdown.Content></Dropdown.Portal></Dropdown.Root>}
+    const glass = "border border-white/25 bg-[color-mix(in_srgb,var(--card)_32%,transparent)] bg-gradient-to-br from-white/15 via-transparent to-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,.48),inset_0_-1px_1px_rgba(255,255,255,.13),0_8px_32px_rgba(0,0,0,.24)] backdrop-blur-[24px] backdrop-saturate-[1.8] backdrop-brightness-110";
+    const item = "flex h-12 min-w-0 flex-1 items-center justify-center rounded-full transition-[background,color,scale] active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring ";
+    const compact = collapsed && !menuOpen;
+    const menuItems = compact ? visibleItems : hidden;
+    return <nav ref={navRef} aria-label="Navegação principal" className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex h-[60px] -translate-x-1/2 items-center rounded-full p-1.5 transition-[width] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+glass+(compact?" w-[60px]":" w-[min(calc(100%-1.5rem),28rem)]")}>
+      <div inert={compact} aria-hidden={compact} className={"flex min-w-0 items-center gap-1 overflow-hidden transition-[flex-basis,opacity,scale] duration-300 motion-reduce:transition-none "+(compact?"basis-0 scale-75 opacity-0":"flex-1 basis-auto scale-100 opacity-100")}>
+      {shown.map(({to,label,icon:Icon})=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} onClick={onNavigate} viewTransition={canUseViewTransition(pathname,to)} className={item+(active(to)?"bg-white/15 text-foreground":"text-foreground/75")}><Icon className="size-6 shrink-0" strokeWidth={active(to)?2.5:1.7}/></Link>)}
+      </div>
+      {(compact||hidden.length>0||menuOpen)&&<Dropdown.Root open={menuOpen} onOpenChange={setMenuOpen}><Dropdown.Trigger aria-label={compact?"Abrir navegação":"Mais seções"} className="grid size-12 shrink-0 place-items-center rounded-full text-foreground transition-transform active:scale-90"><Plus className={"size-6 transition-transform duration-300 motion-reduce:transition-none "+(menuOpen?"rotate-45":"rotate-0")}/></Dropdown.Trigger><Dropdown.Portal><Dropdown.Content side="top" align="end" sideOffset={12} collisionPadding={12} className={glass+" z-[100] min-w-48 rounded-3xl p-2 outline-none"}>{(menuOpen&&collapsed?visibleItems:menuItems).map(({to,label,icon:Icon})=><Dropdown.Item key={to} asChild><Link to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none data-[highlighted]:bg-white/15"><Icon className="size-5"/>{label}{active(to)&&<span className="ml-auto size-1.5 rounded-full bg-primary"/>}</Link></Dropdown.Item>)}</Dropdown.Content></Dropdown.Portal></Dropdown.Root>}
     </nav>;
   }
   return (

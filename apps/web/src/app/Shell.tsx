@@ -169,7 +169,7 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
       </main>
 
       {!immersiveBible && !readingBook && !noteEditing && (
-        <BottomNavigation pathname={pathname} editing={editing} />
+        <BottomNavigation pathname={pathname} editing={editing} collapsed={shouldHideActions} />
       )}
       <FloatingCreateAction
         visible={!immersiveBible && !readingBook && canShowCreateAction}
