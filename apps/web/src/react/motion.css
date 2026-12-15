@@ -193,53 +193,11 @@
 /* ==========================================================================
    4. Route Profiles & Native View Transitions
    ========================================================================== */
-.jardim-route-motion {
-  --j-route-duration: var(--j-motion-fast);
-  --j-route-distance: var(--j-motion-distance);
-}
-
-.jardim-route-motion[data-motion-profile="celestial"] {
-  --j-route-duration: var(--j-motion-medium);
-  --j-route-distance: 10px;
-}
-
-.jardim-route-motion[data-motion-profile="contemplative"] {
-  --j-route-duration: var(--j-motion-medium);
-  --j-route-distance: 4px;
-}
-
-.jardim-route-motion[data-motion-profile="organic"] {
-  --j-route-duration: var(--j-motion-fast);
-  --j-route-distance: var(--j-motion-distance);
-}
-
-.jardim-route-motion[data-motion-profile="delicate"] {
-  --j-route-duration: var(--j-motion-fast);
-  --j-route-distance: 4px;
-}
-
-.jardim-route-motion[data-motion-profile="rhythmic"] {
-  --j-route-duration: var(--j-motion-quick);
-  --j-route-distance: 5px;
-}
-
-@supports selector(:active-view-transition) {
-  .jardim-route-motion {
-    view-transition-name: jardim-page;
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-  }
-
-  ::view-transition-old(jardim-page) {
-    animation: jardim-native-out var(--j-motion-micro) var(--j-motion-ease-out) both;
-  }
-
-  ::view-transition-new(jardim-page) {
-    animation: jardim-native-in var(--j-motion-fast) var(--j-motion-ease) both;
-  }
+/* Keep the shell live: never animate full-document snapshots. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none !important;
 }
 
 /* ==========================================================================

@@ -8,6 +8,9 @@ export function useScrollActions(pathname: string) {
     let last = Math.max(0, window.scrollY);
     let travel = 0;
     let frame = 0;
+    let viewportChangedAt = -Infinity;
+    const viewport = window.visualViewport;
+    const resize = () => { viewportChangedAt = performance.now(); travel = 0; last = Math.max(0, window.scrollY); };
     const scroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -15,6 +18,7 @@ export function useScrollActions(pathname: string) {
         const next = Math.max(0, window.scrollY);
         const delta = next - last;
         last = next;
+        if (performance.now() - viewportChangedAt < 160) { travel = 0; return; }
         if (next < 80) { travel = 0; setHidden(false); return; }
         if (!delta) return;
         travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
@@ -22,8 +26,10 @@ export function useScrollActions(pathname: string) {
         else if (travel <= -18) { setHidden(false); travel = 0; }
       });
     };
+    viewport?.addEventListener("resize", resize);
     window.addEventListener("scroll", scroll, { passive: true });
     return () => {
+      viewport?.removeEventListener("resize", resize);
       window.removeEventListener("scroll", scroll);
       cancelAnimationFrame(frame);
     };
