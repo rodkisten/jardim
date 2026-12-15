@@ -31,3 +31,5 @@ curl -fsS "$base/_.rsc?reading=jardim" -o "$tmp/jardim.flight"
 grep -q 'Jardim experimental' "$tmp/jardim.flight"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/_.rsc?reading=invalid")" = 404
 echo 'PASS reading selection and invalid reading guard'
+echo '━━━ RSC HTTP BENCHMARK ━━━'
+node benchmark.mjs | tee benchmark-results.json
