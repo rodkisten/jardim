@@ -1,5 +1,6 @@
 import {createFileRoute} from "@tanstack/react-router";
+import {lazy,Suspense} from "react";
 import {OriginalShell} from "../original-shell";
-import {HomeHeroSurface} from "../../../web/src/features/home/components/HomeHeroSurface";
+const Home=lazy(()=>import("../../../web/src/features/home/pages/Home").then(m=>({default:m.Home})));
 export const Route=createFileRoute("/original")({component:OriginalHome});
-function OriginalHome(){return <OriginalShell><HomeHeroSurface now={new Date()}/><p className="mt-4 text-sm text-muted-foreground">Preview isolado do Shell original. Serviços privados desativados.</p></OriginalShell>}
+function OriginalHome(){return <OriginalShell><Suspense fallback={<div aria-busy="true" className="h-48 animate-pulse rounded-3xl bg-muted"/>}><Home/></Suspense></OriginalShell>}
