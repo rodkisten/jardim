@@ -54,16 +54,19 @@ function DisabledModuleNotice() {
  * ============================================================================ */
 interface FloatingCreateActionProps {
   visible: boolean
+  collapsed: boolean
 }
 
-function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
+function FloatingCreateAction({ visible, collapsed }: FloatingCreateActionProps) {
   if (!visible) return null
 
   return (
     <Link
       to="/diary"
       aria-label="Criar memória"
-      className="jardim-create fixed grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"
+      aria-hidden={collapsed}
+      tabIndex={collapsed ? -1 : undefined}
+      className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,calc((100%-48rem)/2+0.75rem))] z-50 grid size-[60px] place-items-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--primary)_65%,transparent)] text-primary-foreground shadow-[inset_0_1px_2px_rgba(255,255,255,.45),0_8px_24px_rgba(0,0,0,.22)] backdrop-blur-[24px] backdrop-saturate-[1.8] transition-[opacity,translate,scale] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+(collapsed?"pointer-events-none translate-y-3 scale-75 opacity-0":"translate-y-0 scale-100 opacity-100")}
     >
       <Plus className="size-5" />
     </Link>
@@ -173,6 +176,7 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
       )}
       <FloatingCreateAction
         visible={!immersiveBible && !readingBook && canShowCreateAction}
+        collapsed={shouldHideActions}
       />
       {pathname === "/" && <ModuleExplorer exploring={exploring} />}
     </div>

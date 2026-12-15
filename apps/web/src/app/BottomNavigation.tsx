@@ -83,7 +83,7 @@ export function BottomNavigation({
   useEffect(() => {
     const node = navRef.current;
     if (!node || rail || editing) return;
-    const measure = () => setSlots(Math.max(1, Math.floor((Math.min(window.innerWidth - 24, 448) - 8) / 52)));
+    const measure = () => setSlots(Math.max(1, Math.floor((Math.min(window.innerWidth - 88, 448) - 8) / 52)));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
@@ -138,9 +138,9 @@ export function BottomNavigation({
     const active = (to: string) => isRouteActive(pathname, to) || (to === "/faith" && pathname.startsWith("/fe/"));
     const glass = "border border-white/25 bg-[color-mix(in_srgb,var(--card)_32%,transparent)] bg-gradient-to-br from-white/15 via-transparent to-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,.48),inset_0_-1px_1px_rgba(255,255,255,.13),0_8px_32px_rgba(0,0,0,.24)] backdrop-blur-[24px] backdrop-saturate-[1.8] backdrop-brightness-110";
     const item = "flex h-12 min-w-0 flex-1 items-center justify-center rounded-full transition-[background,color,scale] active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring ";
-    const compact = collapsed && !menuOpen;
+    const compact = collapsed;
     const menuItems = compact ? visibleItems : hidden;
-    return <nav ref={navRef} aria-label="Navegação principal" className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex h-[60px] -translate-x-1/2 items-center rounded-full p-1.5 transition-[width] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+glass+(compact?" w-[60px]":" w-[min(calc(100%-1.5rem),28rem)]")}>
+    return <nav ref={navRef} aria-label="Navegação principal" className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,calc((100%-48rem)/2+0.75rem))] z-50 flex h-[60px] items-center rounded-full p-1.5 transition-[width] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+glass+(compact?" w-[60px]":" w-[min(calc(100%-5.5rem),28rem)]")}>
       <div inert={compact} aria-hidden={compact} className={"flex min-w-0 items-center gap-1 overflow-hidden transition-[flex-basis,opacity,scale] duration-300 motion-reduce:transition-none "+(compact?"basis-0 scale-75 opacity-0":"flex-1 basis-auto scale-100 opacity-100")}>
       {shown.map(({to,label,icon:Icon})=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} onClick={onNavigate} viewTransition={canUseViewTransition(pathname,to)} className={item+(active(to)?"bg-white/15 text-foreground":"text-foreground/75")}><Icon className="size-6 shrink-0" strokeWidth={active(to)?2.5:1.7}/></Link>)}
       </div>
