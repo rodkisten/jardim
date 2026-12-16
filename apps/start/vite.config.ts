@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url"
-import { lightningSmoothCornersPlugin } from "../../tooling/smooth-corners-plugin"
+import { lightningSmoothCornersPlugin } from "../../tooling/smooth-corners-plugin.ts"
 import { defineConfig } from "vite"
+import { bundleAudit } from "./bundle-audit.ts"
 import { cloudflare } from "@cloudflare/vite-plugin"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import rsc from "@vitejs/plugin-rsc"
@@ -18,6 +19,7 @@ export default defineConfig({
   },
   build: { cssMinify: false },
   plugins: [
+    bundleAudit(),
     tailwind(),
     lightningSmoothCornersPlugin(),
     cloudflare({

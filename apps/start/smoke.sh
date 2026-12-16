@@ -28,4 +28,5 @@ for route in / /timeline /diary /capsules /faith /acervo /studio /settings /sear
   grep -Eq '<script[^>]*type="module"' "$tmp/html"
 done
 echo 'PASS route documents and server-rendered home editorial surface'
-pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy"
+pnpm exec wrangler deploy --dry-run --outdir "$tmp/deploy" 2>&1 | tee "$tmp/upload.log"
+node check-upload-budget.mjs "$tmp/upload.log"
