@@ -28,6 +28,10 @@ const getFaithHeader = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const browserSource = { units: fetchReadingUnits, stats: fetchReadingStats };
+const lockedSource: typeof browserSource = {
+  units: async () => { throw new Error("Sessão de leitura indisponível"); },
+  stats: async () => { throw new Error("Sessão de leitura indisponível"); },
+};
 
 function FaithRscClient() {
   const capability = useBackendCapability();
@@ -42,7 +46,9 @@ function FaithRscClient() {
   return (
     <Suspense fallback={<EditorialFallback />}>
       <ReadingSourceContext.Provider
-        value={capability.data?.available ? startReadingSource : browserSource}
+        value={capability.data?.session === "authenticated"
+          ? startReadingSource
+          : capability.data?.available ? lockedSource : browserSource}
       >
         <Faith header={query.data?.Header} />
       </ReadingSourceContext.Provider>
