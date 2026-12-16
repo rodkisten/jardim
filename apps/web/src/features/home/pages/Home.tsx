@@ -9,11 +9,11 @@ import { Link } from "@tanstack/react-router"
 import { useHomeDashboard } from "../hooks/useHomeDashboard"
 import { homePanels } from "../components/HomePanels"
 import { HomeHero } from "../components/HomeHero"
-export function Home({ heading }: { heading?: import("react").ReactNode } = {}) {
+export function Home({ heading, dimensionCards }: { heading?: import("react").ReactNode; dimensionCards?: import("../components/HomeDimensions").DimensionCards } = {}) {
   const dashboard = useHomeDashboard()
   const { now, modules, order, sizes, editing, layoutError, setLayoutError } =
     dashboard
-  const panels = homePanels(dashboard)
+  const panels = homePanels(dashboard, dimensionCards)
   return (
     <div className="space-y-4">
       <HomeHero

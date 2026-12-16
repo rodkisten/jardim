@@ -54,7 +54,9 @@ export const dimensions = [
 export function HomeDimensions({
   enabled,
   link,
+  cards,
 }: {
+  cards?: DimensionCards
   enabled: (to: string) => boolean
   link: (
     to: (typeof dimensions)[number]["to"],
@@ -68,10 +70,23 @@ export function HomeDimensions({
       <div className="grid grid-cols-2 gap-3">
         {dimensions
           .filter((item) => enabled(item.to))
-          .map(({ to, title, description, icon: Icon, tone }) =>
+          .map(({ to, tone }) =>
             link(
               to,
-              <>
+              cards?.[to] ?? <DimensionContent to={to} />,
+              tone,
+            ),
+          )}
+      </div>
+    </section>
+  )
+}
+
+export type DimensionCards = Partial<Record<(typeof dimensions)[number]["to"], ReactNode>>
+export function DimensionContent({ to }: { to: (typeof dimensions)[number]["to"] }) {
+  const { title, description, icon: Icon } = dimensions.find(item => item.to === to)!
+  return (
+<>
                 <div className="flex items-center justify-between">
                   <Icon
                     className="size-5 text-[var(--home-accent)]"
@@ -83,11 +98,6 @@ export function HomeDimensions({
                   <h3 className="text-sm font-medium">{title}</h3>
                   <p className="mt-1 text-xs opacity-80">{description}</p>
                 </div>
-              </>,
-              tone,
-            ),
-          )}
-      </div>
-    </section>
+              </>
   )
 }

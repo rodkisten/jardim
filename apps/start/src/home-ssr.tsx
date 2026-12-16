@@ -4,11 +4,13 @@ import { renderServerComponent } from "@tanstack/react-start/rsc"
 import { useQuery } from "@tanstack/react-query"
 import { BrowserIsland } from "../../web/src/app/BrowserIsland"
 import { HomeHeroSurface } from "../../web/src/features/home/components/HomeHeroSurface"
+import { dimensions, DimensionContent } from "../../web/src/features/home/components/HomeDimensions"
 const Home = lazy(() => import("../../web/src/features/home/pages/Home").then(m => ({ default: m.Home })))
 
 const getHomeHeading = createServerFn({ method: "GET" }).handler(async () => {
   const Heading = await renderServerComponent(<HomeHeroSurface now={new Date()} headingOnly />)
-  return { Heading }
+  const Cards = await Promise.all(dimensions.map(async ({ to }) => [to, await renderServerComponent(<DimensionContent to={to} />)] as const))
+  return { Heading, Cards: Object.fromEntries(Cards) }
 })
 
 function HomeClient() {
@@ -18,7 +20,7 @@ function HomeClient() {
     staleTime: 60_000,
     retry: false,
   })
-  return <Home heading={query.data?.Heading} />
+  return <Home heading={query.data?.Heading} dimensionCards={query.data?.Cards} />
 }
 
 export function HomeSsr() {

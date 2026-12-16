@@ -16,7 +16,7 @@ import { MemoryList } from "../../timeline/components/MemoryList"
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 import type { useHomeDashboard } from "../hooks/useHomeDashboard"
-export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
+export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>, dimensionCards?: import("./HomeDimensions").DimensionCards) {
   const {
     state,
     feed,
@@ -123,6 +123,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     ),
     dimensions: widgets.dimensions && (
       <HomeDimensions
+        cards={dimensionCards}
         enabled={(to) => {
           const module = moduleForPath(to)
           return !module || modules[module.id]
