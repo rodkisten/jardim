@@ -1,3 +1,4 @@
+import { homeAmbientStyle, homeAmbientClass } from "./home-ambient";
 import {HomeDimensions} from "./HomeDimensions";
 import { AstroWidget } from "../../astro/components/LunarCalendar";
 import { FaithWidget } from "../../../components/FaithWidget";
@@ -124,7 +125,7 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
         </div>
       </section>
     ),
-    dimensions: widgets.dimensions && <HomeDimensions enabled={to=>{const module=moduleForPath(to);return !module||modules[module.id];}} link={(to,children,tone)=><Link key={to} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3" data-tone={tone}>{children}</Link>}/>,
+    dimensions: widgets.dimensions && <HomeDimensions enabled={to=>{const module=moduleForPath(to);return !module||modules[module.id];}} link={(to,children,tone)=><Link key={to} to={to} className={`${homeAmbientClass} flex min-w-0 flex-col gap-3 p-4`} style={homeAmbientStyle(tone)} data-tone={tone}>{children}</Link>}/>,
     mood: modules.mood && widgets.mood && <MoodWidget />,
     weather: null,
     daily: widgets.daily && (

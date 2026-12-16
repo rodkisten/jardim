@@ -1,4 +1,4 @@
-import { isPreview } from "../../../utils/preview";
+import { homeAmbientStyle, homeAmbientClass } from "../components/home-ambient";
 import { LayoutEditToggle } from "../../../components/LayoutEditToggle";
 import { LayoutSortable, LayoutItem } from "../../../components/LayoutSortable";
 import {
@@ -19,7 +19,7 @@ export function Home() {
       <HomeHero
         now={now}
         diary={modules.diary}
-        weather={dashboard.widgets.weather && !isPreview}
+        weather={dashboard.widgets.weather}
       />
       <div className="flex items-center justify-between">
         <LayoutEditToggle />
@@ -60,7 +60,7 @@ export function Home() {
                   sizes[id] === "half" ? "min-w-0" : "min-w-0 sm:col-span-2"
                 }
               >
-                {content}
+                {id === "dimensions" || id === "daily" || id === "recent" ? content : <div className={homeAmbientClass} style={homeAmbientStyle(id)}>{content}</div>}
               </LayoutItem>
             ) : null;
           })}
