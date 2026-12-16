@@ -1,28 +1,23 @@
-import { useEffect, useLayoutEffect } from "react";
-import { startImageOcr } from "../utils/image-ocr-runtime";
-import {
-  Link,
-  Outlet,
-  useRouterState,
-  useSearch,
-} from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { useEffect, useLayoutEffect } from "react"
+import { startImageOcr } from "../utils/image-ocr-runtime"
+import { Link, Outlet, useRouterState, useSearch } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 
-import { useCloudAutoSync } from "../utils/cloud-sync-auto";
-import { areaForPath } from "../utils/area-theme";
-import { useLayoutEditing } from "../hooks/useLayoutEditing";
-import { useModules, moduleForPath } from "../hooks/useModules";
-import { useScrollActions } from "../hooks/useScrollActions";
+import { useCloudAutoSync } from "../utils/cloud-sync-auto"
+import { areaForPath } from "../utils/area-theme"
+import { useLayoutEditing } from "../hooks/useLayoutEditing"
+import { useModules, moduleForPath } from "../hooks/useModules"
+import { useScrollActions } from "../hooks/useScrollActions"
 
-import { RouteMotion } from "../react/RouteMotion";
-import { LayoutEditToggle } from "../components/LayoutEditToggle";
-import { SyncStatus } from "../components/SyncStatus";
-import "./date-snap.css";
-import { ReaderNavigation } from "./ReaderNavigation";
-import { AppHeader } from "./AppHeader";
-import { GardenBreadcrumbs } from "./GardenBreadcrumbs";
-import { BottomNavigation } from "./BottomNavigation";
-import { ModuleExplorer } from "./ModuleExplorer";
+import { RouteMotion } from "../react/RouteMotion"
+import { LayoutEditToggle } from "../components/LayoutEditToggle"
+import { SyncStatus } from "../components/SyncStatus"
+import "./date-snap.css"
+import { ReaderNavigation } from "./ReaderNavigation"
+import { AppHeader } from "./AppHeader"
+import { GardenBreadcrumbs } from "./GardenBreadcrumbs"
+import { BottomNavigation } from "./BottomNavigation"
+import { ModuleExplorer } from "./ModuleExplorer"
 
 /* ============================================================================
  * TODO(EXTRACT): Mover este hook para `src/hooks/useDocumentArea.ts`
@@ -30,14 +25,14 @@ import { ModuleExplorer } from "./ModuleExplorer";
  * não deve poluir o componente estrutural do Shell.
  * ============================================================================ */
 function useDocumentArea(pathname: string) {
-  const area = areaForPath(pathname);
+  const area = areaForPath(pathname)
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.area = area;
+    document.documentElement.dataset.area = area
     return () => {
-      delete document.documentElement.dataset.area;
-    };
-  }, [area]);
+      delete document.documentElement.dataset.area
+    }
+  }, [area])
 }
 
 /* ============================================================================
@@ -59,7 +54,7 @@ function DisabledModuleNotice() {
         Abrir configurações
       </Link>
     </section>
-  );
+  )
 }
 
 /* ============================================================================
@@ -69,11 +64,11 @@ function DisabledModuleNotice() {
  * concorrendo com o `ModuleExplorer` na mesma camada de z-index.
  * ============================================================================ */
 interface FloatingCreateActionProps {
-  visible: boolean;
+  visible: boolean
 }
 
 function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
-  if (!visible) return null;
+  if (!visible) return null
 
   return (
     <Link
@@ -83,64 +78,64 @@ function FloatingCreateAction({ visible }: FloatingCreateActionProps) {
     >
       <Plus className="size-5" />
     </Link>
-  );
+  )
 }
 
 export function Shell() {
-  useCloudAutoSync();
-  useEffect(() => startImageOcr(), []);
+  useCloudAutoSync()
+  useEffect(() => startImageOcr(), [])
 
-  const preferences = useModules();
-  const editing = useLayoutEditing();
+  const preferences = useModules()
+  const editing = useLayoutEditing()
 
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
-  });
+  })
   const exploring = useSearch({
     from: "__root__",
     select: (search) => search.overlay === "modules",
-  });
+  })
 
-  useDocumentArea(pathname);
+  useDocumentArea(pathname)
   useLayoutEffect(() => {
-    if (pathname !== "/timeline" && pathname !== "/activity") return;
-    const root = document.documentElement;
-    root.dataset.dateSnap = "true";
+    if (pathname !== "/timeline" && pathname !== "/activity") return
+    const root = document.documentElement
+    root.dataset.dateSnap = "true"
     return () => {
-      delete root.dataset.dateSnap;
-    };
-  }, [pathname]);
-  const actionsHidden = useScrollActions(pathname);
+      delete root.dataset.dateSnap
+    }
+  }, [pathname])
+  const actionsHidden = useScrollActions(pathname)
 
-  const activeModule = moduleForPath(pathname);
+  const activeModule = moduleForPath(pathname)
   const isModuleDisabled = Boolean(
     activeModule && !preferences.modules[activeModule.id],
-  );
-  const shouldHideActions = actionsHidden && !editing && !exploring;
+  )
+  const shouldHideActions = actionsHidden && !editing && !exploring
   const immersiveBible = useRouterState({
     select: (state) => state.location.pathname.startsWith("/fe/biblia"),
-  });
+  })
   const readingBook = useRouterState({
     select: (state) => {
-      const search = new URLSearchParams(state.location.searchStr);
+      const search = new URLSearchParams(state.location.searchStr)
       return (
         state.location.pathname === "/faith" &&
         search.get("view") === "library" &&
         Boolean(search.get("work"))
-      );
+      )
     },
-  });
-  const readingNote = pathname.startsWith("/memories/");
+  })
+  const readingNote = pathname.startsWith("/memories/")
   const noteEditing = useRouterState({
     select: (state) =>
       state.location.pathname.startsWith("/memories/") &&
       new URLSearchParams(state.location.searchStr).get("mode") === "edit",
-  });
+  })
   const canShowCreateAction =
     !readingNote &&
     !editing &&
     pathname !== "/diary" &&
-    preferences.modules.diary;
+    preferences.modules.diary
 
   return (
     <div
@@ -193,7 +188,9 @@ export function Shell() {
         )}
       </main>
 
-      {pathname === "/" && (
+      {(pathname === "/" ||
+        pathname === "/studio" ||
+        pathname.startsWith("/studio/")) && (
         <BottomNavigation pathname={pathname} editing={editing} />
       )}
       <FloatingCreateAction
@@ -201,5 +198,5 @@ export function Shell() {
       />
       {pathname === "/" && <ModuleExplorer exploring={exploring} />}
     </div>
-  );
+  )
 }

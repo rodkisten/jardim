@@ -1,0 +1,4558 @@
+==> src/features/diary/components/DiaryComposerPanels.tsx <==
+import { ComposerMedia } from "@/features/media/components/ComposerMedia";
+import { EditorPerformancePanel } from "@/components/EditorPerformancePanel";
+import { CompressionPanel } from "@/components/CompressionPanel";
+import {
+  MediaContext,
+  MediaReplaceContext,
+} from "@/features/media/components/MediaNode";
+import { PublicationNotes } from "@/components/PublicationNotes";
+import { SurfacePanels } from "@/components/SurfacePanels";
+import { TagInput } from "@/components/TagInput";
+import { Input } from "@rodkisten/girassol/react";
+import type { CompressionResult } from "@/utils/image-compression";
+import type { ImageOptions } from "@/utils/image-options";
+import type { Note } from "@/utils/notes";
+import type { ComposerSnapshot } from "@/utils/composer-store";
+
+type DiaryComposerPanelsProps = {
+  snapshot: ComposerSnapshot;
+  busy: boolean;
+  options: ImageOptions;
+  results: CompressionResult[];
+  progress: string;
+  processing: boolean;
+  onTitleChange: (title: string) => void;
+  onNotesChange: (notes: Note[]) => void;
+  onFiles: (files: File[], targetNoteId?: string) => void | Promise<void>;
+  onReplaceMedia: (id: string, file: File) => Promise<void>;
+  onTagsChange: (tags: string) => void;
+  onOptionsChange: (options: ImageOptions) => void;
+  onClearResults: () => void;
+  onRecompress: (id: string) => void | Promise<void>;
+  onRemoveAttachment: (index: number) => void;
+  onError: (message: string) => void;
+};
+
+export function DiaryComposerPanels({
+  snapshot,
+  busy,
+  options,
+  results,
+  progress,
+  processing,
+  onTitleChange,
+  onNotesChange,
+  onFiles,
+  onReplaceMedia,
+  onTagsChange,
+  onOptionsChange,
+  onClearResults,
+  onRecompress,
+  onRemoveAttachment,
+  onError,
+}: DiaryComposerPanelsProps) {
+  const { draft, attachments } = snapshot;
+
+  return (
+    <>
+      {import.meta.env.DEV && <EditorPerformancePanel />}
+      <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
+        <SurfacePanels
+          surface="diary"
+          labels={{
+            title: "Título",
+            notes: "Editor de notas",
+            tags: "Tags",
+            previews: "Links",
+            compression: "Compressão",
+            attachments: "Anexos",
+          }}
+          panels={{
+            title: (
+              <label className="block space-y-1 text-sm">
+                Título (opcional)
+                <Input
+                  className="text-base"
+                  placeholder="Automático pelo primeiro H1"
+                  maxLength={160}
+                  value={draft.title}
+                  onChange={(event) => onTitleChange(event.target.value)}
+                />
+              </label>
+            ),
+            notes: (
+              <MediaReplaceContext.Provider value={onReplaceMedia}>
+                <MediaContext.Provider value={attachments}>
+                  <PublicationNotes
+                    notes={snapshot.notes ?? []}
+                    onChange={onNotesChange}
+                    onFiles={onFiles}
+                  />
+                </MediaContext.Provider>
+              </MediaReplaceContext.Provider>
+            ),
+            tags: <TagInput value={draft.tags} onChange={onTagsChange} />,
+            previews: null,
+            compression: (
+              <div>
+                <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                  Cole ou arraste arquivos para adicionar à publicação.
+                </p>
+                {(processing ||
+                  attachments.some((a) =>
+                    a.blob.type.startsWith("image/"),
+                  )) && (
+                  <CompressionPanel
+                    options={options}
+                    onChange={onOptionsChange}
+                    results={results}
+                    progress={progress}
+                    onClear={onClearResults}
+                    attachments={attachments}
+                    processing={processing}
+                    onRecompress={onRecompress}
+                  />
+                )}
+              </div>
+            ),
+            attachments: (
+              <ComposerMedia
+                attachments={attachments}
+                onError={onError}
+                onFiles={onFiles}
+                onRemove={onRemoveAttachment}
+              />
+            ),
+          }}
+        />
+      </fieldset>
+    </>
+  );
+}
+
+==> src/features/diary/components/DiaryDraftStatus.tsx <==
+type DiaryDraftStatusProps = {
+  storageError: string;
+  pending: boolean;
+  cloudStatus: string;
+};
+
+/** Display draft durability and cloud synchronization without owning persistence state. */
+export function DiaryDraftStatus({
+  storageError,
+  pending,
+  cloudStatus,
+}: DiaryDraftStatusProps) {
+  return (
+    <>
+      <p
+        role="status"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
+      >
+        <span
+          aria-hidden="true"
+          className={`size-2 rounded-full ${storageError ? "bg-destructive" : pending ? "bg-muted-foreground" : "bg-primary"}`}
+        />
+        {storageError
+          ? "Rascunho não persistido"
+          : pending
+            ? "Alterações pendentes de salvamento…"
+            : "Rascunho disponível offline"}
+        {cloudStatus && <span className="basis-full pl-4">{cloudStatus}</span>}
+      </p>
+    </>
+  );
+}
+
+==> src/features/diary/components/DiaryEditorExtras.tsx <==
+import type { Editor } from "@tiptap/core";
+import type { ContextType, Dispatch, SetStateAction } from "react";
+import type { MediaContext } from "../../media/components/MediaNode";
+import type { useDiaryActiveSnippet } from "../hooks/useDiaryActiveSnippet";
+import { Button } from "@rodkisten/girassol/react";
+import { languages, Snippet } from "../../../components/Snippet";
+import { TechnicalContent } from "../../../components/TechnicalContent";
+import { mediaMarker } from "../../../utils/markdown-media";
+
+type Props = {
+  editor: Editor;
+  attachments: ContextType<typeof MediaContext>;
+  markdown: string | null;
+  setInsert: Dispatch<
+    SetStateAction<{ text: string; nonce: number } | undefined>
+  >;
+  language: string;
+  setLanguage: (value: string) => void;
+  activeSnippet: ReturnType<typeof useDiaryActiveSnippet>;
+};
+
+export function DiaryEditorExtras({
+  editor,
+  attachments,
+  markdown,
+  setInsert,
+  language,
+  setLanguage,
+  activeSnippet,
+}: Props) {
+  return (
+    <>
+      <details className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <summary className="cursor-pointer select-none">
+          Mais opções · snippets e anexos existentes
+        </summary>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {attachments
+            .filter((attachment) => attachment.id)
+            .map((attachment) => (
+              <Button
+                key={attachment.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (markdown !== null)
+                    setInsert({
+                      text: mediaMarker(attachment.id!),
+                      nonce: Date.now(),
+                    });
+                  else
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: "jardimMedia",
+                        attrs: { id: attachment.id },
+                      })
+                      .run();
+                }}
+              >
+                Inserir {attachment.name}
+              </Button>
+            ))}
+        </div>
+        <label className="mt-3 flex items-center gap-2">
+          Linguagem do snippet
+          <select
+            className="min-w-0 rounded border border-border bg-card p-2 text-base"
+            value={language}
+            onChange={(event) => {
+              setLanguage(event.target.value);
+              if (editor.isActive("codeBlock"))
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes("codeBlock", {
+                    language: event.target.value,
+                  })
+                  .run();
+            }}
+          >
+            {[...new Set([...languages, "mermaid", "math"])].map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+      </details>
+      {markdown === null &&
+        activeSnippet &&
+        ["mermaid", "math", "latex"].includes(activeSnippet.language) && (
+          <TechnicalContent
+            language={activeSnippet.language}
+            source={activeSnippet.code}
+          />
+        )}
+      {markdown === null && activeSnippet && (
+        <Snippet
+          code={activeSnippet.code}
+          language={activeSnippet.language}
+          onChange={(value) => {
+            const { start, end } = activeSnippet;
+            const tr = editor.state.tr;
+            if (value) tr.replaceWith(start, end, editor.schema.text(value));
+            else tr.delete(start, end);
+            editor.view.dispatch(tr);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+==> src/features/diary/components/DiaryEditorPanels.tsx <==
+import type { Editor } from "@tiptap/core";
+import type { useDiaryMarkdownState } from "../hooks/useDiaryMarkdown";
+import { EditorContent, useEditorState } from "@tiptap/react";
+import { lazy, Suspense, useDeferredValue, useMemo } from "react";
+const MarkdownEditor = lazy(() =>
+  import("../../editor/components/MarkdownEditor").then((module) => ({
+    default: module.MarkdownEditor,
+  })),
+);
+import { SelectionToolbar } from "../../editor/components/SelectionToolbar";
+import { HashtagEditorSuggestions } from "../../editor/components/HashtagEditorSuggestions";
+import { readTheme, themeStyle } from "../../garden-ui/GardenMarkdown";
+import { gardenMarkdownParts } from "../../../utils/markdown-engine";
+import { GardenThemeStudio } from "../../garden-ui/GardenThemeStudio";
+import { applyNoteTheme } from "../lib/apply-note-theme";
+import { setUpdateBlocker } from "../../../utils/update-guard";
+
+type Props = {
+  editor: Editor;
+  immersive: boolean;
+  markdownState: ReturnType<typeof useDiaryMarkdownState>;
+  insert?: { text: string; nonce: number };
+  onFiles?: (files: File[]) => void;
+};
+
+export function DiaryEditorPanels({
+  editor,
+  immersive,
+  markdownState,
+  insert,
+  onFiles,
+}: Props) {
+  const {
+    markdown,
+    setMarkdown,
+    markdownError,
+    blocker,
+    conversionPending,
+    setConversionPending,
+  } = markdownState;
+  const visualDocument = useEditorState({
+    editor,
+    selector: ({ editor }) => editor.state.doc,
+  });
+  const deferredDocument = useDeferredValue(visualDocument);
+  const deferredMarkdown = useDeferredValue(markdown);
+  const source = useMemo(
+    () => deferredMarkdown ?? editor.getMarkdown(),
+    [deferredMarkdown, deferredDocument, editor],
+  );
+  const theme = useMemo(
+    () =>
+      gardenMarkdownParts(source).flatMap((part) => {
+        if (part.type !== "garden") return [];
+        const result = readTheme(part.source);
+        return result?.success ? [result.data] : [];
+      })[0],
+    [source],
+  );
+  return (
+    <>
+      {conversionPending && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          Atualizando prévia…
+        </p>
+      )}
+      {markdownError && (
+        <p
+          role="alert"
+          className="m-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          {markdownError}
+        </p>
+      )}
+      {markdown === null && (
+        <GardenThemeStudio
+          source={source}
+          onChange={(next) => applyNoteTheme(editor, next)}
+        />
+      )}
+      <div
+        className={
+          immersive ? "mx-auto w-full max-w-3xl flex-1 px-2 sm:px-6" : ""
+        }
+      >
+        {markdown !== null && (
+          <div className="min-w-0">
+            <GardenThemeStudio source={markdown} onChange={setMarkdown} />
+            <Suspense
+              fallback={
+                <p className="p-3 text-sm text-muted-foreground">
+                  Carregando Markdown…
+                </p>
+              }
+            >
+              <MarkdownEditor
+                value={markdown}
+                onChange={(source) => {
+                  setConversionPending(true);
+                  setUpdateBlocker("markdown:" + blocker, true);
+                  setMarkdown(source);
+                }}
+                insert={insert}
+                onFiles={onFiles}
+              />
+            </Suspense>
+          </div>
+        )}
+        {markdown === null && (
+          <div
+            className="min-w-0"
+            style={theme ? themeStyle(theme) : undefined}
+          >
+            <>
+              <EditorContent
+                className={
+                  immersive
+                    ? "min-w-0 [&_.tiptap]:min-h-[45dvh] [&_.tiptap]:outline-none"
+                    : "min-w-0 [&_.tiptap]:min-h-32 [&_.tiptap]:outline-none"
+                }
+                editor={editor}
+              />
+              <SelectionToolbar editor={editor} />
+              <HashtagEditorSuggestions editor={editor} />
+            </>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+==> src/features/diary/components/DiaryEditorToolbar.tsx <==
+import type { Editor } from "@tiptap/core";
+import type { ContextType, Dispatch, SetStateAction } from "react";
+import type { MediaContext } from "../../media/components/MediaNode";
+import type { useWritingPreferences } from "../hooks/useWritingPreferences";
+import type { useDiaryMarkdownState } from "../hooks/useDiaryMarkdown";
+import { createDiaryFormattingTools } from "../lib/diary-formatting-tools";
+import { Type, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { Button } from "@rodkisten/girassol/react";
+import { BlockMenu } from "../../editor/components/BlockMenu";
+import { BlockOutline } from "../../editor/components/BlockOutline";
+import { TableTools } from "../../editor/components/TableTools";
+
+type Props = {
+  editor: Editor;
+  attachments: ContextType<typeof MediaContext>;
+  preferences: ReturnType<typeof useWritingPreferences>;
+  markdownState: ReturnType<typeof useDiaryMarkdownState>;
+  setInsert: Dispatch<
+    SetStateAction<{ text: string; nonce: number } | undefined>
+  >;
+  language: string;
+  onFiles?: (files: File[]) => void;
+  choosePhoto: () => void;
+};
+
+export function DiaryEditorToolbar({
+  editor,
+  attachments,
+  preferences,
+  markdownState,
+  setInsert,
+  language,
+  onFiles,
+  choosePhoto,
+}: Props) {
+  const {
+    immersive,
+    setImmersive,
+    writingFont,
+    setWritingFont,
+    writingSize,
+    setWritingSize,
+    immersiveButton,
+  } = preferences;
+  const {
+    markdown,
+    setMarkdown,
+    markdownError,
+    conversionPending,
+    validatedSource,
+  } = markdownState;
+  const tools = createDiaryFormattingTools(editor, language);
+  return (
+    <div
+      className={
+        immersive
+          ? "sticky top-0 z-10 border-b border-border/50 bg-background p-2"
+          : "border-b border-border/50 p-1"
+      }
+    >
+      <div className="jardim-editor-toolbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-1 [&_button]:shrink-0 [&_button]:max-sm:px-2">
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label="Modo do editor"
+            >
+              {markdown === null ? "Visual" : "Markdown"}{" "}
+              <ChevronDown className="size-3" />
+            </Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              collisionPadding={12}
+              className="z-[100] min-w-36 rounded-xl border border-border bg-card p-1 shadow-xl"
+            >
+              {(["Visual", "Markdown"] as const).map((mode) => (
+                <DropdownMenu.Item
+                  key={mode}
+                  disabled={
+                    mode === "Visual" &&
+                    markdown !== null &&
+                    (!!markdownError ||
+                      conversionPending ||
+                      validatedSource.current !== markdown)
+                  }
+                  className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[disabled]:opacity-40"
+                  onSelect={() => {
+                    if (mode === "Visual") {
+                      if (
+                        markdown !== null &&
+                        validatedSource.current !== markdown
+                      )
+                        return;
+                      editor.setEditable(true);
+                      setMarkdown(null);
+                      return;
+                    }
+                    if (markdown === null) {
+                      validatedSource.current = null;
+                      setInsert(undefined);
+                      setMarkdown(editor.getMarkdown());
+                    }
+                    editor.setEditable(false);
+                  }}
+                >
+                  {mode}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+        {markdown === null && (
+          <>
+            <BlockMenu
+              editor={editor}
+              attachments={attachments}
+              onPhoto={onFiles ? choosePhoto : undefined}
+            />
+            <span className="hidden sm:contents">
+              <BlockOutline editor={editor} />
+              <TableTools editor={editor} />
+            </span>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Formatar texto"
+                >
+                  <Type className="size-4" />{" "}
+                  <span className="hidden sm:inline">Formatar</span>{" "}
+                  <ChevronDown className="size-3" />
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  sideOffset={5}
+                  className="z-[100] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+                >
+                  {tools.map(({ label, Icon, run }) => (
+                    <DropdownMenu.Item
+                      key={label}
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+                      onSelect={run}
+                    >
+                      <Icon className="size-4" /> {label}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </>
+        )}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Tipografia"
+            >
+              <Type className="size-4" /> Aa
+            </Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              collisionPadding={12}
+              className="z-[100] min-w-48 rounded-xl border border-border bg-card p-2 shadow-xl"
+            >
+              <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
+                Fonte de escrita
+              </DropdownMenu.Label>
+              <DropdownMenu.RadioGroup
+                value={writingFont}
+                onValueChange={setWritingFont}
+              >
+                {Object.entries({
+                  editorial: "Editorial · serif",
+                  sans: "Sans-serif",
+                  mono: "Monoespaçada",
+                }).map(([value, label]) => (
+                  <DropdownMenu.RadioItem
+                    key={value}
+                    value={value}
+                    className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
+                  >
+                    {label}
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
+                Tamanho
+              </DropdownMenu.Label>
+              <DropdownMenu.RadioGroup
+                value={String(writingSize)}
+                onValueChange={(value) => setWritingSize(Number(value))}
+              >
+                {[16, 18, 20, 22, 24].map((size) => (
+                  <DropdownMenu.RadioItem
+                    key={size}
+                    value={String(size)}
+                    className="rounded px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary"
+                  >
+                    {size} px
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+        <button
+          ref={immersiveButton}
+          type="button"
+          className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"
+          aria-label={immersive ? "Sair do modo de escrita" : "Expandir editor"}
+          aria-pressed={immersive}
+          onClick={() => setImmersive((value) => !value)}
+        >
+          {immersive ? (
+            <Minimize2 className="size-4" />
+          ) : (
+            <Maximize2 className="size-4" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+==> src/features/diary/components/DiaryEditor.tsx <==
+import { reportDuration } from "../../../app/observability/performance";
+import { DiaryEditorToolbar } from "./DiaryEditorToolbar";
+import { DiaryEditorPanels } from "./DiaryEditorPanels";
+import { DiaryEditorExtras } from "./DiaryEditorExtras";
+import {
+  useDiaryMarkdownState,
+  useDiaryMarkdownConversion,
+} from "../hooks/useDiaryMarkdown";
+import { useDiaryActiveSnippet } from "../hooks/useDiaryActiveSnippet";
+import { useEditorSerialization } from "../hooks/useEditorSerialization";
+import { createDiaryInitialState } from "../lib/diary-editor-config";
+import { useWritingPreferences } from "../hooks/useWritingPreferences";
+import { transferFiles } from "../../../utils/transfer-files";
+import "../../../components/rich-content.css";
+import { useContext, useEffect, useRef, useState } from "react";
+import { mediaMarker } from "../../../utils/markdown-media";
+import { MediaContext } from "../../media/components/MediaNode";
+import { useEditor } from "@tiptap/react";
+import { MarkdownManager } from "@tiptap/markdown";
+import { Slice } from "@tiptap/pm/model";
+import { markdownRoundTripMatches } from "../../../utils/markdown-engine";
+import type { RichDocument } from "@rodkisten/jardim-contracts";
+import type { Draft } from "../../../utils/draft";
+export function DiaryEditor({
+  draft,
+  onChange,
+  noteId,
+  onFiles,
+}: {
+  draft: Draft;
+  onChange: (body: string, document: RichDocument | null) => void;
+  noteId?: string;
+  onFiles?: (files: File[]) => void;
+}) {
+  const attachments = useContext(MediaContext);
+  const { pendingEditor, serializationTimer, publishLatest } =
+    useEditorSerialization(onChange);
+  const preferences = useWritingPreferences();
+  const { immersive, writingFont, writingSize } = preferences;
+  const filesCallback = useRef(onFiles);
+  filesCallback.current = onFiles;
+  const photoInput = useRef<HTMLInputElement>(null);
+  const insertionPosition = useRef<number | null>(null);
+  const [initial] = useState(() => createDiaryInitialState(draft));
+  const markdownState = useDiaryMarkdownState(initial.markdown);
+  const { markdown, applying } = markdownState;
+  const [insert, setInsert] = useState<{ text: string; nonce: number }>();
+  const [language, setLanguage] = useState("typescript");
+  const editor = useEditor({
+    shouldRerenderOnTransaction: false,
+    extensions: initial.extensions,
+    content: initial.content,
+    editorProps: {
+      handleDOMEvents: {
+        beforeinput: () => {
+          if (import.meta.env.PROD && Math.random() < 0.1) {
+            const start = performance.now();
+            requestAnimationFrame(() =>
+              reportDuration("editor.input", start, false, true),
+            );
+          }
+          return false;
+        },
+      },
+      handlePaste: (_view, event) => {
+        const files = transferFiles(event.clipboardData);
+        if (files.length && filesCallback.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          insertionPosition.current = _view.state.selection.from;
+          filesCallback.current?.(files);
+          return true;
+        }
+        const source = event.clipboardData?.getData("text/plain") ?? "";
+        if (
+          !source.includes("\n") ||
+          _view.state.selection.$from.parent.type.spec.code
+        )
+          return false;
+        // Parse structured Markdown as a single insertion, preserving Garden fences.
+        if (
+          !/^(?:\s{0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(
+            source,
+          )
+        )
+          return false;
+        try {
+          const parsed = _view.state.schema;
+          // The Markdown extension owns the codec used by the visual editor.
+          const codec = new MarkdownManager({ extensions: initial.extensions });
+          const doc = parsed.nodeFromJSON(codec.parse(source));
+          doc.check();
+          if (!markdownRoundTripMatches(source, codec.serialize(doc.toJSON())))
+            return false;
+          const transaction = _view.state.tr.replaceSelection(
+            new Slice(doc.content, 0, 0),
+          );
+          transaction.doc.check();
+          event.preventDefault();
+          _view.dispatch(transaction.scrollIntoView());
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      handleDrop: (view, event) => {
+        const files = transferFiles(event.dataTransfer);
+        if (!files.length || !filesCallback.current) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        insertionPosition.current =
+          view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ??
+          view.state.selection.from;
+        filesCallback.current?.(files);
+        return true;
+      },
+      attributes: {
+        class:
+          "jardim-rich-content prose max-w-none min-h-32 px-3 py-4 text-base outline-none break-words",
+        "aria-label": "Conteúdo da memória",
+      },
+    },
+    onUpdate: ({ editor }) => {
+      if (applying.current) return;
+      pendingEditor.current = editor;
+      if (serializationTimer.current !== null)
+        clearTimeout(serializationTimer.current);
+      // Keep ProseMirror responsive: serialize only once after the typing burst.
+      serializationTimer.current = setTimeout(publishLatest, 160);
+    },
+    onBlur: () => publishLatest(),
+  });
+  useDiaryMarkdownConversion(editor, markdownState, onChange);
+  const visualMode = markdown === null;
+  useEffect(() => {
+    editor?.setEditable(visualMode);
+  }, [editor, visualMode]);
+  useEffect(() => {
+    if (!noteId || !editor) return;
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ noteId: string; ids: string[] }>)
+        .detail;
+      if (!detail || detail.noteId !== noteId || !detail.ids.length) return;
+      if (markdown !== null) {
+        setInsert({
+          text: detail.ids.map((id) => mediaMarker(id)).join("\n\n"),
+          nonce: Date.now(),
+        });
+      } else {
+        const at = Math.min(
+          insertionPosition.current ?? editor.state.selection.from,
+          editor.state.doc.content.size,
+        );
+        editor
+          .chain()
+          .insertContentAt(
+            at,
+            detail.ids.map((id) => ({ type: "jardimMedia", attrs: { id } })),
+          )
+          .run();
+      }
+      insertionPosition.current = null;
+    };
+    window.addEventListener("jardim:insert-attachments", listener);
+    return () =>
+      window.removeEventListener("jardim:insert-attachments", listener);
+  }, [editor, markdown, noteId]);
+  const choosePhoto = () => {
+    insertionPosition.current = editor?.state.selection.from ?? null;
+    photoInput.current?.click();
+  };
+  const activeSnippet = useDiaryActiveSnippet(editor);
+  if (!editor) return null;
+  return (
+    <div
+      data-writing-font={writingFont}
+      style={
+        {
+          "--jardim-writing-size":
+            Math.max(16, Math.min(24, writingSize)) + "px",
+        } as import("react").CSSProperties
+      }
+      className={
+        immersive
+          ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : "min-w-0 max-w-full rounded-xl border border-border/60 bg-background"
+      }
+    >
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = "";
+          if (files.length) onFiles?.(files);
+        }}
+      />
+      <DiaryEditorToolbar
+        editor={editor}
+        attachments={attachments}
+        preferences={preferences}
+        markdownState={markdownState}
+        setInsert={setInsert}
+        language={language}
+        onFiles={onFiles}
+        choosePhoto={choosePhoto}
+      />
+      <DiaryEditorPanels
+        editor={editor}
+        immersive={immersive}
+        markdownState={markdownState}
+        insert={insert}
+        onFiles={onFiles}
+      />
+      <DiaryEditorExtras
+        editor={editor}
+        attachments={attachments}
+        markdown={markdown}
+        setInsert={setInsert}
+        language={language}
+        setLanguage={setLanguage}
+        activeSnippet={activeSnippet}
+      />
+    </div>
+  );
+}
+
+==> src/features/diary/components/DiaryRecoveryAlerts.tsx <==
+import { Button } from "@rodkisten/girassol/react";
+
+type DiaryRecoveryAlertsProps = {
+  storageError: string;
+  conflict: boolean;
+  exporting: boolean;
+  processing: boolean;
+  error: string;
+  exportRecovery: () => Promise<void>;
+  retry: () => void;
+};
+
+export function DiaryRecoveryAlerts({
+  storageError,
+  conflict,
+  exporting,
+  processing,
+  error,
+  exportRecovery,
+  retry,
+}: DiaryRecoveryAlertsProps) {
+  return (
+    <>
+      {storageError && (
+        <p role="alert" className="break-words text-sm text-destructive">
+          Falha no rascunho: {storageError}
+        </p>
+      )}
+      {conflict && (
+        <section
+          className="space-y-2 rounded-xl border border-border bg-card p-3"
+          role="alert"
+        >
+          <h2 className="font-medium">Rascunho alterado em outra aba</h2>
+          <p className="text-sm text-muted-foreground">
+            Suas alterações estão nesta aba. Exporte uma cópia com os anexos
+            antes de recarregar. A importação automática desse arquivo ainda não
+            está disponível.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exporting || processing}
+            onClick={() => void exportRecovery()}
+          >
+            {exporting ? "Preparando cópia…" : "Exportar rascunho e anexos"}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={exporting || processing}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Confirme que guardou sua cópia. Recarregar descarta as alterações desta aba.",
+                )
+              )
+                window.location.reload();
+            }}
+          >
+            Carregar versão mais recente
+          </Button>
+        </section>
+      )}
+      {storageError && !conflict && (
+        <Button type="button" variant="outline" onClick={retry}>
+          Tentar salvar rascunho novamente
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+==> src/features/diary/hooks/useDiaryActiveSnippet.ts <==
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+
+export function useDiaryActiveSnippet(editor: Editor | null) {
+  const activeSnippet = useEditorState({
+    editor,
+    selector: ({ editor: instance }) => {
+      if (!instance?.isActive("codeBlock")) return null;
+      const from = instance.state.selection.$from;
+      return {
+        code: from.parent.textContent,
+        language: String(from.parent.attrs.language ?? "plaintext"),
+        start: from.start(),
+        end: from.end(),
+      };
+    },
+  });
+  return activeSnippet;
+}
+
+==> src/features/diary/hooks/useDiaryCloudSync.ts <==
+import { useRef, useState, type MutableRefObject } from "react";
+import {
+  createComposerCloudScheduler,
+  syncComposerGeneration,
+} from "../../../utils/composer-cloud-cycle";
+import { autoSyncEnabled } from "../../../utils/cloud-sync-auto";
+
+export function useDiaryCloudSync(mounted: MutableRefObject<boolean>) {
+  const [cloudStatus, setCloudStatus] = useState("");
+  const publishing = useRef(false);
+  const cloudAllowed = () =>
+    mounted.current &&
+    !publishing.current &&
+    autoSyncEnabled() &&
+    navigator.onLine;
+  const cloudScheduler = useRef(
+    createComposerCloudScheduler(
+      async (value, isCurrent) => {
+        const allowed = () => isCurrent() && cloudAllowed();
+        if (!allowed()) return;
+        setCloudStatus("Sincronizando rascunho…");
+        const result = await syncComposerGeneration(value, allowed);
+        if (allowed())
+          setCloudStatus(
+            result === "conflict"
+              ? "Conflito na nuvem; cópia local preservada"
+              : "Rascunho local preservado",
+          );
+      },
+      () => {
+        if (mounted.current)
+          setCloudStatus("Nuvem indisponível; cópia local preservada");
+      },
+    ),
+  );
+  return {
+    cloudStatus,
+    setCloudStatus,
+    publishing,
+    cloudAllowed,
+    cloudScheduler,
+  };
+}
+
+==> src/features/diary/hooks/useDiaryDraftPersistence.ts <==
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import {
+  writeComposerJournal,
+  acknowledgeComposerJournal,
+} from "../../../utils/composer-journal";
+import { measureAsync } from "../../../utils/editor-performance";
+import {
+  ComposerConflictError,
+  saveComposer,
+  type ComposerSnapshot,
+} from "../../../utils/composer-store";
+import { setUpdateBlocker } from "../../../utils/update-guard";
+
+type DraftPersistenceOptions = {
+  mounted: MutableRefObject<boolean>;
+  onSaved: (value: ComposerSnapshot) => void;
+};
+
+export function useDiaryDraftPersistence({
+  mounted,
+  onSaved,
+}: DraftPersistenceOptions) {
+  const [snapshot, setSnapshot] = useState<ComposerSnapshot | null>(null);
+  const [storageError, setStorageError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const revision = useRef<string | undefined>(undefined);
+  const conflicted = useRef(false);
+  const current = useRef<ComposerSnapshot | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false);
+  const journalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function checkpoint() {
+    if (journalTimer.current !== null) clearTimeout(journalTimer.current);
+    journalTimer.current = null;
+    const value = current.current;
+    return value && dirty.current
+      ? writeComposerJournal(value, revision.current)
+      : undefined;
+  }
+  function flushDraft() {
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const value = current.current;
+    if (conflicted.current) return Promise.reject(new ComposerConflictError());
+    if (!value || !dirty.current) return queue.current;
+    const token = checkpoint();
+    dirty.current = false;
+    const write = queue.current
+      .catch(() => undefined)
+      .then(async () => {
+        if (conflicted.current) throw new ComposerConflictError();
+        try {
+          revision.current = await measureAsync("dexie.save", () =>
+            saveComposer(value, undefined, revision.current),
+          );
+        } catch (cause) {
+          if (cause instanceof ComposerConflictError) {
+            conflicted.current = true;
+            setConflict(true);
+          }
+          throw cause;
+        }
+      });
+    queue.current = write;
+    void write
+      .then(() => {
+        acknowledgeComposerJournal(token);
+        if (current.current === value) {
+          setPending(false);
+          onSaved({ ...value, revision: revision.current });
+          setStorageError("");
+          setUpdateBlocker("composer", false);
+        }
+      })
+      .catch((cause) => {
+        if (cause instanceof ComposerConflictError) {
+          setStorageError(cause.message);
+          setPending(false);
+          dirty.current = true;
+        }
+        if (current.current === value) {
+          setPending(false);
+          dirty.current = true;
+          setStorageError(
+            cause instanceof Error
+              ? `${cause.name}: ${cause.message}`
+              : String(cause),
+          );
+        }
+      });
+    return write;
+  }
+  const change = useCallback((value: ComposerSnapshot) => {
+    if (!mounted.current) return;
+    current.current = value;
+    setSnapshot(value);
+    dirty.current = true;
+    if (journalTimer.current === null) {
+      journalTimer.current = setTimeout(checkpoint, 250);
+    }
+    setPending(true);
+    setUpdateBlocker("composer", true);
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void flushDraft().catch(() => undefined);
+    }, 400);
+  }, []);
+  useEffect(() => {
+    const flush = () => {
+      void flushDraft().catch(() => undefined);
+    };
+    const visibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+  return {
+    snapshot,
+    setSnapshot,
+    storageError,
+    pending,
+    conflict,
+    revision,
+    conflicted,
+    current,
+    dirty,
+    flushDraft,
+    change,
+  };
+}
+
+==> src/features/diary/hooks/useDiaryMarkdown.ts <==
+import { useEffect, useId, useRef, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+import { recordPerformance } from "../../../utils/editor-performance";
+import {
+  describeMarkdownMismatch,
+  hasGardenMarkdown,
+  markdownRoundTripMatches,
+  normalizeLegacyTables,
+} from "../../../utils/markdown-engine";
+import { renderInWorker } from "../../../utils/markdown-worker-client";
+import { setUpdateBlocker } from "../../../utils/update-guard";
+
+export function useDiaryMarkdownState(initialMarkdown: string | null = null) {
+  const [markdown, setMarkdown] = useState<string | null>(initialMarkdown);
+  const [split, setSplit] = useState(false),
+    [markdownError, setMarkdownError] = useState("");
+  const blocker = useId(),
+    applying = useRef(false);
+  const [conversionPending, setConversionPending] = useState(
+    initialMarkdown !== null,
+  );
+  const validatedSource = useRef<string | null>(null);
+  const [previewSource, setPreviewSource] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
+  useEffect(() => {
+    if (!split) return;
+    let active = true;
+    void renderInWorker(previewSource)
+      .then((html) => {
+        if (active) setPreviewHtml(html);
+      })
+      .catch(() => {
+        if (active) setPreviewHtml("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [split, previewSource]);
+  return {
+    markdown,
+    setMarkdown,
+    split,
+    setSplit,
+    markdownError,
+    setMarkdownError,
+    blocker,
+    applying,
+    conversionPending,
+    validatedSource,
+    setConversionPending,
+    setPreviewSource,
+    previewHtml,
+  };
+}
+
+export function useDiaryMarkdownConversion(
+  editor: Editor | null,
+  state: ReturnType<typeof useDiaryMarkdownState>,
+  onChange: (body: string, document: RichDocument | null) => void,
+) {
+  const {
+    markdown,
+    blocker,
+    applying,
+    setConversionPending,
+    setPreviewSource,
+    setMarkdownError,
+    validatedSource,
+  } = state;
+  useEffect(() => {
+    return () => setUpdateBlocker("markdown:" + blocker, false);
+  }, [blocker]);
+  const latestChange = useRef(onChange);
+  latestChange.current = onChange;
+  useEffect(() => {
+    if (!editor || markdown === null) return;
+    setConversionPending(true);
+    setUpdateBlocker("markdown:" + blocker, true);
+    const timer = setTimeout(() => {
+      if (markdown === editor.getMarkdown()) {
+        const parsed = RichDocument.safeParse(
+          JSON.parse(JSON.stringify(editor.getJSON())),
+        );
+        if (parsed.success) {
+          latestChange.current(
+            hasGardenMarkdown(markdown) ? markdown : editor.getText(),
+            parsed.data,
+          );
+        } else {
+          validatedSource.current = null;
+          latestChange.current(markdown, null);
+          setMarkdownError(
+            parsed.error.issues
+              .map((issue) => issue.path.join(".") + ": " + issue.message)
+              .join("; "),
+          );
+          setConversionPending(false);
+          return;
+        }
+        validatedSource.current = markdown;
+        setPreviewSource(markdown);
+        setMarkdownError("");
+        setConversionPending(false);
+        setUpdateBlocker("markdown:" + blocker, false);
+        return;
+      }
+      setPreviewSource(markdown);
+      const started = performance.now();
+      const previous = editor.getJSON();
+      try {
+        applying.current = true;
+        const applied = editor.commands.setContent(
+          normalizeLegacyTables(markdown),
+          {
+            contentType: "markdown",
+            emitUpdate: false,
+            errorOnInvalidContent: true,
+          },
+        );
+        if (!applied)
+          throw new Error("Não foi possível converter o documento.");
+        if (!markdownRoundTripMatches(markdown, editor.getMarkdown())) {
+          throw new Error(
+            describeMarkdownMismatch(markdown, editor.getMarkdown()),
+          );
+        }
+        const parsed = RichDocument.safeParse(
+          JSON.parse(JSON.stringify(editor.getJSON())),
+        );
+        if (!parsed.success) {
+          throw new Error(
+            parsed.error.issues
+              .map((issue) => issue.path.join(".") + ": " + issue.message)
+              .join("; ") +
+              " (JSON: " +
+              JSON.stringify(editor.getJSON()).length +
+              " caracteres)",
+          );
+        }
+        validatedSource.current = markdown;
+        setMarkdownError("");
+        setUpdateBlocker("markdown:" + blocker, false);
+        latestChange.current(
+          hasGardenMarkdown(markdown) ? markdown : editor.getText(),
+          parsed.data,
+        );
+      } catch (error) {
+        validatedSource.current = null;
+        latestChange.current(markdown, null);
+        editor.commands.setContent(previous, { emitUpdate: false });
+        setMarkdownError(
+          error instanceof Error ? error.message : String(error),
+        );
+        setUpdateBlocker("markdown:" + blocker, true);
+      } finally {
+        applying.current = false;
+        setConversionPending(false);
+        recordPerformance("tiptap.conversion", started);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [markdown, editor, blocker]);
+}
+
+==> src/features/diary/hooks/useDiaryMedia.ts <==
+import { useRef, useState, type MutableRefObject } from "react";
+import { mediaTypes } from "@rodkisten/jardim-contracts";
+import {
+  optimizeImage,
+  type CompressionResult,
+} from "../../../utils/image-compression";
+import { defaultImageOptions } from "../../../utils/image-options";
+import {
+  appendAttachments,
+  replaceAttachment,
+  type ComposerAttachment,
+  type ComposerSnapshot,
+} from "../../../utils/composer-store";
+import { setUpdateBlocker } from "../../../utils/update-guard";
+
+type DiaryMediaOptions = {
+  busy: boolean;
+  mounted: MutableRefObject<boolean>;
+  current: MutableRefObject<ComposerSnapshot | null>;
+  change: (value: ComposerSnapshot) => void;
+  flushDraft: () => Promise<unknown>;
+  setError: (error: string) => void;
+};
+
+export function useDiaryMedia({
+  busy,
+  mounted,
+  current,
+  change,
+  flushDraft,
+  setError,
+}: DiaryMediaOptions) {
+  const [options, setOptions] = useState(defaultImageOptions),
+    [results, setResults] = useState<CompressionResult[]>([]),
+    [progress, setProgress] = useState(""),
+    [processing, setProcessing] = useState(false);
+  const compressionLock = useRef(false);
+  const imageQueue = useRef<Promise<void>>(Promise.resolve());
+  const pendingImports = useRef(0);
+  async function importFiles(files: File[], targetNoteId?: string) {
+    if (busy || !current.current || !files.length) return;
+    if (compressionLock.current) {
+      setError("Aguarde a substituição ou recompressão atual.");
+      return;
+    }
+    try {
+      const latest = current.current;
+      // Reserve stable IDs and insert the original immediately, before optimization.
+      const attachments = appendAttachments(
+        latest.attachments,
+        files,
+        mediaTypes,
+        true,
+      );
+      const added = attachments.filter(
+        (a) => !latest.attachments.some((old) => old.id === a.id),
+      );
+      if (!added.length) return;
+      const ids = added.map((a) => a.id!);
+      const staged = attachments.map((a) =>
+        ids.includes(a.id!) && a.blob.type.startsWith("image/")
+          ? { ...a, optimizing: true }
+          : a,
+      );
+      change({ ...latest, attachments: staged });
+      if (targetNoteId)
+        window.dispatchEvent(
+          new CustomEvent("jardim:insert-attachments", {
+            detail: { noteId: targetNoteId, ids },
+          }),
+        );
+      void flushDraft().catch(() => undefined);
+      const images = added.filter((a) => a.blob.type.startsWith("image/"));
+      if (!images.length) return;
+      await queueImages(images);
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+  async function queueImages(images: ComposerAttachment[]) {
+    pendingImports.current++;
+    setProcessing(true);
+    setUpdateBlocker("image-compression", true);
+    const task = imageQueue.current
+      .catch(() => undefined)
+      .then(async () => {
+        const batch: CompressionResult[] = [];
+        for (const item of images) {
+          if (!mounted.current) break;
+          if (!current.current?.attachments.some((a) => a.id === item.id))
+            continue;
+          try {
+            setProgress("Otimizando " + item.name);
+            const result = await optimizeImage(
+              new File([item.blob], item.name, {
+                type: item.blob.type,
+                lastModified: item.lastModified,
+              }),
+              options,
+            );
+            if (!mounted.current) break;
+            batch.push(result);
+            const now = current.current;
+            if (!now) continue;
+            const existing = now.attachments.find((a) => a.id === item.id);
+            if (!existing || existing.blob !== item.blob) continue;
+            const next =
+              result.status === "fallback"
+                ? now.attachments
+                : replaceAttachment(
+                    now.attachments,
+                    item.id!,
+                    result.file,
+                    mediaTypes,
+                  );
+            change({
+              ...now,
+              attachments: next.map((a) =>
+                a.id === item.id ? { ...a, optimizing: false } : a,
+              ),
+            });
+            if (result.status === "fallback") setError(result.reason);
+          } catch (cause) {
+            if (!mounted.current) break;
+            const now = current.current;
+            if (now)
+              change({
+                ...now,
+                attachments: now.attachments.map((a) =>
+                  a.id === item.id ? { ...a, optimizing: false } : a,
+                ),
+              });
+            setError(String(cause));
+          }
+        }
+        if (mounted.current) setResults((old) => [...old, ...batch].slice(-20));
+      })
+      .finally(() => {
+        pendingImports.current--;
+        if (!mounted.current) return;
+        if (!pendingImports.current) {
+          setProcessing(false);
+          setProgress("");
+          setUpdateBlocker("image-compression", false);
+        }
+        void flushDraft().catch(() => undefined);
+      });
+    imageQueue.current = task;
+    await task;
+  }
+  async function replaceMedia(id: string, file: File) {
+    if (busy || compressionLock.current || pendingImports.current) {
+      setError("Aguarde a otimização atual.");
+      return;
+    }
+    const previous = current.current?.attachments.find((a) => a.id === id);
+    if (
+      !previous ||
+      !file.type.startsWith("image/") ||
+      file.size > 24 * 1024 * 1024
+    ) {
+      setError("Selecione uma imagem de até 24 MB.");
+      return;
+    }
+    compressionLock.current = true;
+    setProcessing(true);
+    setUpdateBlocker("image-compression", true);
+    try {
+      const result = await optimizeImage(file, options);
+      if (!mounted.current) return;
+      const latest = current.current;
+      if (!latest || latest.attachments.find((a) => a.id === id) !== previous)
+        return;
+      // Validate the replacement before discarding the previous original.
+      const replacement = replaceAttachment(
+        latest.attachments,
+        id,
+        result.file,
+        mediaTypes,
+      ).map((a) =>
+        a.id === id
+          ? { ...a, original: file, originalName: file.name, optimizing: false }
+          : a,
+      );
+      change({ ...latest, attachments: replacement });
+      setResults([result]);
+      setError(result.status === "fallback" ? result.reason : "");
+      await flushDraft();
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      compressionLock.current = false;
+      setProcessing(false);
+      setUpdateBlocker("image-compression", false);
+    }
+  }
+  async function recompress(id: string) {
+    if (compressionLock.current || pendingImports.current || busy) return;
+    const attachment = current.current?.attachments.find((a) => a.id === id);
+    if (!attachment) return;
+    compressionLock.current = true;
+    setProcessing(true);
+    setUpdateBlocker("image-compression", true);
+    setProgress("Recomprimindo…");
+    try {
+      const source = new File(
+        [attachment.original ?? attachment.blob],
+        attachment.originalName ?? attachment.name,
+        {
+          type: (attachment.original ?? attachment.blob).type,
+          lastModified: attachment.lastModified,
+        },
+      );
+      const result = await optimizeImage(source, options);
+      if (!mounted.current) return;
+      setResults([result]);
+      if (result.status === "fallback") {
+        setError(result.reason);
+        return;
+      }
+      const latest = current.current;
+      if (latest?.attachments.some((a) => a.id === id && a === attachment))
+        change({
+          ...latest,
+          attachments: replaceAttachment(
+            latest.attachments,
+            id,
+            result.file,
+            mediaTypes,
+          ),
+        });
+      setError("");
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      compressionLock.current = false;
+      setProcessing(false);
+      setProgress("");
+      setUpdateBlocker("image-compression", false);
+    }
+  }
+  return {
+    options,
+    setOptions,
+    results,
+    setResults,
+    progress,
+    processing,
+    compressionLock,
+    pendingImports,
+    importFiles,
+    queueImages,
+    replaceMedia,
+    recompress,
+  };
+}
+
+==> src/features/diary/hooks/useDiaryPublication.ts <==
+import { useState, type MutableRefObject, type FormEvent } from "react";
+import { exportComposerRecovery } from "../../../utils/composer-recovery";
+import {
+  saveComposer,
+  clearComposer,
+  type ComposerSnapshot,
+} from "../../../utils/composer-store";
+import { db } from "../../../utils/db";
+import { DRAFT_KEY } from "../../../utils/draft";
+import {
+  setUpdateBlocker,
+  hasMarkdownBlockers,
+} from "../../../utils/update-guard";
+import { prepareMemoryInput } from "../lib/prepare-memory-input";
+
+type PublicationOptions = {
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+  setError: (value: string) => void;
+  current: MutableRefObject<ComposerSnapshot | null>;
+  revision: MutableRefObject<string | undefined>;
+  conflicted: MutableRefObject<boolean>;
+  dirty: MutableRefObject<boolean>;
+  publishing: MutableRefObject<boolean>;
+  compressionLock: MutableRefObject<boolean>;
+  pendingImports: MutableRefObject<number>;
+  cancelCloud: () => void;
+  flushDraft: () => Promise<unknown>;
+  onPublished: () => Promise<unknown>;
+};
+
+export function useDiaryPublication({
+  busy,
+  setBusy,
+  setError,
+  current,
+  revision,
+  conflicted,
+  dirty,
+  publishing,
+  compressionLock,
+  pendingImports,
+  cancelCloud,
+  flushDraft,
+  onPublished,
+}: PublicationOptions) {
+  const [exporting, setExporting] = useState(false);
+  async function exportRecovery() {
+    const value = current.current;
+    if (!value || exporting) return;
+    setExporting(true);
+    try {
+      const blob = await exportComposerRecovery(value);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "jardim-rascunho-" + Date.now() + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (cause) {
+      setError("Não foi possível exportar: " + String(cause));
+    } finally {
+      setExporting(false);
+    }
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (conflicted.current) {
+      setError("Exporte o rascunho conflitante antes de continuar.");
+      return;
+    }
+    if (hasMarkdownBlockers()) {
+      setError("Corrija o Markdown antes de publicar.");
+      return;
+    }
+    if (
+      publishing.current ||
+      busy ||
+      compressionLock.current ||
+      pendingImports.current ||
+      !current.current
+    )
+      return;
+    publishing.current = true;
+    cancelCloud();
+    setBusy(true);
+    setUpdateBlocker("composer-submit", true);
+    setError("");
+    const value = current.current;
+    try {
+      // A durable revision is required before publishing so interrupted retries share an identity.
+      await flushDraft();
+      if (current.current !== value) {
+        throw new Error(
+          "O rascunho mudou durante o salvamento. Publique novamente.",
+        );
+      }
+      if (!revision.current)
+        revision.current = await saveComposer(
+          value,
+          undefined,
+          revision.current,
+        );
+      const publishedRevision = revision.current;
+      const input = prepareMemoryInput(value);
+      await db.plant(
+        input,
+        value.attachments.map(({ blob, name, id, original, originalName }) => ({
+          blob,
+          name,
+          id,
+          original,
+          originalName,
+        })),
+        publishedRevision,
+      );
+      if (current.current !== value) {
+        throw new Error(
+          "A versão anterior foi publicada. As alterações recentes foram preservadas.",
+        );
+      }
+      await clearComposer(undefined, publishedRevision);
+      if (current.current !== value) return;
+      dirty.current = false;
+      current.current = null;
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* Legacy draft cleanup is best effort. */
+      }
+      setUpdateBlocker("composer", false);
+      await onPublished();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      publishing.current = false;
+      setBusy(false);
+      setUpdateBlocker("composer-submit", false);
+    }
+  }
+  return { exporting, exportRecovery, submit };
+}
+
+==> src/features/diary/hooks/useEditorSerialization.ts <==
+import { useCallback, useEffect, useRef } from "react";
+import { hasGardenMarkdown } from "../../../utils/markdown-engine";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+
+export function useEditorSerialization(
+  onChange: (body: string, document: RichDocument) => void,
+) {
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const serializationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingEditor = useRef<import("@tiptap/core").Editor | null>(null);
+  const publishLatest = useCallback(() => {
+    if (serializationTimer.current !== null)
+      clearTimeout(serializationTimer.current);
+    serializationTimer.current = null;
+    const instance = pendingEditor.current;
+    if (!instance || instance.isDestroyed) return;
+    pendingEditor.current = null;
+    const parsed = RichDocument.safeParse(
+      JSON.parse(JSON.stringify(instance.getJSON())),
+    );
+    if (parsed.success) {
+      const markdown = instance.getMarkdown();
+      onChangeRef.current(
+        hasGardenMarkdown(markdown) ? markdown : instance.getText(),
+        parsed.data,
+      );
+    }
+  }, []);
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") publishLatest();
+    };
+    document.addEventListener("visibilitychange", onHidden, true);
+    window.addEventListener("pagehide", publishLatest, true);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden, true);
+      window.removeEventListener("pagehide", publishLatest, true);
+      publishLatest();
+    };
+  }, [publishLatest]);
+  return { pendingEditor, serializationTimer, publishLatest };
+}
+
+==> src/features/diary/hooks/useWritingPreferences.ts <==
+import { useEffect, useRef, useState } from "react";
+
+export function useWritingPreferences() {
+  const [immersive, setImmersive] = useState(false);
+  const [writingFont, setWritingFont] = useState(() => {
+    try {
+      return localStorage.getItem("jardim-writing-font") || "editorial";
+    } catch {
+      return "editorial";
+    }
+  });
+  const [writingSize, setWritingSize] = useState(() => {
+    try {
+      return Number(localStorage.getItem("jardim-writing-size")) || 18;
+    } catch {
+      return 18;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("jardim-writing-font", writingFont);
+      localStorage.setItem("jardim-writing-size", String(writingSize));
+    } catch {
+      /* Preferences remain available for this session. */
+    }
+  }, [writingFont, writingSize]);
+  const immersiveButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!immersive) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented)
+        setImmersive(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+    };
+  }, [immersive]);
+  return {
+    immersive,
+    setImmersive,
+    writingFont,
+    setWritingFont,
+    writingSize,
+    setWritingSize,
+    immersiveButton,
+  };
+}
+
+==> src/features/diary/index.ts <==
+export { Diary } from "./pages/Diary";
+export { DiaryEditor } from "./components/DiaryEditor";
+
+==> src/features/diary/lib/apply-note-theme.ts <==
+import type { Editor } from "@tiptap/core";
+import { readTheme } from "../../garden-ui/GardenMarkdown";
+import { gardenMarkdownParts } from "../../../utils/markdown-engine";
+
+export function applyNoteTheme(editor: Editor, source: string) {
+  const block = gardenMarkdownParts(source).find(
+    (part) => part.type === "garden" && readTheme(part.source)?.success,
+  );
+  const { state } = editor;
+  const positions: { from: number; to: number; source: string }[] = [];
+  state.doc.forEach((node, offset) => {
+    if (
+      node.type.name === "codeBlock" &&
+      node.attrs.language === "garden" &&
+      readTheme(node.textContent)?.success
+    ) {
+      positions.push({
+        from: offset,
+        to: offset + node.nodeSize,
+        source: node.textContent,
+      });
+    }
+  });
+  if (positions.length === 0 && !block) return;
+  if (
+    positions.length === 1 &&
+    block?.type === "garden" &&
+    positions[0]?.source === block.source
+  )
+    return;
+  const tr = state.tr;
+  for (const { from, to } of positions.reverse()) tr.delete(from, to);
+  if (block?.type === "garden") {
+    const node = state.schema.nodes.codeBlock.create(
+      { language: "garden" },
+      state.schema.text(block.source),
+    );
+    tr.insert(0, node);
+  }
+  if (tr.docChanged) editor.view.dispatch(tr);
+}
+
+==> src/features/diary/lib/diary-editor-config.ts <==
+import { getSchema } from "@tiptap/core";
+import { MarkdownManager } from "@tiptap/markdown";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+import {
+  hasGardenMarkdown,
+  markdownRoundTripMatches,
+  normalizeLegacyTables,
+} from "../../../utils/markdown-engine";
+import { GardenCodeViews } from "../../garden-ui/GardenCodeViews";
+import { TableKit } from "@tiptap/extension-table";
+import { Markdown } from "@tiptap/markdown";
+import Highlight from "@tiptap/extension-highlight";
+import TaskList from "@tiptap/extension-task-list";
+import TaskItem from "@tiptap/extension-task-item";
+import TextAlign from "@tiptap/extension-text-align";
+import Typography from "@tiptap/extension-typography";
+import StarterKit from "@tiptap/starter-kit";
+import Placeholder from "@tiptap/extension-placeholder";
+import { CulturalEmbedNode } from "../../editor/components/CulturalEmbedNode";
+import { ScriptureNode } from "../../editor/components/ScriptureNode";
+import { MediaNode } from "../../media/components/MediaNode";
+import type { Draft } from "../../../utils/draft";
+import { normalizeSocialBlocks } from "./normalize-social-blocks";
+
+export function createDiaryExtensions() {
+  return [
+    TableKit.configure({ table: { resizable: false } }),
+    MediaNode,
+    CulturalEmbedNode,
+    ScriptureNode,
+    Markdown,
+    GardenCodeViews,
+    Highlight,
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    TextAlign.configure({ types: ["heading", "paragraph"] }),
+    Typography,
+    StarterKit.configure({
+      link: { autolink: true, linkOnPaste: true, openOnClick: false },
+    }),
+    Placeholder.configure({ placeholder: "O que você quer lembrar de hoje?" }),
+  ];
+}
+
+export function createDiaryContent(
+  draft: Draft,
+): import("@tiptap/core").JSONContent {
+  return draft.document
+    ? {
+        type: "doc",
+        content: normalizeSocialBlocks(
+          draft.document.content as
+            | import("@tiptap/core").JSONContent[]
+            | undefined,
+        ),
+      }
+    : {
+        type: "doc",
+        content: normalizeSocialBlocks(
+          draft.body.split("\n").map((line) => ({
+            type: "paragraph",
+            content: line ? [{ type: "text", text: line }] : [],
+          })),
+        ),
+      };
+}
+
+/** Only replace a legacy document when it contains the exact source as plain paragraphs. */
+function isLiteralMarkdownDocument(draft: Draft): boolean {
+  const nodes = draft.document?.content as
+    | import("@tiptap/core").JSONContent[]
+    | undefined;
+  if (!nodes?.length) return false;
+  if (
+    !nodes.every(
+      (node) =>
+        node.type === "paragraph" &&
+        (!node.attrs ||
+          Object.values(node.attrs).every((value) => value == null)) &&
+        (node.content ?? []).every(
+          (child) => child.type === "text" && !child.marks?.length,
+        ),
+    )
+  ) {
+    return false;
+  }
+  return (
+    nodes
+      .map((node) =>
+        (node.content ?? []).map((child) => child.text ?? "").join(""),
+      )
+      .join("\n") === draft.body
+  );
+}
+
+/** Promote legacy Markdown only when the complete editor codec preserves it. */
+export function createDiaryInitialState(draft: Draft) {
+  const extensions = createDiaryExtensions();
+  const fallback = createDiaryContent(draft);
+  const garden = hasGardenMarkdown(draft.body);
+  const structured =
+    /^(?: {0,3}(?:#{1,6}\s|\x60{3}|~{3}|>\s|[-*+]\s|\d+\.\s)|\s*\|)/m.test(
+      draft.body,
+    );
+  if (
+    !garden &&
+    (!structured || (draft.document && !isLiteralMarkdownDocument(draft)))
+  ) {
+    return { extensions, content: fallback, markdown: null };
+  }
+  try {
+    const codec = new MarkdownManager({ extensions });
+    const schema = getSchema(extensions);
+    const node = schema.nodeFromJSON(
+      codec.parse(normalizeLegacyTables(draft.body)),
+    );
+    node.check();
+    const content: import("@tiptap/core").JSONContent = JSON.parse(
+      JSON.stringify(node.toJSON()),
+    );
+    if (
+      RichDocument.safeParse(content).success &&
+      markdownRoundTripMatches(draft.body, codec.serialize(content)) &&
+      (!draft.document ||
+        JSON.stringify(draft.document.content) ===
+          JSON.stringify(content.content) ||
+        isLiteralMarkdownDocument(draft))
+    ) {
+      return { extensions, content, markdown: null };
+    }
+  } catch {
+    // Preserve the original source when conversion cannot be proven safe.
+  }
+  return { extensions, content: fallback, markdown: draft.body };
+}
+
+==> src/features/diary/lib/diary-formatting-tools.ts <==
+import type { Editor } from "@tiptap/core";
+import {
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Undo,
+  Redo,
+  Heading2,
+  Quote,
+  Code2,
+  Highlighter,
+  ListChecks,
+  Underline,
+  Strikethrough,
+  AlignCenter,
+  Minus,
+} from "lucide-react";
+
+export function createDiaryFormattingTools(editor: Editor, language: string) {
+  const tools = [
+    {
+      label: "Título",
+      Icon: Heading2,
+      run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+    },
+    {
+      label: "Citação",
+      Icon: Quote,
+      run: () => editor.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      label: "Snippet",
+      Icon: Code2,
+      run: () => editor.chain().focus().toggleCodeBlock({ language }).run(),
+    },
+    {
+      label: "Realce",
+      Icon: Highlighter,
+      run: () => editor.chain().focus().toggleHighlight().run(),
+    },
+    {
+      label: "Checklist",
+      Icon: ListChecks,
+      run: () => editor.chain().focus().toggleTaskList().run(),
+    },
+    {
+      label: "Sublinhado",
+      Icon: Underline,
+      run: () => editor.chain().focus().toggleUnderline().run(),
+    },
+    {
+      label: "Riscado",
+      Icon: Strikethrough,
+      run: () => editor.chain().focus().toggleStrike().run(),
+    },
+    {
+      label: "Centralizar",
+      Icon: AlignCenter,
+      run: () => editor.chain().focus().setTextAlign("center").run(),
+    },
+    {
+      label: "Nova nota / separador",
+      Icon: Minus,
+      run: () => editor.chain().focus().setHorizontalRule().run(),
+    },
+    {
+      label: "Negrito",
+      Icon: Bold,
+      run: () => editor.chain().focus().toggleBold().run(),
+    },
+    {
+      label: "Itálico",
+      Icon: Italic,
+      run: () => editor.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: "Lista",
+      Icon: List,
+      run: () => editor.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "Lista numerada",
+      Icon: ListOrdered,
+      run: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: "Desfazer",
+      Icon: Undo,
+      run: () => editor.chain().focus().undo().run(),
+    },
+    {
+      label: "Refazer",
+      Icon: Redo,
+      run: () => editor.chain().focus().redo().run(),
+    },
+  ];
+  return tools;
+}
+
+==> src/features/diary/lib/markdown-codec.ts <==
+import { MarkdownManager } from "@tiptap/markdown";
+import { TableKit } from "@tiptap/extension-table";
+import StarterKit from "@tiptap/starter-kit";
+
+export function createMarkdownCodec() {
+  return new MarkdownManager({ extensions: [StarterKit, TableKit] });
+}
+
+==> src/features/diary/lib/normalize-social-blocks.ts <==
+import { embedUrl } from "../../../utils/cultural-link";
+import { safeWebUrl } from "../../../utils/link-preview";
+
+export function normalizeSocialBlocks(
+  content: import("@tiptap/core").JSONContent[] = [],
+) {
+  return content.map((node) => {
+    if (node.type !== "paragraph" || !node.content?.length) return node;
+    if (
+      !node.content.every(
+        (part) =>
+          part.type === "text" &&
+          !part.marks?.some((mark) => mark.type !== "link"),
+      )
+    )
+      return node;
+    const text = node.content
+      .map((part) => part.text ?? "")
+      .join("")
+      .trim();
+    const url = /^https?:\/\/\S+$/i.test(text) && safeWebUrl(text);
+    return url
+      ? {
+          type: "jardimCulturalEmbed",
+          attrs: {
+            href: url.href,
+            mode: embedUrl(url.href) ? "embed" : "card",
+          },
+        }
+      : node;
+  });
+}
+
+==> src/features/diary/lib/prepare-memory-input.ts <==
+import { Memory, mediaTypes } from "@rodkisten/jardim-contracts";
+import type { ComposerSnapshot } from "@/utils/composer-store";
+import { inlineMediaIds } from "@/utils/inline-media";
+import { combineNotes } from "@/utils/notes";
+
+export function prepareMemoryInput(value: ComposerSnapshot) {
+  const invalid = value.attachments.find(
+    (attachment) =>
+      attachment.blob.size > 12 * 1024 * 1024 ||
+      !mediaTypes.includes(attachment.blob.type as (typeof mediaTypes)[number]),
+  );
+  if (invalid)
+    throw Error(
+      "Otimize ou substitua o anexo antes de publicar: " + invalid.name,
+    );
+
+  const draft = value.notes
+    ? combineNotes(value.draft, value.notes)
+    : value.draft;
+  const ids = inlineMediaIds(draft.document);
+  if (
+    [...ids].some(
+      (id) => !value.attachments.some((attachment) => attachment.id === id),
+    )
+  )
+    throw Error("Existe um bloco com anexo indisponível.");
+
+  const input = {
+    title: draft.title,
+    body: draft.body || (value.attachments.length ? "Memória multimídia" : ""),
+    tags: [
+      ...new Set(
+        draft.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      ),
+    ],
+    richDocument: draft.document ?? undefined,
+  };
+  Memory.parse({
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  });
+  return input;
+}
+
+==> src/features/diary/lib/recover-diary-draft.ts <==
+import { reconcilePageSet } from "../../../utils/cloud-sync-orchestrator";
+import { restoreCloudComposer } from "../../../utils/composer-cloud-restore";
+import {
+  ComposerConflictError,
+  clearComposer,
+  loadComposer,
+} from "../../../utils/composer-store";
+import { db } from "../../../utils/db";
+
+type RecoveryOptions = {
+  cloudAllowed: () => boolean;
+  onRemoteFailure: () => void;
+};
+
+export async function recoverDiaryDraft({
+  cloudAllowed,
+  onRemoteFailure,
+}: RecoveryOptions) {
+  let value = await loadComposer();
+  // Recover a publication committed before the previous tab could clear its draft.
+  if (value.revision && (await db.publications.get(value.revision))) {
+    try {
+      await clearComposer(undefined, value.revision);
+    } catch (cause) {
+      if (!(cause instanceof ComposerConflictError)) throw cause;
+      // Another tab saved a newer draft while the publication receipt was read.
+    }
+    value = await loadComposer();
+  }
+  if (
+    cloudAllowed() &&
+    !value.revision &&
+    !value.draft.body &&
+    !value.draft.title
+  ) {
+    try {
+      if (await reconcilePageSet("composer_drafts", cloudAllowed)) {
+        await restoreCloudComposer(cloudAllowed);
+        value = await loadComposer();
+      }
+    } catch {
+      onRemoteFailure();
+    }
+  }
+  return value;
+}
+
+==> src/features/diary/pages/Diary.tsx <==
+import { useDiaryCloudSync } from "../hooks/useDiaryCloudSync";
+import { DiaryRecoveryAlerts } from "../components/DiaryRecoveryAlerts";
+import { recoverDiaryDraft } from "../lib/recover-diary-draft";
+import { useDiaryPublication } from "../hooks/useDiaryPublication";
+import { useDiaryDraftPersistence } from "../hooks/useDiaryDraftPersistence";
+import { inlineMediaIds } from "../../../utils/inline-media";
+import { useDiaryMedia } from "../hooks/useDiaryMedia";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@rodkisten/girassol/react";
+import { combineNotes, newNote, type Note } from "../../../utils/notes";
+import { DiaryComposerPanels } from "../components/DiaryComposerPanels";
+import { DiaryDraftStatus } from "../components/DiaryDraftStatus";
+export function Diary() {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const mounted = useRef(false);
+  const {
+    cloudStatus,
+    setCloudStatus,
+    publishing,
+    cloudAllowed,
+    cloudScheduler,
+  } = useDiaryCloudSync(mounted);
+  const {
+    snapshot,
+    setSnapshot,
+    storageError,
+    pending,
+    conflict,
+    revision,
+    conflicted,
+    current,
+    dirty,
+    flushDraft,
+    change,
+  } = useDiaryDraftPersistence({
+    mounted,
+    onSaved: (value) => {
+      if (cloudAllowed()) cloudScheduler.current.schedule(value);
+    },
+  });
+  const {
+    options,
+    setOptions,
+    results,
+    setResults,
+    progress,
+    processing,
+    compressionLock,
+    pendingImports,
+    importFiles,
+    queueImages,
+    replaceMedia,
+    recompress,
+  } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError });
+  const navigate = useNavigate();
+  useEffect(() => {
+    let active = true;
+    mounted.current = true;
+    recoverDiaryDraft({
+      cloudAllowed: () => active && cloudAllowed(),
+      onRemoteFailure: () => {
+        if (active) setCloudStatus("Recuperação remota indisponível");
+      },
+    })
+      .then((value) => {
+        if (active) {
+          const restored = {
+            ...value,
+            attachments: value.attachments.map((a) => ({
+              ...a,
+              id: a.id ?? crypto.randomUUID(),
+            })),
+            notes: value.notes?.length
+              ? value.notes
+              : [
+                  {
+                    ...newNote(),
+                    body: value.draft.body,
+                    document: value.draft.document,
+                  },
+                ],
+          };
+          revision.current = restored.revision;
+          current.current = restored;
+          setSnapshot(restored);
+          const interrupted = restored.attachments.filter(
+            (a) => a.optimizing && a.blob.type.startsWith("image/"),
+          );
+          if (interrupted.length) void queueImages(interrupted);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Não foi possível recuperar o rascunho.");
+      });
+    return () => {
+      active = false;
+      mounted.current = false;
+      cloudScheduler.current.cancel();
+    };
+  }, []);
+  const changeNotes = useCallback(
+    (notes: Note[]) => {
+      const latest = current.current;
+      if (latest)
+        change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+    },
+    [change],
+  );
+  const { exporting, exportRecovery, submit } = useDiaryPublication({
+    busy,
+    setBusy,
+    setError,
+    current,
+    revision,
+    conflicted,
+    dirty,
+    publishing,
+    compressionLock,
+    pendingImports,
+    flushDraft,
+    cancelCloud: () => cloudScheduler.current.cancel(),
+    onPublished: () => navigate({ to: "/timeline" }),
+  });
+  if (!snapshot) return <p role="status">{error || "Recuperando rascunho…"}</p>;
+  const { draft } = snapshot;
+  return (
+    <form
+      className="jardim-compose min-w-0 max-w-full space-y-3 pb-24"
+      onSubmit={submit}
+      onPaste={(e) => {
+        const files = Array.from(e.clipboardData.files);
+        if (files.length) {
+          e.preventDefault();
+          void importFiles(files);
+        }
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const files = Array.from(e.dataTransfer.files);
+        if (files.length) {
+          e.preventDefault();
+          void importFiles(files);
+        }
+      }}
+    >
+      <header className="space-y-1 pb-1">
+        <h1 className="jardim-editorial text-2xl sm:text-3xl">Nova memória</h1>
+      </header>
+      <DiaryDraftStatus
+        storageError={storageError}
+        pending={pending}
+        cloudStatus={cloudStatus}
+      />
+      <DiaryComposerPanels
+        snapshot={snapshot}
+        busy={busy}
+        options={options}
+        results={results}
+        progress={progress}
+        processing={processing}
+        onTitleChange={(title) =>
+          change({ ...snapshot, draft: { ...draft, title } })
+        }
+        onNotesChange={changeNotes}
+        onFiles={importFiles}
+        onReplaceMedia={replaceMedia}
+        onTagsChange={(tags) => {
+          const latest = current.current;
+          if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+        }}
+        onOptionsChange={setOptions}
+        onClearResults={() => setResults([])}
+        onRecompress={recompress}
+        onError={setError}
+        onRemoveAttachment={(index) => {
+          const latest = current.current;
+          if (!latest) return;
+          const id = latest.attachments[index]?.id;
+          if (id && inlineMediaIds(latest.draft.document).has(id)) {
+            setError("Remova primeiro os blocos que utilizam este anexo.");
+            return;
+          }
+          change({
+            ...latest,
+            attachments: latest.attachments.filter(
+              (_, itemIndex) => itemIndex !== index,
+            ),
+          });
+        }}
+      />
+      <DiaryRecoveryAlerts
+        storageError={storageError}
+        conflict={conflict}
+        exporting={exporting}
+        processing={processing}
+        error={error}
+        exportRecovery={exportRecovery}
+        retry={() => change(snapshot)}
+      />
+      <div className="border-t border-border pt-3">
+        <Button
+          type="submit"
+          disabled={busy || processing || conflict}
+          className="w-full"
+        >
+          {busy ? "Salvando…" : "Plantar memória"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+==> src/features/editor/components/BlockActions.tsx <==
+import type { Editor } from "@tiptap/core";
+import { Button } from "@rodkisten/girassol/react";
+import { ArrowUp, ArrowDown, Copy, Trash2, MoreHorizontal } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { editBlock } from "../../../utils/block-operations";
+
+export function BlockActions({ editor }: { editor: Editor }) {
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Opções do bloco"
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          sideOffset={6}
+          align="start"
+          className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl"
+        >
+          {(
+            [
+              { action: "up", Icon: ArrowUp, label: "Mover acima" },
+              { action: "down", Icon: ArrowDown, label: "Mover abaixo" },
+              { action: "duplicate", Icon: Copy, label: "Duplicar bloco" },
+              { action: "delete", Icon: Trash2, label: "Excluir bloco" },
+            ] as const
+          ).map(({ action, Icon, label }) => (
+            <DropdownMenu.Item
+              key={action}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+              onSelect={() => {
+                if (action !== "delete" || confirm("Excluir bloco?"))
+                  editBlock(editor, action);
+              }}
+            >
+              <Icon className="size-4" />
+              {label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+==> src/features/editor/components/block-menu-entries.ts <==
+import {
+  Type,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  ListChecks,
+  Quote,
+  Code,
+  Table2,
+  Network,
+  Sigma,
+  Link,
+  Minus,
+  ImagePlus,
+  Paperclip,
+  type LucideIcon,
+} from "lucide-react";
+import { preloadGardenWidget } from "../../garden-ui/lazy-widgets";
+import { gardenComponentIcon } from "../../garden-ui/component-icons";
+import type { Editor } from "@tiptap/core";
+import type { ComposerAttachment } from "../../../utils/composer-store";
+import {
+  gardenTemplates,
+  gardenPlannedTemplates,
+  createGardenBlock,
+  normalizeBlockQuery,
+} from "../../garden-ui/catalog";
+import { embedUrl } from "../../../utils/cultural-link";
+import { safeWebUrl } from "../../../utils/link-preview";
+
+export function createBlockMenuEntries(
+  editor: Editor,
+  attachments: ComposerAttachment[],
+  query: string,
+  onPhoto?: () => void,
+) {
+  const entries: {
+    label: string;
+    run: () => unknown;
+    disabled?: boolean;
+    icon: LucideIcon;
+    preload?: () => void;
+  }[] = [
+    ...gardenPlannedTemplates.map((template) => ({
+      label:
+        "Garden · " +
+        template.category +
+        " · " +
+        template.label +
+        " · Overview",
+      disabled: template.disabled,
+      icon: gardenComponentIcon(template.type),
+      run: () => undefined,
+    })),
+    ...gardenTemplates.map((template) => ({
+      label: "Garden · " + template.category + " · " + template.label,
+      icon: gardenComponentIcon(template.block.type),
+      preload: () => preloadGardenWidget(createGardenBlock(template).type),
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "codeBlock",
+            attrs: { language: "garden" },
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(createGardenBlock(template), null, 2),
+              },
+            ],
+          })
+          .run(),
+    })),
+    {
+      label: "Texto",
+      icon: Type,
+      run: () => editor.chain().focus().setParagraph().run(),
+    },
+    {
+      label: "Título 1",
+      icon: Heading1,
+      run: () => editor.chain().focus().setHeading({ level: 1 }).run(),
+    },
+    {
+      label: "Título 2",
+      icon: Heading2,
+      run: () => editor.chain().focus().setHeading({ level: 2 }).run(),
+    },
+    {
+      label: "Título 3",
+      icon: Heading3,
+      run: () => editor.chain().focus().setHeading({ level: 3 }).run(),
+    },
+    {
+      label: "Lista",
+      icon: List,
+      run: () => editor.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "Lista numerada",
+      icon: ListOrdered,
+      run: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: "Checklist",
+      icon: ListChecks,
+      run: () => editor.chain().focus().toggleTaskList().run(),
+    },
+    {
+      label: "Citação",
+      icon: Quote,
+      run: () => editor.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      label: "Código snippet",
+      icon: Code,
+      run: () => editor.chain().focus().setCodeBlock().run(),
+    },
+    {
+      label: "Tabela",
+      icon: Table2,
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+          .run(),
+    },
+    {
+      label: "Mermaid diagrama",
+      icon: Network,
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "codeBlock",
+            attrs: { language: "mermaid" },
+            content: [{ type: "text", text: "flowchart TD\n  A --> B" }],
+          })
+          .run(),
+    },
+    {
+      label: "Fórmula matemática KaTeX",
+      icon: Sigma,
+      run: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "codeBlock",
+            attrs: { language: "math" },
+            content: [{ type: "text", text: "E = mc^2" }],
+          })
+          .run(),
+    },
+    {
+      label: "Link, card ou embed",
+      icon: Link,
+      run: () => {
+        const value = prompt("Cole o endereço do link");
+        const link = value && safeWebUrl(value);
+        if (!link) return false;
+        return editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "jardimCulturalEmbed",
+            attrs: {
+              href: link.href,
+              mode: embedUrl(link.href) ? "embed" : "card",
+            },
+          })
+          .run();
+      },
+    },
+    {
+      label: "Separador",
+      icon: Minus,
+      run: () => editor.chain().focus().setHorizontalRule().run(),
+    },
+    ...(onPhoto
+      ? [{ label: "Foto do dispositivo", icon: ImagePlus, run: onPhoto }]
+      : []),
+    ...attachments
+      .filter((a) => a.id)
+      .map((a) => ({
+        label: "Anexo: " + a.name,
+        icon: Paperclip,
+        run: () =>
+          editor
+            .chain()
+            .focus()
+            .insertContent({ type: "jardimMedia", attrs: { id: a.id } })
+            .run(),
+      })),
+  ].filter((x) =>
+    normalizeBlockQuery(x.label).includes(normalizeBlockQuery(query)),
+  );
+
+  return entries;
+}
+
+==> src/features/editor/components/BlockMenu.tsx <==
+import { useEffect, useState } from "react";
+import { createBlockMenuEntries } from "./block-menu-entries";
+import { BlockActions } from "./BlockActions";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { Button } from "@rodkisten/girassol/react";
+import { Plus, ImagePlus } from "lucide-react";
+import { Popover } from "radix-ui";
+import type { ComposerAttachment } from "../../../utils/composer-store";
+export function BlockMenu({
+  editor,
+  attachments,
+  onPhoto,
+}: {
+  editor: Editor;
+  attachments: ComposerAttachment[];
+  onPhoto?: () => void;
+}) {
+  const [manual, setManual] = useState(false),
+    [filter, setFilter] = useState(""),
+    [index, setIndex] = useState(0);
+  const slash = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!e || !e.isEditable || !e.state.selection.empty) return null;
+      const p = e.state.selection.$from;
+      if (!p.parent.isTextblock || p.parent.type.name === "codeBlock")
+        return null;
+      const text = p.parent.textBetween(0, p.parentOffset);
+      const match = text.match(/^\/([^\s/]*)$/);
+      return match ? { query: match[1], from: p.start(), to: p.pos } : null;
+    },
+  });
+  const query = manual ? filter : (slash?.query ?? "");
+
+  const entries = createBlockMenuEntries(editor, attachments, query, onPhoto);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const slashKey = slash
+    ? slash.from + ":" + slash.to + ":" + slash.query
+    : null;
+  useEffect(() => {
+    if (!slashKey) setDismissed(null);
+  }, [slashKey]);
+  const open = manual || (!!slash && slashKey !== dismissed);
+  function choose(i: number) {
+    const entry = entries[i];
+    if (!entry || entry.disabled) return;
+    if (slash && !manual)
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: slash.from, to: slash.to })
+        .run();
+    entry.preload?.();
+    entry.run();
+    setManual(false);
+    setFilter("");
+    setIndex(0);
+  }
+  useEffect(() => {
+    setIndex(0);
+  }, [query]);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (!editor.view.dom.contains(e.target as globalThis.Node)) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        setIndex((i) =>
+          Math.max(
+            0,
+            Math.min(entries.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)),
+          ),
+        );
+      } else if (e.key === "Enter" && entries.length) {
+        e.preventDefault();
+        e.stopPropagation();
+        choose(index);
+      } else if (e.key === "Escape") {
+        setManual(false);
+        e.preventDefault();
+        e.stopPropagation();
+        setDismissed(slashKey);
+      }
+    };
+    editor.view.dom.addEventListener("keydown", key, true);
+    return () => editor.view.dom.removeEventListener("keydown", key, true);
+  });
+  return (
+    <div className="relative shrink-0">
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          setManual(next);
+          if (!next) setDismissed(slashKey);
+        }}
+      >
+        <div className="flex shrink-0 flex-nowrap items-center gap-1">
+          <Popover.Anchor asChild>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setManual((v) => !v);
+                setFilter("");
+              }}
+            >
+              <Plus className="size-4" />{" "}
+              <span className="hidden sm:inline">Inserir</span>
+            </Button>
+          </Popover.Anchor>
+          <BlockActions editor={editor} />
+          {onPhoto && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onPhoto}
+              aria-label="Foto aqui"
+            >
+              <ImagePlus className="size-4" />{" "}
+              <span className="hidden sm:inline">Foto aqui</span>
+            </Button>
+          )}
+        </div>
+        <Popover.Portal>
+          <Popover.Content
+            collisionPadding={12}
+            sideOffset={6}
+            align="start"
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+            className="z-[100] max-h-[min(50dvh,var(--radix-popover-content-available-height))] w-[min(85vw,22rem)] overflow-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+            role="group"
+            aria-label="Inserir bloco"
+          >
+            {manual && (
+              <input
+                className="w-full rounded border border-border bg-background p-2 text-base"
+                placeholder="Buscar bloco"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                autoCapitalize="none"
+              />
+            )}
+            {entries.map((entry, i) => (
+              <button
+                key={entry.label}
+                type="button"
+                disabled={entry.disabled}
+                className={
+                  "flex w-full items-center gap-2.5 rounded p-2 text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed " +
+                  (i === index ? "bg-muted" : "")
+                }
+                onFocus={entry.preload}
+                onPointerDown={entry.preload}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(i)}
+              >
+                <entry.icon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <span className="min-w-0 break-words">{entry.label}</span>
+              </button>
+            ))}
+            {!entries.length && (
+              <p className="p-2 text-sm">Nenhum bloco encontrado.</p>
+            )}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
+
+==> src/features/editor/components/BlockOutline.tsx <==
+import { useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ContextMenu, Dialog, DropdownMenu } from "radix-ui";
+import { GripVertical, ListTree, X, MoreHorizontal } from "lucide-react";
+import { moveBlockTo, editBlock } from "../../../utils/block-operations";
+import { Button } from "@rodkisten/girassol/react";
+
+type Block = { index: number; pos: number; type: string; label: string };
+
+function SortableBlock({
+  block,
+  count,
+  focus,
+  move,
+  action,
+}: {
+  block: Block;
+  count: number;
+  focus: (block: Block) => void;
+  move: (from: number, to: number) => void;
+  action: (index: number, action: "duplicate" | "delete") => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: String(block.index) });
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild>
+        <div
+          ref={setNodeRef}
+          style={{
+            transform: CSS.Transform.toString(transform),
+            transition,
+            zIndex: isDragging ? 10 : undefined,
+          }}
+          className={
+            "relative flex min-w-0 items-center gap-1 rounded-lg border p-1 " +
+            (isDragging ? "border-primary bg-muted" : "border-border/60")
+          }
+        >
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            className="touch-none rounded-md p-2 text-muted-foreground hover:bg-muted"
+            aria-label={"Arrastar bloco " + (block.index + 1)}
+          >
+            <GripVertical className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => focus(block)}
+            className="min-w-0 flex-1 py-1 text-left font-sans text-foreground"
+          >
+            <span className="block truncate text-sm">{block.label}</span>
+            <span className="block text-[11px] text-muted-foreground">
+              {block.type}
+            </span>
+          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Opções do bloco"
+                className="rounded-md p-2 hover:bg-muted"
+              >
+                <MoreHorizontal className="size-4" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+                <DropdownMenu.Item
+                  disabled={block.index === 0}
+                  onSelect={() => move(block.index, block.index - 1)}
+                  className="rounded px-3 py-2 text-sm focus:bg-muted data-[disabled]:opacity-40"
+                >
+                  Mover para cima
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  disabled={block.index === count - 1}
+                  onSelect={() => move(block.index, block.index + 1)}
+                  className="rounded px-3 py-2 text-sm focus:bg-muted data-[disabled]:opacity-40"
+                >
+                  Mover para baixo
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => action(block.index, "duplicate")}
+                  className="rounded px-3 py-2 text-sm focus:bg-muted"
+                >
+                  Duplicar
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => action(block.index, "delete")}
+                  className="rounded px-3 py-2 text-sm text-destructive focus:bg-muted"
+                >
+                  Excluir bloco
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
+          <ContextMenu.Item
+            disabled={block.index === 0}
+            onSelect={() => move(block.index, block.index - 1)}
+            className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+          >
+            Mover para cima
+          </ContextMenu.Item>
+          <ContextMenu.Item
+            disabled={block.index === count - 1}
+            onSelect={() => move(block.index, block.index + 1)}
+            className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+          >
+            Mover para baixo
+          </ContextMenu.Item>
+          <ContextMenu.Item
+            disabled={block.index === 0}
+            onSelect={() => move(block.index, 0)}
+            className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+          >
+            Mover para o início
+          </ContextMenu.Item>
+          <ContextMenu.Item
+            disabled={block.index === count - 1}
+            onSelect={() => move(block.index, count - 1)}
+            className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+          >
+            Mover para o fim
+          </ContextMenu.Item>
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+
+export function BlockOutline({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+  const blocks =
+    useEditorState({
+      editor,
+      selector: ({ editor: current }) => {
+        if (!current) return [];
+        const output: Block[] = [];
+        current.state.doc.forEach((node, pos, index) => {
+          output.push({
+            index,
+            pos,
+            type: node.type.name,
+            label:
+              node.textContent.slice(0, 64) ||
+              (
+                {
+                  jardimMedia: "📷 Imagem ou mídia",
+                  jardimCulturalEmbed: "🎵 Embed cultural",
+                  horizontalRule: "Separador",
+                } as Record<string, string>
+              )[node.type.name] ||
+              node.type.name,
+          });
+        });
+        return output;
+      },
+    }) ?? [];
+  const move = (from: number, to: number) => {
+    moveBlockTo(editor, from, to);
+  };
+  const focus = (block: Block) => {
+    editor.view.dispatch(
+      editor.state.tr
+        .setSelection(
+          TextSelection.near(
+            editor.state.doc.resolve(
+              Math.min(block.pos + 1, editor.state.doc.content.size),
+            ),
+          ),
+        )
+        .scrollIntoView(),
+    );
+    setOpen(false);
+    editor.view.focus();
+  };
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label="Organizar blocos"
+        >
+          <ListTree className="size-4" />{" "}
+          <span className="hidden sm:inline">Organizar · {blocks.length}</span>
+        </Button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/50" />
+        <Dialog.Content className="fixed inset-x-3 bottom-3 z-[91] mx-auto max-h-[75dvh] max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-3 shadow-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <Dialog.Title className="text-sm font-semibold">
+              Organizar blocos
+            </Dialog.Title>
+            <Dialog.Close asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Fechar"
+              >
+                <X className="size-4" />
+              </Button>
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="mb-2 px-1 text-xs text-muted-foreground">
+            Arraste pelo ícone ou use o menu contextual.
+          </Dialog.Description>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => {
+              if (!over || active.id === over.id) return;
+              move(Number(active.id), Number(over.id));
+            }}
+          >
+            <SortableContext
+              items={blocks.map((block) => String(block.index))}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-1">
+                {blocks.map((block) => (
+                  <SortableBlock
+                    key={block.index}
+                    block={block}
+                    count={blocks.length}
+                    move={move}
+                    focus={focus}
+                    action={(index, action) => {
+                      editBlock(editor, action, index);
+                    }}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+==> src/features/editor/components/CulturalEmbedNode.tsx <==
+import { Node, mergeAttributes } from "@tiptap/core";
+import {
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  type NodeViewProps,
+} from "@tiptap/react";
+import { CulturalCard } from "../../../components/CulturalCard";
+import { Dialog, DropdownMenu } from "radix-ui";
+import { useState } from "react";
+import {
+  GripVertical,
+  MoreHorizontal,
+  ExternalLink,
+  Trash2,
+  Link2,
+  LayoutPanelTop,
+  Play,
+} from "lucide-react";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { safeWebUrl } from "../../../utils/link-preview";
+import { LinkCard } from "../../../components/LinkPreviews";
+import { embedUrl, culturalLink } from "../../../utils/cultural-link";
+
+import {
+  socialMarkerPrefix,
+  parseSocialMarker,
+  serializeSocialMarker,
+} from "../../../utils/social-marker";
+export { culturalMarker } from "../../../utils/social-marker";
+
+export function SocialPreview({
+  href,
+  mode,
+}: {
+  href: string;
+  mode?: unknown;
+}) {
+  const url = safeWebUrl(href);
+  if (!url) return null;
+  if (mode === "link")
+    return (
+      <a
+        href={url.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-all text-primary underline"
+      >
+        {url.href}
+      </a>
+    );
+  if (mode !== "card" && culturalLink(url.href))
+    return <CulturalCard value={url.href} />;
+  return <LinkCard value={url.href} />;
+}
+
+function EmbedView({ node, deleteNode, updateAttributes }: NodeViewProps) {
+  const url = String(node.attrs.href ?? "");
+  const mode = String(node.attrs.mode ?? "embed");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(url);
+  const [choosing, setChoosing] = useState(Boolean(node.attrs.chooseMode));
+  const valid = safeWebUrl(draft);
+  const choose = (value: string) => {
+    updateAttributes({ mode: value, chooseMode: false });
+    setChoosing(false);
+  };
+  return (
+    <NodeViewWrapper
+      className="jardim-embed my-2 min-w-0 max-w-full rounded-xl border border-border/50 p-1"
+      contentEditable={false}
+    >
+      <div className="mb-1 flex items-center gap-1 font-sans text-xs text-muted-foreground">
+        <span
+          data-drag-handle
+          className="cursor-grab touch-none p-2"
+          aria-label="Arrastar bloco"
+        >
+          <GripVertical className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1 truncate">
+          {safeWebUrl(url)?.hostname}
+        </span>
+        <DropdownMenu.Root
+          open={choosing}
+          onOpenChange={(open) => {
+            setChoosing(open);
+            if (!open && node.attrs.chooseMode)
+              updateAttributes({ chooseMode: false });
+          }}
+        >
+          <DropdownMenu.Trigger asChild>
+            <button
+              type="button"
+              aria-label="Opções do link"
+              className="rounded-md p-2 hover:bg-muted"
+            >
+              <MoreHorizontal className="size-4" />
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              collisionPadding={12}
+              className="z-[100] min-w-44 rounded-xl border border-border bg-card p-1 font-sans shadow-xl"
+            >
+              <DropdownMenu.RadioGroup value={mode} onValueChange={choose}>
+                {(
+                  [
+                    { value: "link", label: "Link", Icon: Link2 },
+                    { value: "card", label: "Card", Icon: LayoutPanelTop },
+                    { value: "embed", label: "Embed", Icon: Play },
+                  ] as const
+                ).map(({ value, label, Icon }) => (
+                  <DropdownMenu.RadioItem
+                    key={value}
+                    value={value}
+                    disabled={value === "embed" && !embedUrl(url)}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted data-[state=checked]:text-primary data-[disabled]:opacity-40"
+                  >
+                    <Icon className="size-4" />
+                    {label}
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
+              <DropdownMenu.Item
+                className="rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+                onSelect={() => {
+                  setDraft(url);
+                  setEditing(true);
+                }}
+              >
+                Editar endereço
+              </DropdownMenu.Item>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Item
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+                onSelect={() => {
+                  const href = safeWebUrl(url)?.href;
+                  if (href) window.open(href, "_blank", "noopener,noreferrer");
+                }}
+              >
+                <ExternalLink className="size-4" />
+                Abrir original
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none focus:bg-muted"
+                onSelect={deleteNode}
+              >
+                <Trash2 className="size-4" />
+                Remover bloco
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
+      <SocialPreview href={url} mode={mode} />
+      <Dialog.Root open={editing} onOpenChange={setEditing}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[110] bg-black/50" />
+          <Dialog.Content className="fixed inset-x-3 top-1/3 z-[111] mx-auto max-w-md rounded-xl border border-border bg-card p-4 font-sans shadow-xl">
+            <Dialog.Title className="text-sm font-medium">
+              Editar endereço
+            </Dialog.Title>
+            <Dialog.Description className="mb-2 text-xs text-muted-foreground">
+              Altere o link sem mover o bloco.
+            </Dialog.Description>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!valid) return;
+                updateAttributes({
+                  href: valid.href,
+                  mode:
+                    mode === "embed" && !embedUrl(valid.href) ? "card" : mode,
+                });
+                setEditing(false);
+              }}
+            >
+              <input
+                type="url"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Endereço"
+                className="w-full rounded-md border border-border bg-background p-2 text-base"
+              />
+              <div className="mt-3 flex justify-end gap-2">
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="rounded-md px-3 py-2 text-sm"
+                  >
+                    Cancelar
+                  </button>
+                </Dialog.Close>
+                <button
+                  type="submit"
+                  disabled={!valid}
+                  className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                >
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </NodeViewWrapper>
+  );
+}
+
+export const CulturalEmbedNode = Node.create({
+  name: "jardimCulturalEmbed",
+  group: "block",
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      href: { default: "" },
+      mode: { default: "embed" },
+      chooseMode: { default: false, rendered: false },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-jardim-embed]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-jardim-embed": "" }),
+    ];
+  },
+  markdownTokenizer: {
+    name: "jardimCulturalEmbed",
+    level: "block",
+    start(source) {
+      return source.indexOf(socialMarkerPrefix);
+    },
+    tokenize(source) {
+      const raw = source.split("\n")[0];
+      const parsed = parseSocialMarker(raw);
+      return parsed
+        ? { type: "jardimCulturalEmbed", raw, ...parsed }
+        : undefined;
+    },
+  },
+  parseMarkdown(token, helpers) {
+    return helpers.createNode("jardimCulturalEmbed", {
+      href: token.href,
+      mode: token.mode,
+    });
+  },
+  renderMarkdown(node) {
+    return (
+      serializeSocialMarker(String(node.attrs?.href ?? ""), node.attrs?.mode) +
+      "\n\n"
+    );
+  },
+  renderText({ node }) {
+    return String(node.attrs.href ?? "");
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handleKeyDown: (view, event) => {
+            if (
+              event.key !== "Enter" ||
+              event.shiftKey ||
+              event.isComposing ||
+              !view.state.selection.empty
+            )
+              return false;
+            const { $from } = view.state.selection;
+            if (
+              $from.depth !== 1 ||
+              $from.parent.type.name !== "paragraph" ||
+              $from.parentOffset !== $from.parent.content.size
+            )
+              return false;
+            const text = $from.parent.textContent.trim();
+            if (!/^https?:\/\/\S+$/i.test(text)) return false;
+            const url = safeWebUrl(text);
+            const paragraph = view.state.schema.nodes.paragraph;
+            const block = view.state.schema.nodes[this.name];
+            if (!url || !paragraph || !block) return false;
+            const from = $from.before();
+            const replacement = block.create({
+              href: url.href,
+              mode: embedUrl(url.href) ? "embed" : "card",
+            });
+            const tr = view.state.tr.replaceWith(from, $from.after(), [
+              replacement,
+              paragraph.create(),
+            ]);
+            tr.setSelection(
+              TextSelection.create(tr.doc, from + replacement.nodeSize + 1),
+            );
+            view.dispatch(tr.scrollIntoView());
+            return true;
+          },
+          handlePaste: (view, event) => {
+            const text =
+              event.clipboardData?.getData("text/plain").trim() ?? "";
+            if (
+              !/^https?:\/\/\S+$/i.test(text) ||
+              view.state.selection.$from.parent.type.spec.code ||
+              event.clipboardData?.files.length
+            )
+              return false;
+            const url = safeWebUrl(text);
+            if (!url) return false;
+            return this.editor.commands.insertContent({
+              type: this.name,
+              attrs: {
+                href: url.href,
+                mode: embedUrl(url.href) ? "embed" : "card",
+                chooseMode: culturalLink(url.href)?.provider !== "Spotify",
+              },
+            });
+          },
+        },
+      }),
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(EmbedView);
+  },
+});
+
+==> src/features/editor/components/HashtagEditorSuggestions.tsx <==
+import { useEffect, useState } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
+import { useHashtagCatalog } from "../../../hooks/useHashtagCatalog";
+import {
+  inlineHashtagAtCursor,
+  suggestHashtags,
+} from "../../../utils/hashtag-suggestions";
+
+export function HashtagEditorSuggestions({ editor }: { editor: Editor }) {
+  const { candidates } = useHashtagCatalog();
+  const [selected, setSelected] = useState(0);
+  const [dismissed, setDismissed] = useState("");
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: instance }) => {
+      const { selection } = instance.state;
+      if (
+        !selection.empty ||
+        selection.$from.parent.type.name === "codeBlock" ||
+        selection.$from
+          .marks()
+          .some(
+            (mark) => mark.type.name === "link" || mark.type.name === "code",
+          )
+      )
+        return null;
+      const before = selection.$from.parent.textBetween(
+        0,
+        selection.$from.parentOffset,
+        "\n",
+        "\0",
+      );
+      const match = inlineHashtagAtCursor(before);
+      return match
+        ? JSON.stringify({
+            from: selection.from - match.length,
+            to: selection.from,
+            query: match.query,
+          })
+        : null;
+    },
+  });
+  const current: { from: number; to: number; query: string } | null = active
+    ? JSON.parse(active)
+    : null;
+  const suggestions = current ? suggestHashtags(candidates, current.query) : [];
+  const visible = !!current && active !== dismissed && suggestions.length > 0;
+  useEffect(() => {
+    if (!current || !visible) {
+      setAnchor(null);
+      return;
+    }
+    const update = () => {
+      try {
+        const position = editor.view.coordsAtPos(current.to);
+        setAnchor({
+          top: Math.max(
+            8,
+            Math.min(window.innerHeight - 240, position.bottom + 8),
+          ),
+          left: Math.max(8, Math.min(window.innerWidth - 280, position.left)),
+        });
+      } catch {
+        setAnchor(null);
+      }
+    };
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [editor, active, visible]);
+  useEffect(() => setSelected(0), [active]);
+  const insert = (tag: string) => {
+    if (!current) return;
+    editor
+      .chain()
+      .focus()
+      .insertContentAt({ from: current.from, to: current.to }, "#" + tag + " ")
+      .run();
+    setDismissed(active ?? "");
+  };
+  useEffect(() => {
+    if (!visible) return;
+    const keydown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelected((n) => (n + 1) % suggestions.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelected((n) => (n - 1 + suggestions.length) % suggestions.length);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setDismissed(active ?? "");
+      } else if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        e.stopPropagation();
+        insert(suggestions[selected % suggestions.length].tag);
+      }
+    };
+    // Capture before ProseMirror processes Enter as a new paragraph.
+    editor.view.dom.addEventListener("keydown", keydown, true);
+    return () => editor.view.dom.removeEventListener("keydown", keydown, true);
+  }, [
+    editor,
+    active,
+    visible,
+    selected,
+    suggestions.map((item) => item.tag).join("|"),
+  ]);
+  if (!visible || !anchor) return null;
+  return (
+    <div
+      role="listbox"
+      aria-label="Completar hashtag"
+      style={anchor}
+      className="fixed z-[100] max-h-64 w-[min(272px,calc(100vw-16px))] overflow-y-auto rounded-xl border border-border bg-card p-1 text-card-foreground shadow-xl"
+    >
+      {suggestions.map((item, i) => (
+        <button
+          key={item.tag}
+          type="button"
+          role="option"
+          aria-selected={selected === i}
+          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm aria-selected:bg-muted hover:bg-muted"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => insert(item.tag)}
+        >
+          <span className="truncate">#{item.tag}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {item.count}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+==> src/features/editor/components/MarkdownEditor.tsx <==
+import {
+  beginInputSample,
+  endInputSample,
+} from "../../../utils/editor-performance";
+import { useHashtagCatalog } from "../../../hooks/useHashtagCatalog";
+import {
+  inlineHashtagAtCursor,
+  suggestHashtags,
+} from "../../../utils/hashtag-suggestions";
+import { syntaxTree } from "@codemirror/language";
+import { transferFiles } from "../../../utils/transfer-files";
+import { DropdownMenu } from "radix-ui";
+import { ChevronDown } from "lucide-react";
+import { culturalLink } from "../../../utils/cultural-link";
+import { culturalMarker } from "./CulturalEmbedNode";
+import { linter, lintGutter, type Diagnostic } from "@codemirror/lint";
+import {
+  diagnoseInWorker,
+  formatInWorker,
+} from "../../../utils/markdown-worker-client";
+import { Button } from "@rodkisten/girassol/react";
+import { LanguageDescription } from "@codemirror/language";
+import {
+  markdownCommands,
+  formatSelection,
+} from "../../../utils/markdown-commands";
+import { useEffect, useRef, useState } from "react";
+import { Compartment, EditorState } from "@codemirror/state";
+import {
+  EditorView,
+  keymap,
+  lineNumbers,
+  highlightActiveLine,
+  drawSelection,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { markdown } from "@codemirror/lang-markdown";
+import { languages } from "@codemirror/language-data";
+import {
+  themes,
+  type Theme,
+  themeExtension,
+  initialTheme,
+} from "../lib/markdown-theme";
+export { themes } from "../lib/markdown-theme";
+export function MarkdownEditor({
+  value,
+  onChange,
+  insert,
+  language = "markdown",
+  readOnly = false,
+  onFiles,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  insert?: { text: string; nonce: number };
+  language?: string;
+  readOnly?: boolean;
+  onFiles?: (files: File[]) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null),
+    view = useRef<EditorView | null>(null),
+    callback = useRef(onChange),
+    filesCallback = useRef(onFiles),
+    initial = useRef(value),
+    compartment = useRef(new Compartment()),
+    languageCompartment = useRef(new Compartment()),
+    readonlyCompartment = useRef(new Compartment());
+  const [font, setFont] = useState(() => {
+    try {
+      return localStorage.getItem("jardim:editor-font") ?? "monospace";
+    } catch {
+      return "monospace";
+    }
+  });
+  const fontCompartment = useRef(new Compartment());
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const { candidates } = useHashtagCatalog();
+  const [hashtag, setHashtag] = useState<{
+    from: number;
+    to: number;
+    query: string;
+  } | null>(null);
+  const suggestions =
+    language === "markdown" && !readOnly && hashtag
+      ? suggestHashtags(candidates, hashtag.query)
+      : [];
+  const emitted = useRef(value);
+  callback.current = onChange;
+  filesCallback.current = onFiles;
+  useEffect(() => {
+    if (!host.current) return;
+    const instance = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: initial.current,
+        extensions: [
+          lineNumbers(),
+          history(),
+          drawSelection(),
+          highlightActiveLine(),
+          keymap.of([...defaultKeymap, ...historyKeymap]),
+          languageCompartment.current.of([]),
+          readonlyCompartment.current.of([]),
+          EditorView.lineWrapping,
+          EditorView.domEventHandlers({
+            paste: (event, currentView) => {
+              if (currentView.state.readOnly) return false;
+              const files = transferFiles(event.clipboardData);
+              if (files.length && filesCallback.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                filesCallback.current(files);
+                return true;
+              }
+              if (language !== "markdown") return false;
+              const value =
+                event.clipboardData?.getData("text/plain").trim() ?? "";
+              const link = culturalLink(value);
+              if (!link) return false;
+              event.preventDefault();
+              currentView.dispatch(
+                currentView.state.replaceSelection(culturalMarker(link.href)),
+              );
+              return true;
+            },
+            drop: (event, currentView) => {
+              const files = transferFiles(event.dataTransfer);
+              if (!files.length || !filesCallback.current) return false;
+              event.preventDefault();
+              event.stopPropagation();
+              const position = currentView.posAtCoords({
+                x: event.clientX,
+                y: event.clientY,
+              });
+              if (position !== null)
+                currentView.dispatch({ selection: { anchor: position } });
+              filesCallback.current(files);
+              return true;
+            },
+          }),
+          fontCompartment.current.of([]),
+          EditorView.contentAttributes.of({
+            "aria-label": "Editor de código",
+            autocapitalize: "off",
+            autocorrect: "off",
+            spellcheck: "false",
+          }),
+          EditorView.theme({
+            "&": { maxWidth: "100%", minWidth: "0", fontSize: "16px" },
+            ".cm-content": {
+              fontSize: "16px",
+              minHeight: "260px",
+              overflowWrap: "anywhere",
+            },
+            ".cm-scroller": {
+              overflow: "auto",
+              minWidth: "0",
+              maxHeight: "65dvh",
+            },
+          }),
+          compartment.current.of(themeExtension(initialTheme())),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              const started = beginInputSample();
+              try {
+                const next = update.state.doc.toString();
+                emitted.current = next;
+                callback.current(next);
+              } finally {
+                endInputSample(started);
+              }
+            }
+            if (
+              update.docChanged ||
+              update.selectionSet ||
+              update.focusChanged
+            ) {
+              const state = update.state;
+              const cursor = state.selection.main;
+              if (!update.view.hasFocus || state.readOnly || !cursor.empty) {
+                setHashtag(null);
+                return;
+              }
+              const line = state.doc.lineAt(cursor.head);
+              const match = inlineHashtagAtCursor(
+                state.sliceDoc(line.from, cursor.head),
+              );
+              if (!match) {
+                setHashtag(null);
+                return;
+              }
+              let node = syntaxTree(state).resolveInner(cursor.head, -1);
+              while (node) {
+                if (/Code|Link|URL|Autolink/.test(node.name)) {
+                  setHashtag(null);
+                  return;
+                }
+                if (!node.parent) break;
+                node = node.parent;
+              }
+              const next = {
+                from: cursor.head - match.length,
+                to: cursor.head,
+                query: match.query,
+              };
+              setHashtag((previous) =>
+                previous?.from === next.from &&
+                previous.to === next.to &&
+                previous.query === next.query
+                  ? previous
+                  : next,
+              );
+            }
+          }),
+        ],
+      }),
+    });
+    view.current = instance;
+    return () => {
+      instance.destroy();
+      view.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const apply = (extension: import("@codemirror/state").Extension) => {
+      if (active)
+        view.current?.dispatch({
+          effects: languageCompartment.current.reconfigure(extension),
+        });
+    };
+    if (language === "markdown") {
+      apply([
+        markdown({ codeLanguages: languages }),
+        lintGutter(),
+        linter(
+          async (editor) => {
+            const source = editor.state.doc.toString();
+            const next = await diagnoseInWorker(source);
+            if (active && editor.state.doc.toString() === source)
+              setDiagnostics(next);
+            return next;
+          },
+          { delay: 500 },
+        ),
+      ]);
+    } else {
+      const description = LanguageDescription.matchLanguageName(
+        languages,
+        language,
+        true,
+      );
+      if (description)
+        void description
+          .load()
+          .then(apply)
+          .catch(() => apply([]));
+      else apply([]);
+    }
+    return () => {
+      active = false;
+    };
+  }, [language]);
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: readonlyCompartment.current.reconfigure([
+        EditorState.readOnly.of(readOnly),
+        EditorView.editable.of(!readOnly),
+      ]),
+    });
+  }, [readOnly]);
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: compartment.current.reconfigure(themeExtension(theme)),
+    });
+    try {
+      localStorage.setItem("jardim:markdown-theme", theme);
+    } catch {
+      /* Optional preference. */
+    }
+  }, [theme]);
+  useEffect(() => {
+    const families: Record<string, string> = {
+      monospace: "ui-monospace, monospace",
+      serif: "Fraunces Variable, Georgia, serif",
+      sans: "Inter Variable, system-ui, sans-serif",
+      georgia: "Georgia, serif",
+    };
+    view.current?.dispatch({
+      effects: fontCompartment.current.reconfigure(
+        EditorView.theme({
+          ".cm-scroller": { fontFamily: families[font] ?? families.monospace },
+        }),
+      ),
+    });
+    try {
+      localStorage.setItem("jardim:editor-font", font);
+    } catch {
+      /* optional */
+    }
+  }, [font]);
+  useEffect(() => {
+    const editor = view.current;
+    if (editor && emitted.current !== value) {
+      emitted.current = value;
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: value },
+      });
+    }
+  }, [value]);
+  useEffect(() => {
+    const editor = view.current;
+    if (!editor || !insert) return;
+    editor.dispatch(
+      editor.state.replaceSelection("\n\n" + insert.text + "\n\n"),
+    );
+    editor.focus();
+  }, [insert]);
+  return (
+    <div className="min-w-0 max-w-full overflow-hidden">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 py-1">
+        <label className="flex min-w-0 items-center gap-2 text-xs">
+          Tema{" "}
+          <select
+            className="rounded border border-border bg-card p-2 text-base"
+            value={theme}
+            onChange={(e) => setTheme(e.target.value as Theme)}
+          >
+            {themes.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-0 items-center gap-2 text-xs">
+          Fonte
+          <select
+            className="min-w-0 rounded border border-border bg-card p-2 text-base"
+            value={font}
+            onChange={(event) => setFont(event.target.value)}
+          >
+            <option value="monospace">Monospace</option>
+            <option value="serif">Fraunces</option>
+            <option value="sans">Inter</option>
+            <option value="georgia">Georgia</option>
+          </select>
+        </label>
+      </div>
+      {language === "markdown" && !readOnly && (
+        <div className="flex flex-wrap gap-1 border-b border-border p-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              const editor = view.current;
+              if (!editor) return;
+              const source = editor.state.doc.toString();
+              const formatted = await formatInWorker(source);
+              if (
+                view.current !== editor ||
+                editor.state.doc.toString() !== source
+              )
+                return;
+              editor.dispatch({
+                changes: { from: 0, to: source.length, insert: formatted },
+              });
+            }}
+          >
+            Formatar
+          </Button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <Button type="button" variant="ghost" size="sm">
+                Inserir e estilizar <ChevronDown className="size-3" />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={5}
+                className="z-50 max-h-72 min-w-44 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl"
+              >
+                {markdownCommands.map((command) => (
+                  <DropdownMenu.Item
+                    key={command.label}
+                    className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+                    onSelect={() => {
+                      const editor = view.current;
+                      if (!editor) return;
+                      const { from, to } = editor.state.selection.main;
+                      const selected = editor.state.sliceDoc(from, to);
+                      const result = formatSelection(selected, command);
+                      editor.dispatch({
+                        changes: { from, to, insert: result.text },
+                        selection: {
+                          anchor: from + result.start,
+                          head: from + result.end,
+                        },
+                      });
+                      editor.focus();
+                    }}
+                  >
+                    {command.label}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
+      )}
+      <div
+        ref={host}
+        className="min-w-0 max-w-full overflow-hidden rounded-b-xl"
+      />
+      {hashtag && suggestions.length > 0 && (
+        <div
+          className="flex flex-wrap gap-2 border-t border-border p-2"
+          aria-label="Sugestões de hashtags"
+        >
+          {suggestions.map((item) => (
+            <button
+              key={item.tag}
+              type="button"
+              className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-muted"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const editor = view.current;
+                if (
+                  !editor ||
+                  editor.state.readOnly ||
+                  editor.state.sliceDoc(hashtag.from, hashtag.to) !==
+                    "#" + hashtag.query
+                )
+                  return;
+                const insert = "#" + item.tag + " ";
+                editor.dispatch({
+                  changes: { from: hashtag.from, to: hashtag.to, insert },
+                  selection: { anchor: hashtag.from + insert.length },
+                });
+                setHashtag(null);
+                editor.focus();
+              }}
+            >
+              #{item.tag}{" "}
+              <span className="text-xs text-muted-foreground">
+                {item.count}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {language === "markdown" && (
+        <section className="border-t border-border p-2 text-xs">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between rounded-md p-2 text-left hover:bg-muted"
+            aria-expanded={diagnosticsOpen}
+            onClick={() => setDiagnosticsOpen((open) => !open)}
+          >
+            <span className="font-medium">Diagnósticos Markdown</span>
+            <span className="text-muted-foreground">
+              {diagnostics.filter((item) => item.severity === "error").length}{" "}
+              erros ·{" "}
+              {diagnostics.filter((item) => item.severity === "warning").length}{" "}
+              avisos
+            </span>
+          </button>
+          {diagnosticsOpen && (
+            <div className="max-h-56 space-y-1 overflow-y-auto">
+              {diagnostics.length === 0 && (
+                <p className="p-2 text-muted-foreground">
+                  Nenhum diagnóstico encontrado.
+                </p>
+              )}
+              {diagnostics.map((item, index) => {
+                const offset = Math.min(value.length, item.from);
+                const prefix = value.slice(0, offset);
+                const line = prefix.split("\n").length;
+                const column = offset - prefix.lastIndexOf("\n");
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className="block w-full rounded-md border border-border p-2 text-left hover:bg-muted"
+                    onClick={() => {
+                      const editor = view.current;
+                      if (!editor) return;
+                      const from = Math.min(item.from, editor.state.doc.length);
+                      const to = Math.min(item.to, editor.state.doc.length);
+                      editor.dispatch({
+                        selection: { anchor: from, head: to },
+                        scrollIntoView: true,
+                      });
+                      editor.focus();
+                    }}
+                  >
+                    <span className="block font-medium text-primary">
+                      {item.severity === "error" ? "Erro" : "Aviso"} · {line}:
+                      {column}
+                    </span>
+                    <span className="block break-words">{item.message}</span>
+                    {item.source && (
+                      <span className="text-muted-foreground">
+                        {item.source}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+==> src/features/editor/components/ScriptureNode.tsx <==
+import { Node, InputRule, PasteRule } from "@tiptap/core";
+import {
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  type NodeViewProps,
+} from "@tiptap/react";
+import { ScriptureInline } from "../../garden-ui/ScriptureInline";
+import { scanScriptureReferences } from "../../faith/pages/scripture-scanner";
+
+function ScriptureView({ node }: NodeViewProps) {
+  return (
+    <NodeViewWrapper as="span" contentEditable={false}>
+      <ScriptureInline label={String(node.attrs.label ?? "")} />
+    </NodeViewWrapper>
+  );
+}
+
+export const ScriptureNode = Node.create({
+  name: "jardimScripture",
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes() {
+    return { label: { default: "" } };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-jardim-scripture]" }];
+  },
+  renderHTML({ node }) {
+    return [
+      "span",
+      { "data-jardim-scripture": "", label: node.attrs.label },
+      String(node.attrs.label),
+    ];
+  },
+  renderText({ node }) {
+    return String(node.attrs.label ?? "");
+  },
+  renderMarkdown(node) {
+    return String(node.attrs?.label ?? "");
+  },
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /[^\n]+ $/u,
+        handler: ({ state, range, match }) => {
+          const text = match[0].slice(0, -1);
+          for (const { start, end, label } of scanScriptureReferences(text)) {
+            if (end !== text.length) continue;
+            const from = range.from + start;
+            const to = range.to;
+            if (state.doc.resolve(from).parent.type.spec.code) return null;
+            if (
+              state.schema.marks.code &&
+              state.doc.rangeHasMark(from, to, state.schema.marks.code)
+            )
+              return null;
+            if (
+              state.schema.marks.link &&
+              state.doc.rangeHasMark(from, to, state.schema.marks.link)
+            )
+              return null;
+            const node = this.type.create({ label });
+            state.tr.replaceWith(from, to, [node, state.schema.text(" ")]);
+            return;
+          }
+          return null;
+        },
+      }),
+    ];
+  },
+  addPasteRules() {
+    return [
+      new PasteRule({
+        find: (text) =>
+          scanScriptureReferences(text).map(({ start, label }) => ({
+            index: start,
+            text: label,
+            data: { label },
+          })),
+        handler: ({ state, range, match }) => {
+          if (state.doc.resolve(range.from).parent.type.spec.code) return null;
+          if (
+            state.schema.marks.code &&
+            state.doc.rangeHasMark(
+              range.from,
+              range.to,
+              state.schema.marks.code,
+            )
+          )
+            return null;
+          if (
+            state.schema.marks.link &&
+            state.doc.rangeHasMark(
+              range.from,
+              range.to,
+              state.schema.marks.link,
+            )
+          )
+            return null;
+          state.tr.replaceWith(
+            range.from,
+            range.to,
+            this.type.create({ label: match[0] }),
+          );
+        },
+      }),
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ScriptureView);
+  },
+});
+
+==> src/features/editor/components/SelectionToolbar.tsx <==
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/core";
+import {
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Highlighter,
+} from "lucide-react";
+
+export function SelectionToolbar({ editor }: { editor: Editor }) {
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    const update = () => {
+      const { from, to, empty } = editor.state.selection;
+      if (empty || !editor.isEditable || !editor.isFocused) {
+        setPosition(null);
+        return;
+      }
+      const start = editor.view.coordsAtPos(from);
+      const end = editor.view.coordsAtPos(to);
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const top = viewport?.offsetTop ?? 0;
+      setPosition({
+        x: Math.max(
+          left + 8,
+          Math.min((start.left + end.right) / 2 - 110, left + width - 228),
+        ),
+        y: Math.max(top + 8, start.top - 48),
+      });
+    };
+    editor.on("selectionUpdate", update);
+    editor.on("transaction", update);
+    editor.on("blur", update);
+    window.addEventListener("scroll", update, true);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("transaction", update);
+      editor.off("blur", update);
+      window.removeEventListener("scroll", update, true);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [editor]);
+  if (!position) return null;
+  const actions = [
+    {
+      label: "Negrito",
+      Icon: Bold,
+      mark: "bold",
+      run: () => editor.chain().focus().toggleBold().run(),
+    },
+    {
+      label: "Itálico",
+      Icon: Italic,
+      mark: "italic",
+      run: () => editor.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: "Sublinhado",
+      Icon: Underline,
+      mark: "underline",
+      run: () => editor.chain().focus().toggleUnderline().run(),
+    },
+    {
+      label: "Riscado",
+      Icon: Strikethrough,
+      mark: "strike",
+      run: () => editor.chain().focus().toggleStrike().run(),
+    },
+    {
+      label: "Realce",
+      Icon: Highlighter,
+      mark: "highlight",
+      run: () => editor.chain().focus().toggleHighlight().run(),
+    },
+  ];
+  return createPortal(
+    <div
+      role="toolbar"
+      aria-label="Formatar seleção"
+      className="fixed z-50 flex rounded-xl border border-border bg-card p-1 shadow-xl"
+      style={{ left: position.x, top: position.y }}
+    >
+      {actions.map(({ label, Icon, mark, run }) => (
+        <button
+          key={mark}
+          type="button"
+          aria-label={label}
+          aria-pressed={editor.isActive(mark)}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={run}
+          className="rounded-lg p-2.5 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+        >
+          <Icon className="size-4" />
+        </button>
+      ))}
+    </div>,
+    document.body,
+  );
+}
+
+==> src/features/editor/components/TableTools.tsx <==
+import { DropdownMenu } from "radix-ui";
+import { ChevronDown, Table2 } from "lucide-react";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { Button } from "@rodkisten/girassol/react";
+export function TableTools({ editor }: { editor: Editor }) {
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: e }) => !!e?.isActive("table"),
+  });
+  if (!active) return null;
+  const actions = [
+    ["+ Linha", () => editor.chain().focus().addRowAfter().run()],
+    ["+ Coluna", () => editor.chain().focus().addColumnAfter().run()],
+    ["− Linha", () => editor.chain().focus().deleteRow().run()],
+    ["− Coluna", () => editor.chain().focus().deleteColumn().run()],
+    ["Cabeçalho", () => editor.chain().focus().toggleHeaderRow().run()],
+    [
+      "Excluir tabela",
+      () => {
+        if (confirm("Excluir tabela?"))
+          editor.chain().focus().deleteTable().run();
+      },
+    ],
+  ] as const;
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button type="button" variant="ghost" size="sm" aria-label="Tabela">
+          <Table2 className="size-4" />{" "}
+          <span className="hidden sm:inline">Tabela</span>{" "}
+          <ChevronDown className="size-3" />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="start"
+          sideOffset={5}
+          className="z-[100] min-w-40 rounded-xl border border-border bg-card p-1 shadow-xl"
+        >
+          {actions.map(([label, run]) => (
+            <DropdownMenu.Item
+              key={label}
+              onSelect={run}
+              className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none focus:bg-muted"
+            >
+              {label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+==> src/features/editor/lib/markdown-theme.ts <==
+import { EditorView } from "@codemirror/view";
+import {
+  syntaxHighlighting,
+  HighlightStyle,
+  defaultHighlightStyle,
+} from "@codemirror/language";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { tags } from "@lezer/highlight";
+export const themes = [
+  "girassol",
+  "one-dark",
+  "dracula",
+  "nord",
+  "material-darker",
+  "light",
+] as const;
+export type Theme = (typeof themes)[number];
+const palettes = {
+  girassol: ["#101113", "#f4f4f5", "#ffcb32", "#a6d189", "#c4a7e7"],
+  dracula: ["#282a36", "#f8f8f2", "#ff79c6", "#50fa7b", "#bd93f9"],
+  nord: ["#2e3440", "#eceff4", "#88c0d0", "#a3be8c", "#b48ead"],
+  "material-darker": ["#212121", "#eeffff", "#ffcb6b", "#c3e88d", "#c792ea"],
+};
+export function themeExtension(theme: Theme) {
+  if (theme === "one-dark") return oneDark;
+  if (theme === "light")
+    return [
+      EditorView.theme(
+        { "&": { background: "#ffffff", color: "#202124" } },
+        { dark: false },
+      ),
+      syntaxHighlighting(defaultHighlightStyle),
+    ];
+  const [bg, fg, accent, string, keyword] = palettes[theme];
+  return [
+    EditorView.theme(
+      {
+        "&": { background: bg, color: fg },
+        ".cm-gutters": {
+          background: bg,
+          color: fg,
+          opacity: ".65",
+          border: "none",
+        },
+        ".cm-cursor": { borderLeftColor: accent },
+        ".cm-activeLine": { background: "#ffffff09" },
+        ".cm-selectionBackground": { background: "#88888855" },
+      },
+      { dark: true },
+    ),
+    syntaxHighlighting(
+      HighlightStyle.define([
+        { tag: [tags.heading, tags.strong, tags.link], color: accent },
+        { tag: [tags.string, tags.url], color: string },
+        {
+          tag: [tags.keyword, tags.atom, tags.processingInstruction],
+          color: keyword,
+        },
+        { tag: tags.comment, color: "#929299", fontStyle: "italic" },
+      ]),
+    ),
+  ];
+}
+export function initialTheme(): Theme {
+  try {
+    const value = localStorage.getItem("jardim:markdown-theme");
+    return themes.find((t) => t === value) ?? "girassol";
+  } catch {
+    return "girassol";
+  }
+}

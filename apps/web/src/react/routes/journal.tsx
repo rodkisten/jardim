@@ -3,19 +3,19 @@ import {
   lazyRouteComponent,
   useParams,
   type AnyRootRoute,
-} from "@tanstack/react-router";
+} from "@tanstack/react-router"
 import {
   parseTimelineSearch,
   type TimelineSearch,
-} from "../../utils/timeline-context";
-import { normalizeTag } from "../../utils/hashtags";
-import { Home } from "../../features/home/pages/Home";
+} from "../../utils/timeline-context"
+import { normalizeTag } from "../../utils/hashtags"
+import { Home } from "../../features/home/pages/Home"
 export function journalRoutes<T extends AnyRootRoute>(parent: T) {
   const home = createRoute({
     getParentRoute: () => parent,
     path: "/",
     component: Home,
-  });
+  })
   const timeline = createRoute({
     getParentRoute: () => parent,
     path: "/timeline",
@@ -24,7 +24,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
       () => import("../../features/timeline/pages/Timeline"),
       "Timeline",
     ),
-  });
+  })
   const diary = createRoute({
     getParentRoute: () => parent,
     path: "/diary",
@@ -32,7 +32,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
       () => import("../../features/diary/pages/Diary"),
       "Diary",
     ),
-  });
+  })
   const capsules = createRoute({
     getParentRoute: () => parent,
     path: "/capsules",
@@ -50,14 +50,24 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
       () => import("../../features/capsules/pages/Capsules"),
       "Capsules",
     ),
-  });
+  })
   const search = createRoute({
     getParentRoute: () => parent,
     path: "/search",
     validateSearch: (
       search: Record<string, unknown>,
-    ): { q?: string; tag?: string; view?: "constellation"; kind?: "publication" | "image" | "library" } => ({
-      kind: search.kind === "publication" || search.kind === "image" || search.kind === "library" ? search.kind : undefined,
+    ): {
+      q?: string
+      tag?: string
+      view?: "constellation"
+      kind?: "publication" | "image" | "library"
+    } => ({
+      kind:
+        search.kind === "publication" ||
+        search.kind === "image" ||
+        search.kind === "library"
+          ? search.kind
+          : undefined,
       view: search.view === "constellation" ? "constellation" : undefined,
       tag: normalizeTag(search.tag),
       q: typeof search.q === "string" ? search.q.slice(0, 500) : undefined,
@@ -66,22 +76,22 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
       () => import("../../features/search/pages/Search"),
       "SearchMemories",
     ),
-  });
+  })
   const LazyMemoryDetail = lazyRouteComponent(
     () => import("../../features/memory/pages/MemoryDetail"),
     "MemoryDetail",
-  );
+  )
   const detail = createRoute({
     getParentRoute: () => parent,
     path: "/memories/$id",
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      mode?: "edit" | "delete";
-      context?: TimelineSearch;
-      reader?: "focus" | "settings";
-      hashtag?: string;
-      hashtagInstance?: string;
+      mode?: "edit" | "delete"
+      context?: TimelineSearch
+      reader?: "focus" | "settings"
+      hashtag?: string
+      hashtagInstance?: string
     } => ({
       hashtag: normalizeTag(search.hashtag),
       hashtagInstance:
@@ -107,7 +117,7 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
     component: () => (
       <LazyMemoryDetail id={useParams({ from: "/memories/$id" }).id} />
     ),
-  });
+  })
   const conflicts = createRoute({
     getParentRoute: () => parent,
     path: "/conflicts",
@@ -115,8 +125,36 @@ export function journalRoutes<T extends AnyRootRoute>(parent: T) {
       () => import("../../features/conflicts/pages/Conflicts"),
       "Conflicts",
     ),
-  });
+  })
 
-  const studio = createRoute({ getParentRoute: () => parent, path: "/studio", component: lazyRouteComponent(() => import("../../features/studio/pages/Studio"), "Studio") });
-  return [home, timeline, diary, capsules, search, detail, conflicts, studio] as const;
+  const studio = createRoute({
+    getParentRoute: () => parent,
+    path: "/studio",
+    component: lazyRouteComponent(
+      () => import("../../features/studio/pages/Studio"),
+      "Studio",
+    ),
+  })
+  const LazyStudioDetail = lazyRouteComponent(
+    () => import("../../features/studio/pages/StudioDetail"),
+    "StudioDetail",
+  )
+  const studioDetail = createRoute({
+    getParentRoute: () => parent,
+    path: "/studio/$id",
+    component: () => (
+      <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />
+    ),
+  })
+  return [
+    home,
+    timeline,
+    diary,
+    capsules,
+    search,
+    detail,
+    conflicts,
+    studio,
+    studioDetail,
+  ] as const
 }

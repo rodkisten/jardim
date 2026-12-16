@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router"
 import {
   Flower2,
   ChartNoAxesCombined,
@@ -6,17 +6,18 @@ import {
   Activity,
   Settings,
   Ellipsis,
-} from "lucide-react";
-import { DropdownMenu } from "radix-ui";
-import { ReaderNavigation } from "./ReaderNavigation";
-import { JardimCommand } from "../components/JardimCommand";
+  RefreshCw,
+} from "lucide-react"
+import { DropdownMenu } from "radix-ui"
+import { ReaderNavigation } from "./ReaderNavigation"
+import { JardimCommand } from "../components/JardimCommand"
 
 export function AppHeader({
   insights,
   pathname = "/",
 }: {
-  insights: boolean;
-  pathname?: string;
+  insights: boolean
+  pathname?: string
 }) {
   return (
     <header className="jardim-header flex items-center gap-1 px-4 pb-1">
@@ -53,6 +54,15 @@ export function AppHeader({
       >
         <InboxIcon className="size-5" />
       </Link>
+      <button
+        type="button"
+        aria-label="Verificar atualização do Jardim"
+        title="Atualizar Jardim"
+        className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+        onClick={() => window.dispatchEvent(new Event("jardim:check-update"))}
+      >
+        <RefreshCw className="size-4" />
+      </button>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button
@@ -81,5 +91,5 @@ export function AppHeader({
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
     </header>
-  );
+  )
 }

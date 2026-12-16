@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
-import { moduleForPath, useModules } from "../hooks/useModules";
-import { faithDestinations } from "../features/faith/lib/destinations";
-import { useMemories } from "../hooks/useMemories";
+import { useLiveQuery } from "dexie-react-hooks"
+import { studioDb } from "../features/studio/studio-store"
+import { useQuery } from "@tanstack/react-query"
+import { Link, useSearch } from "@tanstack/react-router"
+import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from "lucide-react"
+import { DropdownMenu } from "radix-ui"
+import { moduleForPath, useModules } from "../hooks/useModules"
+import { faithDestinations } from "../features/faith/lib/destinations"
+import { useMemories } from "../hooks/useMemories"
 
 const labels = {
   "/timeline": "Timeline",
@@ -24,26 +26,27 @@ const labels = {
   "/activity": "Atividades",
   "/vault": "Cofre",
   "/lab": "Laboratório",
-} as const;
+  "/studio": "Studio",
+} as const
 
 function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
-  const { memories } = useMemories();
-  const { context } = useSearch({ from: "/memories/$id" });
+  const { memories } = useMemories()
+  const { context } = useSearch({ from: "/memories/$id" })
   const memory = memories.find(
     (item) => "/memories/" + encodeURIComponent(item.id) === pathname,
-  );
+  )
   return (
     <BreadcrumbTrail
       label={memory?.title?.trim() || "Memória"}
       memory
       context={context}
     />
-  );
+  )
 }
 
 function FaithBreadcrumbs() {
-  const { view, date, work } = useSearch({ from: "/faith" });
-  const selected = (view === "library" || view === "scripture") && work;
+  const { view, date, work } = useSearch({ from: "/faith" })
+  const selected = (view === "library" || view === "scripture") && work
   const catalog = useQuery({
     queryKey: ["scriptorium", "catalog"],
     enabled: Boolean(selected),
@@ -53,17 +56,17 @@ function FaithBreadcrumbs() {
       const response = await fetch("/faith/scriptorium", {
         signal,
         credentials: "same-origin",
-      });
-      if (!response.ok) throw new Error("Biblioteca indisponível");
-      return (await response.json()).items;
+      })
+      if (!response.ok) throw new Error("Biblioteca indisponível")
+      return (await response.json()).items
     },
-  });
+  })
   const title = selected
     ? catalog.data?.find((item) => item.edition_id === work)?.title
-    : undefined;
+    : undefined
   const destination = faithDestinations({ type: "" }).find(
     (item) => item.id === view,
-  );
+  )
   return (
     <BreadcrumbTrail
       label={title ?? destination?.title ?? "Santuário"}
@@ -72,24 +75,32 @@ function FaithBreadcrumbs() {
       faithDate={date}
       faithChild={Boolean(destination)}
     />
-  );
+  )
+}
+
+function StudioBreadcrumbs({ pathname }: { pathname: string }) {
+  const id = pathname.slice("/studio/".length)
+  const recording = useLiveQuery(() => studioDb.recordings.get(id), [id])
+  return <BreadcrumbTrail label={recording?.title || "Gravação"} studioChild />
 }
 
 export function GardenBreadcrumbs({ pathname }: { pathname: string }) {
-  if (pathname === "/faith") return <FaithBreadcrumbs />;
+  if (pathname.startsWith("/studio/"))
+    return <StudioBreadcrumbs pathname={pathname} />
+  if (pathname === "/faith") return <FaithBreadcrumbs />
   if (pathname.startsWith("/memories/"))
-    return <MemoryBreadcrumbs pathname={pathname} />;
-  return <BreadcrumbTrail label={labels[pathname as keyof typeof labels]} />;
+    return <MemoryBreadcrumbs pathname={pathname} />
+  return <BreadcrumbTrail label={labels[pathname as keyof typeof labels]} />
 }
 
 function BreadcrumbModuleMenu() {
-  const preferences = useModules();
+  const preferences = useModules()
   const visible = (Object.keys(labels) as (keyof typeof labels)[]).filter(
     (to) => {
-      const module = moduleForPath(to);
-      return !module || preferences.modules[module.id];
+      const module = moduleForPath(to)
+      return !module || preferences.modules[module.id]
     },
-  );
+  )
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -120,27 +131,29 @@ function BreadcrumbModuleMenu() {
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-  );
+  )
 }
 
 function BreadcrumbTrail({
   label,
   memory = false,
+  studioChild = false,
   context,
   faithChild = false,
   faithDate,
   faithSection,
   faithView,
 }: {
-  label?: string;
-  faithChild?: boolean;
-  faithDate?: string;
-  faithSection?: string;
-  faithView?: string;
-  memory?: boolean;
-  context?: import("../utils/timeline-context").TimelineSearch;
+  label?: string
+  studioChild?: boolean
+  faithChild?: boolean
+  faithDate?: string
+  faithSection?: string
+  faithView?: string
+  memory?: boolean
+  context?: import("../utils/timeline-context").TimelineSearch
 }) {
-  if (!label) return null;
+  if (!label) return null
 
   return (
     <nav
@@ -157,6 +170,17 @@ function BreadcrumbTrail({
             <span className="hidden sm:inline">Jardim</span>
           </Link>
         </li>
+        {studioChild && (
+          <li className="flex shrink-0 items-center gap-2">
+            <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
+            <Link
+              to="/studio"
+              className="transition-colors hover:text-foreground"
+            >
+              Studio
+            </Link>
+          </li>
+        )}
         {faithChild && (
           <li className="flex shrink-0 items-center gap-2">
             <ChevronRight aria-hidden="true" className="size-3 opacity-50" />
@@ -237,5 +261,5 @@ function BreadcrumbTrail({
         </li>
       </ol>
     </nav>
-  );
+  )
 }

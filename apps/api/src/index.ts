@@ -45,6 +45,7 @@ import {
   capsuleCard,
 } from "./capsules";
 import { media } from "./media";
+import { studioCatalog } from "./studio-catalog";
 import { readImageOcr, searchImageOcr } from "./image-ocr";
 import { searchUnified } from "./unified-search";
 import { enqueueImageOcr, imageOcrStatus } from "./image-ocr-queue";
@@ -652,6 +653,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
       status: 303,
       headers: { Location: "/", "Set-Cookie": cookie("", 0) },
     });
+  }
+
+  if (path === "/v2/studio/recordings") {
+    if (request.method === "GET") return studioCatalog(env, request);
+    if (request.method === "PUT") {
+      const body = await limitedBody(request, 16384);
+      return body === null ? new Response(null, {status:413}) : studioCatalog(env, request, body);
+    }
   }
 
   // Jardim uses a single authenticated personal workspace.
