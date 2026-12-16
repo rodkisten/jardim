@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { SurfacePanels } from "../../../components/SurfacePanels";
 import { MoodTrends } from "../../../components/MoodTrends";
 import { useMoodEntries } from "../../../utils/mood-db";
@@ -12,15 +13,7 @@ export function Mood() {
   const calendar = useMoodCalendar(entries);
   return (
     <div className="space-y-5">
-      <section className="jardim-section-hero" data-tone="interior">
-        <p className="jardim-eyebrow">Clima Interior</p>
-        <h1 className="jardim-editorial text-3xl">
-          Como está seu mundo interior?
-        </h1>
-        <p className="text-sm">
-          Um espaço para observar seus dias, sem julgamentos.
-        </p>
-      </section>
+      <GardenPageHeader title="Clima Interior" category="Cuidado e autoconhecimento" description="Um espaço para observar seus dias, sem julgamentos." />
       <SurfacePanels
         surface="mood"
         labels={{

@@ -452,22 +452,13 @@ body {
     transition: none;
   }
 
-  .jardim-shell[data-actions-hidden="true"]
-    :is(.jardim-create, .jardim-explore) {
-    opacity: 1;
-    translate: none;
-    pointer-events: auto;
-  }
-}
-
-/* Fluid, route-aware reading chrome. */
-.jardim-brand-link {
-  color: var(--jardim-brand);
-}
-.jardim-brand-title {
-  font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.75rem);
-  line-height: 1.1;
-}
-.jardim-reading-title {
-  font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem);
+  .jardim-shell[data-actions-hi
+/* Studio uses a vibrant orange accent across its semantic controls. */
+:root[data-area="studio"] {
+  --jardim-brand: #ff782b;
+  --jardim-brand-ink: #241006;
+  --primary: #ff782b;
+  --primary-foreground: #241006;
+  --ring: #ff782b;
+  --g-accent: #ff782b;
 }
