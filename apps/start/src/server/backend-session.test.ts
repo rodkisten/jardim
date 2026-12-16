@@ -17,9 +17,14 @@ describe("backend session negotiation", () => {
   })
   it("requires backend acceptance rather than trusting cookie presence", async () => {
     for (const [status, session] of [[200, "authenticated"], [401, "anonymous"], [403, "anonymous"], [503, "unavailable"]] as const) {
-      const fetch = vi.fn(async (_request: Request) => new Response(null, { status }))
+      const fetch = vi.fn(async (_request: Request) => Response.json({ authenticated: status === 200 }, { status }))
       expect(await inspectBackendSession({ fetch }, signed)).toEqual({ available: true, session })
-      expect(new URL(fetch.mock.calls[0]![0].url).searchParams.get("limit")).toBe("1")
+      expect(new URL(fetch.mock.calls[0]![0].url).pathname).toBe("/v2/auth/session")
+    }
+  })
+  it("rejects successful responses without an explicit authenticated contract", async () => {
+    for (const response of [Response.json({}), Response.json({ authenticated: false }), new Response("<html>login</html>")]) {
+      expect(await inspectBackendSession({ fetch: async () => response }, signed)).toEqual({ available: true, session: "unavailable" })
     }
   })
   it("does not disclose transport errors", async () => {

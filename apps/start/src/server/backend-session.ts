@@ -10,13 +10,22 @@ export async function inspectBackendSession(
   request: Request,
 ): Promise<BackendCapability> {
   if (!backend) return { available: false, session: "unconfigured" }
-  const read = createPrivateTransport(backend, request, ["/v2/activity"])
+  const read = createPrivateTransport(backend, request, ["/v2/auth/session"])
   try {
-    const response = await read("/v2/activity?limit=1&source=google_my_activity", { signal: request.signal })
+    const response = await read("/v2/auth/session", { signal: request.signal })
+    if (response.ok) {
+      const payload: unknown = await response.json()
+      return {
+        available: true,
+        session: typeof payload === "object" && payload !== null &&
+          "authenticated" in payload && payload.authenticated === true
+          ? "authenticated" : "unavailable",
+      }
+    }
     await response.body?.cancel()
     return {
       available: true,
-      session: response.ok ? "authenticated" : response.status === 401 || response.status === 403 ? "anonymous" : "unavailable",
+      session: response.status === 401 || response.status === 403 ? "anonymous" : "unavailable",
     }
   } catch {
     return { available: true, session: "unavailable" }
