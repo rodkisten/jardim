@@ -12,7 +12,7 @@ import { normalizeTag } from "../../utils/hashtags"
 import { Home } from "../../features/home/pages/Home"
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
-  options: { clientOnly?: boolean; homeComponent?: import("@tanstack/react-router").RouteComponent } = {},
+  options: { clientOnly?: boolean; homeComponent?: import("@tanstack/react-router").RouteComponent; timelineComponent?: import("@tanstack/react-router").RouteComponent } = {},
 ) {
   const home = createRoute({
     getParentRoute: () => parent,
@@ -22,10 +22,10 @@ export function journalRoutes<T extends AnyRootRoute>(
   })
   const timeline = createRoute({
     getParentRoute: () => parent,
-    ...(options.clientOnly ? { ssr: false as const } : {}),
+    ...(options.clientOnly && !options.timelineComponent ? { ssr: false as const } : {}),
     path: "/timeline",
     validateSearch: parseTimelineSearch,
-    component: lazyRouteComponent(
+    component: options.timelineComponent ?? lazyRouteComponent(
       () => import("../../features/timeline/pages/Timeline"),
       "Timeline",
     ),

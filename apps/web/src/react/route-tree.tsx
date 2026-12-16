@@ -30,6 +30,7 @@ export function createGardenRoutes<
   parent: T,
   options: {
     clientOnly?: boolean
+    timelineComponent?: import("@tanstack/react-router").RouteComponent
     homeComponent?: import("@tanstack/react-router").RouteComponent
     faithComponent?: import("@tanstack/react-router").RouteComponent
     acervoComponent?: import("@tanstack/react-router").RouteComponent

@@ -1,3 +1,4 @@
+import { TimelineSsr } from "./timeline-ssr"
 import { HomeSsr } from "./home-ssr"
 import { AcervoRsc } from "./acervo-rsc"
 import { FaithRsc } from "./faith-rsc"
@@ -9,6 +10,7 @@ export function createWorkspaceRouteTree() {
     createGardenRoutes(root, {
       clientOnly: true,
       homeComponent: HomeSsr,
+      timelineComponent: TimelineSsr,
       faithComponent: FaithRsc,
       acervoComponent: AcervoRsc,
     }),
