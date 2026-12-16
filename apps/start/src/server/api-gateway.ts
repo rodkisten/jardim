@@ -2,6 +2,11 @@ import type { Backend } from "./private-transport"
 
 export async function gatewayRequest(request: Request, backend?: Backend): Promise<Response | undefined> {
   const url = new URL(request.url)
+  if (url.pathname === "/auth/login" && request.method === "GET") {
+    return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Entrar · Jardim</title><body><main><h1>O jardim do Rod</h1><p>Entre com sua senha do Jardim.</p><form method="post" action="/auth/login"><label>Senha <input type="password" name="password" autocomplete="current-password" required></label><button type="submit">Entrar</button></form></main></body></html>`, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" },
+    })
+  }
   const login = url.pathname === "/auth/login"
   const logout = url.pathname === "/auth/logout"
   const api = /^\/(?:v1|v2|faith|ocr)\//.test(url.pathname)

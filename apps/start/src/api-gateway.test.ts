@@ -2,6 +2,12 @@ import { describe, expect, it, vi } from "vitest"
 import { gatewayRequest } from "./server/api-gateway"
 const base = "https://preview.example"
 describe("original API gateway", () => {
+  it("serves a same-origin login form without caching", async () => {
+    const response = await gatewayRequest(new Request(base + "/auth/login"))
+    expect(response?.status).toBe(200)
+    expect(response?.headers.get("cache-control")).toBe("private, no-store")
+    expect(await response?.text()).toContain('action="/auth/login"')
+  })
   it("leaves frontend routes to Start", async () => {
     expect(await gatewayRequest(new Request(base + "/faith"))).toBeUndefined()
   })
