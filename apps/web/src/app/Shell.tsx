@@ -9,13 +9,14 @@ import { useScrollActions } from "../hooks/useScrollActions"
 
 import { RouteMotion } from "../react/RouteMotion"
 import { LayoutEditToggle } from "../components/LayoutEditToggle"
-import { SyncStatus } from "../components/SyncStatus"
+import { BrowserIsland } from "./BrowserIsland"
+const SyncStatus = lazy(() => import("../components/SyncStatus").then(m => ({ default: m.SyncStatus })))
 import "./date-snap.css"
 import { ReaderNavigation } from "./ReaderNavigation"
 import { AppHeader } from "./AppHeader"
 import { GardenBreadcrumbs } from "./GardenBreadcrumbs"
 import { BottomNavigation } from "./BottomNavigation"
-import { ModuleExplorer } from "./ModuleExplorer"
+const ModuleExplorer = lazy(() => import("./ModuleExplorer").then(m => ({ default: m.ModuleExplorer })))
 
 const BrowserEffects = lazy(() => import("./ShellBrowserEffects"))
 function BrowserRuntime({ pathname }: { pathname: string }) {
@@ -145,7 +146,7 @@ export function Shell({
         )}
         {!immersiveBible && !readingBook && !noteEditing && (
           <footer className="mt-5 border-t border-border/50 pt-2">
-            <SyncStatus />
+            <BrowserIsland><SyncStatus /></BrowserIsland>
           </footer>
         )}
       </main>
@@ -161,7 +162,7 @@ export function Shell({
         visible={!immersiveBible && !readingBook && canShowCreateAction}
         collapsed={shouldHideActions}
       />
-      {pathname === "/" && <ModuleExplorer exploring={exploring} />}
+      {pathname === "/" && <BrowserIsland><ModuleExplorer exploring={exploring} /></BrowserIsland>}
     </div>
   )
 }
