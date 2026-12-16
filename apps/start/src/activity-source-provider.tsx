@@ -8,9 +8,10 @@ const serverSource: TimelineActivitySource = {
   enabled: true,
   page: (source, cursor, signal) => getActivityPage({ data: { source, cursor }, signal }),
 }
-const pendingSource = { ...browserActivitySource, enabled: false }
+const pendingSource = { ...browserActivitySource, key: "pending", enabled: false }
+const lockedSource = { ...serverSource, key: "locked", enabled: false }
 export function ActivitySourceProvider({ children }: { children: ReactNode }) {
   const capability = useBackendCapability()
-  const source = capability.isPending ? pendingSource : capability.data?.available ? serverSource : browserActivitySource
+  const source = capability.isPending ? pendingSource : capability.data?.available ? (capability.data.session === "authenticated" ? serverSource : lockedSource) : browserActivitySource
   return <TimelineActivityContext.Provider value={source}>{children}</TimelineActivityContext.Provider>
 }

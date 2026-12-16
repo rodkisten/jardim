@@ -7,6 +7,7 @@ import {
   fetchReadingStats,
 } from "../../../web/src/features/faith/components/scriptorium-source"
 import { privateRequest } from "./private-request"
+import { inspectBackendSession } from "./backend-session"
 import { createReadingTransport } from "./reading-transport"
 import { ReadingSurface } from "./reading-surface"
 
@@ -56,7 +57,7 @@ export const getReadingStats = createServerFn({ method: "GET" })
 
 export const getReadingCapability = createServerFn({ method: "GET" }).handler(
   async () => {
-    const { available } = await readingRequest()
-    return { available }
+    const { backend, request } = await privateRequest()
+    return inspectBackendSession(backend, request)
   },
 )
