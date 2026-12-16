@@ -1,6 +1,7 @@
 {
   "name": "jardim-start-workspace",
-  "main": "@tanstack/react-start/server-entry",
+  "main": "./src/worker.ts",
+  "services": [{ "binding": "JARDIM_BACKEND", "service": "jardim" }],
   "compatibility_date": "2026-02-05",
   "workers_dev": true,
   "preview_urls": false,
