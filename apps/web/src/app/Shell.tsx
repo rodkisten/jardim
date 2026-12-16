@@ -51,15 +51,17 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
   const preferences = useModules()
   const editing = useLayoutEditing()
 
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+  // Keep the visible shell on the resolved location until navigation commits.
+  const location = useRouterState({
+    select: (state) => state.resolvedLocation ?? state.location,
   })
+  const pathname = location.pathname
   const exploring = useSearch({
     from: "__root__",
     select: (search) => search.overlay === "modules",
   })
 
-  useLayoutEffect(()=>{const root=document.documentElement;root.dataset.area=areaForPath(pathname);if(pathname==="/timeline"||pathname==="/activity")root.dataset.dateSnap="true";return ()=>{delete root.dataset.area;delete root.dataset.dateSnap}},[pathname])
+  useLayoutEffect(()=>{const root=document.documentElement;root.dataset.area=areaForPath(pathname);if(pathname==="/timeline"||pathname==="/activity")root.dataset.dateSnap="true";else delete root.dataset.dateSnap},[pathname])
   const actionsHidden = useScrollActions(pathname)
 
   const activeModule = moduleForPath(pathname)
@@ -67,25 +69,11 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
     activeModule && !preferences.modules[activeModule.id],
   )
   const shouldHideActions = actionsHidden && !editing && !exploring
-  const immersiveBible = useRouterState({
-    select: (state) => state.location.pathname.startsWith("/fe/biblia"),
-  })
-  const readingBook = useRouterState({
-    select: (state) => {
-      const search = new URLSearchParams(state.location.searchStr)
-      return (
-        state.location.pathname === "/faith" &&
-        search.get("view") === "library" &&
-        Boolean(search.get("work"))
-      )
-    },
-  })
+  const search = new URLSearchParams(location.searchStr)
+  const immersiveBible = pathname.startsWith("/fe/biblia")
+  const readingBook = pathname === "/faith" && search.get("view") === "library" && Boolean(search.get("work"))
   const readingNote = pathname.startsWith("/memories/")
-  const noteEditing = useRouterState({
-    select: (state) =>
-      state.location.pathname.startsWith("/memories/") &&
-      new URLSearchParams(state.location.searchStr).get("mode") === "edit",
-  })
+  const noteEditing = readingNote && search.get("mode") === "edit"
   const canShowCreateAction =
     !readingNote &&
     !editing &&
