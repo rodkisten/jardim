@@ -3,10 +3,12 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router"
 import "@fontsource-variable/inter"
 import "@fontsource-variable/fraunces"
 import "../app.css"
+import { areaForPath } from "../../../web/src/utils/area-theme"
 import { OriginalShell } from "../original-shell"
 export const Route = createRootRouteWithContext<{
   queryClient: import("@tanstack/react-query").QueryClient
@@ -30,8 +32,18 @@ export const Route = createRootRouteWithContext<{
       { title: "O jardim do Rod · RSC Lab" },
     ],
   }),
-  shellComponent: ({ children }) => (
-    <html lang="pt-BR">
+  shellComponent: GardenDocument,
+  component: () => (
+    <OriginalShell>
+      <Outlet />
+    </OriginalShell>
+  ),
+})
+
+function GardenDocument({ children }: { children: import("react").ReactNode }) {
+  const pathname = useRouterState({ select: state => (state.resolvedLocation ?? state.location).pathname })
+  return (
+    <html lang="pt-BR" data-area={areaForPath(pathname)}>
       <head>
         <HeadContent />
       </head>
@@ -40,10 +52,5 @@ export const Route = createRootRouteWithContext<{
         <Scripts />
       </body>
     </html>
-  ),
-  component: () => (
-    <OriginalShell>
-      <Outlet />
-    </OriginalShell>
-  ),
-})
+  )
+}

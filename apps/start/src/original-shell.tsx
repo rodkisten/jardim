@@ -99,9 +99,13 @@ function Loading() {
   return slow ? (
     <Failure message="A inicialização está demorando mais que o esperado." />
   ) : (
-    <main aria-busy="true" className="mx-auto max-w-3xl space-y-4 p-4">
-      <div className="h-12 animate-pulse rounded-2xl bg-muted" />
-      <div className="h-48 animate-pulse rounded-3xl bg-muted" />
+    <main aria-busy="true" className="mx-auto min-h-dvh max-w-3xl space-y-4 p-4">
+      <header className="space-y-1 py-4">
+        <p className="text-xs font-medium uppercase tracking-widest text-primary">Jardim</p>
+        <h1 className="font-serif text-3xl tracking-tight">O jardim do Rod</h1>
+      </header>
+      <div className="h-12 motion-safe:animate-pulse rounded-2xl bg-muted" />
+      <div className="h-48 motion-safe:animate-pulse rounded-3xl bg-muted" />
       <span className="sr-only">Carregando Jardim</span>
     </main>
   )
