@@ -25,7 +25,7 @@ jobs:
       - run: pnpm --filter @rodkisten/jardim-start rsc:build
       - run: pnpm --filter @rodkisten/jardim-start rsc:typecheck
       - name: Reading contract regression tests
-        run: pnpm exec vitest run apps/start/src/server/reading-transport.test.ts apps/start/src/server/reading-fixture.test.ts
+        run: pnpm exec vitest run --config apps/start/vitest.config.ts
       - run: bash smoke.sh
         working-directory: apps/start
       - uses: actions/upload-artifact@v4
