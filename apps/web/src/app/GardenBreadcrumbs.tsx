@@ -1,10 +1,12 @@
 import { useLiveQuery } from "dexie-react-hooks"
 import { studioDb } from "../features/studio/studio-store"
 import { useQuery } from "@tanstack/react-query"
-import { Link, useSearch } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 import { ChevronDown, ChevronRight, Ellipsis, Flower2 } from "lucide-react"
 import { DropdownMenu } from "radix-ui"
 import { moduleForPath, useModules } from "../hooks/useModules"
+import { validateFaithSearch } from "../react/routes/faith-search"
+import { parseTimelineSearch } from "../utils/timeline-context"
 import { faithDestinations } from "../features/faith/lib/destinations"
 import { useMemories } from "../hooks/useMemories"
 
@@ -31,7 +33,7 @@ const labels = {
 
 function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
   const { memories } = useMemories()
-  const { context } = useSearch({ from: "/memories/$id" })
+  const context = useRouterState({ select: state => { const value = state.location.search.context; return value && typeof value === "object" && !Array.isArray(value) ? parseTimelineSearch(value as Record<string, unknown>) : undefined } })
   const memory = memories.find(
     (item) => "/memories/" + encodeURIComponent(item.id) === pathname,
   )
@@ -45,7 +47,7 @@ function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
 }
 
 function FaithBreadcrumbs() {
-  const { view, date, work } = useSearch({ from: "/faith" })
+  const { view, date, work } = useRouterState({ select: state => validateFaithSearch(state.location.search) })
   const selected = (view === "library" || view === "scripture") && work
   const catalog = useQuery({
     queryKey: ["scriptorium", "catalog"],
