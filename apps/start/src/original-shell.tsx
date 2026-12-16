@@ -1,3 +1,4 @@
+import { useBackendCapability } from "./backend-capability"
 import { ActivitySourceProvider } from "./activity-source-provider"
 import { useRouterState } from "@tanstack/react-router"
 import {
@@ -57,6 +58,8 @@ function Failure({ message }: { message: string }) {
   )
 }
 export function OriginalShell({ children }: { children: ReactNode }) {
+  const capability = useBackendCapability()
+  const authenticated = !capability.isError && capability.data?.session === "authenticated"
   const pathname = useRouterState({
     select: (state) => (state.resolvedLocation ?? state.location).pathname,
   })
@@ -82,7 +85,8 @@ export function OriginalShell({ children }: { children: ReactNode }) {
     <ShellBoundary pathname={pathname}>
       <Suspense fallback={<Loading />}>
         <ActivitySourceProvider>
-          <Shell enableBrowserServices={false}>{children}</Shell>
+          {capability.data?.session === "anonymous" && <div className="mx-auto max-w-3xl px-4 pt-3"><a href="/auth/login" className="block rounded-xl border border-border bg-card p-3 text-sm text-primary">Entrar para acessar suas memórias</a></div>}
+          <Shell enableBrowserServices={authenticated}>{children}</Shell>
         </ActivitySourceProvider>
       </Suspense>
     </ShellBoundary>

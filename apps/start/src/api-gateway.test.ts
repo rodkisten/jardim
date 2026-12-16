@@ -21,9 +21,19 @@ describe("original API gateway", () => {
     expect(response?.headers.get("cache-control")).toBe("private, no-store")
     expect(fetch).toHaveBeenCalledOnce()
   })
-  it("blocks production writes and cross-origin login", async () => {
+  it("forwards same-origin authenticated writes to original authorization", async () => {
+    const fetch = vi.fn(async (request: Request) => {
+      expect(request.method).toBe("PUT")
+      expect(await request.text()).toBe("{}")
+      return new Response(null, { status: 204 })
+    })
+    expect((await gatewayRequest(new Request(base + "/v2/preferences", {
+      method: "PUT", headers: { origin: base, cookie: "__Host-jardim=" + "a".repeat(64) }, body: "{}"
+    }), { fetch }))?.status).toBe(204)
+  })
+  it("blocks anonymous writes and cross-origin login", async () => {
     const fetch = vi.fn(async () => Response.json({}))
-    expect((await gatewayRequest(new Request(base + "/v2/preferences", { method: "PUT" }), { fetch }))?.status).toBe(405)
+    expect((await gatewayRequest(new Request(base + "/v2/preferences", { method: "PUT", headers: { origin: base } }), { fetch }))?.status).toBe(401)
     expect((await gatewayRequest(new Request(base + "/auth/login", { method: "POST", headers: { origin: "https://other.example" } }), { fetch }))?.status).toBe(403)
     expect(fetch).not.toHaveBeenCalled()
   })

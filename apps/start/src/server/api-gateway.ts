@@ -13,10 +13,9 @@ export async function gatewayRequest(request: Request, backend?: Backend): Promi
   if (!login && !logout && !api) return
   const headers = { "Cache-Control": "private, no-store" }
   if (!backend) return Response.json({ error: "Backend indisponível" }, { status: 503, headers })
-  // Only session login/logout may mutate the original backend during this preview.
-  if (!["GET", "HEAD"].includes(request.method) && !((login || logout) && request.method === "POST"))
-    return Response.json({ error: "Preview somente leitura" }, { status: 405, headers })
-  if (request.method === "POST" && request.headers.get("origin") !== url.origin)
+  if (!["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(request.method))
+    return Response.json({ error: "Método inválido" }, { status: 405, headers })
+  if (!["GET", "HEAD"].includes(request.method) && request.headers.get("origin") !== url.origin)
     return Response.json({ error: "Origem inválida" }, { status: 403, headers })
   const forwarded = new Headers()
   for (const name of ["accept", "content-type", "range", "if-none-match", "origin"]) {
@@ -24,6 +23,8 @@ export async function gatewayRequest(request: Request, backend?: Backend): Promi
     if (value) forwarded.set(name, value)
   }
   const token = request.headers.get("cookie")?.match(/(?:^|;\s*)__Host-jardim=([a-f0-9]{64})(?:;|$)/)?.[1]
+  if (!["GET", "HEAD"].includes(request.method) && !login && !token)
+    return Response.json({ error: "Autenticação necessária" }, { status: 401, headers })
   if (token) forwarded.set("cookie", "__Host-jardim=" + token)
   const ip = request.headers.get("CF-Connecting-IP")
   if (ip) forwarded.set("CF-Connecting-IP", ip)
