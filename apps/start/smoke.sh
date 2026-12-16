@@ -14,6 +14,17 @@ for route in / /timeline /diary /capsules /faith /acervo /studio /settings /sear
     grep -q 'O jardim do Rod' "$tmp/html"
     grep -q 'Todas as minhas eras florescem aqui' "$tmp/html"
   fi
+  case "$route" in
+    /timeline)
+      grep -q "Linha do tempo" "$tmp/html"
+      ;;
+    /faith)
+      grep -q "Fé e contemplação" "$tmp/html"
+      ;;
+    /acervo)
+      grep -q "Cultura e descobertas" "$tmp/html"
+      ;;
+  esac
   grep -Eq '<script[^>]*type="module"' "$tmp/html"
 done
 echo 'PASS route documents and server-rendered home editorial surface'
