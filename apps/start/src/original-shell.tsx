@@ -1,3 +1,4 @@
+import { ActivitySourceProvider } from "./activity-source-provider"
 import { useRouterState } from "@tanstack/react-router"
 import {
   Component,
@@ -80,7 +81,9 @@ export function OriginalShell({ children }: { children: ReactNode }) {
   return (
     <ShellBoundary pathname={pathname}>
       <Suspense fallback={<Loading />}>
-        <Shell enableBrowserServices={false}>{children}</Shell>
+        <ActivitySourceProvider>
+          <Shell enableBrowserServices={false}>{children}</Shell>
+        </ActivitySourceProvider>
       </Suspense>
     </ShellBoundary>
   )
