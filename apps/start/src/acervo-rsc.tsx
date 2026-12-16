@@ -26,7 +26,7 @@ function AcervoRscClient() {
     retry: false,
   });
   return (
-    <Suspense fallback={<p role="status">Abrindo Acervo…</p>}>
+    <Suspense fallback={<EditorialFallback />}>
       <Acervo header={query.data?.Header} />
     </Suspense>
   );
@@ -35,8 +35,15 @@ function AcervoRscClient() {
 export function AcervoRsc() {
   return (
     <BrowserIsland
-      fallback={
-        <section aria-busy="true" className="mx-auto max-w-3xl space-y-4">
+      fallback={<EditorialFallback />}
+    >
+      <AcervoRscClient />
+    </BrowserIsland>
+  );
+}
+
+function EditorialFallback() {
+  return (<section aria-busy="true" className="mx-auto max-w-3xl space-y-4">
           <GardenPageHeader
             title="Acervo"
             category="Cultura e descobertas"
@@ -44,10 +51,5 @@ export function AcervoRsc() {
           />
           <div className="h-40 rounded-2xl bg-muted motion-safe:animate-pulse" />
           <div className="h-32 rounded-2xl bg-muted motion-safe:animate-pulse" />
-        </section>
-      }
-    >
-      <AcervoRscClient />
-    </BrowserIsland>
-  );
+        </section>);
 }

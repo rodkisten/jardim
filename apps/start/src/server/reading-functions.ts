@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start"
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server"
 import { renderServerComponent } from "@tanstack/react-start/rsc"
 import { createElement } from "react"
 import { z } from "zod"
@@ -7,6 +6,7 @@ import {
   fetchReadingUnits,
   fetchReadingStats,
 } from "../../../web/src/features/faith/components/scriptorium-source"
+import { privateRequest } from "./private-request"
 import { createReadingTransport } from "./reading-transport"
 import { ReadingSurface } from "./reading-surface"
 
@@ -16,14 +16,7 @@ const input = z.object({
 })
 
 async function readingRequest() {
-  setResponseHeader("Cache-Control", "private, no-store")
-  const { env } = await import("cloudflare:workers")
-  const backend = (
-    env as unknown as {
-      JARDIM_BACKEND?: { fetch(request: Request): Promise<Response> }
-    }
-  ).JARDIM_BACKEND
-  const request = getRequest()
+  const { backend, request } = await privateRequest()
   return {
     signal: request.signal,
     transport: createReadingTransport(backend, request),

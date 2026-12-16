@@ -13,9 +13,7 @@ export function HomeHeroSurface({
   action?: ReactNode
   wrap?: (heading: ReactNode) => ReactNode
 }) {
-  const heading = (
-    <div className="relative z-10">
-      {editorial ?? <>
+  const content = editorial ?? <>
       <p className="text-xs opacity-80">
         {now.toLocaleDateString("pt-BR", {
           weekday: "long",
@@ -24,17 +22,20 @@ export function HomeHeroSurface({
           timeZone: "America/Sao_Paulo",
         })}
       </p>
-      <h1 className="mt-1 font-['Frauces_Variable',serif] text-[clamp(2.25rem,7vw,2.75rem)] font-semibold leading-[1.12] tracking-[-.045em]">
+      <h1 className="mt-1 font-serif text-[clamp(2.25rem,7vw,2.75rem)] font-semibold leading-[1.12] tracking-[-.045em]">
         O jardim do Rod
       </h1>
       <p className="mt-1 text-xs italic opacity-80">
         Todas as minhas eras florescem aqui.
       </p>
-      </>}
+      </>
+  if (headingOnly) return <>{content}</>
+  const heading = (
+    <div className="relative z-10">
+      {content}
       {action}
     </div>
   )
-  if (headingOnly) return heading
   if (wrap) return <>{wrap(heading)}</>
   return (
     <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 sm:px-6">

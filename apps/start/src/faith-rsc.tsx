@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { useQuery } from "@tanstack/react-query";
 import { ReadingSourceContext } from "../../web/src/features/faith/components/scriptorium-source-context";
-import { getReadingCapability } from "./server/reading-functions";
+import { useBackendCapability } from "./backend-capability";
 import {
   fetchReadingUnits,
   fetchReadingStats,
@@ -31,12 +31,7 @@ const getFaithHeader = createServerFn({ method: "GET" }).handler(async () => {
 const browserSource = { units: fetchReadingUnits, stats: fetchReadingStats };
 
 function FaithRscClient() {
-  const capability = useQuery({
-    queryKey: ["rsc", "reading-capability"],
-    queryFn: () => getReadingCapability(),
-    staleTime: 60_000,
-    retry: false,
-  });
+  const capability = useBackendCapability();
   // Public presentation only. Personal readings and preferences remain local-first.
   const query = useQuery({
     queryKey: ["rsc", "faith-header"],
@@ -44,14 +39,9 @@ function FaithRscClient() {
     staleTime: Infinity,
     retry: false,
   });
+  if (capability.isPending) return <EditorialFallback />;
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="text-sm text-muted-foreground">
-          Abrindo Santuário…
-        </p>
-      }
-    >
+    <Suspense fallback={<EditorialFallback />}>
       <ReadingSourceContext.Provider
         value={capability.data?.available ? startReadingSource : browserSource}
       >
@@ -64,8 +54,15 @@ function FaithRscClient() {
 export function FaithRsc() {
   return (
     <BrowserIsland
-      fallback={
-        <section aria-busy="true" className="mx-auto max-w-3xl space-y-4">
+      fallback={<EditorialFallback />}
+    >
+      <FaithRscClient />
+    </BrowserIsland>
+  );
+}
+
+function EditorialFallback() {
+  return (<section aria-busy="true" className="mx-auto max-w-3xl space-y-4">
           <GardenPageHeader
             title="Santuário"
             category="Fé e contemplação"
@@ -73,10 +70,5 @@ export function FaithRsc() {
           />
           <div className="h-40 rounded-2xl bg-muted motion-safe:animate-pulse" />
           <div className="h-32 rounded-2xl bg-muted motion-safe:animate-pulse" />
-        </section>
-      }
-    >
-      <FaithRscClient />
-    </BrowserIsland>
-  );
+        </section>);
 }
