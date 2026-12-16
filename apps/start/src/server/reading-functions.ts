@@ -9,12 +9,17 @@ import { ReadingSurface } from "./reading-surface";
 
 const input = z.object({ edition: z.string().min(1).max(128), after: z.number().int().min(-1).max(Number.MAX_SAFE_INTEGER) });
 
-async function loadUnits(data: z.infer<typeof input>) {
+async function readingRequest() {
   setResponseHeader("Cache-Control", "private, no-store");
   const { env } = await import("cloudflare:workers");
   const backend = (env as unknown as { JARDIM_BACKEND?: { fetch(request: Request): Promise<Response> } }).JARDIM_BACKEND;
   const request = getRequest();
-  return fetchReadingUnits(data.edition, data.after, request.signal, createReadingTransport(backend, request));
+  return { signal: request.signal, transport: createReadingTransport(backend, request), available: Boolean(backend) };
+}
+
+async function loadUnits(data: z.infer<typeof input>) {
+  const { signal, transport } = await readingRequest();
+  return fetchReadingUnits(data.edition, data.after, signal, transport);
 }
 
 export const getReadingUnits = createServerFn({ method: "GET" })
@@ -34,9 +39,11 @@ export const getReadingSurface = createServerFn({ method: "GET" })
 export const getReadingStats = createServerFn({ method: "GET" })
   .validator((value: unknown) => z.object({ edition: z.string().min(1).max(128) }).parse(value))
   .handler(async ({ data }) => {
-    setResponseHeader("Cache-Control", "private, no-store");
-    const { env } = await import("cloudflare:workers");
-    const backend = (env as unknown as { JARDIM_BACKEND?: { fetch(request: Request): Promise<Response> } }).JARDIM_BACKEND;
-    const request = getRequest();
-    return fetchReadingStats(data.edition, request.signal, createReadingTransport(backend, request));
+    const { signal, transport } = await readingRequest();
+    return fetchReadingStats(data.edition, signal, transport);
   });
+
+export const getReadingCapability = createServerFn({ method: "GET" }).handler(async () => {
+  const { available } = await readingRequest();
+  return { available };
+});
