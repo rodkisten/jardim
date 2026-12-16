@@ -3,7 +3,7 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { createElement } from "react";
 import { z } from "zod";
-import { fetchReadingUnits } from "../../../web/src/features/faith/components/scriptorium-source";
+import { fetchReadingUnits, fetchReadingStats } from "../../../web/src/features/faith/components/scriptorium-source";
 import { createReadingTransport } from "./reading-transport";
 import { ReadingSurface } from "./reading-surface";
 
@@ -29,4 +29,14 @@ export const getReadingSurface = createServerFn({ method: "GET" })
       Content: await renderServerComponent(createElement(ReadingSurface, { units })),
       nextCursor: units.length === 100 ? units.at(-1)?.ordinal ?? null : null,
     };
+  });
+
+export const getReadingStats = createServerFn({ method: "GET" })
+  .validator((value: unknown) => z.object({ edition: z.string().min(1).max(128) }).parse(value))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { env } = await import("cloudflare:workers");
+    const backend = (env as unknown as { JARDIM_BACKEND?: { fetch(request: Request): Promise<Response> } }).JARDIM_BACKEND;
+    const request = getRequest();
+    return fetchReadingStats(data.edition, request.signal, createReadingTransport(backend, request));
   });
