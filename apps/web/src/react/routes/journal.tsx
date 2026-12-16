@@ -12,13 +12,13 @@ import { normalizeTag } from "../../utils/hashtags"
 import { Home } from "../../features/home/pages/Home"
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
-  options: { clientOnly?: boolean } = {},
+  options: { clientOnly?: boolean; homeComponent?: import("@tanstack/react-router").RouteComponent } = {},
 ) {
   const home = createRoute({
     getParentRoute: () => parent,
-    ...(options.clientOnly ? { ssr: false as const } : {}),
+    ...(options.clientOnly && !options.homeComponent ? { ssr: false as const } : {}),
     path: "/",
-    component: Home,
+    component: options.homeComponent ?? Home,
   })
   const timeline = createRoute({
     getParentRoute: () => parent,

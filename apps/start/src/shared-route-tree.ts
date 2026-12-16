@@ -1,3 +1,4 @@
+import { HomeSsr } from "./home-ssr"
 import { AcervoRsc } from "./acervo-rsc"
 import { FaithRsc } from "./faith-rsc"
 import { Route as root } from "./routes/__root"
@@ -7,6 +8,7 @@ export function createWorkspaceRouteTree() {
   return root.addChildren(
     createGardenRoutes(root, {
       clientOnly: true,
+      homeComponent: HomeSsr,
       faithComponent: FaithRsc,
       acervoComponent: AcervoRsc,
     }),
