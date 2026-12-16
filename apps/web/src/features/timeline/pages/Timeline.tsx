@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { useMountTiming } from "../../../app/observability/useMountTiming";
 import { periods, useTimelineContext } from "../hooks/useTimelineContext";
 import { TimelineFilters } from "../components/TimelineFilters";
@@ -33,11 +34,7 @@ export function Timeline() {
       ref={timelineRoot}
       className="jardim-timeline mx-auto max-w-3xl space-y-2"
     >
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="jardim-editorial text-3xl">Linha do tempo</h1>
-        </div>
-      </header>
+      <GardenPageHeader title="Linha do tempo" category="Tempo e memórias" description="Os pequenos e grandes momentos da sua história." />
       <TimelineCalendar
         anchor={anchor}
         today={today}

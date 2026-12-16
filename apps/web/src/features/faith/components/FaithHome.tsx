@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { Button, Input } from "@rodkisten/girassol/react";
 import { ChevronRight } from "lucide-react";
 import { SaintArtwork } from "./SaintArtwork";
@@ -14,10 +15,7 @@ export function FaithHome({
   const destinations = faithDestinations(rosary);
   return (
     <>
-      <header className="space-y-1">
-        <p className="jardim-eyebrow">Fé e contemplação</p>
-        <h1 className="jardim-editorial text-4xl">Santuário</h1>
-      </header>
+      <GardenPageHeader title="Santuário" category="Fé e contemplação" description="Um espaço para cultivar a vida espiritual." />
       <div
         className="relative isolate overflow-hidden rounded-2xl border border-border bg-card p-6"
         style={{ borderTop: `3px solid ${tone}` }}

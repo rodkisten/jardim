@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { useDiaryCloudSync } from "../hooks/useDiaryCloudSync";
 import { DiaryRecoveryAlerts } from "../components/DiaryRecoveryAlerts";
 import { recoverDiaryDraft } from "../lib/recover-diary-draft";
@@ -147,9 +148,7 @@ export function Diary() {
         }
       }}
     >
-      <header className="space-y-1 pb-1">
-        <h1 className="jardim-editorial text-2xl sm:text-3xl">Nova memória</h1>
-      </header>
+      <GardenPageHeader title="Nova memória" category="Escrita e reflexão" description="Um espaço para escrever o que floresce por dentro." />
       <DiaryDraftStatus
         storageError={storageError}
         pending={pending}

@@ -1,14 +1,8 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { SurfacePanels } from "../../../components/SurfacePanels";
 import { CultureDiscovery } from "../components/CultureDiscovery";
 import { Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Film,
-  Headphones,
-  Music,
-  Palette,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { DimensionNotes } from "../../faith/components/DimensionNotes";
 import { useMemories } from "../../../hooks/useMemories";
 import { MemoryList } from "../../../features/timeline/components/MemoryList";
@@ -30,20 +24,7 @@ export function Acervo() {
   );
   return (
     <div className="space-y-6">
-      <section className="jardim-section-hero" data-tone="culture">
-        <p className="jardim-eyebrow">Cultura e descobertas</p>
-        <h1 className="jardim-editorial text-4xl">Acervo</h1>
-        <p className="text-sm text-muted-foreground">
-          Uma coleção daquilo que despertou sua curiosidade.
-        </p>
-        <div className="flex gap-4" aria-hidden="true">
-          <Film />
-          <BookOpen />
-          <Music />
-          <Headphones />
-          <Palette />
-        </div>
-      </section>
+      <GardenPageHeader title="Acervo" category="Cultura e descobertas" description="Uma coleção daquilo que despertou sua curiosidade." />
       <SurfacePanels
         surface="acervo"
         labels={{
