@@ -4,7 +4,7 @@ import {
   lazyRouteComponent,
   type AnyRootRoute,
 } from "@tanstack/react-router";
-export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean; faithComponent?: import("@tanstack/react-router").RouteComponent } = {}) {
+export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean; faithComponent?: import("@tanstack/react-router").RouteComponent; acervoComponent?: import("@tanstack/react-router").RouteComponent } = {}) {
   const faith = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -60,7 +60,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/acervo",
-    component: lazyRouteComponent(
+    component: options.acervoComponent ?? lazyRouteComponent(
       () => import("../../features/acervo/pages/Acervo"),
       "Acervo",
     ),

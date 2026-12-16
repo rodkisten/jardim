@@ -17,14 +17,15 @@ const kinds = [
   "artigo",
   "vídeo",
 ] as const;
-export function Acervo() {
+export function Acervo() { return <AcervoContent />; }
+export function AcervoContent({header}: {header?: import("react").ReactNode}) {
   const state = useMemories();
   const imported = state.memories.filter(
     (m) => m.tags.includes("spotify") && !m.tags.includes("cultura"),
   );
   return (
     <div className="space-y-6">
-      <GardenPageHeader title="Acervo" category="Cultura e descobertas" description="Uma coleção daquilo que despertou sua curiosidade." />
+      {header ?? <GardenPageHeader title="Acervo" category="Cultura e descobertas" description="Uma coleção daquilo que despertou sua curiosidade." />}
       <SurfacePanels
         surface="acervo"
         labels={{
