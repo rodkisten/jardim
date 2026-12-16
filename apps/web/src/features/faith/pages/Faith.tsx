@@ -5,7 +5,8 @@ import { useFaithPage } from "../hooks/useFaithPage";
 import { faithDestinations } from "../lib/destinations";
 import { FaithHome } from "../components/FaithHome";
 import { FaithPanels } from "../components/FaithPanels";
-export function Faith({ header }: { header?: import("react").ReactNode } = {}) {
+export function Faith() { return <FaithContent />; }
+export function FaithContent({ header }: { header?: import("react").ReactNode }) {
   const state = useFaithPage();
   const { view, open, query, rosary } = state;
   const work = useSearch({ from: "/faith", select: (search) => search.work });

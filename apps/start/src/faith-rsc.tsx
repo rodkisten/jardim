@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { GardenPageHeader } from "@rodkisten/girassol/react";
 
-const Faith = lazy(() => import("../../web/src/features/faith/pages/Faith").then(m => ({ default: m.Faith })));
+const Faith = lazy(() => import("../../web/src/features/faith/pages/Faith").then(m => ({ default: m.FaithContent })));
 const getFaithHeader = createServerFn({ method: "GET" }).handler(async () => {
   const Header = await renderServerComponent(<GardenPageHeader title="Santuário" category="Fé e contemplação" description="Um espaço para cultivar a vida espiritual." />);
   return { Header };
