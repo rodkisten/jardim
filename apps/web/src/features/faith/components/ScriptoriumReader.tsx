@@ -1,5 +1,5 @@
+import { useReadingSource } from "./scriptorium-source-context";
 import type { ReadingUnit } from "./scriptorium-source";
-import { fetchReadingUnits, fetchReadingStats } from "./scriptorium-source";
 import { ScriptoriumOriginalPages } from "./ScriptoriumOriginalPages";
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
@@ -51,6 +51,7 @@ export function ScriptoriumReader({
   label?: string;
   onBack?: () => void;
 }) {
+  const source = useReadingSource();
   const { preferences, update } = useReadingPreferences();
   const { immersive, fontSize } = preferences;
   const [position, setPosition] = useReadingPosition(edition);
@@ -65,13 +66,13 @@ export function ScriptoriumReader({
   const nextPage = useRef<HTMLDivElement>(null);
   const stats = useQuery({
     queryKey: ["scriptorium", "stats", edition],
-    queryFn: ({ signal }) => fetchReadingStats(edition, signal),
+    queryFn: ({ signal }) => source.stats(edition, signal),
   });
   const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
     queryKey: ["scriptorium", "units", edition, cursor],
     initialPageParam: cursor,
-    queryFn: ({ signal, pageParam }) => fetchReadingUnits(edition, pageParam, signal),
+    queryFn: ({ signal, pageParam }) => source.units(edition, pageParam, signal),
     getNextPageParam: (page) =>
       page.length === 100 ? page.at(-1)?.ordinal : undefined,
   });
