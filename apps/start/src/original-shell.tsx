@@ -97,7 +97,7 @@ function Loading() {
     <main aria-busy="true" className="mx-auto min-h-dvh max-w-3xl space-y-4 p-4">
       <header className="space-y-1 py-4">
         <p className="text-xs font-medium uppercase tracking-widest text-primary">Jardim</p>
-        <h1 className="font-serif text-3xl tracking-tight">O jardim do Rod</h1>
+        <h1 className="font-['Frauces_Variable',serif] text-[clamp(2.25rem,7vw,2.75rem)] font-semibold leading-[1.12] tracking-[-.045em]">O jardim do Rod</h1>
       </header>
       <div className="h-12 motion-safe:animate-pulse rounded-2xl bg-muted" />
       <div className="h-48 motion-safe:animate-pulse rounded-3xl bg-muted" />

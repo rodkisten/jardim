@@ -19,7 +19,7 @@ export function HomeHeroSurface({
           timeZone: "America/Sao_Paulo",
         })}
       </p>
-      <h1 className="jardim-editorial mt-1 font-serif text-2xl sm:text-3xl">
+      <h1 className="mt-1 font-['Frauces_Variable',serif] text-[clamp(2.25rem,7vw,2.75rem)] font-semibold leading-[1.12] tracking-[-.045em]">
         O jardim do Rod
       </h1>
       <p className="mt-1 text-xs italic opacity-80">
