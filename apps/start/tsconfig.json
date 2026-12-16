@@ -3,6 +3,7 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "moduleResolution": "Bundler",
     "module": "ESNext",
     "target": "ESNext",
