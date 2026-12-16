@@ -45,6 +45,7 @@ const NAV_ITEMS = [
 const NAV_ITEMS_BY_PATH = new Map(NAV_ITEMS.map((item) => [item.to, item]));
 
 function isRouteActive(pathname: string, targetPath: string): boolean {
+  if (targetPath === "/faith" && pathname.startsWith("/fe/")) return true;
   if (targetPath === "/") return pathname === "/";
   return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
 }
@@ -111,12 +112,12 @@ export function BottomNavigation({
               "flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-400 " +
               (isRouteActive(pathname, to) ||
               (to === "/faith" && pathname.startsWith("/fe/"))
-                ? "bg-white/10 text-neutral-100 font-medium"
+                ? "bg-white/10 text-primary font-medium"
                 : "text-neutral-300 hover:bg-white/5")
             }
             activeOptions={{ exact: to === "/" }}
           >
-            <Icon className="size-4 text-neutral-400" />
+            <Icon className="size-4" />
             {label}
           </Link>
         ))}
@@ -132,9 +133,9 @@ export function BottomNavigation({
     const menuItems = compact ? visibleItems : hidden;
     return <nav ref={navRef} aria-label="Navegação principal" className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,calc((100%_-_48rem)/2_+_0.75rem))] z-50 flex h-[60px] items-center rounded-full p-1.5 transition-[width,box-shadow] duration-[560ms] ease-[cubic-bezier(.22,1.12,.36,1)] motion-reduce:transition-none "+glass+(compact?" w-[60px]":" w-[min(calc(100%_-_5.5rem),28rem)]")}>
       <div inert={compact} aria-hidden={compact} className={"flex min-w-0 items-center gap-1 overflow-hidden transition-[flex-basis,opacity,scale] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+(compact?"basis-0 scale-75 opacity-0":"flex-1 basis-auto scale-100 opacity-100")}>
-      {shown.map(({to,label,icon:Icon},index)=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} style={{transitionDelay:compact?"0ms":`${index*24}ms`}} onClick={onNavigate} viewTransition={false} className={item+(active(to)?"bg-white/15 text-foreground":"text-foreground/75")}><Icon className={"size-6 shrink-0 transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+(compact?"opacity-0 scale-50 -translate-x-4":"opacity-100 scale-100 translate-x-0")} style={{transitionDelay:`${compact?index*18:(shown.length-index-1)*24}ms`}} strokeWidth={active(to)?2.5:1.7}/></Link>)}
+      {shown.map(({to,label,icon:Icon},index)=><Link key={to} to={to} aria-label={label} aria-current={active(to)?"page":undefined} style={{transitionDelay:compact?"0ms":`${index*24}ms`}} onClick={onNavigate} viewTransition={false} className={item+(active(to)?"bg-white/15 text-primary":"text-foreground/75")}><Icon className={"size-6 shrink-0 transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none "+(compact?"opacity-0 scale-50 -translate-x-4":"opacity-100 scale-100 translate-x-0")} style={{transitionDelay:`${compact?index*18:(shown.length-index-1)*24}ms`}} strokeWidth={active(to)?2.5:1.7}/></Link>)}
       </div>
-      {(compact||hidden.length>0||menuOpen)&&<Dropdown.Root open={menuOpen} onOpenChange={setMenuOpen}><Dropdown.Trigger aria-label={compact?"Abrir navegação":"Mais seções"} className="grid size-12 shrink-0 place-items-center rounded-full text-foreground transition-transform duration-[420ms] ease-[cubic-bezier(.2,1.6,.4,1)] active:scale-[.8] active:duration-100"><Plus className={"size-6 transition-transform duration-300 motion-reduce:transition-none "+(menuOpen?"rotate-45":"rotate-0")}/></Dropdown.Trigger><Dropdown.Portal><Dropdown.Content side="top" align={compact?"start":"end"} sideOffset={12} collisionPadding={12} className={glass+" z-[100] min-w-48 rounded-3xl p-2 outline-none origin-bottom-left data-[state=open]:animate-[jardim-glass-open_380ms_cubic-bezier(.2,1.35,.4,1)_both] data-[state=closed]:animate-[jardim-glass-close_180ms_cubic-bezier(.4,0,1,1)_both] motion-reduce:animate-none"}>{(menuOpen&&collapsed?visibleItems:menuItems).map(({to,label,icon:Icon})=><Dropdown.Item key={to} asChild><Link to={to} onClick={onNavigate} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none data-[highlighted]:bg-white/15"><Icon className="size-5"/>{label}{active(to)&&<span className="ml-auto size-1.5 rounded-full bg-primary"/>}</Link></Dropdown.Item>)}</Dropdown.Content></Dropdown.Portal></Dropdown.Root>}
+      {(compact||hidden.length>0||menuOpen)&&<Dropdown.Root open={menuOpen} onOpenChange={setMenuOpen}><Dropdown.Trigger aria-label={compact?"Abrir navegação":"Mais seções"} className="grid size-12 shrink-0 place-items-center rounded-full text-foreground transition-transform duration-[420ms] ease-[cubic-bezier(.2,1.6,.4,1)] active:scale-[.8] active:duration-100"><Plus className={"size-6 transition-transform duration-300 motion-reduce:transition-none "+(menuOpen?"rotate-45":"rotate-0")}/></Dropdown.Trigger><Dropdown.Portal><Dropdown.Content side="top" align={compact?"start":"end"} sideOffset={12} collisionPadding={12} className={glass+" z-[100] min-w-48 rounded-3xl p-2 outline-none origin-bottom-left data-[state=open]:animate-[jardim-glass-open_380ms_cubic-bezier(.2,1.35,.4,1)_both] data-[state=closed]:animate-[jardim-glass-close_180ms_cubic-bezier(.4,0,1,1)_both] motion-reduce:animate-none"}>{(menuOpen&&collapsed?visibleItems:menuItems).map(({to,label,icon:Icon})=><Dropdown.Item key={to} asChild><Link to={to} onClick={onNavigate} aria-current={active(to)?"page":undefined} className={"flex items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none data-[highlighted]:bg-white/15 "+(active(to)?"text-primary":"text-foreground")}><Icon className="size-5"/>{label}{active(to)&&<span className="ml-auto size-1.5 rounded-full bg-primary"/>}</Link></Dropdown.Item>)}</Dropdown.Content></Dropdown.Portal></Dropdown.Root>}
     </nav>;
   }
   return (
@@ -161,9 +162,8 @@ export function BottomNavigation({
               to={to}
               viewTransition={false}
               activeOptions={{ exact: to === "/", includeSearch: false }}
-              activeProps={{ className: "jardim-nav-active" }}
-              inactiveProps={{ className: "text-muted-foreground" }}
-              className="jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px]"
+              aria-current={isRouteActive(pathname,to)?"page":undefined}
+              className={"jardim-nav-link flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] "+(isRouteActive(pathname,to)?"text-primary":"text-muted-foreground")}
             >
               <Icon className="size-5" />
               {label}

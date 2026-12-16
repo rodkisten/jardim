@@ -1,6 +1,10 @@
 export function areaForPath(pathname: string) {
   const segment = pathname.split("/")[1];
   switch (segment) {
+    case "studio":
+      return "studio";
+    case "fe":
+      return "faith";
     case "astro":
       return "astro";
     case "faith":
