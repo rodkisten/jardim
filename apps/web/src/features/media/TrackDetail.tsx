@@ -1,6 +1,9 @@
 import { useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { readTrackHistory, refreshTrackHistory } from "./track-history";
+import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import type { loadTrack } from "./track-data";
 import { spotifyPreviewAlbum } from "../../utils/spotify-preview-album";
 
@@ -13,9 +16,22 @@ function duration(ms: number) {
 }
 
 export function TrackDetail() {
-  const { href, track, history, artwork, ambient, metadata } = useLoaderData({
+  const { href, track: initialTrack, history: initialHistory, artwork, ambient, metadata } = useLoaderData({
     strict: false,
   }) as Awaited<ReturnType<typeof loadTrack>>;
+  const id = href.split("/").pop()!;
+  const liveHistory = useLiveQuery(() => readTrackHistory(id), [id]);
+  const history = liveHistory ?? initialHistory;
+  const track = buildHarmoniaCatalog(history, initialTrack?.features ?? [])[0];
+  const [refreshStatus, setRefreshStatus] = useState("Atualizando histórico…");
+  useEffect(() => {
+    let active = true;
+    setRefreshStatus("Atualizando histórico…");
+    void refreshTrackHistory().then(results => {
+      if (active) setRefreshStatus(results.every(result => result.status === "fulfilled") ? "Histórico consultado" : "Histórico parcial · sincronização indisponível");
+    });
+    return () => { active = false; };
+  }, [id]);
   const [blobUrl, setBlobUrl] = useState<string>();
   useEffect(() => {
     if (!metadata?.image || artwork) return;
@@ -62,7 +78,7 @@ export function TrackDetail() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Baseado no histórico importado neste dispositivo. Registros sem duração não entram no tempo ouvido.</p>
+        <p className="text-xs text-muted-foreground">{refreshStatus}. Histórico importado e reproduções recentes disponíveis. Registros sem duração não entram no tempo ouvido.</p>
       </section>
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Anatomia da faixa</h2>

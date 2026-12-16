@@ -1,3 +1,4 @@
+import { readTrackHistory } from "./track-history";
 import { musicDB } from "../../utils/music-insights-local";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import { loadLink } from "../../utils/link-cache";
@@ -8,7 +9,7 @@ export async function loadTrack(id: string, signal: AbortSignal) {
   const href = `https://open.spotify.com/track/${id}`;
   const trackId = `spotify:track:${id}`;
   const [rows, features, metadata] = await Promise.all([
-    musicDB.listening.where("trackId").equals(trackId).toArray(),
+    readTrackHistory(id),
     musicDB.acousticFeatures.where("trackId").equals(trackId).toArray(),
     loadLink(href, signal).catch(() => undefined),
   ]);
