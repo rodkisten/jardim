@@ -14,7 +14,7 @@ const SyncStatus = lazy(() => import("../components/SyncStatus").then(m => ({ de
 import "./date-snap.css"
 import { ReaderNavigation } from "./ReaderNavigation"
 import { AppHeader } from "./AppHeader"
-import { GardenBreadcrumbs } from "./GardenBreadcrumbs"
+const GardenBreadcrumbs = lazy(() => import("./GardenBreadcrumbs").then(m => ({ default: m.GardenBreadcrumbs })))
 import { BottomNavigation } from "./BottomNavigation"
 const ModuleExplorer = lazy(() => import("./ModuleExplorer").then(m => ({ default: m.ModuleExplorer })))
 
@@ -113,7 +113,7 @@ export function Shell({
       )}
 
       {!immersiveBible && !readingBook && !noteEditing && (
-        <GardenBreadcrumbs pathname={pathname} />
+        <BrowserIsland><GardenBreadcrumbs pathname={pathname} /></BrowserIsland>
       )}
 
       {noteEditing && (

@@ -59,7 +59,6 @@ export function OriginalShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({
     select: (state) => (state.resolvedLocation ?? state.location).pathname,
   })
-  const [mounted, setMounted] = useState(false)
   useEffect(() => {
     let active = true
     Promise.all([
@@ -70,24 +69,20 @@ export function OriginalShell({ children }: { children: ReactNode }) {
         if (!active) return
         theme.initializeTheme()
         accent.initializeAccent()
-        setMounted(true)
       })
       .catch((error) => {
         console.error("Jardim appearance initialization", error)
-        if (active) setMounted(true)
       })
     return () => {
       active = false
     }
   }, [])
-  return mounted ? (
+  return (
     <ShellBoundary pathname={pathname}>
       <Suspense fallback={<Loading />}>
         <Shell enableBrowserServices={false}>{children}</Shell>
       </Suspense>
     </ShellBoundary>
-  ) : (
-    <Loading />
   )
 }
 function Loading() {
