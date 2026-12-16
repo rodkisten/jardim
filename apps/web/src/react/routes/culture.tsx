@@ -4,13 +4,13 @@ import {
   lazyRouteComponent,
   type AnyRootRoute,
 } from "@tanstack/react-router";
-export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean } = {}) {
+export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean; faithComponent?: import("react").ComponentType } = {}) {
   const faith = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/faith",
     validateSearch: validateFaithSearch,
-    component: lazyRouteComponent(
+    component: options.faithComponent ?? lazyRouteComponent(
       () => import("../../features/faith/pages/Faith"),
       "Faith",
     ),

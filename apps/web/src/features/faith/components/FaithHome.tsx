@@ -8,14 +8,16 @@ import type { useFaithPage } from "../hooks/useFaithPage";
 import { faithDestinations } from "../lib/destinations";
 export function FaithHome({
   state,
+  header,
 }: {
   state: ReturnType<typeof useFaithPage>;
+  header?: import("react").ReactNode;
 }) {
   const { date, setDate, data, saintImage, tone, open, rosary } = state;
   const destinations = faithDestinations(rosary);
   return (
     <>
-      <GardenPageHeader title="Santuário" category="Fé e contemplação" description="Um espaço para cultivar a vida espiritual." />
+      {header ?? <GardenPageHeader title="Santuário" category="Fé e contemplação" description="Um espaço para cultivar a vida espiritual." />}
       <div
         className="relative isolate overflow-hidden rounded-2xl border border-border bg-card p-6"
         style={{ borderTop: `3px solid ${tone}` }}
