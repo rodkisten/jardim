@@ -1,3 +1,5 @@
+import type { ReadingUnit } from "./scriptorium-source";
+import { fetchReadingUnits, fetchReadingStats } from "./scriptorium-source";
 import { ScriptoriumOriginalPages } from "./ScriptoriumOriginalPages";
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
@@ -38,12 +40,6 @@ import {
 import "./scriptorium-reader.css";
 import { Button } from "@rodkisten/girassol/react";
 
-type ReadingUnit = {
-  id: number;
-  reference: string;
-  ordinal: number;
-  body: string;
-};
 export function ScriptoriumReader({
   edition,
   title,
@@ -69,33 +65,13 @@ export function ScriptoriumReader({
   const nextPage = useRef<HTMLDivElement>(null);
   const stats = useQuery({
     queryKey: ["scriptorium", "stats", edition],
-    queryFn: async ({
-      signal,
-    }): Promise<{ total: number; lastOrdinal: number }> => {
-      const response = await fetch(
-        "/faith/scriptorium/stats?" + new URLSearchParams({ edition }),
-        { signal },
-      );
-      if (!response.ok) throw new Error("Progresso indisponível");
-      return response.json();
-    },
+    queryFn: ({ signal }) => fetchReadingStats(edition, signal),
   });
   const annotations = useScriptoriumAnnotations(edition);
   const query = useInfiniteQuery({
     queryKey: ["scriptorium", "units", edition, cursor],
     initialPageParam: cursor,
-    queryFn: async ({ signal, pageParam }): Promise<ReadingUnit[]> => {
-      const response = await fetch(
-        "/faith/scriptorium/units?" +
-          new URLSearchParams({
-            edition,
-            after: String(pageParam),
-          }),
-        { signal, credentials: "same-origin" },
-      );
-      if (!response.ok) throw new Error("Leitura indisponível");
-      return (await response.json()).items;
-    },
+    queryFn: ({ signal, pageParam }) => fetchReadingUnits(edition, pageParam, signal),
     getNextPageParam: (page) =>
       page.length === 100 ? page.at(-1)?.ordinal : undefined,
   });
