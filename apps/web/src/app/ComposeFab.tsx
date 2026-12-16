@@ -3,12 +3,13 @@ import { Link } from "@tanstack/react-router"
 import { AudioLines, BookOpen, FilePenLine, Plus } from "lucide-react"
 import { DropdownMenu as Dropdown } from "radix-ui"
 import "./glass-motion.css"
+import { liquidGlassSurface } from "./liquid-glass"
 
 export function ComposeFab({visible,collapsed}:{visible:boolean;collapsed:boolean}) {
   const [open,setOpen]=useState(false)
   if (!visible) return null
   const hidden=collapsed&&!open
-  const glass="border border-white/25 bg-[color-mix(in_srgb,var(--card)_32%,transparent)] bg-gradient-to-br from-white/15 via-transparent to-white/5 shadow-[inset_0_1px_2px_rgba(255,255,255,.45),0_8px_24px_rgba(0,0,0,.22)] backdrop-blur-[24px] backdrop-saturate-[1.8]"
+  const glass = liquidGlassSurface
   return <Dropdown.Root open={open} onOpenChange={setOpen}>
     <Dropdown.Trigger aria-label="Criar" aria-hidden={hidden} tabIndex={hidden?-1:undefined} className={"fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,calc((100%_-_48rem)/2_+_0.75rem))] z-50 grid size-[60px] place-items-center rounded-full text-foreground transition-[opacity,translate,scale] duration-[560ms] ease-[cubic-bezier(.22,1.12,.36,1)] active:scale-[.82] active:duration-100 motion-reduce:transition-none "+glass+(hidden?" pointer-events-none translate-y-3 scale-75 opacity-0":" translate-y-0 scale-100 opacity-100")}>
       <Plus className={"size-7 transition-transform duration-[420ms] ease-[cubic-bezier(.2,1.6,.4,1)] motion-reduce:transition-none "+(open?"rotate-45":"rotate-0")}/>

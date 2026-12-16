@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import "./glass-motion.css";
+import { liquidGlassSurface } from "./liquid-glass";
 
 import { LayoutItem, LayoutSortable } from "../components/LayoutSortable";
 import { moduleForPath, useModules } from "../hooks/useModules";
@@ -125,7 +126,7 @@ export function BottomNavigation({
     const count = slots >= visibleItems.length ? visibleItems.length : Math.max(0, slots - 1);
     const shown = visibleItems.slice(0, count), hidden = visibleItems.slice(count);
     const active = (to: string) => isRouteActive(pathname, to) || (to === "/faith" && pathname.startsWith("/fe/"));
-    const glass = "border border-white/25 bg-[color-mix(in_srgb,var(--card)_32%,transparent)] bg-gradient-to-br from-white/15 via-transparent to-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,.48),inset_0_-1px_1px_rgba(255,255,255,.13),0_8px_32px_rgba(0,0,0,.24)] backdrop-blur-[24px] backdrop-saturate-[1.8] backdrop-brightness-110";
+    const glass = liquidGlassSurface;
     const item = "flex h-12 min-w-0 flex-1 items-center justify-center rounded-full transition-[background,color,scale,translate] duration-[420ms] ease-[cubic-bezier(.2,1.6,.4,1)] active:scale-[.82] active:translate-y-px active:duration-100 active:ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring ";
     const compact = collapsed;
     const menuItems = compact ? visibleItems : hidden;
