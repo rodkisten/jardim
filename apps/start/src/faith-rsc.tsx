@@ -1,5 +1,5 @@
 import { BrowserIsland } from "../../web/src/app/BrowserIsland";
-import { createServerFn } from "@tanstack/react-start";
+import { createClientOnlyFn, createServerFn } from "@tanstack/react-start";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { useQuery } from "@tanstack/react-query";
 import { ReadingSourceContext } from "../../web/src/features/faith/components/scriptorium-source-context";
@@ -12,11 +12,10 @@ import { startReadingSource } from "./reading-source";
 import { lazy, Suspense } from "react";
 import { GardenPageHeader } from "@rodkisten/girassol/react";
 
-const Faith = lazy(() =>
+const Faith = lazy(createClientOnlyFn(() =>
   import("../../web/src/features/faith/pages/Faith").then((m) => ({
     default: m.FaithContent,
-  })),
-);
+  }))));
 const getFaithHeader = createServerFn({ method: "GET" }).handler(async () => {
   const Header = await renderServerComponent(
     <GardenPageHeader

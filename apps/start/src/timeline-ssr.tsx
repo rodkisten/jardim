@@ -1,12 +1,12 @@
+import { createClientOnlyFn } from "@tanstack/react-start"
 import { lazy } from "react";
 import { TimelineHeader } from "../../web/src/features/timeline/components/TimelineHeader";
 import { BrowserIsland } from "../../web/src/app/BrowserIsland";
 
-const Timeline = lazy(() =>
+const Timeline = lazy(createClientOnlyFn(() =>
   import("../../web/src/features/timeline/pages/Timeline").then((m) => ({
     default: m.Timeline,
-  })),
-);
+  }))));
 
 export function TimelineSsr() {
   return (
