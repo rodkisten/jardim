@@ -2,15 +2,20 @@ import type { ReactNode } from "react"
 import { Flower2 } from "lucide-react"
 export function HomeHeroSurface({
   now,
+  editorial,
+  headingOnly = false,
   action,
   wrap,
 }: {
   now: Date
+  editorial?: ReactNode
+  headingOnly?: boolean
   action?: ReactNode
   wrap?: (heading: ReactNode) => ReactNode
 }) {
   const heading = (
     <div className="relative z-10">
+      {editorial ?? <>
       <p className="text-xs opacity-80">
         {now.toLocaleDateString("pt-BR", {
           weekday: "long",
@@ -25,9 +30,11 @@ export function HomeHeroSurface({
       <p className="mt-1 text-xs italic opacity-80">
         Todas as minhas eras florescem aqui.
       </p>
+      </>}
       {action}
     </div>
   )
+  if (headingOnly) return heading
   if (wrap) return <>{wrap(heading)}</>
   return (
     <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 sm:px-6">

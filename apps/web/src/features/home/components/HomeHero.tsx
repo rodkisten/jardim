@@ -3,10 +3,12 @@ import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import { HomeHeroSurface } from "./HomeHeroSurface"
 export function HomeHero({
+  heading,
   now,
   diary,
   weather = false,
 }: {
+  heading?: import("react").ReactNode
   now: Date
   diary: boolean
   weather?: boolean
@@ -14,6 +16,7 @@ export function HomeHero({
   return (
     <HomeHeroSurface
       now={now}
+      editorial={heading}
       wrap={
         weather ? (heading) => <WeatherCard heading={heading} /> : undefined
       }

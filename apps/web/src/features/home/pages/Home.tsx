@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router"
 import { useHomeDashboard } from "../hooks/useHomeDashboard"
 import { homePanels } from "../components/HomePanels"
 import { HomeHero } from "../components/HomeHero"
-export function Home() {
+export function Home({ heading }: { heading?: import("react").ReactNode } = {}) {
   const dashboard = useHomeDashboard()
   const { now, modules, order, sizes, editing, layoutError, setLayoutError } =
     dashboard
@@ -17,6 +17,7 @@ export function Home() {
   return (
     <div className="space-y-4">
       <HomeHero
+        heading={heading}
         now={now}
         diary={modules.diary}
         weather={dashboard.widgets.weather}
