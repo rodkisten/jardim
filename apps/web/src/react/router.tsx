@@ -1,18 +1,18 @@
-import {createGardenRouteTree} from "./route-tree";
-import { SurfaceLoading } from "../components/SurfaceState";
+import { createGardenRouteTree } from "./route-tree"
+import { SurfaceLoading } from "../components/SurfaceState"
 import {
   createRouter,
   Link,
   createBrowserHistory,
-} from "@tanstack/react-router";
-import { legacyRoute } from "../utils/spa-navigation";
-import { queryClient } from "./query-client";
+} from "@tanstack/react-router"
+import { legacyRoute } from "../utils/spa-navigation"
+import { queryClient } from "./query-client"
 export function normalizeBrowserLocation() {
-  if (typeof window === "undefined") return;
-  const legacy = legacyRoute(window.location.pathname, window.location.hash);
-  if (legacy) window.history.replaceState(window.history.state, "", legacy);
+  if (typeof window === "undefined") return
+  const legacy = legacyRoute(window.location.pathname, window.location.hash)
+  if (legacy) window.history.replaceState(window.history.state, "", legacy)
 }
-normalizeBrowserLocation();
+normalizeBrowserLocation()
 export const router = createRouter({
   routeTree: createGardenRouteTree(),
   history: createBrowserHistory(),
@@ -45,9 +45,9 @@ export const router = createRouter({
       </Link>
     </section>
   ),
-});
+})
 declare module "@tanstack/react-router" {
   interface Register {
-    router: typeof router;
+    router: typeof router
   }
 }

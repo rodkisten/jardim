@@ -10,7 +10,10 @@ import {
 } from "../../utils/timeline-context"
 import { normalizeTag } from "../../utils/hashtags"
 import { Home } from "../../features/home/pages/Home"
-export function journalRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean } = {}) {
+export function journalRoutes<T extends AnyRootRoute>(
+  parent: T,
+  options: { clientOnly?: boolean } = {},
+) {
   const home = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),

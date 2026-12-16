@@ -18,10 +18,14 @@ import { BottomNavigation } from "./BottomNavigation"
 import { ModuleExplorer } from "./ModuleExplorer"
 
 const BrowserEffects = lazy(() => import("./ShellBrowserEffects"))
-function BrowserRuntime({pathname}:{pathname:string}) {
-  const [mounted,setMounted]=useState(false)
-  useEffect(()=>setMounted(true),[])
-  return mounted ? <Suspense fallback={null}><BrowserEffects pathname={pathname}/></Suspense> : null
+function BrowserRuntime({ pathname }: { pathname: string }) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  return mounted ? (
+    <Suspense fallback={null}>
+      <BrowserEffects pathname={pathname} />
+    </Suspense>
+  ) : null
 }
 
 /* ============================================================================
@@ -46,8 +50,13 @@ function DisabledModuleNotice() {
   )
 }
 
-export function Shell({ children, enableBrowserServices = true }: { children?: import("react").ReactNode; enableBrowserServices?: boolean } = {}) {
-
+export function Shell({
+  children,
+  enableBrowserServices = true,
+}: {
+  children?: import("react").ReactNode
+  enableBrowserServices?: boolean
+} = {}) {
   const preferences = useModules()
   const editing = useLayoutEditing()
 
@@ -61,7 +70,13 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
     select: (search) => search.overlay === "modules",
   })
 
-  useLayoutEffect(()=>{const root=document.documentElement;root.dataset.area=areaForPath(pathname);if(pathname==="/timeline"||pathname==="/activity")root.dataset.dateSnap="true";else delete root.dataset.dateSnap},[pathname])
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.area = areaForPath(pathname)
+    if (pathname === "/timeline" || pathname === "/activity")
+      root.dataset.dateSnap = "true"
+    else delete root.dataset.dateSnap
+  }, [pathname])
   const actionsHidden = useScrollActions(pathname)
 
   const activeModule = moduleForPath(pathname)
@@ -71,7 +86,10 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
   const shouldHideActions = actionsHidden && !editing && !exploring
   const search = new URLSearchParams(location.searchStr)
   const immersiveBible = pathname.startsWith("/fe/biblia")
-  const readingBook = pathname === "/faith" && search.get("view") === "library" && Boolean(search.get("work"))
+  const readingBook =
+    pathname === "/faith" &&
+    search.get("view") === "library" &&
+    Boolean(search.get("work"))
   const readingNote = pathname.startsWith("/memories/")
   const noteEditing = readingNote && search.get("mode") === "edit"
   const canShowCreateAction =
@@ -133,7 +151,11 @@ export function Shell({ children, enableBrowserServices = true }: { children?: i
       </main>
 
       {!immersiveBible && !readingBook && !noteEditing && (
-        <BottomNavigation pathname={pathname} editing={editing} collapsed={shouldHideActions} />
+        <BottomNavigation
+          pathname={pathname}
+          editing={editing}
+          collapsed={shouldHideActions}
+        />
       )}
       <ComposeFab
         visible={!immersiveBible && !readingBook && canShowCreateAction}

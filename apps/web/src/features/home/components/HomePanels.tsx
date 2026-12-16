@@ -1,25 +1,21 @@
-import { homeAmbientStyle, homeAmbientClass } from "./home-ambient";
-import {HomeDimensions} from "./HomeDimensions";
-import { AstroWidget } from "../../astro/components/LunarCalendar";
-import { FaithWidget } from "../../../components/FaithWidget";
-import { MoodTrendsWidget } from "../../../components/MoodTrends";
-import { MoodWidget } from "../../../components/MoodWidget";
-import { moduleForPath, type WidgetId } from "../../../hooks/useModules";
-import { type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  ArrowUpRight,
-  Layers,
-} from "lucide-react";
-import { localDay } from "../../../utils/timeline";
-import { feedStacks } from "../../../utils/feed-stacks";
-import { activityStackKey } from "../../activity/lib/stack-key";
-import { MemoryList } from "../../timeline/components/MemoryList";
+import { homeAmbientStyle, homeAmbientClass } from "./home-ambient"
+import { HomeDimensions } from "./HomeDimensions"
+import { AstroWidget } from "../../astro/components/LunarCalendar"
+import { FaithWidget } from "../../../components/FaithWidget"
+import { MoodTrendsWidget } from "../../../components/MoodTrends"
+import { MoodWidget } from "../../../components/MoodWidget"
+import { moduleForPath, type WidgetId } from "../../../hooks/useModules"
+import { type ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
+import { ArrowUpRight, Layers } from "lucide-react"
+import { localDay } from "../../../utils/timeline"
+import { feedStacks } from "../../../utils/feed-stacks"
+import { activityStackKey } from "../../activity/lib/stack-key"
+import { MemoryList } from "../../timeline/components/MemoryList"
 
-const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-
-import type { useHomeDashboard } from "../hooks/useHomeDashboard";
+import type { useHomeDashboard } from "../hooks/useHomeDashboard"
 export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
   const {
     state,
@@ -36,21 +32,21 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
     monthly,
     cultural,
     fragments,
-  } = dashboard;
+  } = dashboard
   const dailyIds = new Set(
     widgets.daily ? current.map((memory) => memory.id) : [],
-  );
+  )
   const recent = feedStacks(
     feed.filter((memory) => !dailyIds.has(memory.id)),
     (memory) => {
-      const activity = activities.get(memory.id);
-      const key = activity && activityStackKey(activity);
-      return key ? localDay(memory.createdAt, zone) + ":" + key : undefined;
+      const activity = activities.get(memory.id)
+      const key = activity && activityStackKey(activity)
+      return key ? localDay(memory.createdAt, zone) + ":" + key : undefined
     },
     (memory) => memory.createdAt,
   )
     .slice(0, 5)
-    .flat();
+    .flat()
   const panels: Record<WidgetId, ReactNode> = {
     astro: modules.astro && widgets.astro && <AstroWidget />,
     herbarium: modules.herbarium && widgets.herbarium && (
@@ -125,7 +121,25 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
         </div>
       </section>
     ),
-    dimensions: widgets.dimensions && <HomeDimensions enabled={to=>{const module=moduleForPath(to);return !module||modules[module.id];}} link={(to,children,tone)=><Link key={to} to={to} className={`${homeAmbientClass} flex min-w-0 flex-col gap-3 p-4`} style={homeAmbientStyle(tone)} data-tone={tone}>{children}</Link>}/>,
+    dimensions: widgets.dimensions && (
+      <HomeDimensions
+        enabled={(to) => {
+          const module = moduleForPath(to)
+          return !module || modules[module.id]
+        }}
+        link={(to, children, tone) => (
+          <Link
+            key={to}
+            to={to}
+            className={`${homeAmbientClass} flex min-w-0 flex-col gap-3 p-4`}
+            style={homeAmbientStyle(tone)}
+            data-tone={tone}
+          >
+            {children}
+          </Link>
+        )}
+      />
+    ),
     mood: modules.mood && widgets.mood && <MoodWidget />,
     weather: null,
     daily: widgets.daily && (
@@ -151,9 +165,9 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
             }
             onClick={() => {
               if (activity.google.hasNextPage)
-                void activity.google.fetchNextPage();
+                void activity.google.fetchNextPage()
               if (activity.youtube.hasNextPage)
-                void activity.youtube.fetchNextPage();
+                void activity.youtube.fetchNextPage()
             }}
           >
             Carregar mais atividades
@@ -184,6 +198,6 @@ export function homePanels(dashboard: ReturnType<typeof useHomeDashboard>) {
         <MemoryList {...state} memories={recent} activities={activities} />
       </section>
     ),
-  };
-  return panels;
+  }
+  return panels
 }

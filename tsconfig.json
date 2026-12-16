@@ -8,15 +8,8 @@
     "jsxImportSource": "react",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": [
-      "node",
-      "vite/client"
-    ],
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "types": ["node", "vite/client"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
   "include": [

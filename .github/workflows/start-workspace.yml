@@ -2,7 +2,14 @@ name: Jardim Start Workspace Compatibility
 on:
   push:
     branches: [feat/rsc-lab]
-    paths: ['apps/start/**', 'apps/web/src/**', 'packages/**', 'pnpm-workspace.yaml', '.github/workflows/start-workspace.yml']
+    paths:
+      [
+        "apps/start/**",
+        "apps/web/src/**",
+        "packages/**",
+        "pnpm-workspace.yaml",
+        ".github/workflows/start-workspace.yml",
+      ]
 permissions:
   contents: read
   packages: read
@@ -16,9 +23,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@rodkisten'
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@rodkisten"
       - run: npm install --global pnpm@12.23.0
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck:react

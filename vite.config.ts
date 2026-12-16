@@ -1,22 +1,22 @@
-import { defineConfig } from "vite";
-import { fileURLToPath } from "node:url";
-import tailwindcss from "@tailwindcss/vite";
-import "./tooling/pwa-icons.mjs";
-import { sentryVitePlugin } from "@sentry/vite-plugin";
-import { VitePWA } from "vite-plugin-pwa";
-import { lightningSmoothCornersPlugin } from "./tooling/smooth-corners-plugin";
-import { ocrAssets } from "./tooling/ocr-assets";
+import { defineConfig } from "vite"
+import { fileURLToPath } from "node:url"
+import tailwindcss from "@tailwindcss/vite"
+import "./tooling/pwa-icons.mjs"
+import { sentryVitePlugin } from "@sentry/vite-plugin"
+import { VitePWA } from "vite-plugin-pwa"
+import { lightningSmoothCornersPlugin } from "./tooling/smooth-corners-plugin"
+import { ocrAssets } from "./tooling/ocr-assets"
 
-const uploadSourceMaps = process.env.RUSTRAK_UPLOAD_SOURCEMAPS === "1";
-const authToken = process.env.SENTRY_AUTH_TOKEN;
-const clientId = process.env.CF_ACCESS_CLIENT_ID;
-const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
+const uploadSourceMaps = process.env.RUSTRAK_UPLOAD_SOURCEMAPS === "1"
+const authToken = process.env.SENTRY_AUTH_TOKEN
+const clientId = process.env.CF_ACCESS_CLIENT_ID
+const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET
 
 if (
   uploadSourceMaps &&
   (!authToken || !clientId || !clientSecret || !process.env.VITE_APP_RELEASE)
 ) {
-  throw new Error("Missing Rustrak source map upload configuration");
+  throw new Error("Missing Rustrak source map upload configuration")
 }
 
 export default defineConfig({
@@ -128,8 +128,8 @@ export default defineConfig({
 
     rolldownOptions: {
       onwarn(warning, warn) {
-        if (warning.code === "MODULE_LEVEL_DIRECTIVE") return;
-        warn(warning);
+        if (warning.code === "MODULE_LEVEL_DIRECTIVE") return
+        warn(warning)
       },
     },
   },
@@ -142,4 +142,4 @@ export default defineConfig({
       "/faith": "http://localhost:8787",
     },
   },
-});
+})

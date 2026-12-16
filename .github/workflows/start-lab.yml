@@ -3,7 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/rsc-lab]
-    paths: ['experiments/start-lab/**', 'apps/web/src/utils/markdown-core.ts', '.github/workflows/start-lab.yml']
+    paths:
+      [
+        "experiments/start-lab/**",
+        "apps/web/src/utils/markdown-core.ts",
+        ".github/workflows/start-lab.yml",
+      ]
 permissions:
   contents: read
 jobs:
@@ -17,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
       - run: npm install --global pnpm@12.23.0
         working-directory: .
       - run: pnpm install --no-frozen-lockfile

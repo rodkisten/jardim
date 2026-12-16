@@ -1,28 +1,28 @@
-import { GardenPageHeader } from "@rodkisten/girassol/react";
-import { useDiaryCloudSync } from "../hooks/useDiaryCloudSync";
-import { DiaryRecoveryAlerts } from "../components/DiaryRecoveryAlerts";
-import { recoverDiaryDraft } from "../lib/recover-diary-draft";
-import { useDiaryPublication } from "../hooks/useDiaryPublication";
-import { useDiaryDraftPersistence } from "../hooks/useDiaryDraftPersistence";
-import { inlineMediaIds } from "../../../utils/inline-media";
-import { useDiaryMedia } from "../hooks/useDiaryMedia";
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@rodkisten/girassol/react";
-import { combineNotes, newNote, type Note } from "../../../utils/notes";
-import { DiaryComposerPanels } from "../components/DiaryComposerPanels";
-import { DiaryDraftStatus } from "../components/DiaryDraftStatus";
+import { GardenPageHeader } from "@rodkisten/girassol/react"
+import { useDiaryCloudSync } from "../hooks/useDiaryCloudSync"
+import { DiaryRecoveryAlerts } from "../components/DiaryRecoveryAlerts"
+import { recoverDiaryDraft } from "../lib/recover-diary-draft"
+import { useDiaryPublication } from "../hooks/useDiaryPublication"
+import { useDiaryDraftPersistence } from "../hooks/useDiaryDraftPersistence"
+import { inlineMediaIds } from "../../../utils/inline-media"
+import { useDiaryMedia } from "../hooks/useDiaryMedia"
+import { useState, useEffect, useRef, useCallback } from "react"
+import { useNavigate } from "@tanstack/react-router"
+import { Button } from "@rodkisten/girassol/react"
+import { combineNotes, newNote, type Note } from "../../../utils/notes"
+import { DiaryComposerPanels } from "../components/DiaryComposerPanels"
+import { DiaryDraftStatus } from "../components/DiaryDraftStatus"
 export function Diary() {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const mounted = useRef(false);
+    [error, setError] = useState("")
+  const mounted = useRef(false)
   const {
     cloudStatus,
     setCloudStatus,
     publishing,
     cloudAllowed,
     cloudScheduler,
-  } = useDiaryCloudSync(mounted);
+  } = useDiaryCloudSync(mounted)
   const {
     snapshot,
     setSnapshot,
@@ -38,9 +38,9 @@ export function Diary() {
   } = useDiaryDraftPersistence({
     mounted,
     onSaved: (value) => {
-      if (cloudAllowed()) cloudScheduler.current.schedule(value);
+      if (cloudAllowed()) cloudScheduler.current.schedule(value)
     },
-  });
+  })
   const {
     options,
     setOptions,
@@ -54,15 +54,15 @@ export function Diary() {
     queueImages,
     replaceMedia,
     recompress,
-  } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError });
-  const navigate = useNavigate();
+  } = useDiaryMedia({ busy, mounted, current, change, flushDraft, setError })
+  const navigate = useNavigate()
   useEffect(() => {
-    let active = true;
-    mounted.current = true;
+    let active = true
+    mounted.current = true
     recoverDiaryDraft({
       cloudAllowed: () => active && cloudAllowed(),
       onRemoteFailure: () => {
-        if (active) setCloudStatus("Recuperação remota indisponível");
+        if (active) setCloudStatus("Recuperação remota indisponível")
       },
     })
       .then((value) => {
@@ -82,33 +82,33 @@ export function Diary() {
                     document: value.draft.document,
                   },
                 ],
-          };
-          revision.current = restored.revision;
-          current.current = restored;
-          setSnapshot(restored);
+          }
+          revision.current = restored.revision
+          current.current = restored
+          setSnapshot(restored)
           const interrupted = restored.attachments.filter(
             (a) => a.optimizing && a.blob.type.startsWith("image/"),
-          );
-          if (interrupted.length) void queueImages(interrupted);
+          )
+          if (interrupted.length) void queueImages(interrupted)
         }
       })
       .catch(() => {
-        if (active) setError("Não foi possível recuperar o rascunho.");
-      });
+        if (active) setError("Não foi possível recuperar o rascunho.")
+      })
     return () => {
-      active = false;
-      mounted.current = false;
-      cloudScheduler.current.cancel();
-    };
-  }, []);
+      active = false
+      mounted.current = false
+      cloudScheduler.current.cancel()
+    }
+  }, [])
   const changeNotes = useCallback(
     (notes: Note[]) => {
-      const latest = current.current;
+      const latest = current.current
       if (latest)
-        change({ ...latest, notes, draft: combineNotes(latest.draft, notes) });
+        change({ ...latest, notes, draft: combineNotes(latest.draft, notes) })
     },
     [change],
-  );
+  )
   const { exporting, exportRecovery, submit } = useDiaryPublication({
     busy,
     setBusy,
@@ -123,32 +123,36 @@ export function Diary() {
     flushDraft,
     cancelCloud: () => cloudScheduler.current.cancel(),
     onPublished: () => navigate({ to: "/timeline" }),
-  });
-  if (!snapshot) return <p role="status">{error || "Recuperando rascunho…"}</p>;
-  const { draft } = snapshot;
+  })
+  if (!snapshot) return <p role="status">{error || "Recuperando rascunho…"}</p>
+  const { draft } = snapshot
   return (
     <form
       className="jardim-compose min-w-0 max-w-full space-y-3 pb-24"
       onSubmit={submit}
       onPaste={(e) => {
-        const files = Array.from(e.clipboardData.files);
+        const files = Array.from(e.clipboardData.files)
         if (files.length) {
-          e.preventDefault();
-          void importFiles(files);
+          e.preventDefault()
+          void importFiles(files)
         }
       }}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault()
       }}
       onDrop={(e) => {
-        const files = Array.from(e.dataTransfer.files);
+        const files = Array.from(e.dataTransfer.files)
         if (files.length) {
-          e.preventDefault();
-          void importFiles(files);
+          e.preventDefault()
+          void importFiles(files)
         }
       }}
     >
-      <GardenPageHeader title="Nova memória" category="Escrita e reflexão" description="Um espaço para escrever o que floresce por dentro." />
+      <GardenPageHeader
+        title="Nova memória"
+        category="Escrita e reflexão"
+        description="Um espaço para escrever o que floresce por dentro."
+      />
       <DiaryDraftStatus
         storageError={storageError}
         pending={pending}
@@ -168,27 +172,27 @@ export function Diary() {
         onFiles={importFiles}
         onReplaceMedia={replaceMedia}
         onTagsChange={(tags) => {
-          const latest = current.current;
-          if (latest) change({ ...latest, draft: { ...latest.draft, tags } });
+          const latest = current.current
+          if (latest) change({ ...latest, draft: { ...latest.draft, tags } })
         }}
         onOptionsChange={setOptions}
         onClearResults={() => setResults([])}
         onRecompress={recompress}
         onError={setError}
         onRemoveAttachment={(index) => {
-          const latest = current.current;
-          if (!latest) return;
-          const id = latest.attachments[index]?.id;
+          const latest = current.current
+          if (!latest) return
+          const id = latest.attachments[index]?.id
           if (id && inlineMediaIds(latest.draft.document).has(id)) {
-            setError("Remova primeiro os blocos que utilizam este anexo.");
-            return;
+            setError("Remova primeiro os blocos que utilizam este anexo.")
+            return
           }
           change({
             ...latest,
             attachments: latest.attachments.filter(
               (_, itemIndex) => itemIndex !== index,
             ),
-          });
+          })
         }}
       />
       <DiaryRecoveryAlerts
@@ -210,5 +214,5 @@ export function Diary() {
         </Button>
       </div>
     </form>
-  );
+  )
 }

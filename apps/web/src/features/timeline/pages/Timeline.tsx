@@ -1,18 +1,18 @@
-import { GardenPageHeader } from "@rodkisten/girassol/react";
-import { useMountTiming } from "../../../app/observability/useMountTiming";
-import { periods, useTimelineContext } from "../hooks/useTimelineContext";
-import { TimelineFilters } from "../components/TimelineFilters";
-import "../timeline-motion.css";
-import { TimelineDensity } from "../components/TimelineDensity";
-import { useRef } from "react";
-import { TimelineRuler } from "../components/TimelineRuler";
-import { TimelineCalendar } from "../components/TimelineCalendar";
-import { Search, SlidersHorizontal } from "lucide-react";
-import { MemoryList } from "../components/MemoryList";
+import { GardenPageHeader } from "@rodkisten/girassol/react"
+import { useMountTiming } from "../../../app/observability/useMountTiming"
+import { periods, useTimelineContext } from "../hooks/useTimelineContext"
+import { TimelineFilters } from "../components/TimelineFilters"
+import "../timeline-motion.css"
+import { TimelineDensity } from "../components/TimelineDensity"
+import { useRef } from "react"
+import { TimelineRuler } from "../components/TimelineRuler"
+import { TimelineCalendar } from "../components/TimelineCalendar"
+import { Search, SlidersHorizontal } from "lucide-react"
+import { MemoryList } from "../components/MemoryList"
 export function Timeline() {
-  const timelineRoot = useRef<HTMLDivElement>(null);
-  const filters = useRef<HTMLDialogElement>(null);
-  const context = useTimelineContext();
+  const timelineRoot = useRef<HTMLDivElement>(null)
+  const filters = useRef<HTMLDialogElement>(null)
+  const context = useTimelineContext()
   const {
     state,
     activities,
@@ -27,14 +27,18 @@ export function Timeline() {
     memories,
     months,
     activeFilters,
-  } = context;
-  useMountTiming("timeline.render", !state.loading);
+  } = context
+  useMountTiming("timeline.render", !state.loading)
   return (
     <div
       ref={timelineRoot}
       className="jardim-timeline mx-auto max-w-3xl space-y-2"
     >
-      <GardenPageHeader title="Linha do tempo" category="Tempo e memórias" description="Os pequenos e grandes momentos da sua história." />
+      <GardenPageHeader
+        title="Linha do tempo"
+        category="Tempo e memórias"
+        description="Os pequenos e grandes momentos da sua história."
+      />
       <TimelineCalendar
         anchor={anchor}
         today={today}
@@ -122,14 +126,14 @@ export function Timeline() {
           className="w-full rounded-lg border border-border p-3 text-sm"
           onClick={() => {
             if (activities.google.hasNextPage)
-              void activities.google.fetchNextPage();
+              void activities.google.fetchNextPage()
             if (activities.youtube.hasNextPage)
-              void activities.youtube.fetchNextPage();
+              void activities.youtube.fetchNextPage()
           }}
         >
           Carregar mais atividades
         </button>
       )}
     </div>
-  );
+  )
 }

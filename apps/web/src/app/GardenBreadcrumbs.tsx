@@ -33,7 +33,14 @@ const labels = {
 
 function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
   const { memories } = useMemories()
-  const context = useRouterState({ select: state => { const value = state.location.search.context; return value && typeof value === "object" && !Array.isArray(value) ? parseTimelineSearch(value as Record<string, unknown>) : undefined } })
+  const context = useRouterState({
+    select: (state) => {
+      const value = state.location.search.context
+      return value && typeof value === "object" && !Array.isArray(value)
+        ? parseTimelineSearch(value as Record<string, unknown>)
+        : undefined
+    },
+  })
   const memory = memories.find(
     (item) => "/memories/" + encodeURIComponent(item.id) === pathname,
   )
@@ -47,7 +54,9 @@ function MemoryBreadcrumbs({ pathname }: { pathname: string }) {
 }
 
 function FaithBreadcrumbs() {
-  const { view, date, work } = useRouterState({ select: state => validateFaithSearch(state.location.search) })
+  const { view, date, work } = useRouterState({
+    select: (state) => validateFaithSearch(state.location.search),
+  })
   const selected = (view === "library" || view === "scripture") && work
   const catalog = useQuery({
     queryKey: ["scriptorium", "catalog"],

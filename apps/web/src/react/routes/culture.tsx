@@ -1,20 +1,29 @@
-import { validateFaithSearch } from "./faith-search";
+import { validateFaithSearch } from "./faith-search"
 import {
   createRoute,
   lazyRouteComponent,
   type AnyRootRoute,
-} from "@tanstack/react-router";
-export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clientOnly?: boolean; faithComponent?: import("@tanstack/react-router").RouteComponent; acervoComponent?: import("@tanstack/react-router").RouteComponent } = {}) {
+} from "@tanstack/react-router"
+export function cultureRoutes<T extends AnyRootRoute>(
+  parent: T,
+  options: {
+    clientOnly?: boolean
+    faithComponent?: import("@tanstack/react-router").RouteComponent
+    acervoComponent?: import("@tanstack/react-router").RouteComponent
+  } = {},
+) {
   const faith = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/faith",
     validateSearch: validateFaithSearch,
-    component: options.faithComponent ?? lazyRouteComponent(
-      () => import("../../features/faith/pages/Faith"),
-      "Faith",
-    ),
-  });
+    component:
+      options.faithComponent ??
+      lazyRouteComponent(
+        () => import("../../features/faith/pages/Faith"),
+        "Faith",
+      ),
+  })
   const bibleSearch = (
     search: Record<string, unknown>,
   ): { edition?: string; immersive?: "1" } => ({
@@ -23,48 +32,50 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
         ? search.edition.slice(0, 128)
         : undefined,
     immersive: String(search.immersive) === "1" ? "1" : undefined,
-  });
+  })
   const bibleComponent = lazyRouteComponent(
     () => import("../../features/faith/pages/Bible"),
     "Bible",
-  );
+  )
   const bible = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia",
     validateSearch: bibleSearch,
     component: bibleComponent,
-  });
+  })
   const bibleBook = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book",
     validateSearch: bibleSearch,
     component: bibleComponent,
-  });
+  })
   const bibleChapter = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book/$chapter",
     validateSearch: bibleSearch,
     component: bibleComponent,
-  });
+  })
   const bibleVerse = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book/$chapter/$verses",
     validateSearch: bibleSearch,
     component: bibleComponent,
-  });
+  })
   const acervo = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/acervo",
-    component: options.acervoComponent ?? lazyRouteComponent(
-      () => import("../../features/acervo/pages/Acervo"),
-      "Acervo",
-    ),
-  });
+    component:
+      options.acervoComponent ??
+      lazyRouteComponent(
+        () => import("../../features/acervo/pages/Acervo"),
+        "Acervo",
+      ),
+  })
   const astro = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -72,9 +83,9 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      date?: string;
-      time?: string;
-      profile?: string;
+      date?: string
+      time?: string
+      profile?: string
       view?:
         | "sky"
         | "maps"
@@ -82,7 +93,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
         | "compare"
         | "oracle"
         | "profile"
-        | "library";
+        | "library"
       atlasKind?:
         | "planet"
         | "sign"
@@ -91,23 +102,23 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
         | "element"
         | "modality"
         | "axis"
-        | "overview";
-      atlasLabel?: string;
-      houseSystem?: "whole";
-      libraryQ?: string;
+        | "overview"
+      atlasLabel?: string
+      houseSystem?: "whole"
+      libraryQ?: string
       atlasSection?:
         | "planets"
         | "houses"
         | "aspects"
         | "elements"
         | "signs"
-        | "axes";
-      chart?: string;
-      compareMode?: "transit";
-      compareFirst?: string;
-      compareSecond?: string;
-      hideAspects?: true;
-      oracleEpoch?: "selected";
+        | "axes"
+      chart?: string
+      compareMode?: "transit"
+      compareFirst?: string
+      compareSecond?: string
+      hideAspects?: true
+      oracleEpoch?: "selected"
     } => ({
       compareMode: search.compareMode === "transit" ? "transit" : undefined,
       compareFirst:
@@ -179,7 +190,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
       () => import("../../features/astro/pages/Astro"),
       "Astro",
     ),
-  });
+  })
   const herbarium = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -195,7 +206,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
       () => import("../../features/herbarium/pages/Herbarium"),
       "Herbarium",
     ),
-  });
+  })
   const mood = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -217,7 +228,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
       () => import("../../features/mood/pages/Mood"),
       "Mood",
     ),
-  });
+  })
   const insights = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -225,27 +236,27 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      tab?: "music";
-      provider?: "spotify" | "lastfm" | "musicbrainz" | "essentia";
-      mq?: string;
-      hlimit?: number;
-      hq?: string;
-      htrack?: string;
-      hmin?: number;
-      hmax?: number;
-      henergy?: number;
-      hcoverage?: "known" | "missing";
-      artist?: string;
-      track?: string;
-      from?: string;
-      to?: string;
-      bpm?: string;
-      mood?: string;
-      weather?: string;
-      season?: string;
-      moonSign?: string;
-      dimension?: string;
-      limit?: number;
+      tab?: "music"
+      provider?: "spotify" | "lastfm" | "musicbrainz" | "essentia"
+      mq?: string
+      hlimit?: number
+      hq?: string
+      htrack?: string
+      hmin?: number
+      hmax?: number
+      henergy?: number
+      hcoverage?: "known" | "missing"
+      artist?: string
+      track?: string
+      from?: string
+      to?: string
+      bpm?: string
+      mood?: string
+      weather?: string
+      season?: string
+      moonSign?: string
+      dimension?: string
+      limit?: number
     } => ({
       tab: search.tab === "music" ? "music" : undefined,
       provider:
@@ -329,7 +340,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
       () => import("../../features/insights/pages/Insights"),
       "Insights",
     ),
-  });
+  })
 
   const track = createRoute({
     getParentRoute: () => parent,
@@ -343,7 +354,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
       () => import("../../features/media/TrackDetail"),
       "TrackDetail",
     ),
-  });
+  })
 
   return [
     track,
@@ -357,5 +368,5 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T, options: { clie
     herbarium,
     mood,
     insights,
-  ] as const;
+  ] as const
 }

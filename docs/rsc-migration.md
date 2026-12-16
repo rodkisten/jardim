@@ -3,6 +3,7 @@
 The Start lab is a compatibility harness, not a replacement product. Reuse actual app components and route contracts. The first shared surface is HomeHeroSurface, used by both the SPA and the RSC home. Keep browser-only weather and navigation actions in the existing SPA adapter.
 
 ## Migration gates
+
 - Extract browser-neutral presentation from existing features, not parallel copies.
 - Preserve journalRoutes, cultureRoutes and systemRoutes paths and search contracts.
 - Move browser bootstrap out of module evaluation (router, preview detection, telemetry).

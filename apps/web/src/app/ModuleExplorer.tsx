@@ -1,10 +1,10 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Compass, MoonStar, BookOpen, Heart, Settings } from "lucide-react";
-import { useModules } from "../hooks/useModules";
+import { Link, useNavigate } from "@tanstack/react-router"
+import { Compass, MoonStar, BookOpen, Heart, Settings } from "lucide-react"
+import { useModules } from "../hooks/useModules"
 
 export function ModuleExplorer({ exploring }: { exploring: boolean }) {
-  const preferences = useModules();
-  const navigate = useNavigate();
+  const preferences = useModules()
+  const navigate = useNavigate()
   const toggleExplorer = () =>
     void navigate({
       to: ".",
@@ -12,7 +12,7 @@ export function ModuleExplorer({ exploring }: { exploring: boolean }) {
         ...old,
         overlay: exploring ? undefined : ("modules" as const),
       }),
-    });
+    })
   return (
     <div className="jardim-explore fixed">
       <button
@@ -60,5 +60,5 @@ export function ModuleExplorer({ exploring }: { exploring: boolean }) {
         </div>
       )}
     </div>
-  );
+  )
 }

@@ -1,6 +1,9 @@
-import type { Plugin } from "vite";
-import { collectRadiusTokens, resolveStableTokens } from "../scripts/smooth-corners/tokens.js";
-import { compileSmoothCorners } from "../scripts/lightningcss-smooth-corners.js";
+import type { Plugin } from "vite"
+import {
+  collectRadiusTokens,
+  resolveStableTokens,
+} from "../scripts/smooth-corners/tokens.js"
+import { compileSmoothCorners } from "../scripts/lightningcss-smooth-corners.js"
 
 export function lightningSmoothCornersPlugin(): Plugin {
   return {
@@ -13,13 +16,13 @@ export function lightningSmoothCornersPlugin(): Plugin {
         name.endsWith(".css") && asset.type === "asset"
           ? [Buffer.from(asset.source).toString()]
           : [],
-      );
-      const vars = resolveStableTokens(collectRadiusTokens(sources));
+      )
+      const vars = resolveStableTokens(collectRadiusTokens(sources))
       for (const [fileName, asset] of Object.entries(bundle)) {
-        if (!fileName.endsWith(".css")) continue;
-        if (asset.type !== "asset") continue;
+        if (!fileName.endsWith(".css")) continue
+        if (asset.type !== "asset") continue
 
-        const source = Buffer.from(asset.source).toString();
+        const source = Buffer.from(asset.source).toString()
 
         asset.source = compileSmoothCorners(
           source,
@@ -31,9 +34,8 @@ export function lightningSmoothCornersPlugin(): Plugin {
             vars,
           },
           fileName,
-        );
+        )
       }
     },
-  };
+  }
 }
-
