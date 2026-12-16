@@ -10,7 +10,8 @@ export function createReadingTransport(backend: Backend | undefined, incoming: R
     if (url.origin !== "https://jardim.internal" || !["/faith/scriptorium/units", "/faith/scriptorium/stats"].includes(url.pathname)) {
       return new Response(null, {status: 403});
     }
-    const cookie = incoming.headers.get("cookie");
+    const token = incoming.headers.get("cookie")?.match(/(?:^|;\s*)__Host-jardim=([a-f0-9]{64})(?:;|$)/)?.[1];
+    const cookie = token ? `__Host-jardim=${token}` : undefined;
     if (!backend || !cookie) return new Response(null, {status: backend ? 401 : 503});
     const response = await backend.fetch(new Request(url, {
       method: "GET",

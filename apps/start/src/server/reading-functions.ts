@@ -7,7 +7,7 @@ import { fetchReadingUnits } from "../../../web/src/features/faith/components/sc
 import { createReadingTransport } from "./reading-transport";
 import { ReadingSurface } from "./reading-surface";
 
-const input = z.object({ edition: z.string().min(1).max(128), after: z.number().int().nonnegative() });
+const input = z.object({ edition: z.string().min(1).max(128), after: z.number().int().min(-1).max(Number.MAX_SAFE_INTEGER) });
 
 async function loadUnits(data: z.infer<typeof input>) {
   setResponseHeader("Cache-Control", "private, no-store");
