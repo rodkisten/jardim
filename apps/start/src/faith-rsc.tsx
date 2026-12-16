@@ -4,6 +4,7 @@ import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { useQuery } from "@tanstack/react-query";
 import { ReadingSourceContext } from "../../web/src/features/faith/components/scriptorium-source-context";
 import { useBackendCapability } from "./backend-capability";
+import { selectSourceMode } from "./source-policy";
 import {
   fetchReadingUnits,
   fetchReadingStats,
@@ -42,13 +43,12 @@ function FaithRscClient() {
     staleTime: Infinity,
     retry: false,
   });
-  if (capability.isPending) return <EditorialFallback />;
+  const mode = selectSourceMode(capability);
+  if (mode === "pending") return <EditorialFallback />;
   return (
     <Suspense fallback={<EditorialFallback />}>
       <ReadingSourceContext.Provider
-        value={capability.data?.session === "authenticated"
-          ? startReadingSource
-          : capability.data?.available ? lockedSource : browserSource}
+        value={mode === "service" ? startReadingSource : mode === "browser" ? browserSource : lockedSource}
       >
         <Faith header={query.data?.Header} />
       </ReadingSourceContext.Provider>

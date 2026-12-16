@@ -5,7 +5,9 @@ export function useBackendCapability() {
   return useQuery({
     queryKey: ["rsc", "reading-capability"],
     queryFn: () => getReadingCapability(),
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     retry: false,
     enabled: typeof window !== "undefined",
   })
