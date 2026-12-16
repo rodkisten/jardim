@@ -76,7 +76,7 @@ const publicRouteLabels = new Set([
 ]);
 const httpMethods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const traceIdPattern = /^(?!0{32}$)[a-f0-9]{32}$/;
-type RequestContext = { route: string; method: string; trace_id?: string };
+type RequestContext = { route: string; method: string; trace_id?: string; http_status?: string };
 
 // Static labels only; never send a path parameter, query, cookie, or body.
 export function requestDiagnostics(request: Request): RequestContext {
@@ -105,7 +105,9 @@ function safeRequestTags(tags: Record<string, unknown> | undefined): Record<stri
   const route = tags?.route;
   const method = tags?.method;
   const traceId = tags?.trace_id;
+  const status = tags?.http_status;
   return {
+    ...(typeof status === "string" && /^5[0-9]{2}$/.test(status) ? { http_status: status } : {}),
     ...(typeof route === "string" && publicRouteLabels.has(route) ? { route } : {}),
     ...(typeof method === "string" && httpMethods.has(method) ? { method } : {}),
     ...(typeof traceId === "string" && traceIdPattern.test(traceId) ? { trace_id: traceId } : {}),
@@ -179,6 +181,7 @@ const safeMessages = new Set([
 
 function diagnosticMessage(value: string | undefined, source: Failure): string {
   if (value && safeMessages.has(value)) return value;
+  if (source === "response" && /^Worker returned HTTP 5[0-9]{2}$/.test(value ?? "")) return value!;
   if (/^(?:Cannot read properties of (?:undefined|null)|undefined is not an object|null is not an object)/.test(value ?? "")) {
     return "Cannot access property on null or undefined";
   }
@@ -192,6 +195,22 @@ function safeFunctionName(value?: string) {
   return value && /^[a-zA-Z_$][a-zA-Z0-9_$.]{0,79}$/.test(value)
     ? value
     : undefined;
+}
+
+// Preserve only build-generated executable paths and debug identifiers.
+function safeCodePath(value?: string) {
+  return value && /^(?:(?:app|file):\/\/\/|\.\/|\/)?(?:dist\/(?:worker-release\/)?)?(?:worker|index)\.js$/.test(value)
+    ? value
+    : undefined;
+}
+
+function safeDebugImages(event: ErrorEvent) {
+  return event.debug_meta?.images?.flatMap((image) => {
+    if (image.type !== "sourcemap") return [];
+    const codeFile = safeCodePath(image.code_file);
+    if (!codeFile || !requestIdPattern.test(image.debug_id ?? "")) return [];
+    return [{ type: "sourcemap" as const, code_file: codeFile, debug_id: image.debug_id }];
+  });
 }
 
 export function createEventFilter(now = Date.now) {
@@ -227,11 +246,8 @@ export function createEventFilter(now = Date.now) {
       stacktrace: {
         frames: value.stacktrace?.frames?.map((frame) => ({
           // Keep only executable locations; no source context, locals or URLs.
-          filename: /^(?:(?:app|file):\/\/\/)?(?:dist\/)?(?:worker|index)\.js$/.test(
-            frame.filename ?? "",
-          )
-            ? frame.filename
-            : undefined,
+          filename: safeCodePath(frame.filename),
+          abs_path: safeCodePath(frame.abs_path),
           function: safeFunctionName(frame.function),
           lineno: frame.lineno,
           colno: frame.colno,
@@ -240,12 +256,15 @@ export function createEventFilter(now = Date.now) {
       },
     }));
 
+    const debugImages = safeDebugImages(event);
+
     // Build an allowlisted event instead of trying to redact arbitrary personal data.
     return {
       type: event.type,
       event_id: event.event_id,
       timestamp: event.timestamp,
       platform: "javascript",
+      ...(debugImages?.length ? { debug_meta: { images: debugImages } } : {}),
       level: "error",
       environment: "production",
       release: releasePattern.test(event.release ?? "")
@@ -253,7 +272,9 @@ export function createEventFilter(now = Date.now) {
         : undefined,
       exception: exception ? { values: exception } : undefined,
       message: exception?.length ? undefined : "Worker failure: " + source,
-      fingerprint: exception?.some((value) => value.stacktrace.frames?.length)
+      fingerprint: source === "response"
+        ? ["worker-response", safeRequestTags(event.tags).route ?? "unknown", safeRequestTags(event.tags).http_status ?? "unknown"]
+        : exception?.some((value) => value.stacktrace.frames?.length)
         ? ["{{ default }}", source]
         : ["worker", source],
       tags: {

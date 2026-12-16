@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+
 import { fileURLToPath } from "node:url";
 import { copyFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -8,6 +9,7 @@ await import("./build-capture.mjs");
 await import("./build-pwa.mjs");
 await import("./assets.mjs");
 const root = fileURLToPath(new URL("../", import.meta.url));
+
 await build({
   absWorkingDir: root,
   entryPoints: ["apps/api/src/worker.ts"],
