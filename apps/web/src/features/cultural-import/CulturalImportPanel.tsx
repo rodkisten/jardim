@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchCulturalSummary } from "./remote-summary";
 import { DisplayDate } from "../../components/DisplayDate";
 import { useEffect, useRef, useState } from "react";
 import { stageArchive, type ImportProgress } from "./controller";
@@ -8,6 +10,14 @@ export function CulturalImportPanel({
 }: {
   onReady: (sessionId: string) => void;
 }) {
+  const remote = useQuery({
+    queryKey: ["cultural-import", "remote-summary"],
+    queryFn: ({ signal }) => fetchCulturalSummary(signal),
+    staleTime: 15000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
+    retry: false,
+  });
   const [file, setFile] = useState<File>();
   const [progress, setProgress] = useState<ImportProgress>();
   const [profiles, setProfiles] = useState<string[]>([]);
@@ -63,6 +73,21 @@ export function CulturalImportPanel({
           Spotify ou Netflix. O arquivo é processado neste dispositivo; ao confirmar, os registros são enviados à sua biblioteca na nuvem. Sem conexão, ficam na fila local.
         </p>
       </header>
+      <div className="rounded-lg border border-border p-3 text-sm" aria-live="polite">
+        <p className="font-medium">Biblioteca na nuvem</p>
+        {remote.isError ? (
+          <p className="text-muted-foreground">Contagem remota indisponível.</p>
+        ) : remote.data ? (
+          <div className="mt-2 grid grid-cols-3 gap-2 tabular-nums">
+            {([["Spotify", remote.data.spotify], ["Netflix", remote.data.netflix], ["Total", remote.data.total]] as const).map(([label, count]) => (
+              <div key={label}>
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="text-lg font-semibold">{count.toLocaleString("pt-BR")}</p>
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-muted-foreground">Consultando a nuvem…</p>}
+      </div>
       <label className="block text-sm font-medium">
         Arquivo ZIP
         <input

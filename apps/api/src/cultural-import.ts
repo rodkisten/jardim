@@ -41,6 +41,20 @@ export async function ingestCulturalPlays(
 }
 
 export async function listCulturalPlays(env: Env, url: URL): Promise<Response> {
+  if (url.searchParams.get("summary") === "1") {
+    const rows = await env.DB.prepare(
+      "SELECT provider, COUNT(*) AS count FROM cultural_plays GROUP BY provider",
+    ).all<{ provider: string; count: number }>();
+    const counts = { spotify: 0, netflix: 0 };
+    for (const row of rows.results) {
+      if (row.provider === "spotify" || row.provider === "netflix")
+        counts[row.provider] = row.count;
+    }
+    return Response.json(
+      { ...counts, total: counts.spotify + counts.netflix },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const raw = url.searchParams.get("after") ?? "0";
   const after = Number(raw);
   if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after))
