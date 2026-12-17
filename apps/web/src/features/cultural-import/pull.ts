@@ -27,7 +27,7 @@ export async function pullCulturalLibrary(
   let count = 0;
   const key = track ? "track:" + track : cursorKey;
   let after = (await culturalLibrary.checkpoints.get(key))?.cursor ?? 0;
-  for (let i = 0; i < 10 && allowed() && navigator.onLine; i++) {
+  for (let i = 0; i < (track ? 100 : 10) && allowed() && navigator.onLine; i++) {
     const response = await fetch(
       "/v2/cultural-import?" + new URLSearchParams({ after: String(after), ...(track ? { track } : {}) }),
       {
@@ -44,6 +44,7 @@ export async function pullCulturalLibrary(
       (result.hasMore && !result.records.length)
     )
       throw new Error("Invalid cultural cursor");
+    if (track && result.records.some(row => row.provider !== "spotify" || row.uri !== "spotify:track:" + track)) throw new Error("Backend does not support track filtering");
     if (!allowed()) break;
     await culturalLibrary.transaction(
       "rw",
@@ -64,7 +65,8 @@ export async function pullCulturalLibrary(
     );
     count += result.records.length;
     after = result.cursor;
-    if (!result.hasMore) break;
+    if (!result.hasMore) return count;
+    if (track && i === 99) throw new Error("Track history incomplete");
   }
   return count;
 }
