@@ -1,12 +1,11 @@
 import { DisplayDate } from "../../../components/DisplayDate";
-import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import { Button, Card, CardContent, GardenPageHeader } from "@rodkisten/girassol/react";
 import { useInboxPage } from "../hooks/useInboxPage";
 export function Inbox() {
   const { items, pending, error, busy, refresh, decide } = useInboxPage();
   return (
     <section className="space-y-3">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Inbox</h1>
+      <GardenPageHeader title="Inbox" category="Capturas" description={`Capturas aguardando sua aprovação. ${pending.length} decisões pendentes de sincronização.`} actions={
         <Button
           type="button"
           variant="outline"
@@ -15,11 +14,7 @@ export function Inbox() {
         >
           Atualizar
         </Button>
-      </header>
-      <p className="text-sm text-muted-foreground">
-        Capturas aguardando sua aprovação. {pending.length} decisões pendentes
-        de sincronização.
-      </p>
+      } />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

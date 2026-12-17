@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useSearch } from "@tanstack/react-router";
 import { categories } from "../lib/categories";
@@ -12,7 +13,7 @@ export function SettingsPage() {
   const active = categories.find((item) => item.id === section);
   return (
     <section className="mx-auto max-w-2xl space-y-6 pb-8">
-      <header className="space-y-2">
+      <div className="space-y-2">
         {active && (
           <Link
             to="/settings"
@@ -22,11 +23,8 @@ export function SettingsPage() {
             <ArrowLeft className="size-4" /> Configurações
           </Link>
         )}
-        <p className="jardim-eyebrow">Seu espaço, suas escolhas</p>
-        <h1 className="jardim-editorial text-3xl">
-          {active?.title ?? "Configurações"}
-        </h1>
-      </header>
+        <GardenPageHeader title={active?.title ?? "Configurações"} category="Seu espaço, suas escolhas" description={active?.description} />
+      </div>
       {!active ? <SettingsNavigation /> : null}
       {active?.id === "appearance" && <AppearanceSettings />}
       {active?.id === "organization" && <OrganizationSettings />}
