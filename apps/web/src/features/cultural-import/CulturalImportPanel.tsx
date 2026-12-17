@@ -60,7 +60,7 @@ export function CulturalImportPanel({
       <header>
         <h2 className="text-lg font-semibold">Importar histórico cultural</h2>
         <p className="text-sm text-muted-foreground">
-          Spotify ou Netflix. Seus arquivos são processados neste dispositivo.
+          Spotify ou Netflix. O arquivo é processado neste dispositivo; ao confirmar, os registros são enviados à sua biblioteca na nuvem. Sem conexão, ficam na fila local.
         </p>
       </header>
       <label className="block text-sm font-medium">
@@ -169,7 +169,7 @@ export function CulturalImportPanel({
             onClick={() => onReady(session)}
             className="rounded-md border px-3 py-2 text-sm"
           >
-            Confirmar seleção
+            Importar e sincronizar
           </button>
         )}
       </div>

@@ -7,6 +7,7 @@ import { Music2, Video } from "lucide-react";
 import { ambientSeed } from "../utils/ambient-seed";
 import { loadLink } from "../utils/link-cache";
 import { musicDB } from "../utils/music-insights-local";
+import { culturalLink } from "../utils/cultural-link";
 import { spotifyPreviewAlbum } from "../utils/spotify-preview-album";
 
 const SPOTIFY_TRACK_RE =
@@ -35,7 +36,7 @@ export function MediaArtworkCard({
   ambientIdentity?: string;
 }) {
   const router = useRouter();
-  const trackId = SPOTIFY_TRACK_RE.exec(href)?.[1];
+  const trackId = SPOTIFY_TRACK_RE.exec(culturalLink(href)?.href ?? href)?.[1];
   const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [metadataSettled, setMetadataSettled] = useState(false);
@@ -63,7 +64,7 @@ export function MediaArtworkCard({
     setAssetFailed(false);
     setImageHidden(false);
 
-    const trackId = SPOTIFY_TRACK_RE.exec(href)?.[1];
+    const trackId = SPOTIFY_TRACK_RE.exec(culturalLink(href)?.href ?? href)?.[1];
     if (trackId && lookupListening && !subtitle) {
       void musicDB.listening
         .where("trackId")

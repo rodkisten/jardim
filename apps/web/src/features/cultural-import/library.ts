@@ -49,5 +49,10 @@ export async function confirmImport(sessionId: string): Promise<number> {
     );
     offset += batch.length;
   }
+  // Persist the recovery queue before attempting the cloud commit.
+  if (navigator.onLine) {
+    const { flushCulturalSync } = await import("./sync");
+    await flushCulturalSync().catch(() => undefined);
+  }
   return inserted;
 }
