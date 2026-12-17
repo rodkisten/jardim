@@ -22,12 +22,14 @@ const cursorKey = "server-sequence";
 
 export async function pullCulturalLibrary(
   allowed: () => boolean,
+  track?: string,
 ): Promise<number> {
   let count = 0;
-  let after = (await culturalLibrary.checkpoints.get(cursorKey))?.cursor ?? 0;
+  const key = track ? "track:" + track : cursorKey;
+  let after = (await culturalLibrary.checkpoints.get(key))?.cursor ?? 0;
   for (let i = 0; i < 10 && allowed() && navigator.onLine; i++) {
     const response = await fetch(
-      "/v2/cultural-import?" + new URLSearchParams({ after: String(after) }),
+      "/v2/cultural-import?" + new URLSearchParams({ after: String(after), ...(track ? { track } : {}) }),
       {
         credentials: "same-origin",
         cache: "no-store",
@@ -55,7 +57,7 @@ export async function pullCulturalLibrary(
           })),
         );
         await culturalLibrary.checkpoints.put({
-          key: cursorKey,
+          key,
           cursor: result.cursor,
         });
       },

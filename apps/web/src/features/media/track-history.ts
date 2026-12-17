@@ -26,13 +26,14 @@ export async function readTrackHistory(id: string) {
   return [...unique.values()].sort((a,b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
 }
 
-let refresh: Promise<PromiseSettledResult<unknown>[]> | undefined;
-export function refreshTrackHistory() {
-  if (!refresh) {
-    refresh = Promise.allSettled([
-      pullCulturalLibrary(() => true),
-      syncMusicHistory("spotify", "recent"),
-    ]).finally(() => { refresh = undefined; });
-  }
+const refreshes = new Map<string, Promise<PromiseSettledResult<unknown>[]>>();
+export function refreshTrackHistory(id: string) {
+  const existing = refreshes.get(id);
+  if (existing) return existing;
+  const refresh = Promise.allSettled([
+    pullCulturalLibrary(() => true, id),
+    syncMusicHistory("spotify", "recent"),
+  ]).finally(() => { refreshes.delete(id); });
+  refreshes.set(id, refresh);
   return refresh;
 }

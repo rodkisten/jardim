@@ -45,10 +45,14 @@ export async function listCulturalPlays(env: Env, url: URL): Promise<Response> {
   const after = Number(raw);
   if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after))
     return Response.json({ error: "Invalid cursor" }, { status: 400 });
-  const rows = await env.DB.prepare(
-    "SELECT sequence,payload FROM cultural_plays WHERE sequence > ? ORDER BY sequence LIMIT 101",
-  )
-    .bind(after)
+  const track = url.searchParams.get("track");
+  if (track !== null && !/^[A-Za-z0-9]{22}$/.test(track))
+    return Response.json({ error: "Invalid track" }, { status: 400 });
+  const rows = await (track
+    ? env.DB.prepare("SELECT sequence,payload FROM cultural_plays WHERE provider = 'spotify' AND json_extract(payload,'$.uri') = ? AND sequence > ? ORDER BY sequence LIMIT 101").bind("spotify:track:" + track, after)
+    : env.DB.prepare(
+      "SELECT sequence,payload FROM cultural_plays WHERE sequence > ? ORDER BY sequence LIMIT 101",
+    ).bind(after))
     .all<{ sequence: number; payload: string }>();
   const page = rows.results.slice(0, 100);
   return Response.json(
@@ -60,3 +64,4 @@ export async function listCulturalPlays(env: Env, url: URL): Promise<Response> {
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }
+

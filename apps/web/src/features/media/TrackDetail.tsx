@@ -27,7 +27,7 @@ export function TrackDetail() {
   useEffect(() => {
     let active = true;
     setRefreshStatus("Atualizando histórico…");
-    void refreshTrackHistory().then(results => {
+    void refreshTrackHistory(id).then(results => {
       if (active) setRefreshStatus(results.every(result => result.status === "fulfilled") ? "Histórico consultado" : "Histórico parcial · sincronização indisponível");
     });
     return () => { active = false; };
