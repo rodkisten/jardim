@@ -14,6 +14,7 @@ class CulturalLibrary extends Dexie {
     super("jardim-cultural-library");
     this.version(1).stores({ plays: "id, timestamp, provider, syncState" });
     this.version(2).stores({ checkpoints: "key" });
+    this.version(3).stores({ plays: "id, timestamp, provider, syncState, [provider+uri]" });
   }
 }
 export const culturalLibrary = new CulturalLibrary();

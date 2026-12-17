@@ -45,9 +45,10 @@ export function TrackDetail() {
   const [ambientFailed, setAmbientFailed] = useState(false);
   useEffect(() => setAmbientFailed(false), [ambient]);
   const stats = [
-    { label: "Reproduções registradas", value: track ? number.format(track.plays) : "—", Icon: Headphones },
+    { label: "Reproduções registradas", value: number.format(track?.plays ?? 0), Icon: Headphones },
     { label: "Tempo ouvido conhecido", value: track?.knownDuration ? duration(track.playedMs) : "—", Icon: Clock },
     { label: "Primeiro registro", value: track ? date.format(new Date(track.first)) : "—", Icon: CalendarDays },
+    { label: "Último registro", value: track ? date.format(new Date(track.last)) : "—", Icon: CalendarDays },
   ];
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-4 pb-24 pt-4 sm:px-8">
@@ -69,9 +70,9 @@ export function TrackDetail() {
       </header>
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Sua história</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {stats.map(({ label, value, Icon }) => (
-            <div key={label} className="space-y-2 rounded-2xl border border-border bg-card p-3 last:col-span-2 sm:last:col-span-1">
+            <div key={label} className="space-y-2 rounded-2xl border border-border bg-card p-3 ">
               <Icon className="size-4 text-muted-foreground" />
               <p className="text-2xl font-semibold tabular-nums">{value}</p>
               <p className="text-xs text-muted-foreground">{label}</p>
@@ -97,7 +98,7 @@ export function TrackDetail() {
             <time dateTime={row.occurredAt}>{date.format(new Date(row.occurredAt))}</time>
             <span className="text-muted-foreground">{row.playedMs === undefined ? "Duração desconhecida" : `${Math.floor(row.playedMs / 60000)}:${String(Math.floor(row.playedMs / 1000) % 60).padStart(2, "0")}`}</span>
           </div>)}
-        </div> : <p className="text-sm text-muted-foreground">Nenhuma reprodução registrada neste dispositivo.</p>}
+        </div> : <p className="text-sm text-muted-foreground">Nenhuma reprodução encontrada nas fontes consultadas.</p>}
       </section>
     </main>
   );

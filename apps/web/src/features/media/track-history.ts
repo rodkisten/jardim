@@ -8,7 +8,7 @@ export async function readTrackHistory(id: string) {
   const trackId = "spotify:track:" + id;
   const [local, imported] = await Promise.all([
     musicDB.listening.where("trackId").equals(trackId).toArray(),
-    culturalLibrary.plays.where("provider").equals("spotify").filter(row => row.kind === "track" && row.uri === trackId).toArray(),
+    culturalLibrary.plays.where("[provider+uri]").equals(["spotify", trackId]).filter(row => row.kind === "track").toArray(),
   ]);
   const rows: LocalListening[] = imported.map(row => ({
     id: "cultural:" + row.id, trackId, artistIds: [], provider: "spotify",
