@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node ../../tooling/build-api.mjs"
+    "build": "pnpm build:assets && node ../../tooling/build-api.mjs",
+    "build:assets": "pnpm --filter @rodkisten/jardim-web build:legacy"
   },
   "dependencies": {
     "@ai-sdk/provider": "^4.0.0",

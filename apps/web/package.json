@@ -4,16 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build --config ../../vite.config.ts",
+    "build": "vite build",
     "dev": "vite --host 0.0.0.0",
-    "dev:react": "vite --config ../../vite.config.ts --host 0.0.0.0",
-    "build:react": "vite build --config ../../vite.config.ts",
-    "rsc:dev": "vite",
-    "rsc:build": "vite build",
-    "rsc:typecheck": "tsc --noEmit",
-    "rsc:preview": "vite preview",
+    "rsc:dev": "pnpm dev",
+    "rsc:build": "pnpm build",
+    "rsc:typecheck": "pnpm typecheck",
+    "rsc:preview": "pnpm preview",
     "build:legacy": "vite build --config ../../vite.config.ts",
-    "dev:legacy": "vite --config ../../vite.config.ts --host 0.0.0.0"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

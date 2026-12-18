@@ -6,6 +6,9 @@ on:
     branches:
       - feat/rsc-lab
     paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
       - ".github/workflows/start-release.yml"
 
 permissions:
