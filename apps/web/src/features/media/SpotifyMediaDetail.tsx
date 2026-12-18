@@ -128,6 +128,10 @@ const culturalSchema = z.object({
   disambiguation: z.string().optional(),
   firstReleaseDate: z.string().optional(),
   wikipedia: z.string().url().optional(),
+  editions: z.array(z.object({
+    id: z.string().uuid(), title: z.string(), date: z.string().optional(),
+    country: z.string().optional(), status: z.string().optional(),
+  })).optional(),
   encyclopedia: z.object({ title: z.string(), extract: z.string(), url: z.string().url(), language: z.string() }).optional(),
 });
 
@@ -152,6 +156,24 @@ function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
             <p className="font-medium">{data.name}</p>
             {data.disambiguation && <p className="text-muted-foreground">{data.disambiguation}</p>}
             {data.firstReleaseDate && <p>Primeiro lançamento da obra: {data.firstReleaseDate}</p>}
+            {!!data.editions?.length && (
+              <details className="border-t border-border pt-3">
+                <summary className="cursor-pointer font-medium">Edições catalogadas ({data.editions.length})</summary>
+                <div className="mt-3 divide-y divide-border">
+                  {data.editions.map((edition) => (
+                    <a key={edition.id} href={"https://musicbrainz.org/release/" + edition.id} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 py-3">
+                      <Music2 className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-medium">{edition.title}</span>
+                        <span className="block text-xs text-muted-foreground">{[edition.date, edition.country, edition.status].filter(Boolean).join(" · ") || "Detalhes não informados"}</span>
+                      </span>
+                      <ArrowUpRight className="size-4 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">Fonte: MusicBrainz · Até 50 edições da obra.</p>
+              </details>
+            )}
             {data.encyclopedia && (
               <details open className="space-y-3 border-t border-border pt-3">
                 <summary className="cursor-pointer font-medium">História e contexto</summary>
