@@ -138,3 +138,45 @@ export async function acousticEnrichment(
     return reply({ status: "retry", retryAt: Date.now() + RETRY_MS });
   }
 }
+
+/** Cache only validated successful catalog measurements, never personal history. */
+export async function cachedAcousticEnrichment(
+  db: D1Database,
+  body: string,
+  fetcher: typeof fetch = fetch,
+) {
+  let ids: string[];
+  try {
+    ids = [...new Set(acousticBatchRequest.parse(JSON.parse(body)).ids)].sort();
+  } catch {
+    return acousticEnrichment(body, fetcher);
+  }
+  const key = "acoustic:v1:" + ids.join(",");
+  const now = Date.now();
+  try {
+    const row = await db.prepare(
+      "SELECT payload FROM spotify_metadata_cache WHERE cache_key=? AND expires_at>?",
+    ).bind(key, now).first<{ payload: string }>();
+    if (row) {
+      const cached = acousticBatchResponse.parse(JSON.parse(row.payload));
+      if (cached.status === "ok" && cached.tracks.every((track) => ids.includes(track.spotifyId)))
+        return Response.json(cached, { headers: { "Cache-Control": "no-store", "X-Acoustic-Cache": "HIT" } });
+    }
+  } catch {
+    // Cache failures do not block provider access.
+  }
+  const response = await acousticEnrichment(JSON.stringify({ ids }), fetcher);
+  if (!response.ok) return response;
+  const result = acousticBatchResponse.parse(await response.clone().json());
+  if (result.status === "ok") {
+    const ttl = result.tracks.length === ids.length ? 7 * 86400000 : 3600000;
+    try {
+      await db.prepare(
+        "INSERT INTO spotify_metadata_cache(cache_key,payload,fetched_at,expires_at) VALUES(?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at,expires_at=excluded.expires_at",
+      ).bind(key, JSON.stringify(result), now, now + ttl).run();
+    } catch {
+      // Return valid measurements even when persistence fails.
+    }
+  }
+  return response;
+}
