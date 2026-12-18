@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { acousticBatchResponse } from "@rodkisten/jardim-contracts";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -13,6 +16,54 @@ const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
 function duration(ms: number) {
   const minutes = Math.floor(ms / 60000);
   return `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
+}
+
+const acousticLabels: Record<string, string> = {
+  bpm: "BPM", energy: "Energia", danceability: "Danceabilidade",
+  valence: "Valência", acousticness: "Acusticidade",
+  instrumentalness: "Instrumentalidade", liveness: "Presença ao vivo",
+  speechiness: "Presença de fala", loudness: "Loudness",
+};
+
+function AcousticProfile({ id }: { id: string }) {
+  const query = useQuery({
+    queryKey: ["resonance", "acoustic", id],
+    queryFn: async ({ signal }) => {
+      const response = await fetchProtocol("/v2/music/acoustic-enrichment", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [id] }), signal,
+      });
+      if (!response.ok) throw Error("Análise indisponível");
+      return acousticBatchResponse.parse(await response.json());
+    },
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  const result = query.data;
+  const measurements = result?.status === "ok"
+    ? result.tracks.find((track) => track.spotifyId === id)?.measurements ?? []
+    : [];
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold tracking-tight">Perfil acústico</h2>
+      {query.isPending ? <p role="status" className="text-sm text-muted-foreground">Consultando ReccoBeats…</p> : measurements.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {measurements.map(({ dimension, value }) => {
+            const ratio = ["energy", "danceability", "valence", "acousticness", "instrumentalness", "liveness", "speechiness"].includes(dimension);
+            return <div key={dimension} className="space-y-2 rounded-2xl border border-border bg-card p-4">
+              <p className="text-xs text-muted-foreground">{acousticLabels[dimension] ?? dimension}</p>
+              <p className="text-xl font-semibold tabular-nums">{number.format(ratio ? Math.round(value * 100) : Math.round(value * 100) / 100)}{ratio ? "%" : dimension === "loudness" ? " dB" : ""}</p>
+              {ratio && <progress className="h-2 w-full accent-primary" max={1} value={value} aria-label={acousticLabels[dimension] ?? dimension} />}
+              <p className="text-xs text-muted-foreground">ReccoBeats</p>
+            </div>;
+          })}
+        </div>
+      ) : <div className="space-y-2 rounded-2xl border border-border p-4 text-sm text-muted-foreground">
+        <p>{result?.status === "ok" ? "Nenhuma medição disponível para esta faixa." : "Provedor acústico indisponível no momento."}</p>
+        <button type="button" className="underline" onClick={() => void query.refetch()} disabled={query.isFetching || (result?.status === "retry" && Date.now() < result.retryAt)}>Consultar novamente</button>
+      </div>}
+    </section>
+  );
 }
 
 export function TrackDetail() {
@@ -100,6 +151,7 @@ export function TrackDetail() {
           </div>)}
         </div> : <p className="text-sm text-muted-foreground">Ainda não há dados acústicos registrados.</p>}
       </section>
+      <AcousticProfile id={id} />
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Últimas reproduções</h2>
         {history.length ? <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
