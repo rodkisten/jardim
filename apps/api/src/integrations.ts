@@ -530,6 +530,55 @@ export async function searchTmdb(
   });
 }
 
+const SPOTIFY_CACHE_TTL = 24 * 60 * 60 * 1000;
+const SPOTIFY_CACHE_MAX_AGE = 7 * SPOTIFY_CACHE_TTL;
+
+async function cachedSpotifyMetadata(
+  env: IntegrationEnv,
+  cacheKey: string,
+  load: () => Promise<object>,
+) {
+  const now = Date.now();
+  let cached: { payload: string; fetched_at: number; expires_at: number } | null = null;
+  try {
+    cached = await env.DB.prepare(
+      "SELECT payload,fetched_at,expires_at FROM spotify_metadata_cache WHERE cache_key=?",
+    ).bind(cacheKey).first<{ payload: string; fetched_at: number; expires_at: number }>();
+  } catch {
+    console.warn("spotify.cache_read_failed");
+  }
+  const respond = (payload: object, state: string) =>
+    Response.json(payload, {
+      headers: { "Cache-Control": "private, no-store", "X-Spotify-Cache": state },
+    });
+  let previous: object | undefined;
+  if (cached) {
+    try {
+      previous = JSON.parse(cached.payload) as object;
+      if (cached.expires_at > now) return respond(previous, "HIT");
+    } catch {
+      previous = undefined;
+    }
+  }
+  let payload: object;
+  try {
+    payload = await load();
+  } catch (error) {
+    if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
+      return respond(previous, "STALE");
+    throw error;
+  }
+  try {
+    const fetchedAt = Date.now();
+    await env.DB.prepare(
+      "INSERT INTO spotify_metadata_cache(cache_key,payload,fetched_at,expires_at) VALUES(?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at,expires_at=excluded.expires_at",
+    ).bind(cacheKey, JSON.stringify(payload), fetchedAt, fetchedAt + SPOTIFY_CACHE_TTL).run();
+  } catch {
+    console.warn("spotify.cache_write_failed");
+  }
+  return respond(payload, "MISS");
+}
+
 export async function spotifyTrackMetadata(
   env: IntegrationEnv,
   url: URL,
@@ -538,7 +587,8 @@ export async function spotifyTrackMetadata(
   const id = url.searchParams.get("id") ?? "";
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Faixa inválida" }, { status: 400 });
-  const token = await spotifyAccess(env, fetcher);
+  return cachedSpotifyMetadata(env, "track:" + id, async () => {
+  const token = await spotifyAccess(await configuredEnv(env), fetcher);
   const track = z
     .object({
       id: z.string().regex(/^[A-Za-z0-9]{22}$/),
@@ -560,8 +610,8 @@ export async function spotifyTrackMetadata(
         fetcher,
       ),
     );
-  return Response.json(track, {
-    headers: { "Cache-Control": "private, no-store" },
+  if (track.id !== id) throw Error("Spotify identity mismatch");
+  return track;
   });
 }
 
@@ -587,7 +637,8 @@ export async function spotifyAlbumMetadata(
   const id = url.searchParams.get("id") ?? "";
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Álbum inválido" }, { status: 400 });
-  const token = await spotifyAccess(env, fetcher);
+  return cachedSpotifyMetadata(env, "album:" + id, async () => {
+  const token = await spotifyAccess(await configuredEnv(env), fetcher);
   const headers = { Authorization: "Bearer " + token };
   const base = "https://api.spotify.com/v1/albums/" + id;
   const album = z.object({
@@ -613,9 +664,10 @@ export async function spotifyAlbumMetadata(
     tracks.push(...page.items);
     if (page.items.length < 50) break;
   }
-  return Response.json({
+  return {
     ...album,
     tracks,
     complete: tracks.length === album.total_tracks,
-  }, { headers: { "Cache-Control": "private, no-store" } });
+  };
+  });
 }
