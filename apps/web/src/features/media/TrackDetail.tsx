@@ -156,7 +156,7 @@ export function TrackDetail() {
         </div> : <p className="text-sm text-muted-foreground">Ainda não há dados acústicos registrados.</p>}
       </section>
       <AcousticProfile id={id} />
-      <MusicVideos title={title} artist={spotify?.artists.map((artist) => artist.name).join(" ") ?? track?.artist ?? ""} />
+      <MusicVideos key={id} kind="track" id={id} title={title} artist={spotify?.artists.map((artist) => artist.name).join(" ") ?? track?.artist ?? ""} />
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Últimas reproduções</h2>
         {history.length ? <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
