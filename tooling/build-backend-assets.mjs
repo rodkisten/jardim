@@ -1,18 +1,19 @@
-import {
-  access,
-  cp,
-  mkdir,
-  readFile,
-  readdir,
-  writeFile,
-} from "node:fs/promises";
-import { resolve, relative, extname } from "node:path";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { writeOcrDistribution } from "./ocr-distribution.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+
 const frontend = resolve(root, "apps/web/public");
 const output = resolve(root, "dist/backend-assets");
-const compatibility = resolve(root, "dist/web");
+
+await rm(output, {
+  recursive: true,
+  force: true,
+});
 
 await mkdir(output, { recursive: true });
 
@@ -31,48 +32,38 @@ for (const name of publicAssets) {
   console.log("PUBLIC", name);
 }
 
-// Keep the existing OCR distribution byte-for-byte.
-// Independent OCR generation is a separate build contract.
-for (const name of ["ocr", "downloads"]) {
-  const source = resolve(compatibility, name);
+await writeOcrDistribution(output);
 
-  await access(source);
-
-  await cp(source, resolve(output, name), {
-    recursive: true,
-    force: true,
-  });
-
-  console.log("RESOURCE", name);
-}
+execFileSync(
+  process.execPath,
+  [resolve(root, "tooling/build-capture.mjs"), output],
+  {
+    cwd: root,
+    stdio: "inherit",
+  },
+);
 
 await cp(
   resolve(root, "packages/girassol/src/tokens.css"),
   resolve(output, "theme.css"),
 );
 
-for (const name of ["theme.js"]) {
-  try {
-    await access(resolve(compatibility, name));
-    await cp(resolve(compatibility, name), resolve(output, name));
-  } catch (error) {
-    if (error?.code !== "ENOENT") throw error;
-  }
-}
-
 const inventory = [];
 
-for (const name of await readdir(output, {
+for (const entry of await readdir(output, {
   recursive: true,
+  withFileTypes: true,
 })) {
-  if (!extname(name)) continue;
+  if (!entry.isFile()) continue;
 
-  const file = resolve(output, name);
-  const bytes = await readFile(file);
+  const file = resolve(entry.parentPath, entry.name);
+
+  const content = await readFile(file);
 
   inventory.push({
-    path: relative(output, file),
-    bytes: bytes.length,
+    path: file.slice(output.length + 1),
+    bytes: content.length,
+    sha256: createHash("sha256").update(content).digest("hex"),
   });
 }
 
@@ -83,8 +74,11 @@ await writeFile(
   JSON.stringify(inventory, null, 2) + "\n",
 );
 
-const total = inventory.reduce((sum, item) => sum + item.bytes, 0);
-
 console.log("Files:", inventory.length);
-console.log("Bytes:", total);
-console.log("PASS: backend asset candidate");
+
+console.log(
+  "Bytes:",
+  inventory.reduce((sum, item) => sum + item.bytes, 0),
+);
+
+console.log("PASS: independent backend assets");

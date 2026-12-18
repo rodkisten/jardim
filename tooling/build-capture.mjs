@@ -1,8 +1,13 @@
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
-await mkdir(root + "dist/web/downloads", { recursive: true });
+const output = resolve(root, process.argv[2] || "dist/web");
+
+await mkdir(resolve(output, "downloads"), {
+  recursive: true,
+});
 const metadata = `// ==UserScript==
 // @name         Jardim · YouTube + Google My Activity + IMDb + Netflix
 // @namespace    https://jardim.migos.club
@@ -27,7 +32,7 @@ const metadata = `// ==UserScript==
 await build({
   absWorkingDir: root,
   entryPoints: ["apps/userscript/src/main.ts"],
-  outfile: "dist/web/downloads/jardim-youtube.user.js",
+  outfile: resolve(output, "downloads/jardim-youtube.user.js"),
   bundle: true,
   format: "iife",
   target: "safari16",
