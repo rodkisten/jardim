@@ -75,6 +75,14 @@ export function culturalLink(value: string) {
   }
 }
 
+export function spotifyMediaRoute(value: string) {
+  const uri = /^spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]{22})$/.exec(value);
+  const link = culturalLink(uri ? `https://open.spotify.com/${uri[1]}/${uri[2]}` : value);
+  if (link?.provider !== "Spotify") return undefined;
+  const id = link.href.split("/").pop()!;
+  return { kind: link.kind, id, href: link.href, path: `/media/${link.kind}/${id}` };
+}
+
 export function embedUrl(value: string): string | undefined {
   const link = culturalLink(value);
   if (!link) return;

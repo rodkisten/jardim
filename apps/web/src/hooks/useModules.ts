@@ -1,6 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react"
 export const modules = [
-  { id: "studio", label: "Studio", description: "Estúdio e catálogo de gravações", path: "/studio" },
+  {
+    id: "studio",
+    label: "Studio",
+    description: "Estúdio e catálogo de gravações",
+    path: "/studio",
+  },
   {
     id: "insights",
     label: "Insights",
@@ -55,7 +60,7 @@ export const modules = [
     description: "Retrospectivas mensais",
     path: "/capsules",
   },
-] as const;
+] as const
 export const widgets = [
   { id: "astro", label: "Astro" },
   { id: "herbarium", label: "Fragmentos do Herbário" },
@@ -69,9 +74,9 @@ export const widgets = [
   { id: "daily", label: "Memórias do dia" },
   { id: "recent", label: "Memórias recentes" },
   { id: "monthly", label: "Cápsula mensal" },
-] as const;
-type ModuleId = (typeof modules)[number]["id"];
-export type WidgetId = (typeof widgets)[number]["id"];
+] as const
+type ModuleId = (typeof modules)[number]["id"]
+export type WidgetId = (typeof widgets)[number]["id"]
 export const providers = [
   "YouTube",
   "Spotify",
@@ -80,9 +85,9 @@ export const providers = [
   "X",
   "Vimeo",
   "Web",
-] as const;
-type Provider = (typeof providers)[number];
-export type WidgetSize = "full" | "half";
+] as const
+type Provider = (typeof providers)[number]
+export type WidgetSize = "full" | "half"
 const defaultOrder: WidgetId[] = [
   "calendar",
   "dimensions",
@@ -96,20 +101,20 @@ const defaultOrder: WidgetId[] = [
   "trends",
   "herbarium",
   "astro",
-];
-export type OracleModel = "advanced" | "fast";
+]
+export type OracleModel = "advanced" | "fast"
 type Preferences = {
-  oracleModel: OracleModel;
-  oracle: boolean;
-  oracleAstro: boolean;
-  order: WidgetId[];
-  sizes: Partial<Record<WidgetId, WidgetSize>>;
-  richCards: boolean;
-  providers: Record<Provider, boolean>;
-  modules: Record<ModuleId, boolean>;
-  widgets: Record<WidgetId, boolean>;
-};
-const key = "jardim.modules.v1";
+  oracleModel: OracleModel
+  oracle: boolean
+  oracleAstro: boolean
+  order: WidgetId[]
+  sizes: Partial<Record<WidgetId, WidgetSize>>
+  richCards: boolean
+  providers: Record<Provider, boolean>
+  modules: Record<ModuleId, boolean>
+  widgets: Record<WidgetId, boolean>
+}
+const key = "jardim.modules.v1"
 const defaults: Preferences = {
   oracleModel: "advanced",
   oracle: false,
@@ -152,10 +157,10 @@ const defaults: Preferences = {
     recent: true,
     monthly: true,
   },
-};
+}
 function read(): Preferences {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) || "{}");
+    const raw = JSON.parse(localStorage.getItem(key) || "{}")
     const next: Preferences = {
       oracleModel: raw?.oracleModel === "fast" ? "fast" : "advanced",
       oracle: raw?.oracle === true,
@@ -166,9 +171,9 @@ function read(): Preferences {
       providers: { ...defaults.providers },
       modules: { ...defaults.modules },
       widgets: { ...defaults.widgets },
-    };
+    }
     if (Array.isArray(raw?.order)) {
-      const valid = defaultOrder.filter((id) => raw.order.includes(id));
+      const valid = defaultOrder.filter((id) => raw.order.includes(id))
       next.order = [
         ...new Set<WidgetId>(
           raw.order.filter((id: unknown): id is WidgetId =>
@@ -176,78 +181,83 @@ function read(): Preferences {
           ),
         ),
         ...defaultOrder.filter((id) => !valid.includes(id)),
-      ];
+      ]
     }
     for (const id of defaultOrder)
       if (raw?.sizes?.[id] === "half" || raw?.sizes?.[id] === "full")
-        next.sizes[id] = raw.sizes[id];
+        next.sizes[id] = raw.sizes[id]
     for (const id of providers)
       if (typeof raw?.providers?.[id] === "boolean")
-        next.providers[id] = raw.providers[id];
+        next.providers[id] = raw.providers[id]
     for (const { id } of modules)
       if (typeof raw?.modules?.[id] === "boolean")
-        next.modules[id] = raw.modules[id];
+        next.modules[id] = raw.modules[id]
     for (const { id } of widgets)
       if (typeof raw?.widgets?.[id] === "boolean")
-        next.widgets[id] = raw.widgets[id];
-    return next;
+        next.widgets[id] = raw.widgets[id]
+    return next
   } catch {
-    return defaults;
+    return defaults
   }
 }
-let current = read();
-const listeners = new Set<() => void>();
+let current = read()
+const listeners = new Set<() => void>()
 function emit() {
-  listeners.forEach((fn) => fn());
+  listeners.forEach((fn) => fn())
 }
 function subscribe(fn: () => void) {
-  listeners.add(fn);
+  listeners.add(fn)
   return () => {
-    listeners.delete(fn);
-  };
+    listeners.delete(fn)
+  }
 }
 function persist(next: Preferences) {
-  localStorage.setItem(key, JSON.stringify(next));
-  current = next;
-  emit();
+  localStorage.setItem(key, JSON.stringify(next))
+  current = next
+  emit()
 }
-window.addEventListener("storage", (e) => {
-  if (e.key === key || e.key === null) {
-    current = read();
-    emit();
-  }
-});
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (e) => {
+    if (e.key === key || e.key === null) {
+      current = read()
+      emit()
+    }
+  })
 export function useModules() {
-  return useSyncExternalStore(subscribe, () => current);
+  return useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => defaults,
+  )
 }
 export function setModule(id: ModuleId, enabled: boolean) {
-  persist({ ...current, modules: { ...current.modules, [id]: enabled } });
+  persist({ ...current, modules: { ...current.modules, [id]: enabled } })
 }
 export function setWidget(id: WidgetId, enabled: boolean) {
-  persist({ ...current, widgets: { ...current.widgets, [id]: enabled } });
+  persist({ ...current, widgets: { ...current.widgets, [id]: enabled } })
 }
 export function moduleForPath(path: string) {
-  return modules.find((m) => m.path === path);
+  return modules.find((m) => m.path === path)
 }
 
 export function setRichCards(enabled: boolean) {
-  persist({ ...current, richCards: enabled });
+  persist({ ...current, richCards: enabled })
 }
 export function setProvider(id: Provider, enabled: boolean) {
-  persist({ ...current, providers: { ...current.providers, [id]: enabled } });
+  persist({ ...current, providers: { ...current.providers, [id]: enabled } })
 }
 
 export function moveWidget(id: WidgetId, target: WidgetId) {
-  const order = [...current.order];
+  const order = [...current.order]
   const from = order.indexOf(id),
-    to = order.indexOf(target);
-  if (from < 0 || to < 0 || from === to) return;
-  order.splice(from, 1);
-  order.splice(to, 0, id);
-  persist({ ...current, order });
+    to = order.indexOf(target)
+  if (from < 0 || to < 0 || from === to) return
+  order.splice(from, 1)
+  order.splice(to, 0, id)
+  persist({ ...current, order })
 }
 export function resizeWidget(id: WidgetId, size: WidgetSize) {
-  persist({ ...current, sizes: { ...current.sizes, [id]: size } });
+  persist({ ...current, sizes: { ...current.sizes, [id]: size } })
 }
 export function resetDashboard() {
   persist({
@@ -255,18 +265,18 @@ export function resetDashboard() {
     order: [...defaultOrder],
     sizes: {},
     widgets: { ...defaults.widgets },
-  });
+  })
 }
 
 export function setOracle(enabled: boolean) {
-  persist({ ...current, oracle: enabled });
+  persist({ ...current, oracle: enabled })
 }
 export function setOracleAstro(enabled: boolean) {
-  persist({ ...current, oracleAstro: enabled });
+  persist({ ...current, oracleAstro: enabled })
 }
 
 export function setOracleModel(oracleModel: OracleModel) {
-  persist({ ...current, oracleModel });
+  persist({ ...current, oracleModel })
 }
 
 export function reorderWidgets(order: WidgetId[]) {
@@ -275,6 +285,6 @@ export function reorderWidgets(order: WidgetId[]) {
     new Set(order).size !== defaultOrder.length ||
     order.some((id) => !defaultOrder.includes(id))
   )
-    throw Error("Invalid widget order");
-  persist({ ...current, order: [...order] });
+    throw Error("Invalid widget order")
+  persist({ ...current, order: [...order] })
 }

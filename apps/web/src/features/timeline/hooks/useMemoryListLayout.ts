@@ -29,7 +29,7 @@ export function useMemoryListLayout(
             },
             full: group,
             first: index === 0,
-            key: group.key + ":" + (group.memories[index * size]?.id ?? index),
+            key: group.key + ":" + index,
           }),
         );
       }),

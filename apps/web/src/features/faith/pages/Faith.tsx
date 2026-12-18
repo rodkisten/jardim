@@ -1,21 +1,28 @@
-import { useSearch } from "@tanstack/react-router";
-import { Button } from "@rodkisten/girassol/react";
-import { ArrowLeft } from "lucide-react";
-import { useFaithPage } from "../hooks/useFaithPage";
-import { faithDestinations } from "../lib/destinations";
-import { FaithHome } from "../components/FaithHome";
-import { FaithPanels } from "../components/FaithPanels";
+import { useSearch } from "@tanstack/react-router"
+import { Button } from "@rodkisten/girassol/react"
+import { ArrowLeft } from "lucide-react"
+import { useFaithPage } from "../hooks/useFaithPage"
+import { faithDestinations } from "../lib/destinations"
+import { FaithHome } from "../components/FaithHome"
+import { FaithPanels } from "../components/FaithPanels"
 export function Faith() {
-  const state = useFaithPage();
-  const { view, open, query, rosary } = state;
-  const work = useSearch({ from: "/faith", select: (search) => search.work });
-  const readingBook = view === "library" && Boolean(work);
-  if (readingBook) return <FaithPanels state={state} />;
-  const destinations = faithDestinations(rosary);
+  return <FaithContent />
+}
+export function FaithContent({
+  header,
+}: {
+  header?: import("react").ReactNode
+}) {
+  const state = useFaithPage()
+  const { view, open, query, rosary } = state
+  const work = useSearch({ from: "/faith", select: (search) => search.work })
+  const readingBook = view === "library" && Boolean(work)
+  if (readingBook) return <FaithPanels state={state} />
+  const destinations = faithDestinations(rosary)
   return (
     <section className="mx-auto min-w-0 max-w-2xl space-y-6 pb-8">
       {view === "home" ? (
-        <FaithHome state={state} />
+        <FaithHome state={state} header={header} />
       ) : (
         <>
           <header className="flex items-center gap-3">
@@ -44,5 +51,5 @@ export function Faith() {
         </Button>
       )}
     </section>
-  );
+  )
 }

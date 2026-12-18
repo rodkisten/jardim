@@ -1,51 +1,12 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import "./tooling/pwa-icons.mjs";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { rustrakBuildOptions } from "./tooling/rustrak.config.mjs";
 import { VitePWA } from "vite-plugin-pwa";
-import {
-  collectRadiusTokens,
-  resolveStableTokens,
-} from "./scripts/smooth-corners/tokens.js";
-import { compileSmoothCorners } from "./scripts/lightningcss-smooth-corners.js";
+import { lightningSmoothCornersPlugin } from "./tooling/smooth-corners-plugin";
 import { ocrAssets } from "./tooling/ocr-assets";
-
-function lightningSmoothCornersPlugin(): Plugin {
-  return {
-    name: "vite-lightningcss-smooth-corners",
-    enforce: "post",
-    apply: "build",
-
-    generateBundle(_, bundle) {
-      const sources = Object.entries(bundle).flatMap(([name, asset]) =>
-        name.endsWith(".css") && asset.type === "asset"
-          ? [Buffer.from(asset.source).toString()]
-          : [],
-      );
-      const vars = resolveStableTokens(collectRadiusTokens(sources));
-      for (const [fileName, asset] of Object.entries(bundle)) {
-        if (!fileName.endsWith(".css")) continue;
-        if (asset.type !== "asset") continue;
-
-        const source = Buffer.from(asset.source).toString();
-
-        asset.source = compileSmoothCorners(
-          source,
-          {
-            auto: true,
-            autoMinSize: 3,
-            scale: 2.2,
-            rootFontSize: 16,
-            vars,
-          },
-          fileName,
-        );
-      }
-    },
-  };
-}
 
 const rustrakOptions = rustrakBuildOptions();
 const uploadSourceMaps = Boolean(rustrakOptions);

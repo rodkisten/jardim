@@ -471,3 +471,12 @@ body {
 .jardim-reading-title {
   font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem);
 }
+
+:root[data-area="studio"] {
+  --jardim-brand: #ff782b;
+  --jardim-brand-ink: #241006;
+  --primary: #ff782b;
+  --primary-foreground: #241006;
+  --ring: #ff782b;
+  --g-accent: #ff782b;
+}

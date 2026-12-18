@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DisplayDate } from "../../../components/DisplayDate";
 import type { LocalListening } from "../../../utils/music-insights-local";
 import type { Memory } from "@rodkisten/jardim-contracts";
@@ -19,6 +20,7 @@ export function TimelineMediaStack({
   resolveListening?: (memory: Memory) => LocalListening | undefined;
   previewAlbum?: { artist: string; album: string };
 }) {
+  const [expanded, setExpanded] = useState(false);
   const first = memories[0];
   if (!first) return null;
   const links = timelineMediaLinks(first);
@@ -106,7 +108,7 @@ export function TimelineMediaStack({
           </time>
         ))}
       {stacked && (
-        <details className="group rounded-xl border border-border bg-card px-3 py-2">
+        <details onToggle={event => setExpanded(event.currentTarget.open)} className="group rounded-xl border border-border bg-card px-3 py-2">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
             <Layers className="size-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">
@@ -122,9 +124,16 @@ export function TimelineMediaStack({
               aria-hidden="true"
             />
           </summary>
-          <div className="mt-2 divide-y divide-border">
-            {memories.map((memory) => {
+          <div className="mt-2 space-y-3">
+            {expanded && memories.map((memory) => {
               const track = resolveListening?.(memory);
+              const trackLinks = timelineMediaLinks(memory).filter(href => /\/track\//.test(href));
+              if (trackLinks.length) return (
+                <div key={memory.id} className="space-y-1">
+                  {trackLinks.map(href => <MediaArtworkCard key={href} href={href} title={track?.title ?? memory.title} subtitle={track ? [track.artist, track.album].filter(Boolean).join(" · ") : undefined} ambientIdentity={memory.id + ":" + href} />)}
+                  <time className="block px-2 text-xs text-muted-foreground" dateTime={memory.createdAt}><DisplayDate value={memory.createdAt} /></time>
+                </div>
+              );
               const content = (
                 <>
                   <span className="min-w-0">

@@ -52,11 +52,12 @@ export function ActivityContent({
     presentation.kind === "file" || presentation.kind === "folder"
       ? undefined
       : metadata?.description;
+  const wide = presentation.provider === "YouTube";
   const body = (
     <>
       <ActivityThumbnail
         kind={presentation.kind}
-        wide={presentation.provider === "YouTube"}
+        wide={wide}
         image={metadata?.image}
         imageAsset={metadata?.imageAsset}
         iconAsset={site.metadata?.iconAsset ?? metadata?.iconAsset}
@@ -100,14 +101,16 @@ export function ActivityContent({
       <div className="relative flex min-w-0 items-start gap-2">
         <div
           className={
-            presentation.provider === "YouTube"
-              ? "flex min-w-0 flex-1 flex-col gap-2"
+            wide
+              ? "flex w-full min-w-0 flex-col gap-2"
               : "flex min-w-0 flex-1 items-start gap-3"
           }
         >
           {body}
         </div>
-        <ActivityActions item={item} href={presentation.href} />
+        <div className={wide ? "absolute right-2 top-2 z-10 rounded-lg bg-black/65 text-white backdrop-blur-sm" : "shrink-0"}>
+          <ActivityActions item={item} href={presentation.href} overlay={wide} />
+        </div>
       </div>
     </div>
   );

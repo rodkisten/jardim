@@ -17,7 +17,10 @@ describe("composer cloud scheduler", () => {
       await vi.advanceTimersByTimeAsync(1999);
       expect(run).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
-      expect(run).toHaveBeenCalledWith({ ...snapshot, revision: "b" });
+      expect(run).toHaveBeenCalledWith(
+        { ...snapshot, revision: "b" },
+        expect.any(Function),
+      );
       scheduler.schedule(snapshot);
       scheduler.cancel();
       await vi.advanceTimersByTimeAsync(2000);

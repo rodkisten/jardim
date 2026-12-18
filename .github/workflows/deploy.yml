@@ -77,6 +77,8 @@ jobs:
         env:
           VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
           VITE_APP_RELEASE: ${{ github.sha }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
           RUSTRAK_UPLOAD_SOURCEMAPS: "1"
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -168,9 +170,46 @@ jobs:
           (cd dist/worker-release && sha256sum -c SHA256SUMS)
           pnpm exec wrangler deploy "$PWD/dist/worker-release/worker.js" --config "$PWD/wrangler.jsonc" --no-bundle --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
 
+      - name: Prepare production RSC frontend
+        if: steps.freshness.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tooling/prepare-rsc-release.mjs
+          find apps/web/dist/client -type f -name '*.map' -delete
+          test -z "$(find apps/web/dist/client -type f -name '*.map' -print -quit)"
+
+      - name: Deploy production RSC frontend
+        if: steps.freshness.outputs.skip != 'true'
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler deploy \
+            --config dist/server/wrangler.production.json
+
+      - name: Production frontend smoke
+        if: steps.freshness.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://jardim-frontend.kisten.workers.dev
+          for path in / /timeline /faith /acervo /studio /health /sw.js /manifest.webmanifest; do
+            curl -fsS --retry 5 --retry-all-errors --max-time 30 \
+              "$base$path" -o /dev/null
+            echo "PASS: $path"
+          done
+
       - name: Deployment summary
         if: success() && steps.freshness.outputs.skip != 'true'
+        shell: bash
         run: |
-          echo "### 🚀 Jardim deployed" >> "$GITHUB_STEP_SUMMARY"
-          echo "Production: https://jardim.migos.club" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit: \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Jardim deployed"
+            echo "Production: https://jardim.migos.club"
+            echo "RSC: https://jardim-frontend.kisten.workers.dev"
+            echo "Commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,40 @@
+name: Start RSC Lab Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/rsc-lab]
+    paths:
+      - "experiments/start-lab/**"
+      - ".github/workflows/start-lab-preview.yml"
+permissions:
+  contents: read
+concurrency:
+  group: jardim-start-lab-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/feat/rsc-lab'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/start-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@12.23.0
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: bash smoke.sh
+      - name: Deploy synthetic lab only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing Cloudflare token"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing Cloudflare account"; exit 1; }
+          pnpm exec wrangler deploy --name jardim-start-lab

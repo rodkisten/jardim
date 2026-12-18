@@ -1,62 +1,62 @@
-import { DisplayDate } from "../components/DisplayDate";
-import { createContext, useContext, useEffect, useRef, useId } from "react";
-import { Popover } from "radix-ui";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import type { Memory } from "@rodkisten/jardim-contracts";
-import { hashtagParts } from "../utils/hashtags";
+import { DisplayDate } from "../components/DisplayDate"
+import { createContext, useContext, useEffect, useRef, useId } from "react"
+import { Popover } from "radix-ui"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import type { Memory } from "@rodkisten/jardim-contracts"
+import { hashtagParts } from "../utils/hashtags"
 
 export const HashtagMemories = createContext<ReadonlyMap<
   string,
   Memory[]
-> | null>(null);
+> | null>(null)
 export function HashtagText({ text }: { text: string }) {
-  const memories = useContext(HashtagMemories);
-  if (!memories) return text;
+  const memories = useContext(HashtagMemories)
+  if (!memories) return text
   return hashtagParts(text).map((part, i) =>
     part.tag ? (
       <Hashtag key={i} tag={part.tag} label={part.value} index={memories} />
     ) : (
       part.value
     ),
-  );
+  )
 }
 export function Hashtag({
   tag,
   label,
   index,
 }: {
-  tag: string;
-  label: string;
-  index: ReadonlyMap<string, Memory[]>;
+  tag: string
+  label: string
+  index: ReadonlyMap<string, Memory[]>
 }) {
-  const navigate = useNavigate({ from: "/memories/$id" });
-  const instance = useId();
-  const { hashtag, hashtagInstance } = useSearch({ from: "/memories/$id" });
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const origin = useRef({ x: 0, y: 0 });
-  const held = useRef(false);
+  const navigate = useNavigate({ from: "/memories/$id" })
+  const instance = useId()
+  const { hashtag, hashtagInstance } = useSearch({ from: "/memories/$id" })
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const origin = useRef({ x: 0, y: 0 })
+  const held = useRef(false)
   const clear = () => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const open = hashtag === tag && hashtagInstance === instance;
-  const related = open ? (index.get(tag) ?? []) : [];
-  const explore = () => void navigate({ to: "/search", search: { tag } });
+    clearTimeout(timer.current)
+    timer.current = undefined
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const open = hashtag === tag && hashtagInstance === instance
+  const related = open ? (index.get(tag) ?? []) : []
+  const explore = () => void navigate({ to: "/search", search: { tag } })
   return (
     <Popover.Root
       open={open}
       onOpenChange={(open) => {
         if (!held.current)
           void navigate({
-            search: (old) =>
+            search: (old: Record<string, unknown>) =>
               open
                 ? { ...old, hashtag: tag, hashtagInstance: instance }
                 : old.hashtagInstance === instance
                   ? { ...old, hashtag: undefined, hashtagInstance: undefined }
                   : old,
             replace: true,
-          });
+          })
       }}
     >
       <Popover.Trigger asChild>
@@ -64,14 +64,14 @@ export function Hashtag({
           type="button"
           className="petalas-hashtag rounded-sm font-medium underline decoration-dotted underline-offset-4 focus-visible:outline-2"
           onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            held.current = false;
-            origin.current = { x: event.clientX, y: event.clientY };
-            clear();
+            if (event.button !== 0) return
+            held.current = false
+            origin.current = { x: event.clientX, y: event.clientY }
+            clear()
             timer.current = setTimeout(() => {
-              held.current = true;
-              explore();
-            }, 500);
+              held.current = true
+              explore()
+            }, 500)
           }}
           onPointerMove={(event) => {
             if (
@@ -80,7 +80,7 @@ export function Hashtag({
                 event.clientY - origin.current.y,
               ) > 8
             )
-              clear();
+              clear()
           }}
           onPointerUp={clear}
           onPointerCancel={clear}
@@ -88,8 +88,8 @@ export function Hashtag({
           onContextMenu={(event) => event.preventDefault()}
           onClick={(event) => {
             if (held.current) {
-              event.preventDefault();
-              held.current = false;
+              event.preventDefault()
+              held.current = false
             }
           }}
         >
@@ -144,5 +144,5 @@ export function Hashtag({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
+  )
 }

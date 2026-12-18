@@ -1,4 +1,5 @@
 import { EditableText, EditableNumber, EditableImage } from "../inline-editing";
+import { spotifyMediaRoute } from "../../../utils/cultural-link";
 import { Frame } from "../widget-shared";
 import type { MusicBlockOf } from "./schema";
 
@@ -31,8 +32,8 @@ export function MusicTrackCard({
             </p>
           )}
           {block.track.spotifyUrl && (
-            <a href={block.track.spotifyUrl} target="_blank" rel="noreferrer">
-              Spotify
+            <a href={spotifyMediaRoute(block.track.spotifyUrl)?.path ?? block.track.spotifyUrl}>
+              Explorar mídia
             </a>
           )}
         </div>

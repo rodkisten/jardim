@@ -1,0 +1,12 @@
+{
+  "name": "jardim-start-workspace",
+  "main": "./src/worker.ts",
+  "services": [{ "binding": "JARDIM_BACKEND", "service": "jardim" }],
+  "compatibility_date": "2026-02-05",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+  },
+  "compatibility_flags": ["nodejs_compat"],
+}

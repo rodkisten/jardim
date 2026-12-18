@@ -21,11 +21,10 @@
   transform: scale(0.96);
 }
 .jardim-timeline .timeline-entry {
-  animation: timeline-bloom 350ms var(--timeline-ease) both;
-  animation-delay: calc(var(--timeline-index, 0) * 40ms);
+  animation: none;
 }
 .jardim-timeline .timeline-week {
-  animation: timeline-bloom 250ms var(--timeline-ease) both;
+  animation: none;
 }
 .jardim-timeline .timeline-sheet {
   opacity: 0;
@@ -94,9 +93,7 @@
   transform: translateX(calc(var(--timeline-mode, 0) * (100% + 4px)));
   transition: transform 350ms var(--timeline-ease);
 }
-.jardim-timeline .timeline-week {
-  animation-name: timeline-week-slide;
-}
+
 @keyframes timeline-week-slide {
   from {
     opacity: 0;

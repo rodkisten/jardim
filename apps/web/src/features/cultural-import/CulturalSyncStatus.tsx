@@ -4,6 +4,8 @@ import { Card, CardContent } from "@rodkisten/girassol/react";
 import { culturalLibrary } from "./library";
 import { flushCulturalSync } from "./sync";
 import { pullCulturalLibrary } from "./pull";
+import { fetchCulturalSummary } from "./remote-summary";
+import { useQuery } from "@tanstack/react-query";
 
 export function CulturalSyncStatus() {
   const counts = useLiveQuery(async () => {
@@ -13,6 +15,13 @@ export function CulturalSyncStatus() {
     ]);
     return { pending, synced, total: pending + synced };
   });
+  const remote = useQuery({
+    queryKey: ["cultural-import", "remote-summary"],
+    queryFn: () => fetchCulturalSummary(),
+    staleTime: 15000,
+    refetchInterval: 15000,
+    retry: false,
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function synchronize() {
@@ -20,13 +29,20 @@ export function CulturalSyncStatus() {
     setMessage("");
     try {
       await flushCulturalSync();
-      const pull = () => pullCulturalLibrary(() => true);
+      if (!navigator.onLine) throw new Error("Offline");
+      const pull = () => pullCulturalLibrary(() => true, undefined, (count) => {
+        setMessage(`${count.toLocaleString("pt-BR")} registros recuperados nesta sessão…`);
+      });
       if (navigator.locks)
         await navigator.locks.request("jardim-cloud-auto-cycle", pull);
       else await pull();
-      setMessage(
-        "Ciclo concluído. Registros restantes serão retomados no próximo ciclo.",
-      );
+      const summary = await fetchCulturalSummary();
+      await remote.refetch();
+      const synced = await culturalLibrary.plays.where("syncState").equals("synced").count();
+      const pending = await culturalLibrary.plays.where("syncState").equals("pending").count();
+      setMessage(synced === summary.total && pending === 0
+        ? "Recuperação concluída. Contagens local e remota conferem."
+        : "Ciclo concluído, mas ainda há divergências entre dispositivo e nuvem.");
     } catch {
       setMessage(
         "Sincronização interrompida. Seus registros locais foram preservados.",
@@ -45,7 +61,7 @@ export function CulturalSyncStatus() {
               {(
                 [
                   ["Salvos", counts.total],
-                  ["Na nuvem", counts.synced],
+                  ["Confirmados", counts.synced],
                   ["Pendentes", counts.pending],
                 ] as const
               ).map(([label, value]) => (
@@ -69,6 +85,9 @@ export function CulturalSyncStatus() {
             Carregando biblioteca…
           </p>
         )}
+        <p className="text-sm text-muted-foreground">
+          {remote.isError ? "Contagem remota indisponível" : remote.data ? `${remote.data.total.toLocaleString("pt-BR")} registros na nuvem` : "Consultando nuvem…"}
+        </p>
         <button
           type="button"
           disabled={busy}

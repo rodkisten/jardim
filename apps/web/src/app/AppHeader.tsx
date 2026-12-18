@@ -10,7 +10,9 @@ import {
 } from "lucide-react"
 import { DropdownMenu } from "radix-ui"
 import { ReaderNavigation } from "./ReaderNavigation"
-import { JardimCommand } from "../components/JardimCommand"
+import { lazy } from "react"
+import { BrowserIsland } from "./BrowserIsland"
+const JardimCommand = lazy(() => import("../components/JardimCommand").then(m => ({ default: m.JardimCommand })))
 
 export function AppHeader({
   insights,
@@ -30,7 +32,7 @@ export function AppHeader({
         <Flower2 className="size-5" />
         <span className="jardim-editorial jardim-brand-title">jardim.</span>
       </Link>
-      <JardimCommand />
+      <BrowserIsland><JardimCommand /></BrowserIsland>
       {insights && (
         <Link
           to="/insights"

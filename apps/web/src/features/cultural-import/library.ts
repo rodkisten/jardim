@@ -14,6 +14,7 @@ class CulturalLibrary extends Dexie {
     super("jardim-cultural-library");
     this.version(1).stores({ plays: "id, timestamp, provider, syncState" });
     this.version(2).stores({ checkpoints: "key" });
+    this.version(3).stores({ plays: "id, timestamp, provider, syncState, [provider+uri]" });
   }
 }
 export const culturalLibrary = new CulturalLibrary();
@@ -47,6 +48,11 @@ export async function confirmImport(sessionId: string): Promise<number> {
       },
     );
     offset += batch.length;
+  }
+  // Persist the recovery queue before attempting the cloud commit.
+  if (navigator.onLine) {
+    const { flushCulturalSync } = await import("./sync");
+    await flushCulturalSync().catch(() => undefined);
   }
   return inserted;
 }

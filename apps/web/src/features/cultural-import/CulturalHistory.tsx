@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { DisplayDate } from "../../components/DisplayDate";
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -41,7 +42,7 @@ export function CulturalHistory() {
             <article key={play.id} className="flex items-center gap-3 p-3">
               <CulturalArtwork play={play} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{play.title}</p>
+                {play.provider === "spotify" && /^spotify:track:[A-Za-z0-9]{22}$/.test(play.uri ?? "") ? <Link to="/media/track/$id" params={{ id: play.uri!.split(":")[2] }} className="block truncate text-sm font-medium hover:underline">{play.title}</Link> : <p className="truncate text-sm font-medium">{play.title}</p>}
                 <p className="truncate text-xs text-muted-foreground">
                   {[
                     play.creator,

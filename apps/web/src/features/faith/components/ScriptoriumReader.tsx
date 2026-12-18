@@ -1,28 +1,30 @@
-import { ScriptoriumOriginalPages } from "./ScriptoriumOriginalPages";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useReadingSource } from "./scriptorium-source-context"
+import type { ReadingUnit } from "./scriptorium-source"
+import { ScriptoriumOriginalPages } from "./ScriptoriumOriginalPages"
+import { useState, useRef, useEffect, useMemo } from "react"
 import {
   useReadingViewport,
   readingPercent,
   chapterLabel,
-} from "./scriptorium-viewport";
-import { collectFootnotes } from "./scriptorium-editorial";
-import { useQuery } from "@tanstack/react-query";
+} from "./scriptorium-viewport"
+import { collectFootnotes } from "./scriptorium-editorial"
+import { useQuery } from "@tanstack/react-query"
 import {
   useReadingPreferences,
   useReadingPosition,
-} from "./scriptorium-reading";
-import { ScriptoriumAnnotationPanel } from "./ScriptoriumAnnotationPanel";
-import { ScriptoriumSelection } from "./ScriptoriumSelection";
+} from "./scriptorium-reading"
+import { ScriptoriumAnnotationPanel } from "./ScriptoriumAnnotationPanel"
+import { ScriptoriumSelection } from "./ScriptoriumSelection"
 import {
   ScriptoriumBiblePopover,
   type ScriptureTarget,
-} from "./ScriptoriumBiblePopover";
-import { ScriptoriumOutline } from "./ScriptoriumOutline";
+} from "./ScriptoriumBiblePopover"
+import { ScriptoriumOutline } from "./ScriptoriumOutline"
 import {
   AnnotatedUnit,
   useScriptoriumAnnotations,
-} from "./ScriptoriumAnnotations";
-import { useInfiniteQuery } from "@tanstack/react-query";
+} from "./ScriptoriumAnnotations"
+import { useInfiniteQuery } from "@tanstack/react-query"
 import {
   ArrowLeft,
   BookOpen,
@@ -34,124 +36,100 @@ import {
   Settings2,
   List,
   X,
-} from "lucide-react";
-import "./scriptorium-reader.css";
-import { Button } from "@rodkisten/girassol/react";
+} from "lucide-react"
+import "./scriptorium-reader.css"
+import { Button } from "@rodkisten/girassol/react"
 
-type ReadingUnit = {
-  id: number;
-  reference: string;
-  ordinal: number;
-  body: string;
-};
 export function ScriptoriumReader({
   edition,
   title,
   label,
   onBack,
 }: {
-  edition: string;
-  title?: string;
-  label?: string;
-  onBack?: () => void;
+  edition: string
+  title?: string
+  label?: string
+  onBack?: () => void
 }) {
-  const { preferences, update } = useReadingPreferences();
-  const { immersive, fontSize } = preferences;
-  const [position, setPosition] = useReadingPosition(edition);
-  const [cursor, setCursor] = useState(() => position - 1);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [showAnnotations, setShowAnnotations] = useState(false);
-  const [showTools, setShowTools] = useState(false);
-  const [showPreliminaries, setShowPreliminaries] = useState(false);
-  const editorial = /(?:Gutenberg|CCEL|Une Sacra|Didasteia)/i.test(label ?? "");
-  const [targetUnit, setTargetUnit] = useState<number | null>(null);
-  const reader = useRef<HTMLElement>(null);
-  const nextPage = useRef<HTMLDivElement>(null);
+  const source = useReadingSource()
+  const { preferences, update } = useReadingPreferences()
+  const { immersive, fontSize } = preferences
+  const [position, setPosition] = useReadingPosition(edition)
+  const [cursor, setCursor] = useState(() => position - 1)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [showAnnotations, setShowAnnotations] = useState(false)
+  const [showTools, setShowTools] = useState(false)
+  const [showPreliminaries, setShowPreliminaries] = useState(false)
+  const editorial = /(?:Gutenberg|CCEL|Une Sacra|Didasteia)/i.test(label ?? "")
+  const [targetUnit, setTargetUnit] = useState<number | null>(null)
+  const reader = useRef<HTMLElement>(null)
+  const nextPage = useRef<HTMLDivElement>(null)
   const stats = useQuery({
     queryKey: ["scriptorium", "stats", edition],
-    queryFn: async ({
-      signal,
-    }): Promise<{ total: number; lastOrdinal: number }> => {
-      const response = await fetch(
-        "/faith/scriptorium/stats?" + new URLSearchParams({ edition }),
-        { signal },
-      );
-      if (!response.ok) throw new Error("Progresso indisponível");
-      return response.json();
-    },
-  });
-  const annotations = useScriptoriumAnnotations(edition);
+    queryFn: ({ signal }) => source.stats(edition, signal),
+  })
+  const annotations = useScriptoriumAnnotations(edition)
   const query = useInfiniteQuery({
     queryKey: ["scriptorium", "units", edition, cursor],
     initialPageParam: cursor,
-    queryFn: async ({ signal, pageParam }): Promise<ReadingUnit[]> => {
-      const response = await fetch(
-        "/faith/scriptorium/units?" +
-          new URLSearchParams({
-            edition,
-            after: String(pageParam),
-          }),
-        { signal, credentials: "same-origin" },
-      );
-      if (!response.ok) throw new Error("Leitura indisponível");
-      return (await response.json()).items;
-    },
+    queryFn: ({ signal, pageParam }) =>
+      source.units(edition, pageParam, signal),
     getNextPageParam: (page) =>
       page.length === 100 ? page.at(-1)?.ordinal : undefined,
-  });
-  const units = useMemo(() => query.data?.pages.flat() ?? [], [query.data]);
-  const [fraction, setFraction] = useState(0);
-  const [chapter, setChapter] = useState("");
-  const [scrolled, setScrolled] = useState(false);
-  const [showOutline, setShowOutline] = useState(false);
-  const [scripture, setScripture] = useState<ScriptureTarget | null>(null);
+  })
+  const units = useMemo(() => query.data?.pages.flat() ?? [], [query.data])
+  const [fraction, setFraction] = useState(0)
+  const [chapter, setChapter] = useState("")
+  const [scrolled, setScrolled] = useState(false)
+  const [showOutline, setShowOutline] = useState(false)
+  const [scripture, setScripture] = useState<ScriptureTarget | null>(null)
   const [footnote, setFootnote] = useState<{
-    number: string;
-    text: string;
-  } | null>(null);
-  const percent = readingPercent(position, fraction, stats.data?.lastOrdinal);
+    number: string
+    text: string
+  } | null>(null)
+  const percent = readingPercent(position, fraction, stats.data?.lastOrdinal)
   const notes = useMemo(
     () => collectFootnotes(editorial ? (query.data?.pages.flat() ?? []) : []),
     [editorial, query.data],
-  );
+  )
   useReadingViewport(
     reader,
     query.data,
     fullscreen,
     showPreliminaries,
     (current) => {
-      setPosition(current.ordinal);
-      setFraction(current.fraction);
-      setChapter(chapterLabel(current.reference));
-      setScrolled(current.scrolled);
+      setPosition(current.ordinal)
+      setFraction(current.fraction)
+      setChapter(chapterLabel(current.reference))
+      setScrolled(current.scrolled)
     },
-  );
+  )
   useEffect(() => {
-    if (targetUnit === null || !query.data) return;
-    const element = document.getElementById("scriptorium-unit-" + targetUnit);
-    if (!element) return;
-    element.scrollIntoView({ block: "start" });
-    setTargetUnit(null);
-  }, [targetUnit, query.data]);
+    if (targetUnit === null || !query.data) return
+    const element = document.getElementById("scriptorium-unit-" + targetUnit)
+    if (!element) return
+    element.scrollIntoView({ block: "start" })
+    setTargetUnit(null)
+  }, [targetUnit, query.data])
   useEffect(() => {
-    const node = nextPage.current;
-    if (!node || !query.hasNextPage || query.isFetchingNextPage) return;
+    const node = nextPage.current
+    if (!node || !query.hasNextPage || query.isFetchingNextPage) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting))
-          void query.fetchNextPage();
+          void query.fetchNextPage()
       },
       { root: fullscreen ? reader.current : null, rootMargin: "700px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
   }, [
     query.hasNextPage,
     query.isFetchingNextPage,
     query.fetchNextPage,
     query.data,
     fullscreen,
-  ]);
+  ])
   if (query.isPending)
     return (
       <div className="space-y-3">
@@ -162,7 +140,7 @@ export function ScriptoriumReader({
         )}
         <p role="status">Abrindo obra…</p>
       </div>
-    );
+    )
   if (query.isError && !query.data)
     return (
       <div className="space-y-3">
@@ -173,20 +151,20 @@ export function ScriptoriumReader({
         )}
         <Button onClick={() => void query.refetch()}>Tentar novamente</Button>
       </div>
-    );
+    )
   const firstHeading = editorial
     ? units.findIndex((unit) => /^CAPÍTULO · /.test(unit.reference))
-    : -1;
+    : -1
   const preliminaries =
     firstHeading > 0
       ? units
           .slice(0, firstHeading)
           .filter((unit) => /^Front matter/.test(unit.reference))
-      : [];
+      : []
   const collapseCount =
     cursor === -1 && preliminaries.length === firstHeading
       ? preliminaries.length
-      : 0;
+      : 0
   const renderUnit = (unit: ReadingUnit) => (
     <div
       key={unit.id}
@@ -202,22 +180,22 @@ export function ScriptoriumReader({
         editorial={editorial}
         footnotes={notes}
         onScripture={(target) => {
-          setShowTools(false);
-          setShowOutline(false);
-          setShowAnnotations(false);
-          setFootnote(null);
-          setScripture(target);
+          setShowTools(false)
+          setShowOutline(false)
+          setShowAnnotations(false)
+          setFootnote(null)
+          setScripture(target)
         }}
         onFootnote={(note) => {
-          setShowTools(false);
-          setShowOutline(false);
-          setShowAnnotations(false);
-          setScripture(null);
-          setFootnote(note);
+          setShowTools(false)
+          setShowOutline(false)
+          setShowAnnotations(false)
+          setScripture(null)
+          setFootnote(note)
         }}
       />
     </div>
-  );
+  )
   return (
     <section
       ref={reader}
@@ -260,10 +238,10 @@ export function ScriptoriumReader({
             aria-label="Sumário"
             aria-expanded={showOutline}
             onClick={() => {
-              setShowOutline(!showOutline);
-              setShowTools(false);
-              setShowAnnotations(false);
-              setFootnote(null);
+              setShowOutline(!showOutline)
+              setShowTools(false)
+              setShowAnnotations(false)
+              setFootnote(null)
             }}
           >
             <List className="size-5" />
@@ -273,10 +251,10 @@ export function ScriptoriumReader({
             aria-label="Preferências de leitura"
             aria-expanded={showTools}
             onClick={() => {
-              setShowTools(!showTools);
-              setShowOutline(false);
-              setShowAnnotations(false);
-              setFootnote(null);
+              setShowTools(!showTools)
+              setShowOutline(false)
+              setShowAnnotations(false)
+              setFootnote(null)
             }}
           >
             <Settings2 className="size-5" />
@@ -326,10 +304,10 @@ export function ScriptoriumReader({
                 variant="ghost"
                 aria-label="Fechar painel"
                 onClick={() => {
-                  setShowTools(false);
-                  setShowOutline(false);
-                  setShowAnnotations(false);
-                  setFootnote(null);
+                  setShowTools(false)
+                  setShowOutline(false)
+                  setShowAnnotations(false)
+                  setFootnote(null)
                 }}
               >
                 <X className="size-4" />
@@ -347,16 +325,16 @@ export function ScriptoriumReader({
                   onDelete={(id) => annotations.mutation.mutate(id)}
                   deleting={annotations.mutation.isPending}
                   onNavigate={(id, ordinal) => {
-                    setShowAnnotations(false);
-                    setShowTools(false);
-                    setShowPreliminaries(true);
-                    setTargetUnit(id);
+                    setShowAnnotations(false)
+                    setShowTools(false)
+                    setShowPreliminaries(true)
+                    setTargetUnit(id)
                     if (
                       !units.some((unit) => unit.id === id) &&
                       ordinal != null
                     ) {
-                      setPosition(ordinal);
-                      setCursor(ordinal - 1);
+                      setPosition(ordinal)
+                      setCursor(ordinal - 1)
                     }
                   }}
                 />
@@ -369,15 +347,15 @@ export function ScriptoriumReader({
                 expanded
                 currentOrdinal={position}
                 onChoose={(ordinal) => {
-                  setShowOutline(false);
-                  setPosition(ordinal);
-                  const unit = units.find((item) => item.ordinal === ordinal);
+                  setShowOutline(false)
+                  setPosition(ordinal)
+                  const unit = units.find((item) => item.ordinal === ordinal)
                   if (unit) {
-                    setShowPreliminaries(true);
-                    setTargetUnit(unit.id);
+                    setShowPreliminaries(true)
+                    setTargetUnit(unit.id)
                   } else {
-                    setCursor(ordinal - 1);
-                    reader.current?.scrollIntoView({ block: "start" });
+                    setCursor(ordinal - 1)
+                    reader.current?.scrollIntoView({ block: "start" })
                   }
                 }}
               />
@@ -416,8 +394,8 @@ export function ScriptoriumReader({
                   <Button
                     variant="ghost"
                     onClick={() => {
-                      setShowTools(false);
-                      setShowAnnotations(true);
+                      setShowTools(false)
+                      setShowAnnotations(true)
                     }}
                   >
                     Minhas anotações ({annotations.query.data?.length ?? 0})
@@ -499,8 +477,8 @@ export function ScriptoriumReader({
         <Button
           variant="outline"
           onClick={() => {
-            setPosition(0);
-            setCursor(-1);
+            setPosition(0)
+            setCursor(-1)
           }}
         >
           Voltar ao início
@@ -561,5 +539,5 @@ export function ScriptoriumReader({
         <p role="alert">Não foi possível carregar a próxima página.</p>
       )}
     </section>
-  );
+  )
 }

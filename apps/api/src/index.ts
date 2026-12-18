@@ -527,6 +527,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const session = token
     ? await findSession(env.DB, await hash(token), Date.now())
     : null;
+  if (path === "/v2/auth/session" && request.method === "GET") {
+    return Response.json(
+      { authenticated: Boolean(session) },
+      { status: session ? 200 : 401, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } },
+    );
+  }
   if (!session)
     return path.startsWith("/v1/") ||
       path.startsWith("/v2/") ||

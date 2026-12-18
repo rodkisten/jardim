@@ -1,21 +1,22 @@
-import { measureAsync } from "../app/observability/performance";
-import { db } from "../utils/db";
-import { liveQuery } from "dexie";
-import { useSyncExternalStore } from "react";
-import type { Memory } from "@rodkisten/jardim-contracts";
+import { measureAsync } from "../app/observability/performance"
+import { db } from "../utils/db"
+import { liveQuery } from "dexie"
+import { useSyncExternalStore } from "react"
+import type { Memory } from "@rodkisten/jardim-contracts"
 
-type State = { memories: Memory[]; loading: boolean; error: string | null };
-let snapshot: State = { memories: [], loading: true, error: null };
-const listeners = new Set<() => void>();
-let subscription: { unsubscribe(): void } | undefined;
+type State = { memories: Memory[]; loading: boolean; error: string | null }
+const serverSnapshot: State = { memories: [], loading: true, error: null }
+let snapshot: State = serverSnapshot
+const listeners = new Set<() => void>()
+let subscription: { unsubscribe(): void } | undefined
 
 function publish(next: State) {
-  snapshot = next;
-  listeners.forEach((listener) => listener());
+  snapshot = next
+  listeners.forEach((listener) => listener())
 }
 
 function subscribe(listener: () => void) {
-  listeners.add(listener);
+  listeners.add(listener)
   subscription ??= liveQuery(() =>
     measureAsync("dexie.query", () =>
       db.memories.orderBy("createdAt").reverse().toArray(),
@@ -31,20 +32,20 @@ function subscribe(listener: () => void) {
             ? error.message
             : "Não foi possível abrir suas memórias.",
       }),
-  });
+  })
   return () => {
-    listeners.delete(listener);
+    listeners.delete(listener)
     if (!listeners.size) {
-      subscription?.unsubscribe();
-      subscription = undefined;
+      subscription?.unsubscribe()
+      subscription = undefined
     }
-  };
+  }
 }
 
 function getSnapshot() {
-  return snapshot;
+  return snapshot
 }
 
 export function useMemories() {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, () => serverSnapshot)
 }

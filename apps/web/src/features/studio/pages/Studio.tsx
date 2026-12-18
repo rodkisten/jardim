@@ -1,3 +1,4 @@
+import { GardenPageHeader } from "@rodkisten/girassol/react"
 import { useEffect, useState } from "react"
 import { LayoutGroup, motion, useReducedMotion } from "motion/react"
 import { Link } from "@tanstack/react-router"
@@ -93,15 +94,12 @@ export function Studio() {
   return (
     <LayoutGroup id="studio">
       <section className="mx-auto max-w-2xl space-y-6 pb-24">
-        <header className="space-y-2">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
-            Jardim / Studio
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Estúdio.</h1>
-          <p className="text-sm text-muted-foreground">
-            Um lugar para guardar sua voz.
-          </p>
-        </header>
+        <GardenPageHeader
+          title="Estúdio"
+          category="Voz e memória"
+          description="Um lugar para guardar sua voz."
+          accent="#ff782b"
+        />
         <div className="relative space-y-4 overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2 text-primary">
             <AudioLines className="size-5" />

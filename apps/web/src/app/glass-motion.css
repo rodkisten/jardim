@@ -1,0 +1,28 @@
+/* Named keyframes for Radix presence animations. All layout stays in Tailwind. */
+@keyframes jardim-glass-open {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.76, 0.62);
+    filter: blur(5px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.025, 1.035);
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes jardim-glass-close {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.82, 0.72);
+  }
+}

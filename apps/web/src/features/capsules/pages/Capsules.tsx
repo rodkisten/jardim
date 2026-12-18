@@ -1,6 +1,7 @@
-import { Button, Card, CardContent, Input } from "@rodkisten/girassol/react";
-import { MemoryList } from "../../../features/timeline/components/MemoryList";
-import { useCapsulesPage } from "../hooks/useCapsulesPage";
+import { GardenPageHeader } from "@rodkisten/girassol/react"
+import { Button, Card, CardContent, Input } from "@rodkisten/girassol/react"
+import { MemoryList } from "../../../features/timeline/components/MemoryList"
+import { useCapsulesPage } from "../hooks/useCapsulesPage"
 export function Capsules() {
   const {
     state,
@@ -13,10 +14,14 @@ export function Capsules() {
     setSelected,
     memories,
     create,
-  } = useCapsulesPage();
+  } = useCapsulesPage()
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Cápsulas</h1>
+      <GardenPageHeader
+        title="Cápsulas"
+        category="Memórias do tempo"
+        description="Guarde um pedaço de cada era."
+      />
       <Card>
         <CardContent className="space-y-3">
           <label className="block text-sm">
@@ -74,5 +79,5 @@ export function Capsules() {
         </div>
       )}
     </section>
-  );
+  )
 }

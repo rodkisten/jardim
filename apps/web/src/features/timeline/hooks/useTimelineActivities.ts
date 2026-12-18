@@ -1,16 +1,17 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { fetchActivityArchive } from "../../activity/lib/api";
+import { useContext, useMemo } from "react";
+import { TimelineActivityContext } from "./activity-source-context";
 import type { Source } from "../../activity/lib/types";
-import { isPreview } from "../../../utils/preview";
+
 
 function useSource(source: Source, enabled: boolean) {
+  const transport = useContext(TimelineActivityContext);
   return useInfiniteQuery({
-    queryKey: ["timeline", "activity", source],
+    queryKey: ["timeline", "activity", transport.key, source],
     initialPageParam: "",
-    queryFn: ({ pageParam }) => fetchActivityArchive({ source }, pageParam),
+    queryFn: ({ pageParam, signal }) => transport.page(source, pageParam, signal),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    enabled: enabled && !isPreview,
+    enabled: enabled && transport.enabled,
     retry: 1,
   });
 }

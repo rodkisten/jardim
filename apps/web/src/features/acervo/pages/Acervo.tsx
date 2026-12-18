@@ -1,17 +1,11 @@
-import { SurfacePanels } from "../../../components/SurfacePanels";
-import { CultureDiscovery } from "../components/CultureDiscovery";
-import { Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Film,
-  Headphones,
-  Music,
-  Palette,
-  ArrowUpRight,
-} from "lucide-react";
-import { DimensionNotes } from "../../faith/components/DimensionNotes";
-import { useMemories } from "../../../hooks/useMemories";
-import { MemoryList } from "../../../features/timeline/components/MemoryList";
+import { GardenPageHeader } from "@rodkisten/girassol/react"
+import { SurfacePanels } from "../../../components/SurfacePanels"
+import { CultureDiscovery } from "../components/CultureDiscovery"
+import { Link } from "@tanstack/react-router"
+import { ArrowUpRight } from "lucide-react"
+import { DimensionNotes } from "../../faith/components/DimensionNotes"
+import { useMemories } from "../../../hooks/useMemories"
+import { MemoryList } from "../../../features/timeline/components/MemoryList"
 
 const kinds = [
   "filme",
@@ -22,28 +16,28 @@ const kinds = [
   "arte",
   "artigo",
   "vídeo",
-] as const;
+] as const
 export function Acervo() {
-  const state = useMemories();
+  return <AcervoContent />
+}
+export function AcervoContent({
+  header,
+}: {
+  header?: import("react").ReactNode
+}) {
+  const state = useMemories()
   const imported = state.memories.filter(
     (m) => m.tags.includes("spotify") && !m.tags.includes("cultura"),
-  );
+  )
   return (
     <div className="space-y-6">
-      <section className="jardim-section-hero" data-tone="culture">
-        <p className="jardim-eyebrow">Cultura e descobertas</p>
-        <h1 className="jardim-editorial text-4xl">Acervo</h1>
-        <p className="text-sm text-muted-foreground">
-          Uma coleção daquilo que despertou sua curiosidade.
-        </p>
-        <div className="flex gap-4" aria-hidden="true">
-          <Film />
-          <BookOpen />
-          <Music />
-          <Headphones />
-          <Palette />
-        </div>
-      </section>
+      {header ?? (
+        <GardenPageHeader
+          title="Acervo"
+          category="Cultura e descobertas"
+          description="Uma coleção daquilo que despertou sua curiosidade."
+        />
+      )}
       <SurfacePanels
         surface="acervo"
         labels={{
@@ -81,5 +75,5 @@ export function Acervo() {
         }}
       />
     </div>
-  );
+  )
 }

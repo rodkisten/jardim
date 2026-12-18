@@ -22,12 +22,15 @@ const cursorKey = "server-sequence";
 
 export async function pullCulturalLibrary(
   allowed: () => boolean,
+  track?: string,
+  onProgress?: (count: number) => void,
 ): Promise<number> {
   let count = 0;
-  let after = (await culturalLibrary.checkpoints.get(cursorKey))?.cursor ?? 0;
-  for (let i = 0; i < 10 && allowed() && navigator.onLine; i++) {
+  const key = track ? "track:" + track : cursorKey;
+  let after = (await culturalLibrary.checkpoints.get(key))?.cursor ?? 0;
+  for (let i = 0; i < (track ? 100 : onProgress ? Infinity : 10) && allowed() && navigator.onLine; i++) {
     const response = await fetch(
-      "/v2/cultural-import?" + new URLSearchParams({ after: String(after) }),
+      "/v2/cultural-import?" + new URLSearchParams({ after: String(after), ...(track ? { track } : {}) }),
       {
         credentials: "same-origin",
         cache: "no-store",
@@ -42,6 +45,7 @@ export async function pullCulturalLibrary(
       (result.hasMore && !result.records.length)
     )
       throw new Error("Invalid cultural cursor");
+    if (track && result.records.some(row => row.provider !== "spotify" || row.uri !== "spotify:track:" + track)) throw new Error("Backend does not support track filtering");
     if (!allowed()) break;
     await culturalLibrary.transaction(
       "rw",
@@ -54,15 +58,19 @@ export async function pullCulturalLibrary(
             syncState: "synced" as const,
           })),
         );
+        const current = await culturalLibrary.checkpoints.get(key);
         await culturalLibrary.checkpoints.put({
-          key: cursorKey,
-          cursor: result.cursor,
+          key,
+          cursor: Math.max(current?.cursor ?? 0, result.cursor),
         });
       },
     );
     count += result.records.length;
+    onProgress?.(count);
     after = result.cursor;
-    if (!result.hasMore) break;
+    if (!result.hasMore) return count;
+    if (track && i === 99) throw new Error("Track history incomplete");
   }
+  if (onProgress) throw new Error("Cultural recovery interrupted");
   return count;
 }

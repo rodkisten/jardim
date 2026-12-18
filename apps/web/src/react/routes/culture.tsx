@@ -4,15 +4,27 @@ import {
   lazyRouteComponent,
   type AnyRootRoute,
 } from "@tanstack/react-router";
-export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
+export function cultureRoutes<T extends AnyRootRoute>(
+  parent: T,
+  options: {
+    clientOnly?: boolean;
+    faithComponent?: import("@tanstack/react-router").RouteComponent;
+    acervoComponent?: import("@tanstack/react-router").RouteComponent;
+  } = {},
+) {
   const faith = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly && !options.faithComponent
+      ? { ssr: false as const }
+      : {}),
     path: "/faith",
     validateSearch: validateFaithSearch,
-    component: lazyRouteComponent(
-      () => import("../../features/faith/pages/Faith"),
-      "Faith",
-    ),
+    component:
+      options.faithComponent ??
+      lazyRouteComponent(
+        () => import("../../features/faith/pages/Faith"),
+        "Faith",
+      ),
   });
   const bibleSearch = (
     search: Record<string, unknown>,
@@ -29,38 +41,48 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   );
   const bible = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia",
     validateSearch: bibleSearch,
     component: bibleComponent,
   });
   const bibleBook = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book",
     validateSearch: bibleSearch,
     component: bibleComponent,
   });
   const bibleChapter = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book/$chapter",
     validateSearch: bibleSearch,
     component: bibleComponent,
   });
   const bibleVerse = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/fe/biblia/$book/$chapter/$verses",
     validateSearch: bibleSearch,
     component: bibleComponent,
   });
   const acervo = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly && !options.acervoComponent
+      ? { ssr: false as const }
+      : {}),
     path: "/acervo",
-    component: lazyRouteComponent(
-      () => import("../../features/acervo/pages/Acervo"),
-      "Acervo",
-    ),
+    component:
+      options.acervoComponent ??
+      lazyRouteComponent(
+        () => import("../../features/acervo/pages/Acervo"),
+        "Acervo",
+      ),
   });
   const astro = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/astro",
     validateSearch: (
       search: Record<string, unknown>,
@@ -175,6 +197,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const herbarium = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/herbarium",
     validateSearch: (
       search: Record<string, unknown>,
@@ -190,6 +213,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const mood = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/mood",
     validateSearch: (
       search: Record<string, unknown>,
@@ -211,6 +235,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
   });
   const insights = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/insights",
     validateSearch: (
       search: Record<string, unknown>,
@@ -323,6 +348,7 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
 
   const track = createRoute({
     getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/media/track/$id",
     loader: ({ params, abortController }) =>
       import("../../features/media/track-data").then(({ loadTrack }) =>
@@ -334,8 +360,23 @@ export function cultureRoutes<T extends AnyRootRoute>(parent: T) {
     ),
   });
 
+  const spotifyMedia = createRoute({
+    getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
+    path: "/media/$kind/$id",
+    loader: ({ params, abortController }) =>
+      import("../../features/media/spotify-media-data").then(({ loadSpotifyMedia }) =>
+        loadSpotifyMedia(params.kind, params.id, abortController.signal),
+      ),
+    component: lazyRouteComponent(
+      () => import("../../features/media/SpotifyMediaDetail"),
+      "SpotifyMediaDetail",
+    ),
+  });
+
   return [
     track,
+    spotifyMedia,
     faith,
     bible,
     bibleBook,

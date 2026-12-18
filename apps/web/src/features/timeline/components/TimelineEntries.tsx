@@ -1,7 +1,7 @@
 import { ActivityStack } from "../../activity/components/ActivityStack";
 import { activityStackKey } from "../../activity/lib/stack-key";
 import { TimelineMotion } from "../../../components/TimelineMotion";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { fetchSpotifyTrack } from "../../../utils/music-providers";
 import { loadLink } from "../../../utils/link-cache";
@@ -87,6 +87,9 @@ export function TimelineEntries({
     import("../../activity/lib/types").ActivityRecord
   >;
 }) {
+  const trackUrls = memories.flatMap(timelineMediaLinks).filter(href => href.startsWith("https://open.spotify.com/track/"));
+  const trackSignature = JSON.stringify([...new Set(trackUrls)].sort());
+  const urls = useMemo(() => JSON.parse(trackSignature) as string[], [trackSignature]);
   const listening = useLiveQuery(async () => {
     const ids = [
       ...new Set(
@@ -104,19 +107,12 @@ export function TimelineEntries({
       grouped.set(row.trackId, list);
     }
     return grouped;
-  }, [memories]);
-  const [albums, setAlbums] = useState<
-    Map<string, { artist: string; album: string }>
-  >(new Map());
+  }, [trackSignature]);
+  const [albumResult, setAlbumResult] = useState<{ signature: string; albums: Map<string, { artist: string; album: string }> }>();
+  const albums = albumResult?.albums ?? new Map<string, { artist: string; album: string }>();
   useEffect(() => {
     const controller = new AbortController();
-    const urls = [
-      ...new Set(
-        memories
-          .flatMap(timelineMediaLinks)
-          .filter((href) => href.startsWith("https://open.spotify.com/track/")),
-      ),
-    ];
+
     void (async () => {
       const found = new Map<string, { artist: string; album: string }>();
       for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
@@ -140,11 +136,13 @@ export function TimelineEntries({
             if (album) found.set(href, album);
           }),
         );
-        if (!controller.signal.aborted) setAlbums(new Map(found));
       }
-    })().catch(() => {});
+      if (!controller.signal.aborted) setAlbumResult({ signature: trackSignature, albums: found });
+    })().catch(() => {
+      if (!controller.signal.aborted) setAlbumResult({ signature: trackSignature, albums: new Map() });
+    });
     return () => controller.abort();
-  }, [memories]);
+  }, [urls, trackSignature]);
   const resolveListening = (memory: Memory) => {
     const href = timelineMediaLinks(memory).find((link) =>
       link.includes("/track/"),
@@ -165,6 +163,9 @@ export function TimelineEntries({
         : best;
     }, undefined);
   };
+  if (urls.length && (!listening || albumResult?.signature !== trackSignature)) {
+    return <div aria-busy="true" aria-label="Agrupando reproduções" className="space-y-2">{Array.from({ length: 2 }, (_, index) => <div key={index} className="h-24 rounded-xl border border-border bg-muted/30" />)}</div>;
+  }
   return (
     <div
       className={
@@ -186,13 +187,12 @@ export function TimelineEntries({
           return resolveStackKey(memory, resolveListening, albums);
         },
         (memory) => memory.createdAt,
-      ).map((stack, index) => {
+      ).map((stack) => {
         const memory = stack[0]!;
         return (
           <TimelineMotion
             key={memory.id}
             data-timeline-id={memory.id}
-            style={{ "--timeline-index": Math.min(index, 5) } as CSSProperties}
             className={entryClass(memory, mode)}
           >
             {activities?.has(memory.id) ? (
