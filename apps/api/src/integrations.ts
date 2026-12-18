@@ -532,6 +532,19 @@ export async function searchTmdb(
 
 const SPOTIFY_CACHE_TTL = 24 * 60 * 60 * 1000;
 const SPOTIFY_CACHE_MAX_AGE = 7 * SPOTIFY_CACHE_TTL;
+const spotifyInflight = new Map<string, Promise<object>>();
+
+async function coalesceSpotify(key: string, load: () => Promise<object>) {
+  const existing = spotifyInflight.get(key);
+  if (existing) return existing;
+  const pending = Promise.resolve().then(load);
+  spotifyInflight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    if (spotifyInflight.get(key) === pending) spotifyInflight.delete(key);
+  }
+}
 
 async function cachedSpotifyMetadata(
   env: IntegrationEnv,
@@ -562,7 +575,7 @@ async function cachedSpotifyMetadata(
   }
   let payload: object;
   try {
-    payload = await load();
+    payload = await coalesceSpotify(cacheKey, load);
   } catch (error) {
     if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
       return respond(previous, "STALE");
@@ -669,5 +682,31 @@ export async function spotifyAlbumMetadata(
     tracks,
     complete: tracks.length === album.total_tracks,
   };
+  });
+}
+
+export async function spotifyArtistMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const id = url.searchParams.get("id") ?? "";
+  if (!/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Artista inválido" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "artist:" + id, async () => {
+    const token = await spotifyAccess(await configuredEnv(env), fetcher);
+    const headers = { Authorization: "Bearer " + token };
+    const artist = z.object({
+      id: z.string(),
+      name: z.string(),
+      genres: z.array(z.string()).optional(),
+      images: z.array(z.object({ url: z.string().url() })),
+    }).parse(await externalJson(
+      "https://api.spotify.com/v1/artists/" + id,
+      { headers },
+      fetcher,
+    ));
+    if (artist.id !== id) throw Error("Spotify identity mismatch");
+    return artist;
   });
 }
