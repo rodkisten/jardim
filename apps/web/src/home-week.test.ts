@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { homeWeek } from "../../web/src/features/home/components/HomeWeek"
+import { homeWeek } from "./features/home/components/HomeWeek"
 
 describe("Home editorial calendar", () => {
   it("uses the Jardim timezone before local midnight", () => {

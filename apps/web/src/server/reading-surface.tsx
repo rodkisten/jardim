@@ -1,5 +1,5 @@
-import { readingModel } from "../../../web/src/features/faith/components/scriptorium-reading-model"
-import type { ReadingUnit } from "../../../web/src/features/faith/components/scriptorium-source"
+import { readingModel } from "../features/faith/components/scriptorium-reading-model"
+import type { ReadingUnit } from "../features/faith/components/scriptorium-source"
 
 // Read-only surface; the existing interactive reader owns selection and annotations.
 export function ReadingSurface({ units }: { units: ReadingUnit[] }) {

@@ -10,7 +10,7 @@ import tailwind from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("../web/src", import.meta.url)) },
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     dedupe: [
       "react",
       "react-dom",

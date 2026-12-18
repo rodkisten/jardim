@@ -2,13 +2,13 @@ import { lazy } from "react"
 import { createClientOnlyFn, createServerFn } from "@tanstack/react-start"
 import { renderServerComponent } from "@tanstack/react-start/rsc"
 import { useQuery } from "@tanstack/react-query"
-import { BrowserIsland } from "../../web/src/app/BrowserIsland"
-import { HomeHeroSurface } from "../../web/src/features/home/components/HomeHeroSurface"
-import { HomeWeek, homeWeek } from "../../web/src/features/home/components/HomeWeek"
-import { homeAmbientClass, homeAmbientStyle } from "../../web/src/features/home/components/home-ambient"
+import { BrowserIsland } from "./app/BrowserIsland"
+import { HomeHeroSurface } from "./features/home/components/HomeHeroSurface"
+import { HomeWeek, homeWeek } from "./features/home/components/HomeWeek"
+import { homeAmbientClass, homeAmbientStyle } from "./features/home/components/home-ambient"
 import { Link } from "@tanstack/react-router"
-import { HomeDimensions, dimensions, DimensionContent } from "../../web/src/features/home/components/HomeDimensions"
-const Home = lazy(createClientOnlyFn(() => import("../../web/src/features/home/pages/Home").then(m => ({ default: m.Home }))));
+import { HomeDimensions, dimensions, DimensionContent } from "./features/home/components/HomeDimensions"
+const Home = lazy(createClientOnlyFn(() => import("./features/home/pages/Home").then(m => ({ default: m.Home }))));
 
 const getHomeHeading = createServerFn({ method: "GET" }).handler(async () => {
   const Heading = await renderServerComponent(<HomeHeroSurface now={new Date()} headingOnly />)

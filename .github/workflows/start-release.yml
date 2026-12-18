@@ -45,25 +45,25 @@ jobs:
       - name: RSC regression tests
         run: |
           pnpm exec vitest run \
-            --config apps/start/vitest.config.ts
+            --config apps/web/vitest.config.ts
 
       - name: RSC typecheck
-        working-directory: apps/start
+        working-directory: apps/web
         run: pnpm rsc:typecheck
 
       - name: RSC build
-        working-directory: apps/start
+        working-directory: apps/web
         env:
           VITE_APP_RELEASE: ${{ github.sha }}
           VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
         run: pnpm rsc:build
 
       - name: Smoke and upload budget
-        working-directory: apps/start
+        working-directory: apps/web
         run: bash smoke.sh
 
       - name: Validate release topology
-        working-directory: apps/start
+        working-directory: apps/web
         run: |
           jq -e '
             any(
@@ -75,7 +75,7 @@ jobs:
           ' dist/server/wrangler.json
 
       - name: Deploy release candidate
-        working-directory: apps/start
+        working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -90,7 +90,7 @@ jobs:
             2>&1 | tee release.log
 
       - name: Release summary
-        working-directory: apps/start
+        working-directory: apps/web
         run: |
           {
             echo "## Jardim RSC Release"

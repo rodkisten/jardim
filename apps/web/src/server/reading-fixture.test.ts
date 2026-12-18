@@ -3,8 +3,8 @@ import { createReadingTransport } from "./reading-transport"
 import {
   fetchReadingUnits,
   fetchReadingStats,
-} from "../../../web/src/features/faith/components/scriptorium-source"
-import { readingModel } from "../../../web/src/features/faith/components/scriptorium-reading-model"
+} from "../features/faith/components/scriptorium-source"
+import { readingModel } from "../features/faith/components/scriptorium-reading-model"
 
 describe("isolated reading contract", () => {
   const cookie = "__Host-jardim=" + "a".repeat(64)

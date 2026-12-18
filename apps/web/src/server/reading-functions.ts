@@ -5,7 +5,7 @@ import { z } from "zod"
 import {
   fetchReadingUnits,
   fetchReadingStats,
-} from "../../../web/src/features/faith/components/scriptorium-source"
+} from "../features/faith/components/scriptorium-source"
 import { privateRequest } from "./private-request"
 import { inspectBackendSession } from "./backend-session"
 import { createReadingTransport } from "./reading-transport"

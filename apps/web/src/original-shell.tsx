@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react"
 const Shell = lazy(() =>
-  import("../../web/src/app/Shell").then((m) => ({ default: m.Shell })),
+  import("./app/Shell").then((m) => ({ default: m.Shell })),
 )
 class ShellBoundary extends Component<
   { children: ReactNode; pathname: string },
@@ -66,8 +66,8 @@ export function OriginalShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true
     Promise.all([
-      import("../../web/src/hooks/useTheme"),
-      import("../../web/src/hooks/useAccent"),
+      import("./hooks/useTheme"),
+      import("./hooks/useAccent"),
     ])
       .then(([theme, accent]) => {
         if (!active) return

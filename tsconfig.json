@@ -28,6 +28,6 @@
     "apps/web/src/hooks",
     "apps/web/src/utils",
     "packages/girassol/src/react",
-    "apps/start"
+    "apps/web"
   ]
 }

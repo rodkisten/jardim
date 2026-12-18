@@ -1,4 +1,4 @@
-import type { ReadingSource } from "../../web/src/features/faith/components/scriptorium-source-context"
+import type { ReadingSource } from "./features/faith/components/scriptorium-source-context"
 import { getReadingUnits, getReadingStats } from "./server/reading-functions"
 
 export const startReadingSource: ReadingSource = {

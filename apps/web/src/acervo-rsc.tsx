@@ -1,11 +1,11 @@
-import { BrowserIsland } from "../../web/src/app/BrowserIsland";
+import { BrowserIsland } from "./app/BrowserIsland";
 import { createClientOnlyFn, createServerFn } from "@tanstack/react-start";
 import { renderServerComponent } from "@tanstack/react-start/rsc";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { GardenPageHeader } from "@rodkisten/girassol/react";
 const Acervo = lazy(createClientOnlyFn(() =>
-  import("../../web/src/features/acervo/pages/Acervo").then((m) => ({
+  import("./features/acervo/pages/Acervo").then((m) => ({
     default: m.AcervoContent,
   }))));
 const getHeader = createServerFn({ method: "GET" }).handler(async () => ({

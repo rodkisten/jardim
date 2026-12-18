@@ -140,7 +140,7 @@ jobs:
         if: env.PR == '106'
         run: |
           set -euo pipefail
-          cd apps/start
+          cd apps/web
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
           const config = readFileSync('wrangler.jsonc', 'utf8');

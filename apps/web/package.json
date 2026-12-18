@@ -5,9 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "vite build --config ../../vite.config.ts",
-    "dev": "vite --config ../../vite.config.ts --host 0.0.0.0",
+    "dev": "vite --host 0.0.0.0",
     "dev:react": "vite --config ../../vite.config.ts --host 0.0.0.0",
-    "build:react": "vite build --config ../../vite.config.ts"
+    "build:react": "vite build --config ../../vite.config.ts",
+    "rsc:dev": "vite",
+    "rsc:build": "vite build",
+    "rsc:typecheck": "tsc --noEmit",
+    "rsc:preview": "vite preview",
+    "build:legacy": "vite build --config ../../vite.config.ts",
+    "dev:legacy": "vite --config ../../vite.config.ts --host 0.0.0.0"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -26,6 +32,8 @@
     "@fontsource-variable/inter": "5.3.0",
     "@lezer/highlight": "^1.2.1",
     "@posthog/react": "^1.11.3",
+    "@radix-ui/react-dropdown-menu": "^2.1.16",
+    "@radix-ui/react-slot": "^1.2.0",
     "@rodkisten/girassol": "workspace:*",
     "@rodkisten/jardim-cards": "workspace:*",
     "@rodkisten/jardim-contracts": "workspace:*",
@@ -35,6 +43,7 @@
     "@tailwindcss/typography": "0.5.20",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
     "@tanstack/react-virtual": "3.14.28",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/por": "1.0.0",
@@ -74,9 +83,9 @@
     "photoswipe": "5.4.4",
     "posthog-js": "^1.455.4",
     "radix-ui": "1.8.1",
-    "react": "^19.0.0",
+    "react": "19.3.1",
     "react-day-picker": "10.0.2",
-    "react-dom": "^19.0.0",
+    "react-dom": "19.3.1",
     "react-force-graph-2d": "1.29.2",
     "rehype-sanitize": "6.0.0",
     "rehype-stringify": "10.0.1",
@@ -99,11 +108,18 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.23.1",
     "@tailwindcss/vite": "^4.1.0",
     "@types/hast": "^3.0.5",
     "@types/katex": "^0.16.7",
+    "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "tailwindcss": "^4.1.0"
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "tailwindcss": "^4.1.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "wrangler": "4.63.0"
   }
 }

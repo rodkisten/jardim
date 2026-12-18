@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { ActivityPageData } from "../../../web/src/features/activity/lib/types"
+import type { ActivityPageData } from "../features/activity/lib/types"
 
 export const activityInput = z.object({
   source: z.enum(["google_my_activity", "youtube_history", "imdb", "netflix"]),

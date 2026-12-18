@@ -4,14 +4,14 @@ import {
   Outlet,
   Scripts,
   useRouterState,
-} from "@tanstack/react-router"
-import "@fontsource-variable/inter"
-import "@fontsource-variable/fraunces"
-import "../app.css"
-import { areaForPath } from "../../../web/src/utils/area-theme"
-import { OriginalShell } from "../original-shell"
+} from "@tanstack/react-router";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/fraunces";
+import "../app.css";
+import { areaForPath } from "../utils/area-theme";
+import { OriginalShell } from "../original-shell";
 export const Route = createRootRouteWithContext<{
-  queryClient: import("@tanstack/react-query").QueryClient
+  queryClient: import("@tanstack/react-query").QueryClient;
 }>()({
   validateSearch: (
     search: Record<string, unknown>,
@@ -24,6 +24,21 @@ export const Route = createRootRouteWithContext<{
       typeof search.commandQuery === "string" ? search.commandQuery : undefined,
   }),
   head: () => ({
+    links: [
+      {
+        rel: "manifest",
+        href: "/manifest.webmanifest",
+      },
+      {
+        rel: "icon",
+        href: "/icon.svg",
+        type: "image/svg+xml",
+      },
+      {
+        rel: "apple-touch-icon",
+        href: "/icon-180.png",
+      },
+    ],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -38,10 +53,12 @@ export const Route = createRootRouteWithContext<{
       <Outlet />
     </OriginalShell>
   ),
-})
+});
 
 function GardenDocument({ children }: { children: import("react").ReactNode }) {
-  const pathname = useRouterState({ select: state => (state.resolvedLocation ?? state.location).pathname })
+  const pathname = useRouterState({
+    select: (state) => (state.resolvedLocation ?? state.location).pathname,
+  });
   return (
     <html lang="pt-BR" data-area={areaForPath(pathname)}>
       <head>
@@ -52,5 +69,5 @@ function GardenDocument({ children }: { children: import("react").ReactNode }) {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }

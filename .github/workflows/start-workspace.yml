@@ -4,7 +4,7 @@ on:
     branches: [feat/rsc-lab]
     paths:
       [
-        "apps/start/**",
+        "apps/web/**",
         "apps/web/src/**",
         "packages/**",
         "pnpm-workspace.yaml",
@@ -29,12 +29,12 @@ jobs:
       - run: npm install --global pnpm@12.23.0
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck:react
-      - run: pnpm --filter @rodkisten/jardim-start rsc:build
-      - run: pnpm --filter @rodkisten/jardim-start rsc:typecheck
+      - run: pnpm --filter @rodkisten/jardim-web rsc:build
+      - run: pnpm --filter @rodkisten/jardim-web rsc:typecheck
       - name: Reading contract regression tests
-        run: pnpm exec vitest run --config apps/start/vitest.config.ts
+        run: pnpm exec vitest run --config apps/web/vitest.config.ts
       - run: bash smoke.sh
-        working-directory: apps/start
+        working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,7 +1,0 @@
-@import "../../web/src/react/shadcn.css";
-@import "../../../packages/girassol/src/react/theme.css";
-@import "../../web/src/react/shell.css";
-@import "../../web/src/react/motion.css";
-@source "../../web/src";
-@source "../../../packages/girassol/src/react";
-@source "./";

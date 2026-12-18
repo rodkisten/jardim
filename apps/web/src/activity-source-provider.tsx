@@ -1,7 +1,7 @@
 import { useBackendCapability } from "./backend-capability"
 import { selectSourceMode } from "./source-policy"
 import type { ReactNode } from "react"
-import { TimelineActivityContext, browserActivitySource, type TimelineActivitySource } from "../../web/src/features/timeline/hooks/activity-source-context"
+import { TimelineActivityContext, browserActivitySource, type TimelineActivitySource } from "./features/timeline/hooks/activity-source-context"
 import { getActivityPage } from "./server/activity-functions"
 
 const serverSource: TimelineActivitySource = {
