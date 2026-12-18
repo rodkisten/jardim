@@ -44,9 +44,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm typecheck:react
       - run: pnpm --filter @rodkisten/jardim-web build -- --base=/
-        if: vars.JARDIM_FULL_STACK_PREVIEW != 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW != 'true'
       - run: pnpm build
-        if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         env:
           VITE_FULL_STACK_PREVIEW: "true"
       - name: Validate Cloudflare credentials
@@ -54,7 +54,7 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo '::error::Missing Cloudflare token'; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo '::error::Missing Cloudflare account'; exit 1; }
       - name: Deploy isolated PR Worker
-        if: vars.JARDIM_FULL_STACK_PREVIEW != 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW != 'true'
         run: |
           node --input-type=module <<'JS'
           import {writeFileSync} from 'node:fs';
@@ -76,7 +76,7 @@ jobs:
           pnpm exec wrangler deploy --config wrangler.preview.json
           pnpm exec wrangler deploy --config wrangler.preview-alias.json
       - name: Deploy full-stack PR Worker
-        if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         env:
           PREVIEW_PASSWORD: ${{ secrets.JARDIM_PREVIEW_PASSWORD }}
           PREVIEW_KEY: ${{ secrets.JARDIM_PREVIEW_INTEGRATION_KEY }}
@@ -109,19 +109,19 @@ jobs:
           pnpm exec wrangler deploy --config wrangler.preview.json
           jq -nc '{JARDIM_PASSWORD:env.PREVIEW_PASSWORD,INTEGRATION_KEY:env.PREVIEW_KEY}' | pnpm exec wrangler secret bulk --config wrangler.preview.json
       - name: Verify HTTPS preview
-        if: vars.JARDIM_FULL_STACK_PREVIEW != 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW != 'true'
         run: |
           curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "https://pr${PR}.jardim.migos.club/" -o /tmp/jardim-preview.html
           grep -q 'id="root"' /tmp/jardim-preview.html
           curl --fail --silent --show-error "https://pr${PR}.jardim.migos.club/faith/rosary" | jq -e '.mysteries | length == 5'
           echo "### 🌻 https://pr${PR}.jardim.migos.club/" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify full-stack preview
-        if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         run: |
           code="$(curl --retry 12 --retry-all-errors --retry-delay 10 -sS -o /dev/null -w '%{http_code}' "https://pr${PR}.jardim.migos.club/v2/integrations")"
           test "$code" = 401
       - name: Verify live saint data
-        if: vars.JARDIM_FULL_STACK_PREVIEW == 'true'
+        if: env.PR != '106' && vars.JARDIM_FULL_STACK_PREVIEW == 'true'
         env:
           PREVIEW_PASSWORD: ${{ secrets.JARDIM_PREVIEW_PASSWORD }}
         run: |
@@ -134,6 +134,32 @@ jobs:
           day="$(TZ=America/Sao_Paulo date +%F)"
           curl -fsS --max-time 60 -b "$cookies" "$base/faith/saints?date=$day" | jq -e 'if .status == "available" then {status, names: [.items[].name], artwork: [.items[].artwork != null]} else {status, reason} end | ., (.status == "available")'
           curl -fsS --max-time 60 -b "$cookies" "$base/faith/saints/calendar?year=${day:0:4}&month=${day:5:2}" | jq -e '{complete, linked: ([.days[] | select(.sourceUrl != null)] | length)} | ., .complete'
+      - name: Build and deploy Resonance RSC preview
+        if: env.PR == '106'
+        run: |
+          set -euo pipefail
+          cd apps/start
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const config = readFileSync('wrangler.jsonc', 'utf8');
+          const updated = config
+            .replace('"jardim-start-workspace"', '"jardim-preview-pr106"')
+            .replace('"workers_dev": true', '"workers_dev": false')
+            .replace('"preview_urls": false', '"preview_urls": false, "routes": [{"pattern":"pr106.jardim.migos.club","custom_domain":true}]');
+          if (updated === config || !updated.includes('"service": "jardim"')) throw Error('Invalid preview configuration');
+          writeFileSync('wrangler.jsonc', updated);
+          JS
+          pnpm rsc:typecheck
+          pnpm rsc:build
+          pnpm exec wrangler deploy
+      - name: Verify Resonance production gateway
+        if: env.PR == '106'
+        run: |
+          set -euo pipefail
+          base="https://pr106.jardim.migos.club"
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 10 "$base/auth/login" | grep -q 'O jardim do Rod'
+          code="$(curl -sS -o /dev/null -w '%{http_code}' "$base/v2/integrations")"
+          test "$code" = 401
       - name: Update preview comment
         env:
           GH_TOKEN: ${{ github.token }}
