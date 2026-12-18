@@ -19,9 +19,11 @@ import { labels } from "../lib/formatting";
 export function ActivityActions({
   item,
   href,
+  overlay = false,
 }: {
   item: ActivityRecord;
   href?: string;
+  overlay?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -33,7 +35,7 @@ export function ActivityActions({
           <button
             type="button"
             aria-label="Ações da atividade"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className={`grid size-9 shrink-0 place-items-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring ${overlay ? "text-white hover:bg-white/20" : "text-muted-foreground hover:bg-muted"}` }
           >
             <Ellipsis className="size-5" />
           </button>
