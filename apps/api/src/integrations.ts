@@ -792,7 +792,7 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
   const id = url.searchParams.get("id") ?? "";
   if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Mídia inválida" }, { status: 400 });
-  return cachedSpotifyMetadata(env, "cultural:v1:" + kind + ":" + id, async () => {
+  return cachedSpotifyMetadata(env, "cultural:v2:" + kind + ":" + id, async () => {
     const source = new URL("https://jardim.internal");
     source.searchParams.set("id", id);
     const response = kind === "album"
@@ -837,9 +837,34 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
       const target = new URL(relation.url.resource);
       return target.protocol === "https:" && /^(pt|en)\.wikipedia\.org$/.test(target.hostname) && target.pathname.startsWith("/wiki/");
     })?.url?.resource;
+    let encyclopedia: { title: string; extract: string; url: string; language: string } | undefined;
+    if (wikipedia) {
+      try {
+        const target = new URL(wikipedia);
+        const title = decodeURIComponent(target.pathname.slice(6));
+        const query = new URLSearchParams({
+          action: "query", prop: "extracts", exintro: "1", explaintext: "1",
+          titles: title, format: "json", formatversion: "2", redirects: "1",
+        });
+        const wiki = z.object({
+          query: z.object({ pages: z.array(z.object({
+            title: z.string(), extract: z.string().optional(), missing: z.boolean().optional(),
+          })) }),
+        }).parse(await externalJson(target.origin + "/w/api.php?" + query, { headers }, fetcher));
+        const page = wiki.query.pages[0];
+        if (page && !page.missing && page.extract) encyclopedia = {
+          title: page.title, extract: page.extract.slice(0, 5000),
+          url: target.origin + "/wiki/" + encodeURIComponent(page.title.replace(/ /g, "_")),
+          language: target.hostname.split(".")[0]!,
+        };
+      } catch {
+        // Encyclopedia failure must not discard the resolved identity.
+      }
+    }
     return {
       source: "MusicBrainz",
       status: "matched",
+      encyclopedia,
       url: "https://musicbrainz.org/" + entity + "/" + match.id,
       name: match.name ?? match.title,
       disambiguation: match.disambiguation,
