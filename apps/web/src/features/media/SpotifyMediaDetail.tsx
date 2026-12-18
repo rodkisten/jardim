@@ -128,6 +128,7 @@ const culturalSchema = z.object({
   disambiguation: z.string().optional(),
   firstReleaseDate: z.string().optional(),
   wikipedia: z.string().url().optional(),
+  encyclopedia: z.object({ title: z.string(), extract: z.string(), url: z.string().url(), language: z.string() }).optional(),
 });
 
 function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
@@ -151,6 +152,17 @@ function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
             <p className="font-medium">{data.name}</p>
             {data.disambiguation && <p className="text-muted-foreground">{data.disambiguation}</p>}
             {data.firstReleaseDate && <p>Primeiro lançamento da obra: {data.firstReleaseDate}</p>}
+            {data.encyclopedia && (
+              <details open className="space-y-3 border-t border-border pt-3">
+                <summary className="cursor-pointer font-medium">História e contexto</summary>
+                <p className="whitespace-pre-line leading-relaxed">{data.encyclopedia.extract}</p>
+                <p className="text-xs text-muted-foreground">
+                  <a href={data.encyclopedia.url} target="_blank" rel="noopener noreferrer" className="underline">Wikipedia · {data.encyclopedia.title} ({data.encyclopedia.language})</a>
+                  {" · "}
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a>
+                </p>
+              </details>
+            )}
             <div className="flex flex-wrap gap-3">
               {data.url && <a href={data.url} target="_blank" rel="noopener noreferrer" className="underline">MusicBrainz ↗</a>}
               {data.wikipedia && <a href={data.wikipedia} target="_blank" rel="noopener noreferrer" className="underline">Wikipedia ↗</a>}
