@@ -1,3 +1,4 @@
+import { gatewayAuthMode } from "./gateway-auth-policy";
 import type { Backend } from "./private-transport";
 
 export async function gatewayRequest(
@@ -5,6 +6,8 @@ export async function gatewayRequest(
   backend?: Backend,
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
+  const serviceAuth =
+    gatewayAuthMode(url.pathname, request.method) === "service";
   if (url.pathname === "/auth/login" && request.method === "GET") {
     return new Response(
       `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Entrar · Jardim</title><body><main><h1>O jardim do Rod</h1><p>Entre com sua senha do Jardim.</p><form method="post" action="/auth/login"><label>Senha <input type="password" name="password" autocomplete="current-password" required></label><button type="submit">Entrar</button></form></main></body></html>`,
@@ -40,6 +43,7 @@ export async function gatewayRequest(
       { status: 405, headers },
     );
   if (
+    !serviceAuth &&
     !["GET", "HEAD"].includes(request.method) &&
     request.headers.get("origin") !== url.origin
   )
@@ -48,6 +52,14 @@ export async function gatewayRequest(
       { status: 403, headers },
     );
   const forwarded = new Headers();
+
+  if (serviceAuth) {
+    const authorization = request.headers.get("authorization");
+
+    if (authorization) {
+      forwarded.set("authorization", authorization);
+    }
+  }
   for (const name of [
     "accept",
     "content-type",
@@ -61,12 +73,19 @@ export async function gatewayRequest(
   const token = request.headers
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-jardim=([a-f0-9]{64})(?:;|$)/)?.[1];
-  if (!["GET", "HEAD"].includes(request.method) && !login && !token)
+  if (
+    !serviceAuth &&
+    !["GET", "HEAD"].includes(request.method) &&
+    !login &&
+    !token
+  )
     return Response.json(
       { error: "Autenticação necessária" },
       { status: 401, headers },
     );
-  if (token) forwarded.set("cookie", "__Host-jardim=" + token);
+  if (token && !serviceAuth) {
+    forwarded.set("cookie", "__Host-jardim=" + token);
+  }
   const ip = request.headers.get("CF-Connecting-IP");
   if (ip) forwarded.set("CF-Connecting-IP", ip);
   const response = await backend.fetch(
