@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { z } from "zod";
 import { useState } from "react";
-import { ArrowUpRight, Youtube } from "lucide-react";
+import { ArrowUpRight, Music2 } from "lucide-react";
 
 function videoId(value: string) {
   try {
@@ -40,7 +40,7 @@ export function MusicVideos({ title, artist, kind, id }: { title: string; artist
         <div className="flex flex-wrap gap-2">
           {["official music video", "live", "lyric video"].map((kind) => (
             <a key={kind} href={"https://www.youtube.com/results?" + new URLSearchParams({ search_query: [artist, title, kind].join(" ") })} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs">
-              <Youtube className="size-4" />{kind === "live" ? "Ao vivo" : kind === "lyric video" ? "Lyric videos" : "Clipes oficiais"}<ArrowUpRight className="size-3" />
+              <Music2 className="size-4" />{kind === "live" ? "Ao vivo" : kind === "lyric video" ? "Lyric videos" : "Clipes oficiais"}<ArrowUpRight className="size-3" />
             </a>
           ))}
         </div>
