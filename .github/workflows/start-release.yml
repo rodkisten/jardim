@@ -1,0 +1,103 @@
+name: Jardim RSC Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/rsc-lab
+    paths:
+      - ".github/workflows/start-release.yml"
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: jardim-rsc-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 25
+
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: RSC regression tests
+        run: |
+          pnpm exec vitest run \
+            --config apps/start/vitest.config.ts
+
+      - name: RSC typecheck
+        working-directory: apps/start
+        run: pnpm rsc:typecheck
+
+      - name: RSC build
+        working-directory: apps/start
+        env:
+          VITE_APP_RELEASE: ${{ github.sha }}
+          VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
+        run: pnpm rsc:build
+
+      - name: Smoke and upload budget
+        working-directory: apps/start
+        run: bash smoke.sh
+
+      - name: Validate release topology
+        working-directory: apps/start
+        run: |
+          jq -e '
+            any(
+              .services[];
+              .binding == "JARDIM_BACKEND"
+              and .service == "jardim"
+            )
+            and ((.routes // []) | length == 0)
+          ' dist/server/wrangler.json
+
+      - name: Deploy release candidate
+        working-directory: apps/start
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+          pnpm exec wrangler deploy \
+            --name jardim-start \
+            2>&1 | tee release.log
+
+      - name: Release summary
+        working-directory: apps/start
+        run: |
+          {
+            echo "## Jardim RSC Release"
+            echo "Commit: $GITHUB_SHA"
+            echo "Frontend: jardim-start"
+            echo "Backend: jardim"
+            echo '```'
+            tail -n 30 release.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
