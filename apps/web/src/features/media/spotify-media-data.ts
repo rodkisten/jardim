@@ -24,6 +24,27 @@ const albumSchema = z.object({
   complete: z.boolean(),
 });
 
+const artistDetailSchema = artist.extend({
+  genres: z.array(z.string()).optional(),
+  images: z.array(z.object({ url: z.string().url() })),
+  releases: z.array(albumSchema.pick({
+    id: true, name: true, album_type: true, release_date: true,
+    total_tracks: true, images: true,
+  })),
+  complete: z.boolean(),
+});
+
+export type SpotifyArtist = z.infer<typeof artistDetailSchema>;
+
+async function fetchSpotifyArtist(id: string, signal: AbortSignal) {
+  identity.parse(id);
+  const response = await fetchProtocol("/v2/spotify/artist?id=" + id, { signal });
+  if (!response.ok) throw Error("Artista indisponível");
+  const detail = artistDetailSchema.parse(await response.json());
+  if (detail.id !== id) throw Error("Spotify identity mismatch");
+  return detail;
+}
+
 export type SpotifyAlbum = z.infer<typeof albumSchema>;
 
 export async function fetchSpotifyAlbum(id: string, signal: AbortSignal) {
@@ -43,12 +64,15 @@ export async function loadSpotifyMedia(
   if (!/^(album|playlist|episode|show|artist)$/.test(kind) || !identity.safeParse(id).success)
     throw new Error("Mídia inválida");
   const href = `https://open.spotify.com/${kind}/${id}`;
-  const [metadata, album] = await Promise.all([
+  const [metadata, album, artistDetail] = await Promise.all([
     loadLink(href, signal).catch(() => undefined),
     kind === "album"
       ? fetchSpotifyAlbum(id, signal).catch(() => undefined)
       : undefined,
+    kind === "artist"
+      ? fetchSpotifyArtist(id, signal).catch(() => undefined)
+      : undefined,
   ]);
   signal.throwIfAborted();
-  return { kind, href, metadata, album };
+  return { kind, href, metadata, album, artistDetail };
 }
