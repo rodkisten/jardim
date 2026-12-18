@@ -727,3 +727,62 @@ export async function spotifyArtistMetadata(
     };
   });
 }
+
+export async function spotifyEditorialMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "editorial:v1:" + kind + ":" + id, async () => {
+    const config = await configuredEnv(env);
+    if (!config.LASTFM_API_KEY) throw Error("Last.fm não configurado");
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "album"
+      ? await spotifyAlbumMetadata(env, source, fetcher)
+      : await spotifyArtistMetadata(env, source, fetcher);
+    const media = z.object({
+      name: z.string(),
+      artists: z.array(z.object({ name: z.string() })).optional(),
+    }).parse(await response.json());
+    const artist = kind === "artist" ? media.name : media.artists?.[0]?.name;
+    if (!artist) throw Error("Artista indisponível");
+    const query = new URLSearchParams({
+      method: kind + ".getInfo",
+      api_key: config.LASTFM_API_KEY,
+      format: "json",
+      artist,
+      autocorrect: "0",
+      lang: "pt",
+    });
+    if (kind === "album") query.set("album", media.name);
+    const result = z.object({
+      album: z.unknown().optional(),
+      artist: z.unknown().optional(),
+    }).parse(await externalJson("https://ws.audioscrobbler.com/2.0/?" + query, {}, fetcher));
+    const info = z.object({
+      name: z.string(),
+      url: z.string().url(),
+      artist: z.string().optional(),
+      wiki: z.object({ summary: z.string().optional() }).optional(),
+      bio: z.object({ summary: z.string().optional() }).optional(),
+      tags: z.object({ tag: z.array(z.object({ name: z.string() })).optional() }).optional(),
+    }).parse(result[kind]);
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    if (normalize(info.name) !== normalize(media.name) ||
+        (kind === "album" && (!info.artist || normalize(info.artist) !== normalize(artist))))
+      throw Error("Last.fm identity mismatch");
+    const summary = (info.wiki?.summary ?? info.bio?.summary ?? "")
+      .replace(/<[^>]*>/g, "").trim().slice(0, 4000);
+    return {
+      source: "Last.fm",
+      url: info.url,
+      summary,
+      tags: [...new Set(info.tags?.tag?.map((tag) => tag.name) ?? [])].slice(0, 20),
+    };
+  });
+}
