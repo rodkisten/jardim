@@ -360,8 +360,23 @@ export function cultureRoutes<T extends AnyRootRoute>(
     ),
   });
 
+  const spotifyMedia = createRoute({
+    getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
+    path: "/media/$kind/$id",
+    loader: ({ params, abortController }) =>
+      import("../../features/media/spotify-media-data").then(({ loadSpotifyMedia }) =>
+        loadSpotifyMedia(params.kind, params.id, abortController.signal),
+      ),
+    component: lazyRouteComponent(
+      () => import("../../features/media/SpotifyMediaDetail"),
+      "SpotifyMediaDetail",
+    ),
+  });
+
   return [
     track,
+    spotifyMedia,
     faith,
     bible,
     bibleBook,

@@ -7,11 +7,9 @@ import { Music2, Video } from "lucide-react";
 import { ambientSeed } from "../utils/ambient-seed";
 import { loadLink } from "../utils/link-cache";
 import { musicDB } from "../utils/music-insights-local";
-import { culturalLink } from "../utils/cultural-link";
+import { spotifyMediaRoute } from "../utils/cultural-link";
 import { spotifyPreviewAlbum } from "../utils/spotify-preview-album";
 
-const SPOTIFY_TRACK_RE =
-  /^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})$/;
 
 type LinkMetadata = {
   title: string;
@@ -36,7 +34,8 @@ export function MediaArtworkCard({
   ambientIdentity?: string;
 }) {
   const router = useRouter();
-  const trackId = SPOTIFY_TRACK_RE.exec(culturalLink(href)?.href ?? href)?.[1];
+  const media = spotifyMediaRoute(href);
+  const trackId = media?.kind === "track" ? media.id : undefined;
   const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [metadataSettled, setMetadataSettled] = useState(false);
@@ -64,7 +63,8 @@ export function MediaArtworkCard({
     setAssetFailed(false);
     setImageHidden(false);
 
-    const trackId = SPOTIFY_TRACK_RE.exec(culturalLink(href)?.href ?? href)?.[1];
+    const media = spotifyMediaRoute(href);
+  const trackId = media?.kind === "track" ? media.id : undefined;
     if (trackId && lookupListening && !subtitle) {
       void musicDB.listening
         .where("trackId")
@@ -117,21 +117,21 @@ export function MediaArtworkCard({
   const resolvedSubtitle =
     subtitle ||
     [listening?.artist || preview?.artist, listening?.album || preview?.album].filter(Boolean).join(" · ");
-
   return (
     <a
       ref={ref}
       data-artwork-ready={ready}
-      href={trackId ? `/media/track/${trackId}` : href}
+      href={media?.path ?? href}
       onPointerEnter={() => {
         if (trackId) void router.preloadRoute({ to: "/media/track/$id", params: { id: trackId } });
       }}
       onClick={(event) => {
-        if (!trackId || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        if (!media || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
-        void router.navigate({ to: "/media/track/$id", params: { id: trackId } });
+        if (media.kind === "track") void router.navigate({ to: "/media/track/$id", params: { id: media.id } });
+        else void router.navigate({ to: "/media/$kind/$id", params: { kind: media.kind, id: media.id } });
       }}
-      target={trackId ? undefined : "_blank"}
+      target={media ? undefined : "_blank"}
       rel="noopener noreferrer"
       className="jardim-artwork-entry relative isolate flex min-w-0 items-center gap-4 overflow-hidden jardim-squircle [--squircle-radius:22px] p-4 text-white focus-visible:outline focus-visible:outline-primary"
       style={{ backgroundColor: "#252525" }}
@@ -228,7 +228,7 @@ export function MediaArtworkCard({
         )}
 
         <span className="block text-xs text-white/80">
-          {trackId ? "Explorar faixa →" : `Abrir no ${provider} ↗` }
+          {media ? "Explorar mídia →" : `Abrir no ${provider} ↗` }
         </span>
       </span>
     </a>
