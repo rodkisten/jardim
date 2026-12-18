@@ -1,4 +1,4 @@
-import { useLoaderData } from "@tanstack/react-router";
+import { Link, useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -16,7 +16,7 @@ function duration(ms: number) {
 }
 
 export function TrackDetail() {
-  const { href, track: initialTrack, history: initialHistory, artwork, ambient, metadata } = useLoaderData({
+  const { href, track: initialTrack, history: initialHistory, artwork, ambient, metadata, spotify } = useLoaderData({
     strict: false,
   }) as Awaited<ReturnType<typeof loadTrack>>;
   const id = href.split("/").pop()!;
@@ -39,7 +39,7 @@ export function TrackDetail() {
     setBlobUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [metadata?.image, artwork]);
-  const title = track?.title ?? metadata?.title ?? "Faixa do Spotify";
+  const title = spotify?.name ?? track?.title ?? metadata?.title ?? "Faixa do Spotify";
   const cover = artwork ?? (metadata?.image ? blobUrl : undefined);
   const preview = spotifyPreviewAlbum(metadata?.description);
   const [ambientFailed, setAmbientFailed] = useState(false);
@@ -63,7 +63,16 @@ export function TrackDetail() {
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Spotify · Faixa</p>
             <h1 className="break-words text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
-            <p className="text-sm text-white/80">{[track?.artist || preview?.artist, track?.album || preview?.album].filter(Boolean).join(" · ")}</p>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-white/80">
+              {spotify ? (
+                <>
+                  {spotify.artists.map((artist) => (
+                    <Link key={artist.id} to="/media/$kind/$id" params={{ kind: "artist", id: artist.id }} className="rounded-full bg-white/10 px-3 py-1 hover:bg-white/20">{artist.name}</Link>
+                  ))}
+                  <Link to="/media/$kind/$id" params={{ kind: "album", id: spotify.album.id }} className="rounded-full bg-white/10 px-3 py-1 hover:bg-white/20">{spotify.album.name} <span aria-hidden="true">↗</span></Link>
+                </>
+              ) : [track?.artist || preview?.artist, track?.album || preview?.album].filter(Boolean).join(" · ")}
+            </div>
             <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-900">Ouvir no Spotify <ArrowUpRight className="size-4" /></a>
           </div>
         </div>
