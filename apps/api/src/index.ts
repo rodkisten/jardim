@@ -30,16 +30,19 @@ import {
   spotifyStart,
   spotifyCallback,
   syncSpotify,
-  spotifyTrackMetadata,
+  spotifyVideoDiscovery,
+  spotifyCulturalMetadata,
+  spotifyEditorialMetadata,
   spotifyAlbumMetadata,
   spotifyArtistMetadata,
+  spotifyTrackMetadata,
   spotifyRecentHistory,
   lastfmRecentHistory,
   disconnectSpotify,
   searchTmdb,
 } from "./integrations";
 import { weather } from "./weather";
-import { acousticEnrichment } from "./acoustic-enrichment";
+import { cachedAcousticEnrichment } from "./acoustic-enrichment";
 import {
   sealCapsule,
   listCapsules,
@@ -793,16 +796,22 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const body = await limitedBody(request, 1024);
     return body === null
       ? jsonError(413, "PAYLOAD_TOO_LARGE", "Lote acústico muito grande")
-      : acousticEnrichment(body);
+      : cachedAcousticEnrichment(env.DB, body);
   }
   if (path === "/v2/lastfm/history" && request.method === "GET")
     return lastfmRecentHistory(env, url);
   if (path === "/v2/spotify/history" && request.method === "GET")
     return spotifyRecentHistory(env, url);
-  if (path === "/v2/spotify/artist" && request.method === "GET")
-    return spotifyArtistMetadata(env, url);
+  if (path === "/v2/spotify/videos" && request.method === "GET")
+    return spotifyVideoDiscovery(env, url);
+  if (path === "/v2/spotify/cultural" && request.method === "GET")
+    return spotifyCulturalMetadata(env, url);
+  if (path === "/v2/spotify/editorial" && request.method === "GET")
+    return spotifyEditorialMetadata(env, url);
   if (path === "/v2/spotify/album" && request.method === "GET")
     return spotifyAlbumMetadata(env, url);
+  if (path === "/v2/spotify/artist" && request.method === "GET")
+    return spotifyArtistMetadata(env, url);
   if (path === "/v2/spotify/track" && request.method === "GET")
     return spotifyTrackMetadata(env, url);
   if (path === "/v2/spotify/start" && request.method === "POST")

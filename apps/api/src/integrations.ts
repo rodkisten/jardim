@@ -8,6 +8,7 @@ export type IntegrationEnv = Env & {
   LASTFM_API_KEY?: string;
   LASTFM_USERNAME?: string;
   TMDB_TOKEN?: string;
+  YOUTUBE_API_KEY?: string;
   INTEGRATION_KEY?: string;
 };
 const Token = z.object({
@@ -108,6 +109,7 @@ export async function integrationStatus(env: IntegrationEnv) {
     },
     lastfm: { configured: !!env.LASTFM_API_KEY && !!env.LASTFM_USERNAME },
     tmdb: { configured: !!env.TMDB_TOKEN },
+    youtube: { configured: !!env.YOUTUBE_API_KEY },
   });
 }
 export async function spotifyStart(env: IntegrationEnv) {
@@ -532,20 +534,6 @@ export async function searchTmdb(
 
 const SPOTIFY_CACHE_TTL = 24 * 60 * 60 * 1000;
 const SPOTIFY_CACHE_MAX_AGE = 7 * SPOTIFY_CACHE_TTL;
-const spotifyInflight = new Map<string, Promise<object>>();
-
-async function coalesceSpotify(key: string, load: () => Promise<object>) {
-  const existing = spotifyInflight.get(key);
-  if (existing) return existing;
-  const pending = Promise.resolve().then(load);
-  spotifyInflight.set(key, pending);
-  try {
-    return await pending;
-  } finally {
-    if (spotifyInflight.get(key) === pending) spotifyInflight.delete(key);
-  }
-}
-
 async function cachedSpotifyMetadata(
   env: IntegrationEnv,
   cacheKey: string,
@@ -575,7 +563,7 @@ async function cachedSpotifyMetadata(
   }
   let payload: object;
   try {
-    payload = await coalesceSpotify(cacheKey, load);
+    payload = await load();
   } catch (error) {
     if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
       return respond(previous, "STALE");
@@ -739,5 +727,200 @@ export async function spotifyArtistMetadata(
       releases: [...new Map(releases.map((release) => [release.id, release])).values()],
       complete,
     };
+  });
+}
+
+export async function spotifyEditorialMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "editorial:v1:" + kind + ":" + id, async () => {
+    const config = await configuredEnv(env);
+    if (!config.LASTFM_API_KEY) throw Error("Last.fm não configurado");
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "album"
+      ? await spotifyAlbumMetadata(env, source, fetcher)
+      : await spotifyArtistMetadata(env, source, fetcher);
+    const media = z.object({
+      name: z.string(),
+      artists: z.array(z.object({ name: z.string() })).optional(),
+    }).parse(await response.json());
+    const artist = kind === "artist" ? media.name : media.artists?.[0]?.name;
+    if (!artist) throw Error("Artista indisponível");
+    const query = new URLSearchParams({
+      method: kind + ".getInfo",
+      api_key: config.LASTFM_API_KEY,
+      format: "json",
+      artist,
+      autocorrect: "0",
+      lang: "pt",
+    });
+    if (kind === "album") query.set("album", media.name);
+    const result = z.object({
+      album: z.unknown().optional(),
+      artist: z.unknown().optional(),
+    }).parse(await externalJson("https://ws.audioscrobbler.com/2.0/?" + query, {}, fetcher));
+    const info = z.object({
+      name: z.string(),
+      url: z.string().url(),
+      artist: z.string().optional(),
+      wiki: z.object({ summary: z.string().optional() }).optional(),
+      bio: z.object({ summary: z.string().optional() }).optional(),
+      tags: z.object({ tag: z.array(z.object({ name: z.string() })).optional() }).optional(),
+    }).parse(result[kind]);
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    if (normalize(info.name) !== normalize(media.name) ||
+        (kind === "album" && (!info.artist || normalize(info.artist) !== normalize(artist))))
+      throw Error("Last.fm identity mismatch");
+    const summary = (info.wiki?.summary ?? info.bio?.summary ?? "")
+      .replace(/<[^>]*>/g, "").trim().slice(0, 4000);
+    return {
+      source: "Last.fm",
+      url: info.url,
+      summary,
+      tags: [...new Set(info.tags?.tag?.map((tag) => tag.name) ?? [])].slice(0, 20),
+    };
+  });
+}
+
+export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "cultural:v3:" + kind + ":" + id, async () => {
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "album"
+      ? await spotifyAlbumMetadata(env, source, fetcher)
+      : await spotifyArtistMetadata(env, source, fetcher);
+    const media = z.object({
+      name: z.string(),
+      artists: z.array(z.object({ name: z.string() })).optional(),
+    }).parse(await response.json());
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    const escape = (value: string) => value.replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+    const artist = media.artists?.[0]?.name;
+    if (kind === "album" && !artist) throw Error("Artista indisponível");
+    const entity = kind === "album" ? "release-group" : "artist";
+    const search = kind === "album"
+      ? 'releasegroup:"' + escape(media.name) + '" AND artist:"' + escape(artist!) + '"'
+      : 'artist:"' + escape(media.name) + '"';
+    const headers = { "User-Agent": "JardimResonance/1.0 (https://jardim.migos.club)", Accept: "application/json" };
+    const raw = await externalJson("https://musicbrainz.org/ws/2/" + entity + "?" + new URLSearchParams({ query: search, fmt: "json", limit: "10" }), { headers }, fetcher);
+    const candidate = z.object({
+      id: z.string().uuid(),
+      name: z.string().optional(),
+      title: z.string().optional(),
+      disambiguation: z.string().optional(),
+      "artist-credit": z.array(z.object({ name: z.string() })).optional(),
+      "first-release-date": z.string().optional(),
+    });
+    const result = z.record(z.string(), z.unknown()).parse(raw);
+    const matches = z.array(candidate).parse(result[entity + "s"] ?? []).filter((item) =>
+      normalize(item.name ?? item.title ?? "") === normalize(media.name) &&
+      (kind === "artist" || item["artist-credit"]?.some((credit) => normalize(credit.name) === normalize(artist!))));
+    if (matches.length !== 1) return { source: "MusicBrainz", status: "unresolved", candidates: matches.length };
+    const match = matches[0]!;
+    const detail = z.object({
+      relations: z.array(z.object({
+        type: z.string(),
+        url: z.object({ resource: z.string().url() }).optional(),
+      })).optional(),
+    }).parse(await externalJson("https://musicbrainz.org/ws/2/" + entity + "/" + match.id + "?inc=url-rels&fmt=json", { headers }, fetcher));
+    const wikipedia = detail.relations?.find((relation) => {
+      if (relation.type !== "wikipedia" || !relation.url) return false;
+      const target = new URL(relation.url.resource);
+      return target.protocol === "https:" && /^(pt|en)\.wikipedia\.org$/.test(target.hostname) && target.pathname.startsWith("/wiki/");
+    })?.url?.resource;
+    let editions: { id: string; title: string; date?: string; country?: string; status?: string }[] | undefined;
+    if (kind === "album") {
+      try {
+        const releases = z.object({
+          releases: z.array(z.object({
+            id: z.string().uuid(), title: z.string(),
+            date: z.string().optional(), country: z.string().optional(),
+            status: z.string().optional(),
+          })),
+        }).parse(await externalJson(
+          "https://musicbrainz.org/ws/2/release?" + new URLSearchParams({
+            "release-group": match.id, fmt: "json", limit: "50",
+          }), { headers }, fetcher));
+        editions = releases.releases;
+      } catch {
+        // Preserve identity if edition lookup fails.
+      }
+    }
+    let encyclopedia: { title: string; extract: string; url: string; language: string } | undefined;
+    if (wikipedia) {
+      try {
+        const target = new URL(wikipedia);
+        const title = decodeURIComponent(target.pathname.slice(6));
+        const query = new URLSearchParams({
+          action: "query", prop: "extracts", exintro: "1", explaintext: "1",
+          titles: title, format: "json", formatversion: "2", redirects: "1",
+        });
+        const wiki = z.object({
+          query: z.object({ pages: z.array(z.object({
+            title: z.string(), extract: z.string().optional(), missing: z.boolean().optional(),
+          })) }),
+        }).parse(await externalJson(target.origin + "/w/api.php?" + query, { headers }, fetcher));
+        const page = wiki.query.pages[0];
+        if (page && !page.missing && page.extract) encyclopedia = {
+          title: page.title, extract: page.extract.slice(0, 5000),
+          url: target.origin + "/wiki/" + encodeURIComponent(page.title.replace(/ /g, "_")),
+          language: target.hostname.split(".")[0]!,
+        };
+      } catch {
+        // Encyclopedia failure must not discard the resolved identity.
+      }
+    }
+    return {
+      source: "MusicBrainz",
+      status: "matched",
+      encyclopedia,
+      editions,
+      url: "https://musicbrainz.org/" + entity + "/" + match.id,
+      name: match.name ?? match.title,
+      disambiguation: match.disambiguation,
+      firstReleaseDate: match["first-release-date"],
+      wikipedia,
+    };
+  });
+}
+
+export async function spotifyVideoDiscovery(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "track" && kind !== "album") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  if (!env.YOUTUBE_API_KEY)
+    return Response.json({ error: "YouTube não configurado" }, { status: 503 });
+  return cachedSpotifyMetadata(env, "youtube:v1:" + kind + ":" + id, async () => {
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "track"
+      ? await spotifyTrackMetadata(env, source, fetcher)
+      : await spotifyAlbumMetadata(env, source, fetcher);
+    const media = z.object({ name: z.string(), artists: z.array(z.object({ name: z.string() })) }).parse(await response.json());
+    const params = new URLSearchParams({
+      part: "snippet", type: "video", videoEmbeddable: "true",
+      maxResults: "12", q: [media.artists.map((artist) => artist.name).join(" "), media.name, kind === "track" ? "official music video" : "official album"].join(" ").slice(0, 300),
+      key: env.YOUTUBE_API_KEY!,
+    });
+    const result = z.object({ items: z.array(z.object({
+      id: z.object({ videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/) }),
+      snippet: z.object({ title: z.string(), channelTitle: z.string(), publishedAt: z.string() }),
+    })).max(12) }).parse(await externalJson("https://www.googleapis.com/youtube/v3/search?" + params, {}, fetcher));
+    return { source: "YouTube", videos: [...new Map(result.items.map((item) => [item.id.videoId, {
+      id: item.id.videoId, title: item.snippet.title, channel: item.snippet.channelTitle,
+      publishedAt: item.snippet.publishedAt,
+    }])).values()] };
   });
 }
