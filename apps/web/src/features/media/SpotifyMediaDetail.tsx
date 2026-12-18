@@ -1,3 +1,4 @@
+import { MusicVideos } from "./MusicVideos";
 import { useQuery } from "@tanstack/react-query";
 import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { z } from "zod";
@@ -240,6 +241,7 @@ export function SpotifyMediaDetail() {
       </header>
       {(kind === "album" || kind === "artist") && <Editorial kind={kind} id={href.split("/").pop()!} />}
       {(kind === "album" || kind === "artist") && <CulturalIdentity kind={kind} id={href.split("/").pop()!} />}
+      {kind === "album" && <MusicVideos key={href} title={album?.name ?? metadata?.title ?? ""} artist={album?.artists.map((artist) => artist.name).join(" ") ?? ""} />}
       {artistDetail && <ArtistDiscography artist={artistDetail} />}
       {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">Discografia indisponível.</p>}
       {album ? <AlbumTracks album={album} /> : kind === "album" && (
