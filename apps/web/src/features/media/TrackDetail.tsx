@@ -3,7 +3,7 @@ import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { acousticBatchResponse } from "@rodkisten/jardim-contracts";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { readTrackHistory, refreshTrackHistory } from "./track-history";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
@@ -66,6 +66,61 @@ function AcousticProfile({ id }: { id: string }) {
   );
 }
 
+function LocalWaveform({ title }: { title: string }) {
+  const [peaks, setPeaks] = useState<number[]>([]);
+  const [status, setStatus] = useState("");
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current += 1; }, []);
+  async function analyze(file: File) {
+    const current = ++generation.current;
+    setPeaks([]);
+    if (file.size > 30 * 1024 * 1024) {
+      setStatus("Selecione um áudio de até 30 MB.");
+      return;
+    }
+    setStatus("Analisando áudio local…");
+    let context: AudioContext | undefined;
+    try {
+      context = new AudioContext();
+      const audio = await context.decodeAudioData(await file.arrayBuffer());
+      const values = Array.from({ length: 128 }, (_, index) => {
+        const start = Math.floor(index * audio.length / 128);
+        const end = Math.floor((index + 1) * audio.length / 128);
+        let peak = 0;
+        for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+          const samples = audio.getChannelData(channel);
+          for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(samples[i] ?? 0));
+        }
+        return Math.min(1, peak);
+      });
+      if (generation.current === current) {
+        setPeaks(values);
+        setStatus(file.name + " · " + Math.round(audio.duration) + " s · arquivo local não verificado");
+      }
+    } catch {
+      if (generation.current === current) setStatus("Não foi possível decodificar este áudio.");
+    } finally {
+      await context?.close().catch(() => {});
+    }
+  }
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold tracking-tight">Forma de onda</h2>
+      <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
+        {peaks.length > 0 ? (
+          <svg viewBox="0 0 512 96" className="h-24 w-full text-primary" role="img" aria-label={"Forma de onda do arquivo local selecionado para " + title}>
+            {peaks.map((peak, index) => <rect key={index} x={index * 4} y={48 - peak * 46} width={2.5} height={Math.max(1, peak * 92)} rx={1} fill="currentColor" />)}
+          </svg>
+        ) : <p className="text-sm text-muted-foreground">Nenhum áudio disponível para análise. Selecione um arquivo local para visualizar sua forma de onda real.</p>}
+        <label className="block text-sm font-medium">Analisar arquivo de áudio
+          <input type="file" accept="audio/*" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void analyze(file); }} />
+        </label>
+        <p role="status" className="text-xs text-muted-foreground">{status || "Processamento no dispositivo, sem upload."}</p>
+      </div>
+    </section>
+  );
+}
+
 export function TrackDetail() {
   const { href, track: initialTrack, history: initialHistory, artwork, ambient, metadata, spotify } = useLoaderData({
     strict: false,
@@ -108,8 +163,11 @@ export function TrackDetail() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent to-neutral-950/90" />
         <p className="mb-6 text-xs font-medium tracking-widest text-white/70">JARDIM · RESONANCE</p>
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
-          <div className="grid aspect-square w-48 max-w-full shrink-0 place-items-center self-center overflow-hidden rounded-2xl bg-white/10 shadow-xl sm:self-auto">
-            {cover ? <img src={cover} alt={title} className="size-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
+          <div className="relative grid aspect-square w-48 max-w-full shrink-0 place-items-center self-center overflow-hidden rounded-full border-8 border-neutral-950 bg-neutral-950 shadow-2xl sm:self-auto">
+            {cover ? <img src={cover} alt={title} className="size-[64%] rounded-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-white/15" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-full border border-white/10" />
+            <span aria-hidden="true" className="pointer-events-none absolute size-3 rounded-full border border-white/20 bg-neutral-950" />
           </div>
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Spotify · Faixa</p>
@@ -152,6 +210,7 @@ export function TrackDetail() {
         </div> : <p className="text-sm text-muted-foreground">Ainda não há dados acústicos registrados.</p>}
       </section>
       <AcousticProfile id={id} />
+      <LocalWaveform key={id} title={title} />
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Últimas reproduções</h2>
         {history.length ? <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
