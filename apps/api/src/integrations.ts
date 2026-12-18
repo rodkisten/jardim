@@ -8,6 +8,7 @@ export type IntegrationEnv = Env & {
   LASTFM_API_KEY?: string;
   LASTFM_USERNAME?: string;
   TMDB_TOKEN?: string;
+  YOUTUBE_API_KEY?: string;
   INTEGRATION_KEY?: string;
 };
 const Token = z.object({
@@ -108,6 +109,7 @@ export async function integrationStatus(env: IntegrationEnv) {
     },
     lastfm: { configured: !!env.LASTFM_API_KEY && !!env.LASTFM_USERNAME },
     tmdb: { configured: !!env.TMDB_TOKEN },
+    youtube: { configured: !!env.YOUTUBE_API_KEY },
   });
 }
 export async function spotifyStart(env: IntegrationEnv) {
@@ -890,5 +892,35 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
       firstReleaseDate: match["first-release-date"],
       wikipedia,
     };
+  });
+}
+
+export async function spotifyVideoDiscovery(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "track" && kind !== "album") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  if (!env.YOUTUBE_API_KEY)
+    return Response.json({ error: "YouTube não configurado" }, { status: 503 });
+  return cachedSpotifyMetadata(env, "youtube:v1:" + kind + ":" + id, async () => {
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "track"
+      ? await spotifyTrackMetadata(env, source, fetcher)
+      : await spotifyAlbumMetadata(env, source, fetcher);
+    const media = z.object({ name: z.string(), artists: z.array(z.object({ name: z.string() })) }).parse(await response.json());
+    const params = new URLSearchParams({
+      part: "snippet", type: "video", videoEmbeddable: "true",
+      maxResults: "12", q: [media.artists.map((artist) => artist.name).join(" "), media.name, kind === "track" ? "official music video" : "official album"].join(" ").slice(0, 300),
+      key: env.YOUTUBE_API_KEY!,
+    });
+    const result = z.object({ items: z.array(z.object({
+      id: z.object({ videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/) }),
+      snippet: z.object({ title: z.string(), channelTitle: z.string(), publishedAt: z.string() }),
+    })).max(12) }).parse(await externalJson("https://www.googleapis.com/youtube/v3/search?" + params, {}, fetcher));
+    return { source: "YouTube", videos: [...new Map(result.items.map((item) => [item.id.videoId, {
+      id: item.id.videoId, title: item.snippet.title, channel: item.snippet.channelTitle,
+      publishedAt: item.snippet.publishedAt,
+    }])).values()] };
   });
 }
