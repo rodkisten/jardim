@@ -121,6 +121,47 @@ function Editorial({ kind, id }: { kind: string; id: string }) {
   );
 }
 
+const culturalSchema = z.object({
+  status: z.enum(["matched", "unresolved"]),
+  url: z.string().url().optional(),
+  name: z.string().optional(),
+  disambiguation: z.string().optional(),
+  firstReleaseDate: z.string().optional(),
+  wikipedia: z.string().url().optional(),
+});
+
+function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
+  const query = useQuery({
+    queryKey: ["resonance", "cultural", kind, id],
+    queryFn: async ({ signal }) => {
+      const response = await fetchProtocol("/v2/spotify/cultural?" + new URLSearchParams({ kind, id }), { signal });
+      if (!response.ok) throw Error("Identidade indisponível");
+      return culturalSchema.parse(await response.json());
+    },
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  const data = query.data;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold">Identidade cultural</h2>
+      <div className="space-y-3 rounded-2xl border border-border bg-card p-4 text-sm">
+        {query.isPending ? <p role="status">Consultando MusicBrainz…</p> : query.isError ? <p className="text-muted-foreground">Identidade cultural indisponível.</p> : data?.status === "matched" ? (
+          <>
+            <p className="font-medium">{data.name}</p>
+            {data.disambiguation && <p className="text-muted-foreground">{data.disambiguation}</p>}
+            {data.firstReleaseDate && <p>Primeiro lançamento da obra: {data.firstReleaseDate}</p>}
+            <div className="flex flex-wrap gap-3">
+              {data.url && <a href={data.url} target="_blank" rel="noopener noreferrer" className="underline">MusicBrainz ↗</a>}
+              {data.wikipedia && <a href={data.wikipedia} target="_blank" rel="noopener noreferrer" className="underline">Wikipedia ↗</a>}
+            </div>
+          </>
+        ) : <p className="text-muted-foreground">Nenhuma correspondência inequívoca encontrada.</p>}
+      </div>
+    </section>
+  );
+}
+
 export function SpotifyMediaDetail() {
   const { kind, href, metadata, album, artistDetail } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
   const [blob, setBlob] = useState<string>();
@@ -164,6 +205,7 @@ export function SpotifyMediaDetail() {
         </div>
       </header>
       {(kind === "album" || kind === "artist") && <Editorial kind={kind} id={href.split("/").pop()!} />}
+      {(kind === "album" || kind === "artist") && <CulturalIdentity kind={kind} id={href.split("/").pop()!} />}
       {artistDetail && <ArtistDiscography artist={artistDetail} />}
       {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">Discografia indisponível.</p>}
       {album ? <AlbumTracks album={album} /> : kind === "album" && (
