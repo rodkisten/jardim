@@ -786,3 +786,65 @@ export async function spotifyEditorialMetadata(
     };
   });
 }
+
+export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fetcher: typeof fetch = fetch) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") ?? "";
+  if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Mídia inválida" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "cultural:v1:" + kind + ":" + id, async () => {
+    const source = new URL("https://jardim.internal");
+    source.searchParams.set("id", id);
+    const response = kind === "album"
+      ? await spotifyAlbumMetadata(env, source, fetcher)
+      : await spotifyArtistMetadata(env, source, fetcher);
+    const media = z.object({
+      name: z.string(),
+      artists: z.array(z.object({ name: z.string() })).optional(),
+    }).parse(await response.json());
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    const escape = (value: string) => value.replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+    const artist = media.artists?.[0]?.name;
+    if (kind === "album" && !artist) throw Error("Artista indisponível");
+    const entity = kind === "album" ? "release-group" : "artist";
+    const search = kind === "album"
+      ? 'releasegroup:"' + escape(media.name) + '" AND artist:"' + escape(artist!) + '"'
+      : 'artist:"' + escape(media.name) + '"';
+    const headers = { "User-Agent": "JardimResonance/1.0 (https://jardim.migos.club)", Accept: "application/json" };
+    const raw = await externalJson("https://musicbrainz.org/ws/2/" + entity + "?" + new URLSearchParams({ query: search, fmt: "json", limit: "10" }), { headers }, fetcher);
+    const candidate = z.object({
+      id: z.string().uuid(),
+      name: z.string().optional(),
+      title: z.string().optional(),
+      disambiguation: z.string().optional(),
+      "artist-credit": z.array(z.object({ name: z.string() })).optional(),
+      "first-release-date": z.string().optional(),
+    });
+    const result = z.record(z.string(), z.unknown()).parse(raw);
+    const matches = z.array(candidate).parse(result[entity + "s"] ?? []).filter((item) =>
+      normalize(item.name ?? item.title ?? "") === normalize(media.name) &&
+      (kind === "artist" || item["artist-credit"]?.some((credit) => normalize(credit.name) === normalize(artist!))));
+    if (matches.length !== 1) return { source: "MusicBrainz", status: "unresolved", candidates: matches.length };
+    const match = matches[0]!;
+    const detail = z.object({
+      relations: z.array(z.object({
+        type: z.string(),
+        url: z.object({ resource: z.string().url() }).optional(),
+      })).optional(),
+    }).parse(await externalJson("https://musicbrainz.org/ws/2/" + entity + "/" + match.id + "?inc=url-rels&fmt=json", { headers }, fetcher));
+    const wikipedia = detail.relations?.find((relation) => {
+      if (relation.type !== "wikipedia" || !relation.url) return false;
+      const target = new URL(relation.url.resource);
+      return target.protocol === "https:" && /^(pt|en)\.wikipedia\.org$/.test(target.hostname) && target.pathname.startsWith("/wiki/");
+    })?.url?.resource;
+    return {
+      source: "MusicBrainz",
+      status: "matched",
+      url: "https://musicbrainz.org/" + entity + "/" + match.id,
+      name: match.name ?? match.title,
+      disambiguation: match.disambiguation,
+      firstReleaseDate: match["first-release-date"],
+      wikipedia,
+    };
+  });
+}
