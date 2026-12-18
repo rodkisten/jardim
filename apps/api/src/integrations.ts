@@ -564,3 +564,58 @@ export async function spotifyTrackMetadata(
     headers: { "Cache-Control": "private, no-store" },
   });
 }
+
+const spotifyArtistSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+
+const spotifyAlbumTrackSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  duration_ms: z.number().nonnegative(),
+  track_number: z.number().int().positive(),
+  disc_number: z.number().int().positive(),
+  artists: z.array(spotifyArtistSchema),
+});
+
+export async function spotifyAlbumMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const id = url.searchParams.get("id") ?? "";
+  if (!/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Álbum inválido" }, { status: 400 });
+  const token = await spotifyAccess(env, fetcher);
+  const headers = { Authorization: "Bearer " + token };
+  const base = "https://api.spotify.com/v1/albums/" + id;
+  const album = z.object({
+    id: z.string(),
+    name: z.string(),
+    artists: z.array(spotifyArtistSchema),
+    release_date: z.string(),
+    album_type: z.string(),
+    total_tracks: z.number().int().nonnegative(),
+    label: z.string().optional(),
+    images: z.array(z.object({ url: z.string().url() })),
+  }).parse(await externalJson(base, { headers }, fetcher));
+  if (album.id !== id) throw Error("Spotify identity mismatch");
+  const tracks: z.infer<typeof spotifyAlbumTrackSchema>[] = [];
+  for (let offset = 0; offset < Math.min(album.total_tracks, 1000); offset += 50) {
+    const page = z.object({
+      items: z.array(spotifyAlbumTrackSchema).max(50),
+    }).parse(await externalJson(
+      base + "/tracks?limit=50&offset=" + offset,
+      { headers },
+      fetcher,
+    ));
+    tracks.push(...page.items);
+    if (page.items.length < 50) break;
+  }
+  return Response.json({
+    ...album,
+    tracks,
+    complete: tracks.length === album.total_tracks,
+  }, { headers: { "Cache-Control": "private, no-store" } });
+}
