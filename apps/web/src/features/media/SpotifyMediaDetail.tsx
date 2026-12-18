@@ -1,7 +1,7 @@
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
-import type { loadSpotifyMedia, SpotifyAlbum } from "./spotify-media-data";
+import type { loadSpotifyMedia, SpotifyAlbum, SpotifyArtist } from "./spotify-media-data";
 
 const labels: Record<string, string> = {
   album: "Álbum",
@@ -49,8 +49,37 @@ function AlbumTracks({ album }: { album: SpotifyAlbum }) {
   );
 }
 
+function ArtistDiscography({ artist }: { artist: SpotifyArtist }) {
+  return (
+    <section className="space-y-4">
+      <h2 className="text-lg font-semibold">Discografia</h2>
+      {artist.genres?.length ? (
+        <div className="flex flex-wrap gap-2">
+          {artist.genres.map((genre) => (
+            <span key={genre} className="rounded-full border border-border px-3 py-1 text-xs">{genre}</span>
+          ))}
+        </div>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {artist.releases.map((release) => (
+          <Link key={release.id} to="/media/$kind/$id" params={{ kind: "album", id: release.id }} className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-3 hover:bg-muted">
+            <div className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-muted">
+              {release.images[0] ? <img loading="lazy" src={release.images[0].url} alt="" className="size-full object-cover" /> : <Music2 />}
+            </div>
+            <h3 className="mt-2 break-words text-sm font-medium">{release.name}</h3>
+            <p className="text-xs text-muted-foreground">{release.release_date.slice(0, 4)} · {release.total_tracks} faixas</p>
+          </Link>
+        ))}
+      </div>
+      {!artist.releases.length && <p className="text-sm text-muted-foreground">Nenhum lançamento encontrado.</p>}
+      {!artist.complete && <p className="text-sm text-muted-foreground">Discografia parcial.</p>}
+      <p className="text-xs text-muted-foreground">Fonte: Spotify</p>
+    </section>
+  );
+}
+
 export function SpotifyMediaDetail() {
-  const { kind, href, metadata, album } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
+  const { kind, href, metadata, album, artistDetail } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
   const [blob, setBlob] = useState<string>();
   useEffect(() => {
     setBlob(undefined);
@@ -59,7 +88,7 @@ export function SpotifyMediaDetail() {
     setBlob(url);
     return () => URL.revokeObjectURL(url);
   }, [metadata]);
-  const cover = metadata?.imageAsset ?? album?.images[0]?.url ?? blob;
+  const cover = metadata?.imageAsset ?? album?.images[0]?.url ?? artistDetail?.images[0]?.url ?? blob;
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-4">
       <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white">
@@ -70,7 +99,7 @@ export function SpotifyMediaDetail() {
           </div>
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Resonance · {labels[kind]}</p>
-            <h1 className="break-words text-2xl font-bold sm:text-3xl">{album?.name || metadata?.title || labels[kind]}</h1>
+            <h1 className="break-words text-2xl font-bold sm:text-3xl">{album?.name || artistDetail?.name || metadata?.title || labels[kind]}</h1>
             {album && (
               <>
                 <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -91,6 +120,8 @@ export function SpotifyMediaDetail() {
           </div>
         </div>
       </header>
+      {artistDetail && <ArtistDiscography artist={artistDetail} />}
+      {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">Discografia indisponível.</p>}
       {album ? <AlbumTracks album={album} /> : kind === "album" && (
         <p role="status" className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">
           Metadados completos indisponíveis. A prévia do álbum continua acessível.
