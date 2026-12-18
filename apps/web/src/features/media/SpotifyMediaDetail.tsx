@@ -1,14 +1,56 @@
-import { useLoaderData } from "@tanstack/react-router";
+import { Link, useLoaderData } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
-import type { loadSpotifyMedia } from "./spotify-media-data";
+import type { loadSpotifyMedia, SpotifyAlbum } from "./spotify-media-data";
 
 const labels: Record<string, string> = {
-  album: "Álbum", playlist: "Playlist", episode: "Episódio", show: "Podcast", artist: "Artista",
+  album: "Álbum",
+  playlist: "Playlist",
+  episode: "Episódio",
+  show: "Podcast",
+  artist: "Artista",
 };
 
+function duration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function AlbumTracks({ album }: { album: SpotifyAlbum }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Faixas</h2>
+      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        {album.tracks.map((track, index) => (
+          <Link
+            key={track.disc_number + ":" + track.track_number}
+            to="/media/track/$id"
+            params={{ id: track.id }}
+            className="flex min-w-0 items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline focus-visible:outline-primary"
+          >
+            <span className="w-7 shrink-0 text-xs tabular-nums text-muted-foreground">
+              {index + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-medium">{track.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {track.artists.map((artist) => artist.name).join(", ")}
+              </span>
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {duration(track.duration_ms)}
+            </span>
+          </Link>
+        ))}
+      </div>
+      {!album.complete && <p className="text-sm text-muted-foreground">Lista parcial de faixas.</p>}
+      <p className="text-xs text-muted-foreground">Fonte: Spotify</p>
+    </section>
+  );
+}
+
 export function SpotifyMediaDetail() {
-  const { kind, href, metadata } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
+  const { kind, href, metadata, album } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
   const [blob, setBlob] = useState<string>();
   useEffect(() => {
     setBlob(undefined);
@@ -17,23 +59,43 @@ export function SpotifyMediaDetail() {
     setBlob(url);
     return () => URL.revokeObjectURL(url);
   }, [metadata]);
-  const cover = metadata?.imageAsset ?? blob;
+  const cover = metadata?.imageAsset ?? album?.images[0]?.url ?? blob;
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-4">
-      <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-6 text-white">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white">
         {cover && <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-30 blur-3xl" />}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-          <div className="grid size-48 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/10">
+          <div className="grid aspect-square w-40 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/10 shadow-xl sm:w-48">
             {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <Music2 className="size-12" />}
           </div>
-          <div className="space-y-3">
-            <p className="text-sm text-white/70">Spotify · {labels[kind]}</p>
-            <h1 className="text-3xl font-bold">{metadata?.title || labels[kind]}</h1>
+          <div className="min-w-0 space-y-3">
+            <p className="text-xs text-white/70">Resonance · {labels[kind]}</p>
+            <h1 className="break-words text-2xl font-bold sm:text-3xl">{album?.name || metadata?.title || labels[kind]}</h1>
+            {album && (
+              <>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {album.artists.map((artist) => (
+                    <Link key={artist.id} to="/media/$kind/$id" params={{ kind: "artist", id: artist.id }} className="text-sm font-medium hover:underline">
+                      {artist.name}
+                    </Link>
+                  ))}
+                </div>
+                <p className="text-xs text-white/70">
+                  {[album.release_date, album.total_tracks + " faixas", album.complete ? duration(album.tracks.reduce((sum, track) => sum + track.duration_ms, 0)) : undefined].filter(Boolean).join(" · ")}
+                </p>
+                {album.label && <p className="text-xs text-white/70">{album.label}</p>}
+              </>
+            )}
             {metadata?.description && <p className="text-sm text-white/80">{metadata.description}</p>}
-            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-900">Abrir no Spotify <ArrowUpRight className="size-4" /></a>
+            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-neutral-900">Abrir no Spotify <ArrowUpRight className="size-4" /></a>
           </div>
         </div>
       </header>
+      {album ? <AlbumTracks album={album} /> : kind === "album" && (
+        <p role="status" className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">
+          Metadados completos indisponíveis. A prévia do álbum continua acessível.
+        </p>
+      )}
     </main>
   );
 }
