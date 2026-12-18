@@ -792,7 +792,7 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
   const id = url.searchParams.get("id") ?? "";
   if ((kind !== "album" && kind !== "artist") || !/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Mídia inválida" }, { status: 400 });
-  return cachedSpotifyMetadata(env, "cultural:v2:" + kind + ":" + id, async () => {
+  return cachedSpotifyMetadata(env, "cultural:v3:" + kind + ":" + id, async () => {
     const source = new URL("https://jardim.internal");
     source.searchParams.set("id", id);
     const response = kind === "album"
@@ -837,6 +837,24 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
       const target = new URL(relation.url.resource);
       return target.protocol === "https:" && /^(pt|en)\.wikipedia\.org$/.test(target.hostname) && target.pathname.startsWith("/wiki/");
     })?.url?.resource;
+    let editions: { id: string; title: string; date?: string; country?: string; status?: string }[] | undefined;
+    if (kind === "album") {
+      try {
+        const releases = z.object({
+          releases: z.array(z.object({
+            id: z.string().uuid(), title: z.string(),
+            date: z.string().optional(), country: z.string().optional(),
+            status: z.string().optional(),
+          })),
+        }).parse(await externalJson(
+          "https://musicbrainz.org/ws/2/release?" + new URLSearchParams({
+            "release-group": match.id, fmt: "json", limit: "50",
+          }), { headers }, fetcher));
+        editions = releases.releases;
+      } catch {
+        // Preserve identity if edition lookup fails.
+      }
+    }
     let encyclopedia: { title: string; extract: string; url: string; language: string } | undefined;
     if (wikipedia) {
       try {
@@ -865,6 +883,7 @@ export async function spotifyCulturalMetadata(env: IntegrationEnv, url: URL, fet
       source: "MusicBrainz",
       status: "matched",
       encyclopedia,
+      editions,
       url: "https://musicbrainz.org/" + entity + "/" + match.id,
       name: match.name ?? match.title,
       disambiguation: match.disambiguation,
