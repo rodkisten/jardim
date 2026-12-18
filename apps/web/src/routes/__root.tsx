@@ -1,3 +1,4 @@
+import { ClientBootstrap } from "../client-bootstrap";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -49,9 +50,11 @@ export const Route = createRootRouteWithContext<{
   }),
   shellComponent: GardenDocument,
   component: () => (
-    <OriginalShell>
-      <Outlet />
-    </OriginalShell>
+    <ClientBootstrap>
+      <OriginalShell>
+        <Outlet />
+      </OriginalShell>
+    </ClientBootstrap>
   ),
 });
 

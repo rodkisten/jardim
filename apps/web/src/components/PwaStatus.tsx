@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { registerSW } from "../utils/register-service-worker";
 import { Button } from "@rodkisten/girassol/react";
 export function PwaStatus() {
-  const [offline, setOffline] = useState(!navigator.onLine),
+  const [offline, setOffline] = useState(false),
     [ready, setReady] = useState(false),
     [update, setUpdate] = useState(false),
     [error, setError] = useState(false);
@@ -12,6 +12,7 @@ export function PwaStatus() {
   >(null);
   useEffect(() => {
     const online = () => setOffline(!navigator.onLine);
+    online();
     const checkUpdate = () => {
       if (!navigator.onLine || document.visibilityState !== "visible") return;
       void navigator.serviceWorker

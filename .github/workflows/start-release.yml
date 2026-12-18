@@ -59,8 +59,19 @@ jobs:
         env:
           VITE_APP_RELEASE: ${{ github.sha }}
           VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
+          RUSTRAK_UPLOAD_SOURCEMAPS: "1"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: pnpm rsc:build
 
+      - name: Remove public sourcemaps
+        working-directory: apps/web
+        run: |
+          find dist/client -type f -name '*.map' -delete
+          test -z "$(find dist/client -type f -name '*.map' -print -quit)"
       - name: Smoke and upload budget
         working-directory: apps/web
         run: bash smoke.sh
