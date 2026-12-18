@@ -30,6 +30,7 @@ import {
   spotifyStart,
   spotifyCallback,
   syncSpotify,
+  spotifyCulturalMetadata,
   spotifyEditorialMetadata,
   spotifyAlbumMetadata,
   spotifyArtistMetadata,
@@ -794,6 +795,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return lastfmRecentHistory(env, url);
   if (path === "/v2/spotify/history" && request.method === "GET")
     return spotifyRecentHistory(env, url);
+  if (path === "/v2/spotify/cultural" && request.method === "GET")
+    return spotifyCulturalMetadata(env, url);
   if (path === "/v2/spotify/editorial" && request.method === "GET")
     return spotifyEditorialMetadata(env, url);
   if (path === "/v2/spotify/album" && request.method === "GET")
