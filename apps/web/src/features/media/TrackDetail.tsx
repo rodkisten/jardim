@@ -3,11 +3,12 @@ import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { acousticBatchResponse } from "@rodkisten/jardim-contracts";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { ArrowUpRight, Headphones, Music2, Clock, CalendarDays } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { readTrackHistory, refreshTrackHistory } from "./track-history";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import type { loadTrack } from "./track-data";
+import { MusicVideos } from "./MusicVideos";
 import { spotifyPreviewAlbum } from "../../utils/spotify-preview-album";
 
 const number = new Intl.NumberFormat("pt-BR");
@@ -62,61 +63,6 @@ function AcousticProfile({ id }: { id: string }) {
         <p>{result?.status === "ok" ? "Nenhuma medição disponível para esta faixa." : "Provedor acústico indisponível no momento."}</p>
         <button type="button" className="underline" onClick={() => void query.refetch()} disabled={query.isFetching || (result?.status === "retry" && Date.now() < result.retryAt)}>Consultar novamente</button>
       </div>}
-    </section>
-  );
-}
-
-function LocalWaveform({ title }: { title: string }) {
-  const [peaks, setPeaks] = useState<number[]>([]);
-  const [status, setStatus] = useState("");
-  const generation = useRef(0);
-  useEffect(() => () => { generation.current += 1; }, []);
-  async function analyze(file: File) {
-    const current = ++generation.current;
-    setPeaks([]);
-    if (file.size > 30 * 1024 * 1024) {
-      setStatus("Selecione um áudio de até 30 MB.");
-      return;
-    }
-    setStatus("Analisando áudio local…");
-    let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      const audio = await context.decodeAudioData(await file.arrayBuffer());
-      const values = Array.from({ length: 128 }, (_, index) => {
-        const start = Math.floor(index * audio.length / 128);
-        const end = Math.floor((index + 1) * audio.length / 128);
-        let peak = 0;
-        for (let channel = 0; channel < audio.numberOfChannels; channel++) {
-          const samples = audio.getChannelData(channel);
-          for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(samples[i] ?? 0));
-        }
-        return Math.min(1, peak);
-      });
-      if (generation.current === current) {
-        setPeaks(values);
-        setStatus(file.name + " · " + Math.round(audio.duration) + " s · arquivo local não verificado");
-      }
-    } catch {
-      if (generation.current === current) setStatus("Não foi possível decodificar este áudio.");
-    } finally {
-      await context?.close().catch(() => {});
-    }
-  }
-  return (
-    <section className="space-y-3">
-      <h2 className="text-xl font-semibold tracking-tight">Forma de onda</h2>
-      <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
-        {peaks.length > 0 ? (
-          <svg viewBox="0 0 512 96" className="h-24 w-full text-primary" role="img" aria-label={"Forma de onda do arquivo local selecionado para " + title}>
-            {peaks.map((peak, index) => <rect key={index} x={index * 4} y={48 - peak * 46} width={2.5} height={Math.max(1, peak * 92)} rx={1} fill="currentColor" />)}
-          </svg>
-        ) : <p className="text-sm text-muted-foreground">Nenhum áudio disponível para análise. Selecione um arquivo local para visualizar sua forma de onda real.</p>}
-        <label className="block text-sm font-medium">Analisar arquivo de áudio
-          <input type="file" accept="audio/*" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void analyze(file); }} />
-        </label>
-        <p role="status" className="text-xs text-muted-foreground">{status || "Processamento no dispositivo, sem upload."}</p>
-      </div>
     </section>
   );
 }
@@ -210,7 +156,7 @@ export function TrackDetail() {
         </div> : <p className="text-sm text-muted-foreground">Ainda não há dados acústicos registrados.</p>}
       </section>
       <AcousticProfile id={id} />
-      <LocalWaveform key={id} title={title} />
+      <MusicVideos title={title} artist={spotify?.artists.map((artist) => artist.name).join(" ") ?? track?.artist ?? ""} />
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Últimas reproduções</h2>
         {history.length ? <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
