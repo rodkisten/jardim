@@ -41,7 +41,7 @@ import {
   searchTmdb,
 } from "./integrations";
 import { weather } from "./weather";
-import { acousticEnrichment } from "./acoustic-enrichment";
+import { cachedAcousticEnrichment } from "./acoustic-enrichment";
 import {
   sealCapsule,
   listCapsules,
@@ -789,7 +789,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const body = await limitedBody(request, 1024);
     return body === null
       ? jsonError(413, "PAYLOAD_TOO_LARGE", "Lote acústico muito grande")
-      : acousticEnrichment(body);
+      : cachedAcousticEnrichment(env.DB, body);
   }
   if (path === "/v2/lastfm/history" && request.method === "GET")
     return lastfmRecentHistory(env, url);
