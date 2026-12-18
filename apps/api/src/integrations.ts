@@ -530,6 +530,54 @@ export async function searchTmdb(
   });
 }
 
+const SPOTIFY_CACHE_TTL = 24 * 60 * 60 * 1000;
+const SPOTIFY_CACHE_MAX_AGE = 7 * SPOTIFY_CACHE_TTL;
+async function cachedSpotifyMetadata(
+  env: IntegrationEnv,
+  cacheKey: string,
+  load: () => Promise<object>,
+) {
+  const now = Date.now();
+  let cached: { payload: string; fetched_at: number; expires_at: number } | null = null;
+  try {
+    cached = await env.DB.prepare(
+      "SELECT payload,fetched_at,expires_at FROM spotify_metadata_cache WHERE cache_key=?",
+    ).bind(cacheKey).first<{ payload: string; fetched_at: number; expires_at: number }>();
+  } catch {
+    console.warn("spotify.cache_read_failed");
+  }
+  const respond = (payload: object, state: string) =>
+    Response.json(payload, {
+      headers: { "Cache-Control": "private, no-store", "X-Spotify-Cache": state },
+    });
+  let previous: object | undefined;
+  if (cached) {
+    try {
+      previous = JSON.parse(cached.payload) as object;
+      if (cached.expires_at > now) return respond(previous, "HIT");
+    } catch {
+      previous = undefined;
+    }
+  }
+  let payload: object;
+  try {
+    payload = await load();
+  } catch (error) {
+    if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
+      return respond(previous, "STALE");
+    throw error;
+  }
+  try {
+    const fetchedAt = Date.now();
+    await env.DB.prepare(
+      "INSERT INTO spotify_metadata_cache(cache_key,payload,fetched_at,expires_at) VALUES(?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at,expires_at=excluded.expires_at",
+    ).bind(cacheKey, JSON.stringify(payload), fetchedAt, fetchedAt + SPOTIFY_CACHE_TTL).run();
+  } catch {
+    console.warn("spotify.cache_write_failed");
+  }
+  return respond(payload, "MISS");
+}
+
 export async function spotifyTrackMetadata(
   env: IntegrationEnv,
   url: URL,
@@ -538,7 +586,8 @@ export async function spotifyTrackMetadata(
   const id = url.searchParams.get("id") ?? "";
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Faixa inválida" }, { status: 400 });
-  const token = await spotifyAccess(env, fetcher);
+  return cachedSpotifyMetadata(env, "track:" + id, async () => {
+  const token = await spotifyAccess(await configuredEnv(env), fetcher);
   const track = z
     .object({
       id: z.string().regex(/^[A-Za-z0-9]{22}$/),
@@ -560,7 +609,121 @@ export async function spotifyTrackMetadata(
         fetcher,
       ),
     );
-  return Response.json(track, {
-    headers: { "Cache-Control": "private, no-store" },
+  if (track.id !== id) throw Error("Spotify identity mismatch");
+  return track;
+  });
+}
+
+const spotifyArtistSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+
+const spotifyAlbumTrackSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  duration_ms: z.number().nonnegative(),
+  track_number: z.number().int().positive(),
+  disc_number: z.number().int().positive(),
+  artists: z.array(spotifyArtistSchema),
+});
+
+export async function spotifyAlbumMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const id = url.searchParams.get("id") ?? "";
+  if (!/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Álbum inválido" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "album:" + id, async () => {
+  const token = await spotifyAccess(await configuredEnv(env), fetcher);
+  const headers = { Authorization: "Bearer " + token };
+  const base = "https://api.spotify.com/v1/albums/" + id;
+  const album = z.object({
+    id: z.string(),
+    name: z.string(),
+    artists: z.array(spotifyArtistSchema),
+    release_date: z.string(),
+    album_type: z.string(),
+    total_tracks: z.number().int().nonnegative(),
+    label: z.string().optional(),
+    images: z.array(z.object({ url: z.string().url() })),
+  }).parse(await externalJson(base, { headers }, fetcher));
+  if (album.id !== id) throw Error("Spotify identity mismatch");
+  const tracks: z.infer<typeof spotifyAlbumTrackSchema>[] = [];
+  for (let offset = 0; offset < Math.min(album.total_tracks, 1000); offset += 50) {
+    const page = z.object({
+      items: z.array(spotifyAlbumTrackSchema).max(50),
+    }).parse(await externalJson(
+      base + "/tracks?limit=50&offset=" + offset,
+      { headers },
+      fetcher,
+    ));
+    tracks.push(...page.items);
+    if (page.items.length < 50) break;
+  }
+  return {
+    ...album,
+    tracks,
+    complete: tracks.length === album.total_tracks,
+  };
+  });
+}
+
+export async function spotifyArtistMetadata(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const id = url.searchParams.get("id") ?? "";
+  if (!/^[A-Za-z0-9]{22}$/.test(id))
+    return Response.json({ error: "Artista inválido" }, { status: 400 });
+  return cachedSpotifyMetadata(env, "artist:v2:" + id, async () => {
+    const token = await spotifyAccess(await configuredEnv(env), fetcher);
+    const headers = { Authorization: "Bearer " + token };
+    const artist = z.object({
+      id: z.string(),
+      name: z.string(),
+      genres: z.array(z.string()).optional(),
+      images: z.array(z.object({ url: z.string().url() })),
+    }).parse(await externalJson(
+      "https://api.spotify.com/v1/artists/" + id,
+      { headers },
+      fetcher,
+    ));
+    if (artist.id !== id) throw Error("Spotify identity mismatch");
+    const releaseSchema = z.object({
+      id: z.string().regex(/^[A-Za-z0-9]{22}$/),
+      name: z.string(),
+      album_type: z.string(),
+      release_date: z.string(),
+      total_tracks: z.number().int().nonnegative(),
+      images: z.array(z.object({ url: z.string().url() })),
+    });
+    const releases: z.infer<typeof releaseSchema>[] = [];
+    let complete = false;
+    for (let offset = 0; offset < 200; offset += 20) {
+      const page = z.object({
+        items: z.array(releaseSchema).max(20),
+        total: z.number().int().nonnegative(),
+      }).parse(await externalJson(
+        "https://api.spotify.com/v1/artists/" + id +
+          "/albums?include_groups=album,single,compilation&limit=20&offset=" + offset,
+        { headers },
+        fetcher,
+      ));
+      releases.push(...page.items);
+      if (offset + page.items.length >= page.total) {
+        complete = true;
+        break;
+      }
+      if (page.items.length < 20) break;
+    }
+    return {
+      ...artist,
+      releases: [...new Map(releases.map((release) => [release.id, release])).values()],
+      complete,
+    };
   });
 }
