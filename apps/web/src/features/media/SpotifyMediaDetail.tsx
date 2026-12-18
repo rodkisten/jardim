@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { z } from "zod";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
@@ -78,6 +81,46 @@ function ArtistDiscography({ artist }: { artist: SpotifyArtist }) {
   );
 }
 
+const editorialSchema = z.object({
+  source: z.literal("Last.fm"),
+  url: z.string().url().refine((value) => new URL(value).protocol === "https:" && ["last.fm", "www.last.fm"].includes(new URL(value).hostname)),
+  summary: z.string(),
+  tags: z.array(z.string()),
+});
+
+function Editorial({ kind, id }: { kind: string; id: string }) {
+  const query = useQuery({
+    queryKey: ["resonance", "editorial", kind, id],
+    queryFn: async ({ signal }) => {
+      const response = await fetchProtocol("/v2/spotify/editorial?" + new URLSearchParams({ kind, id }), { signal });
+      if (!response.ok) throw Error("Contexto editorial indisponível");
+      return editorialSchema.parse(await response.json());
+    },
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold">Contexto musical</h2>
+      <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
+        {query.isPending ? <p role="status" className="text-sm text-muted-foreground">Buscando história e estilos…</p> : query.isError ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Contexto editorial indisponível no momento.</p>
+            <button type="button" onClick={() => void query.refetch()} className="text-sm underline">Tentar novamente</button>
+          </div>
+        ) : query.data && (
+          <>
+            {query.data.summary && <details open><summary className="cursor-pointer font-medium">Sobre {kind === "album" ? "o álbum" : "o artista"}</summary><p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{query.data.summary}</p></details>}
+            {query.data.tags.length > 0 && <div className="space-y-2"><h3 className="text-sm font-medium">Estilos e tags da comunidade</h3><div className="flex flex-wrap gap-2">{query.data.tags.map((tag) => <span key={tag} className="rounded-full border border-border bg-muted px-3 py-1 text-xs">{tag}</span>)}</div></div>}
+            {!query.data.summary && !query.data.tags.length && <p className="text-sm text-muted-foreground">Nenhuma informação editorial encontrada.</p>}
+            <a href={query.data.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground underline">Fonte: Last.fm <ArrowUpRight className="size-3" /></a>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function SpotifyMediaDetail() {
   const { kind, href, metadata, album, artistDetail } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
   const [blob, setBlob] = useState<string>();
@@ -120,6 +163,7 @@ export function SpotifyMediaDetail() {
           </div>
         </div>
       </header>
+      {(kind === "album" || kind === "artist") && <Editorial kind={kind} id={href.split("/").pop()!} />}
       {artistDetail && <ArtistDiscography artist={artistDetail} />}
       {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">Discografia indisponível.</p>}
       {album ? <AlbumTracks album={album} /> : kind === "album" && (
