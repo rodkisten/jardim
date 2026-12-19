@@ -10,6 +10,7 @@ import {
   FileText,
   Compass,
   ScanText,
+  AudioLines,
 } from "lucide-react";
 import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
 import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
@@ -26,6 +27,7 @@ import {
 import { QueryFilters } from "../features/command/components/QueryFilters";
 
 function categoryOf(entry: { key: string; description: string }): Source {
+  if (entry.key.startsWith("audio:")) return "Áudio";
   if (entry.key.startsWith("alexandria:")) return "Alexandria";
   if (entry.key.startsWith("bible:")) return "Bíblia";
   if (entry.key.startsWith("library:")) return "Acervo";
@@ -101,7 +103,7 @@ export function JardimCommand() {
     updateQuery(draft, next);
   };
   const { history, storageError, remember } = useCommandHistory(open);
-  const { entries, libraryUnavailable } = useCommandEntries(query, history);
+  const { entries, libraryUnavailable, audioUnavailable } = useCommandEntries(query, history);
   const visible = entries.filter((entry) =>
     matchesFilters(
       filters,
@@ -177,6 +179,11 @@ export function JardimCommand() {
               Alexandria e Bíblia indisponíveis nesta pesquisa.
             </p>
           )}
+          {audioUnavailable && (
+            <p role="status" className="p-2 text-xs text-muted-foreground">
+              Transcrições indisponíveis nesta pesquisa.
+            </p>
+          )}
           {storageError && (
             <p role="status" className="p-2 text-xs text-muted-foreground">
               Histórico local indisponível.
@@ -194,7 +201,9 @@ export function JardimCommand() {
                 ? BookOpen
                 : kind === "OCR"
                   ? ScanText
-                  : kind === "Navegação"
+                  : kind === "Áudio"
+                    ? AudioLines
+                    : kind === "Navegação"
                     ? Compass
                     : FileText;
             return (
