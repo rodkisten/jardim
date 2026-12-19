@@ -27,13 +27,19 @@ export async function backfillAudioTranscripts(env: Env, now = Date.now()) {
 
 /** Disable processing until the private ASR service is provisioned. */
 export async function runAudioTranscripts(
-  env: Env & { AUDIO_TRANSCRIPTION_ENABLED?: string },
+  env: Env & {
+    AUDIO_TRANSCRIPTION_ENABLED?: string;
+    AUDIO_TRANSCRIPTION_BACKFILL_ENABLED?: string;
+  },
 ) {
   if (!audioTranscriptionEnabled(env)) return false;
-  try {
-    await backfillAudioTranscripts(env);
-  } catch {
-    console.warn("audio.transcript_backfill_failed");
+  // Permit an explicit new upload smoke test without scanning historical recordings.
+  if (String(env.AUDIO_TRANSCRIPTION_BACKFILL_ENABLED) === "true") {
+    try {
+      await backfillAudioTranscripts(env);
+    } catch {
+      console.warn("audio.transcript_backfill_failed");
+    }
   }
   return processAudioTranscript(env);
 }

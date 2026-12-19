@@ -3,7 +3,7 @@ import { z } from "@rodkisten/jardim-contracts";
 type TranscriptEnv = Env & { AUDIO_TRANSCRIPTION_ENABLED?: string };
 
 export function audioTranscriptionEnabled(env: TranscriptEnv) {
-  return env.AUDIO_TRANSCRIPTION_ENABLED === "true";
+  return String(env.AUDIO_TRANSCRIPTION_ENABLED) === "true";
 }
 
 /** Read only the transcript matching the currently stored immutable audio. */

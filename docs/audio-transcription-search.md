@@ -49,7 +49,8 @@ As migrações são aditivas; não resetar a base.
    arquivos vazios, maiores que 12 MiB ou sem identidade SHA-256. O mesmo
    ID/digest não cria duplicatas; uma identidade conflitante é rejeitada.
 3. `audio-transcript-runner.ts` percorre até 50 objetos do R2 por execução,
-   com cursor armazenado no D1, e agenda nova varredura diária após a última
+   quando `AUDIO_TRANSCRIPTION_BACKFILL_ENABLED=true`, com cursor armazenado
+   no D1, e agenda nova varredura diária após a última
    página. O cron existente executa apenas um reconhecimento por invocação.
 4. O claim SQL seleciona um job devido e impede outra lease global ativa.
    Lease de cinco minutos; até cinco tentativas; retentativa com backoff
@@ -172,10 +173,11 @@ Sequência operacional:
    ORB_MEDIA e ORB_MEDIA_API e o token de serviço. Não registrar segredos.
 3. Deploy com processamento desativado; verificar endpoints sem reconhecimento.
 4. Ativar AUDIO_TRANSCRIPTION_ENABLED somente quando o serviço estiver
-   disponível. Testar upload de fixture, claim, persistência, pesquisa por
-   fala e abertura do timestamp no Safari/iPhone.
-5. Monitorar jobs failed, backlog e capacidade do serviço antes de permitir
-   o processamento histórico. Se necessário desativar a flag, preservando
+   disponível. Manter AUDIO_TRANSCRIPTION_BACKFILL_ENABLED=false e testar
+   upload de fixture, claim, persistência, pesquisa por fala e abertura do
+   timestamp no Safari/iPhone. As duas flags começam em false no Wrangler.
+5. Monitorar jobs failed, backlog e capacidade do serviço antes de ativar
+   AUDIO_TRANSCRIPTION_BACKFILL_ENABLED para permitir o processamento histórico. Se necessário desativar a flag, preservando
    os resultados já gravados.
 
 Limitações a verificar: desempenho de áudio longo, memória da VPS,
