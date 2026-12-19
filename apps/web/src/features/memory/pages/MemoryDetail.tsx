@@ -7,9 +7,10 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useMemoryDetail } from "../hooks/useMemoryDetail";
 import { MemoryDetailBody } from "../components/MemoryDetailBody";
+import { AudioTargetContext } from "../../../components/audio-target-context";
 import { MemoryNeighbors } from "../components/MemoryNeighbors";
 export function MemoryDetail({ id }: { id: string }) {
-  const { mode } = useSearch({ from: "/memories/$id" });
+  const { mode, audioId, audioStartMs } = useSearch({ from: "/memories/$id" });
   const editing = mode === "edit";
   const model = useMemoryDetail(id);
   const { loading, error, memory, hashtagIndex, context } = model;
@@ -50,7 +51,9 @@ export function MemoryDetail({ id }: { id: string }) {
           <p>Memória indisponível neste dispositivo.</p>
         ) : (
           <>
-            <MemoryDetailBody memory={memory} hashtagIndex={hashtagIndex} />
+            <AudioTargetContext.Provider value={{ audioId, audioStartMs }}>
+              <MemoryDetailBody memory={memory} hashtagIndex={hashtagIndex} />
+            </AudioTargetContext.Provider>
             {!editing && <MemoryNeighbors model={model} />}
           </>
         )}

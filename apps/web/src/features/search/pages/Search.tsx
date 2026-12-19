@@ -3,6 +3,7 @@ import { SemanticSearch } from "../../../components/SemanticSearch";
 import { Search } from "lucide-react";
 import { Input } from "@rodkisten/girassol/react";
 import { MemoryList } from "../../../features/timeline/components/MemoryList";
+import { AudioSearchResults } from "../components/AudioSearchResults";
 import { ImageSearchResults } from "../components/ImageSearchResults";
 import { LibrarySearchResults } from "../components/LibrarySearchResults";
 import { useSearchPage } from "../hooks/useSearchPage";
@@ -22,6 +23,8 @@ export function SearchMemories() {
     kind,
     library,
     libraryUnavailable,
+    audio,
+    audioUnavailable,
   } = useSearchPage();
   const libraryOnly =
     kind === "library" || kind === "alexandria" || kind === "bible";
@@ -44,7 +47,7 @@ export function SearchMemories() {
         <Input
           className="pl-9"
           aria-label="Buscar no Jardim"
-          placeholder="Memórias, imagens, Alexandria ou Bíblia"
+          placeholder="Memórias, imagens, áudios, Alexandria ou Bíblia"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -55,6 +58,7 @@ export function SearchMemories() {
             { label: "Tudo", value: undefined },
             { label: "Publicações", value: "publication" },
             { label: "Imagens", value: "image" },
+            { label: "Áudios", value: "audio" },
             { label: "Alexandria", value: "alexandria" },
             { label: "Bíblia", value: "bible" },
           ] as const
@@ -77,6 +81,11 @@ export function SearchMemories() {
       {libraryUnavailable && (!kind || libraryOnly) && (
         <p role="status" className="text-sm text-muted-foreground">
           Alexandria e Bíblia indisponíveis nesta pesquisa.
+        </p>
+      )}
+      {audioUnavailable && (!kind || kind === "audio") && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Transcrições indisponíveis nesta pesquisa.
         </p>
       )}
       {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
@@ -149,7 +158,10 @@ export function SearchMemories() {
           query={query}
         />
       )}
-      {!view && kind !== "library" && kind !== "publication" && (
+      {(!view || kind === "audio") && (!kind || kind === "audio") && (
+        <AudioSearchResults hits={audio} memories={memories} query={query} />
+      )}
+      {!view && (!kind || kind === "image") && (
         <ImageSearchResults
           memories={memories}
           jobs={ocr.jobs}
@@ -157,7 +169,7 @@ export function SearchMemories() {
           cloudMatches={cloudMatches}
         />
       )}
-      {kind !== "library" && kind !== "image" && (
+      {!libraryOnly && kind !== "image" && kind !== "audio" && (
         <MemoryList {...state} memories={memories} />
       )}
     </div>
