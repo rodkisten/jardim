@@ -25,7 +25,12 @@ if (!config.assets?.directory) {
 config.name = "jardim-frontend";
 config.workers_dev = true;
 config.preview_urls = false;
-config.routes = [];
+config.routes = [
+  {
+    pattern: "jardim.migos.club",
+    custom_domain: true,
+  },
+];
 
 config.observability = {
   enabled: true,
@@ -41,5 +46,5 @@ await writeFile(destination, JSON.stringify(config, null, 2) + "\n");
 console.log("Frontend:", config.name);
 console.log("Backend:", backend.service);
 console.log("Assets:", config.assets.directory);
-console.log("Public domain: unchanged");
+console.log("Public domain: jardim.migos.club");
 console.log("PASS: production frontend configuration");

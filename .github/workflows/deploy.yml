@@ -196,7 +196,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=https://jardim-frontend.kisten.workers.dev
+          base=https://jardim.migos.club
           for path in / /timeline /faith /acervo /studio /health /sw.js /manifest.webmanifest; do
             curl -fsS --retry 5 --retry-all-errors --max-time 30 \
               "$base$path" -o /dev/null
