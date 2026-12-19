@@ -1,10 +1,8 @@
-export function bookSlug(book: string): string {
-  return book
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, "-");
-}
+import { bookSlug } from "@rodkisten/jardim-contracts/bible-reference";
+export {
+  bookSlug,
+  parseVerseRange,
+} from "@rodkisten/jardim-contracts/bible-reference";
 
 export function biblePath(
   book?: string,
@@ -14,10 +12,4 @@ export function biblePath(
   return ["/fe/biblia", book && bookSlug(book), chapter, verses]
     .filter(Boolean)
     .join("/");
-}
-
-export function parseVerseRange(value: string): [number, number] | undefined {
-  if (!/^\d{1,3}(-\d{1,3})?$/.test(value)) return;
-  const [start, end = start] = value.split("-").map(Number);
-  if (start > 0 && end >= start) return [start, end];
 }

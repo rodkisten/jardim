@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./overview": "./src/overview.ts"
+    "./overview": "./src/overview.ts",
+    "./bible-reference": "./src/bible-reference.ts"
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json"

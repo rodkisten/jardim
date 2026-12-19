@@ -42,10 +42,7 @@ async function readHits<T>(response: Promise<Response>): Promise<T[]> {
   return ((await result.json()) as { results: T[] }).results;
 }
 
-function sourceHits<T>(
-  result: PromiseSettledResult<T[]>,
-  source: string,
-): T[] {
+function sourceHits<T>(result: PromiseSettledResult<T[]>, source: string): T[] {
   if (result.status === "fulfilled") return result.value;
   console.warn("search.source_failed", { source });
   return [];
@@ -64,11 +61,20 @@ export async function searchUnified(
   const notes = sourceHits(publications, "publications");
   const media = sourceHits(images, "images");
   const books = sourceHits(library, "library");
-  if ([publications, images, library].every((item) => item.status === "rejected"))
+  if (
+    [publications, images, library].every((item) => item.status === "rejected")
+  )
     return Response.json({ error: "Search unavailable" }, { status: 503 });
 
   return Response.json(
-    { results: fuseSearchResults(notes, media, books) },
+    {
+      results: fuseSearchResults(notes, media, books),
+      unavailableSources: [
+        ...(publications.status === "rejected" ? ["publication"] : []),
+        ...(images.status === "rejected" ? ["image"] : []),
+        ...(library.status === "rejected" ? ["library"] : []),
+      ],
+    },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

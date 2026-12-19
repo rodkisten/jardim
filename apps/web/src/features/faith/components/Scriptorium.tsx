@@ -30,12 +30,18 @@ async function items<T>(path: string, signal: AbortSignal): Promise<T[]> {
   return (await response.json()).items;
 }
 export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
-  const { work } = useSearch({ from: "/faith" });
+  const { work, ordinal } = useSearch({ from: "/faith" });
   const navigate = useNavigate({ from: "/faith" });
   const edition = work ?? "";
   const sourceMode = Boolean(edition);
   const setEdition = (value: string) =>
-    void navigate({ search: (old) => ({ ...old, work: value || undefined }) });
+    void navigate({
+      search: (old) => ({
+        ...old,
+        work: value || undefined,
+        ordinal: undefined,
+      }),
+    });
   const [memory, setMemory] = useState(false);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
@@ -71,7 +77,8 @@ export function Scriptorium({ bibleOnly = false }: { bibleOnly?: boolean }) {
     if (selected)
       return (
         <ScriptoriumReader
-          key={edition}
+          key={edition + ":" + (ordinal ?? "resume")}
+          initialOrdinal={ordinal}
           edition={edition}
           title={selected.title}
           label={selected.label}
