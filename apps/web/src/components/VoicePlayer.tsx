@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react"
+import { useContext, useEffect, useRef, useState, type PointerEvent } from "react"
 import { Play, Pause } from "lucide-react"
 import { Button } from "@rodkisten/girassol/react"
 import { mediaTime } from "../utils/waveform"
 import { useVoiceWaveform } from "../hooks/useVoiceWaveform"
 import { VoiceTranscript } from "./VoiceTranscript"
+import { AudioTargetContext } from "./audio-target-context"
 
 const playbackRates = [1, 1.25, 1.5, 2] as const
 let activeAudio: HTMLAudioElement | null = null
@@ -17,9 +18,12 @@ export function VoicePlayer({
   url: string
   variant?: "compact" | "standard" | "immersive"
 }) {
+  const target = useContext(AudioTargetContext)
+  const startMs = target.audioId === id ? target.audioStartMs : undefined
   return (
     <VoicePlayback
-      key={JSON.stringify([id, url])}
+      key={JSON.stringify([id, url, startMs])}
+      startMs={startMs}
       id={id}
       url={url}
       variant={variant}
@@ -31,14 +35,21 @@ function VoicePlayback({
   id,
   url,
   variant,
+  startMs,
 }: {
   id: string
   url: string
   variant: "compact" | "standard" | "immersive"
+  startMs?: number
 }) {
   const [scrubbing, setScrubbing] = useState(false)
   const immersive = variant === "immersive"
   const audio = useRef<HTMLAudioElement>(null)
+  const container = useRef<HTMLDivElement>(null)
+  const initialSeek = useRef(false)
+  useEffect(() => {
+    if (startMs !== undefined) container.current?.scrollIntoView({ block: "center" })
+  }, [startMs])
   const { result, retry } = useVoiceWaveform(id, url)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -67,6 +78,17 @@ function VoicePlayback({
         ? result.duration
         : 0
   const progress = total > 0 ? Math.min(1, Math.max(0, time / total)) : 0
+  useEffect(() => {
+    const el = audio.current
+    if (!el || startMs === undefined || initialSeek.current || !total || el.readyState < 1) return
+    try {
+      el.currentTime = Math.min(total, startMs / 1000)
+      setTime(el.currentTime)
+      initialSeek.current = true
+    } catch {
+      setError("Não foi possível abrir o trecho de áudio.")
+    }
+  }, [startMs, total, duration])
   async function toggle() {
     const el = audio.current
     if (!el) return
@@ -120,7 +142,7 @@ function VoicePlayback({
     if (box.width > 0) seek(((event.clientX - box.left) / box.width) * total)
   }
   return (
-    <div className="rounded-2xl bg-muted/25 px-3 py-2">
+    <div ref={container} className="rounded-2xl bg-muted/25 px-3 py-2">
       <audio
         ref={audio}
         src={url}
@@ -291,7 +313,7 @@ function VoicePlayback({
           {playbackRates[rateIndex]}×
         </Button>
       </div>
-      <VoiceTranscript id={id} time={time} canSeek={total > 0} onSeek={seek} />
+      <VoiceTranscript id={id} time={time} canSeek={total > 0} onSeek={seek} initiallyExpanded={startMs !== undefined} />
       {error && (
         <p role="alert" className="mt-2 text-xs">
           {error}

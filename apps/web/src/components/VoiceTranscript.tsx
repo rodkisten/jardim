@@ -147,13 +147,15 @@ export function VoiceTranscript({
   time,
   canSeek,
   onSeek,
+  initiallyExpanded = false,
 }: {
   id: string;
   time: number;
   canSeek: boolean;
   onSeek: (seconds: number) => void;
+  initiallyExpanded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const { data, error, requesting, refresh, request } = useTranscript(id, expanded);
   const actionable = data?.enabled &&
     (data.state === "not_indexed" || data.state === "failed");
