@@ -3,6 +3,7 @@ import { Play, Pause } from "lucide-react"
 import { Button } from "@rodkisten/girassol/react"
 import { mediaTime } from "../utils/waveform"
 import { useVoiceWaveform } from "../hooks/useVoiceWaveform"
+import { VoiceTranscript } from "./VoiceTranscript"
 
 const playbackRates = [1, 1.25, 1.5, 2] as const
 let activeAudio: HTMLAudioElement | null = null
@@ -290,6 +291,7 @@ function VoicePlayback({
           {playbackRates[rateIndex]}×
         </Button>
       </div>
+      <VoiceTranscript id={id} time={time} canSeek={total > 0} onSeek={seek} />
       {error && (
         <p role="alert" className="mt-2 text-xs">
           {error}
