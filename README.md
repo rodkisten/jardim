@@ -64,6 +64,14 @@ A implementação inicial usa o bloco social existente do editor e os cards da t
 - Índice local derivado, fila persistente com lease entre abas, retomada com a aplicação em primeiro plano, tentativas limitadas e remoção de referências excluídas. Busca completa, timeline e Jardim Command incluem o texto reconhecido; o corpo da memória não é alterado.
 - Testes de fila e smoke Chromium isolado com imagem sintética realizados; validação do deploy completo e Safari/iPhone ainda pendentes. O índice é reconstruído em cada dispositivo e não é sincronizado como texto remoto.
 
+### Memória Sonora · transcrição de voz
+
+Pipeline em desenvolvimento com Orb ASR, fila durável, segmentos indexados
+e pesquisa global por fala. A documentação técnica, contratos, limites e
+sequência de ativação estão em [Transcrição de áudio e pesquisa global](docs/audio-transcription-search.md).
+Os testes de fila, persistência e transporte passaram na VPS; ativação,
+validação da integração final e smoke no iPhone ainda pendentes.
+
 ### Transplante · originais sincronizados (02/12/2026)
 
 - [x] Transferência retomável das imagens originais para um namespace privado e imutável no R2, independente dos anexos otimizados.
