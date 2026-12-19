@@ -3,8 +3,8 @@ import { SemanticSearch } from "../../../components/SemanticSearch";
 import { Search } from "lucide-react";
 import { Input } from "@rodkisten/girassol/react";
 import { MemoryList } from "../../../features/timeline/components/MemoryList";
-import { ImageSearchResults } from '../components/ImageSearchResults';
-import { LibrarySearchResults } from '../components/LibrarySearchResults';
+import { ImageSearchResults } from "../components/ImageSearchResults";
+import { LibrarySearchResults } from "../components/LibrarySearchResults";
 import { useSearchPage } from "../hooks/useSearchPage";
 export function SearchMemories() {
   const {
@@ -21,7 +21,10 @@ export function SearchMemories() {
     cloudMatches,
     kind,
     library,
+    libraryUnavailable,
   } = useSearchPage();
+  const libraryOnly =
+    kind === "library" || kind === "alexandria" || kind === "bible";
   return (
     <div className="space-y-4">
       <h1 className="jardim-editorial text-2xl">Buscar</h1>
@@ -40,21 +43,42 @@ export function SearchMemories() {
         <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
         <Input
           className="pl-9"
-          aria-label="Buscar memórias"
-          placeholder="Título, texto, tag ou imagem"
+          aria-label="Buscar no Jardim"
+          placeholder="Memórias, imagens, Alexandria ou Bíblia"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Tipo de resultado">
-        {([{ label: "Tudo", value: undefined }, { label: "Publicações", value: "publication" }, { label: "Imagens", value: "image" }, { label: "Biblioteca", value: "library" }] as const).map(option => (
-          <button key={option.label} type="button" aria-pressed={kind === option.value}
+        {(
+          [
+            { label: "Tudo", value: undefined },
+            { label: "Publicações", value: "publication" },
+            { label: "Imagens", value: "image" },
+            { label: "Alexandria", value: "alexandria" },
+            { label: "Bíblia", value: "bible" },
+          ] as const
+        ).map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={kind === option.value}
             className="min-h-11 rounded-full border border-border px-4 text-sm aria-pressed:bg-primary/10 aria-pressed:text-primary"
-            onClick={() => void navigate({ search: old => ({ ...old, kind: option.value }) })}>
+            onClick={() =>
+              void navigate({
+                search: (old) => ({ ...old, kind: option.value }),
+              })
+            }
+          >
             {option.label}
           </button>
         ))}
       </div>
+      {libraryUnavailable && (!kind || libraryOnly) && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Alexandria e Bíblia indisponíveis nesta pesquisa.
+        </p>
+      )}
       {(ocr.complete > 0 || ocr.pending > 0 || ocr.failed > 0) && (
         <div role="status" className="text-xs text-muted-foreground">
           OCR · {ocr.complete} imagens no cache deste dispositivo
@@ -94,7 +118,7 @@ export function SearchMemories() {
           Constelação
         </button>
       </div>
-      {kind !== "library" && view === "constellation" && (
+      {!libraryOnly && view === "constellation" && (
         <MemoryConstellation
           memories={matching}
           tag={tag}
@@ -117,9 +141,25 @@ export function SearchMemories() {
           }))}
         />
       )}
-      {!tag && (!kind || kind === "library") && (!view || kind === "library") && <LibrarySearchResults hits={library} query={query} />}
-      {!view && kind !== "library" && kind !== "publication" && <ImageSearchResults memories={memories} jobs={ocr.jobs} query={query} cloudMatches={cloudMatches} />}
-      {kind !== "library" && kind !== "image" && <MemoryList {...state} memories={memories} />}
+      {!tag && (!kind || libraryOnly) && (!view || libraryOnly) && (
+        <LibrarySearchResults
+          hits={library.filter(
+            (hit) => !kind || kind === "library" || hit.source === kind,
+          )}
+          query={query}
+        />
+      )}
+      {!view && kind !== "library" && kind !== "publication" && (
+        <ImageSearchResults
+          memories={memories}
+          jobs={ocr.jobs}
+          query={query}
+          cloudMatches={cloudMatches}
+        />
+      )}
+      {kind !== "library" && kind !== "image" && (
+        <MemoryList {...state} memories={memories} />
+      )}
     </div>
   );
 }

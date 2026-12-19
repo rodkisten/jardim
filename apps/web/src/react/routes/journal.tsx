@@ -3,33 +3,43 @@ import {
   lazyRouteComponent,
   useParams,
   type AnyRootRoute,
-} from "@tanstack/react-router"
+} from "@tanstack/react-router";
 import {
   parseTimelineSearch,
   type TimelineSearch,
-} from "../../utils/timeline-context"
-import { normalizeTag } from "../../utils/hashtags"
-import { Home } from "../../features/home/pages/Home"
+} from "../../utils/timeline-context";
+import { normalizeTag } from "../../utils/hashtags";
+import { Home } from "../../features/home/pages/Home";
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
-  options: { clientOnly?: boolean; homeComponent?: import("@tanstack/react-router").RouteComponent; timelineComponent?: import("@tanstack/react-router").RouteComponent } = {},
+  options: {
+    clientOnly?: boolean;
+    homeComponent?: import("@tanstack/react-router").RouteComponent;
+    timelineComponent?: import("@tanstack/react-router").RouteComponent;
+  } = {},
 ) {
   const home = createRoute({
     getParentRoute: () => parent,
-    ...(options.clientOnly && !options.homeComponent ? { ssr: false as const } : {}),
+    ...(options.clientOnly && !options.homeComponent
+      ? { ssr: false as const }
+      : {}),
     path: "/",
     component: options.homeComponent ?? Home,
-  })
+  });
   const timeline = createRoute({
     getParentRoute: () => parent,
-    ...(options.clientOnly && !options.timelineComponent ? { ssr: false as const } : {}),
+    ...(options.clientOnly && !options.timelineComponent
+      ? { ssr: false as const }
+      : {}),
     path: "/timeline",
     validateSearch: parseTimelineSearch,
-    component: options.timelineComponent ?? lazyRouteComponent(
-      () => import("../../features/timeline/pages/Timeline"),
-      "Timeline",
-    ),
-  })
+    component:
+      options.timelineComponent ??
+      lazyRouteComponent(
+        () => import("../../features/timeline/pages/Timeline"),
+        "Timeline",
+      ),
+  });
   const diary = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -38,7 +48,7 @@ export function journalRoutes<T extends AnyRootRoute>(
       () => import("../../features/diary/pages/Diary"),
       "Diary",
     ),
-  })
+  });
   const capsules = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -57,7 +67,7 @@ export function journalRoutes<T extends AnyRootRoute>(
       () => import("../../features/capsules/pages/Capsules"),
       "Capsules",
     ),
-  })
+  });
   const search = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -65,15 +75,17 @@ export function journalRoutes<T extends AnyRootRoute>(
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      q?: string
-      tag?: string
-      view?: "constellation"
-      kind?: "publication" | "image" | "library"
+      q?: string;
+      tag?: string;
+      view?: "constellation";
+      kind?: "publication" | "image" | "library" | "alexandria" | "bible";
     } => ({
       kind:
         search.kind === "publication" ||
         search.kind === "image" ||
-        search.kind === "library"
+        search.kind === "library" ||
+        search.kind === "alexandria" ||
+        search.kind === "bible"
           ? search.kind
           : undefined,
       view: search.view === "constellation" ? "constellation" : undefined,
@@ -84,11 +96,11 @@ export function journalRoutes<T extends AnyRootRoute>(
       () => import("../../features/search/pages/Search"),
       "SearchMemories",
     ),
-  })
+  });
   const LazyMemoryDetail = lazyRouteComponent(
     () => import("../../features/memory/pages/MemoryDetail"),
     "MemoryDetail",
-  )
+  );
   const detail = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -96,11 +108,11 @@ export function journalRoutes<T extends AnyRootRoute>(
     validateSearch: (
       search: Record<string, unknown>,
     ): {
-      mode?: "edit" | "delete"
-      context?: TimelineSearch
-      reader?: "focus" | "settings"
-      hashtag?: string
-      hashtagInstance?: string
+      mode?: "edit" | "delete";
+      context?: TimelineSearch;
+      reader?: "focus" | "settings";
+      hashtag?: string;
+      hashtagInstance?: string;
     } => ({
       hashtag: normalizeTag(search.hashtag),
       hashtagInstance:
@@ -123,10 +135,10 @@ export function journalRoutes<T extends AnyRootRoute>(
           : undefined,
     }),
     loader: () => LazyMemoryDetail.preload?.(),
-    component: () => (
-      <LazyMemoryDetail id={useParams({ from: "/memories/$id" }).id} />
-    ),
-  })
+    component: function MemoryDetailRoute() {
+      return <LazyMemoryDetail id={useParams({ from: "/memories/$id" }).id} />;
+    },
+  });
   const conflicts = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
@@ -135,7 +147,7 @@ export function journalRoutes<T extends AnyRootRoute>(
       () => import("../../features/conflicts/pages/Conflicts"),
       "Conflicts",
     ),
-  })
+  });
 
   const studio = createRoute({
     getParentRoute: () => parent,
@@ -145,19 +157,19 @@ export function journalRoutes<T extends AnyRootRoute>(
       () => import("../../features/studio/pages/Studio"),
       "Studio",
     ),
-  })
+  });
   const LazyStudioDetail = lazyRouteComponent(
     () => import("../../features/studio/pages/StudioDetail"),
     "StudioDetail",
-  )
+  );
   const studioDetail = createRoute({
     getParentRoute: () => parent,
     ...(options.clientOnly ? { ssr: false as const } : {}),
     path: "/studio/$id",
-    component: () => (
-      <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />
-    ),
-  })
+    component: function StudioDetailRoute() {
+      return <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />;
+    },
+  });
   return [
     home,
     timeline,
@@ -168,5 +180,5 @@ export function journalRoutes<T extends AnyRootRoute>(
     conflicts,
     studio,
     studioDetail,
-  ] as const
+  ] as const;
 }

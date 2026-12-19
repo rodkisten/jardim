@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import { Command } from "@rodkisten/girassol/react/cmdk"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Command } from "@rodkisten/girassol/react/cmdk";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   Search,
   ArrowUpRight,
@@ -10,11 +10,11 @@ import {
   FileText,
   Compass,
   ScanText,
-} from "lucide-react"
-import { useCommandHistory } from "../features/command/hooks/useCommandHistory"
-import { useCommandEntries } from "../features/command/hooks/useCommandEntries"
+} from "lucide-react";
+import { useCommandHistory } from "../features/command/hooks/useCommandHistory";
+import { useCommandEntries } from "../features/command/hooks/useCommandEntries";
 
-import { SearchHighlight } from "./SearchHighlight"
+import { SearchHighlight } from "./SearchHighlight";
 
 import {
   parseQuery,
@@ -22,27 +22,29 @@ import {
   matchesFilters,
   type Filter,
   type Source,
-} from "../features/command/lib/query"
-import { QueryFilters } from "../features/command/components/QueryFilters"
+} from "../features/command/lib/query";
+import { QueryFilters } from "../features/command/components/QueryFilters";
 
 function categoryOf(entry: { key: string; description: string }): Source {
-  if (entry.key.startsWith("library:")) return "Acervo"
+  if (entry.key.startsWith("alexandria:")) return "Alexandria";
+  if (entry.key.startsWith("bible:")) return "Bíblia";
+  if (entry.key.startsWith("library:")) return "Acervo";
   if (
     entry.key.startsWith("/") ||
     entry.key.startsWith("faith:") ||
     entry.key.startsWith("settings:")
   )
-    return "Navegação"
-  if (entry.description.startsWith("OCR · ")) return "OCR"
-  return "Notas"
+    return "Navegação";
+  if (entry.description.startsWith("OCR · ")) return "OCR";
+  return "Notas";
 }
 
 export function JardimCommand() {
   const open = useSearch({
     from: "__root__",
     select: (search) => search.overlay === "command",
-  })
-  const overlayNavigate = useNavigate()
+  });
+  const overlayNavigate = useNavigate();
   const setOpen = (value: boolean | ((previous: boolean) => boolean)) =>
     void overlayNavigate({
       to: ".",
@@ -54,36 +56,36 @@ export function JardimCommand() {
           ? ("command" as const)
           : undefined,
       }),
-    })
+    });
   const raw = useSearch({
     from: "__root__",
     select: (search) => search.commandQuery ?? "",
-  })
-  const { text: urlQuery, filters } = useMemo(() => parseQuery(raw), [raw])
-  const [draft, setDraft] = useState(urlQuery)
-  const [query, setQuery] = useState(urlQuery)
-  const pendingUrl = useRef<string | null>(null)
+  });
+  const { text: urlQuery, filters } = useMemo(() => parseQuery(raw), [raw]);
+  const [draft, setDraft] = useState(urlQuery);
+  const [query, setQuery] = useState(urlQuery);
+  const pendingUrl = useRef<string | null>(null);
   useEffect(() => {
     if (!open) {
-      pendingUrl.current = null
-      return
+      pendingUrl.current = null;
+      return;
     }
     if (pendingUrl.current === urlQuery) {
-      pendingUrl.current = null
-      return
+      pendingUrl.current = null;
+      return;
     }
-    setDraft(urlQuery)
-    setQuery(urlQuery)
-  }, [urlQuery, open])
+    setDraft(urlQuery);
+    setQuery(urlQuery);
+  }, [urlQuery, open]);
   useEffect(() => {
-    if (!open || draft === urlQuery) return
+    if (!open || draft === urlQuery) return;
     const timer = setTimeout(() => {
-      setQuery(draft)
-      pendingUrl.current = draft
-      updateQuery(draft, filters)
-    }, 180)
-    return () => clearTimeout(timer)
-  }, [draft, raw, open])
+      setQuery(draft);
+      pendingUrl.current = draft;
+      updateQuery(draft, filters);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [draft, raw, open]);
   const updateQuery = (text: string, next: Filter[]) =>
     void overlayNavigate({
       to: ".",
@@ -92,36 +94,36 @@ export function JardimCommand() {
         ...old,
         commandQuery: serializeQuery(text, next) || undefined,
       }),
-    })
+    });
   const setFilters = (next: Filter[]) => {
-    pendingUrl.current = draft
-    setQuery(draft)
-    updateQuery(draft, next)
-  }
-  const { history, storageError, remember } = useCommandHistory(open)
-  const entries = useCommandEntries(query, history)
+    pendingUrl.current = draft;
+    setQuery(draft);
+    updateQuery(draft, next);
+  };
+  const { history, storageError, remember } = useCommandHistory(open);
+  const { entries, libraryUnavailable } = useCommandEntries(query, history);
   const visible = entries.filter((entry) =>
     matchesFilters(
       filters,
       categoryOf(entry),
       !!history.find((item) => item.key === entry.key)?.favorite,
     ),
-  )
+  );
   function activate(entry: (typeof entries)[number]) {
-    void remember(entry.key)
-    setOpen(false)
-    entry.run()
+    void remember(entry.key);
+    setOpen(false);
+    entry.run();
   }
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault()
-        setOpen((value) => !value)
+        event.preventDefault();
+        setOpen((value) => !value);
       }
     }
-    window.addEventListener("keydown", keyboard)
-    return () => window.removeEventListener("keydown", keyboard)
-  }, [])
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  }, []);
   return (
     <>
       <button
@@ -152,8 +154,8 @@ export function JardimCommand() {
             onValueChange={setDraft}
             onKeyDown={(event) => {
               if (event.key === "Backspace" && !draft && filters.length) {
-                event.preventDefault()
-                setFilters(filters.slice(0, -1))
+                event.preventDefault();
+                setFilters(filters.slice(0, -1));
               }
             }}
             placeholder="O que você procura?"
@@ -170,6 +172,11 @@ export function JardimCommand() {
         </div>
         <QueryFilters filters={filters} onChange={setFilters} />
         <Command.List className="max-h-[55dvh] overflow-y-auto overscroll-contain p-2">
+          {libraryUnavailable && (
+            <p role="status" className="p-2 text-xs text-muted-foreground">
+              Alexandria e Bíblia indisponíveis nesta pesquisa.
+            </p>
+          )}
           {storageError && (
             <p role="status" className="p-2 text-xs text-muted-foreground">
               Histórico local indisponível.
@@ -181,15 +188,15 @@ export function JardimCommand() {
             </p>
           )}
           {visible.map((entry) => {
-            const kind = categoryOf(entry)
+            const kind = categoryOf(entry);
             const Icon =
-              kind === "Acervo"
+              kind === "Acervo" || kind === "Alexandria" || kind === "Bíblia"
                 ? BookOpen
                 : kind === "OCR"
                   ? ScanText
                   : kind === "Navegação"
                     ? Compass
-                    : FileText
+                    : FileText;
             return (
               <div key={entry.key} className="flex items-center gap-1">
                 <Command.Item
@@ -237,7 +244,7 @@ export function JardimCommand() {
                   />
                 </button>
               </div>
-            )
+            );
           })}
           {!visible.length && (
             <p className="p-5 text-center text-sm text-muted-foreground">
@@ -250,5 +257,5 @@ export function JardimCommand() {
         </p>
       </Command.Dialog>
     </>
-  )
+  );
 }

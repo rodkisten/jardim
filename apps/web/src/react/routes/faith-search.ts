@@ -8,6 +8,7 @@ export function validateFaithSearch(search: Record<string, unknown>): {
   date?: string;
   reading?: number;
   work?: string;
+  ordinal?: number;
   missalSection?: MissalSection;
   missalMode?: "study" | "mass";
   missalPrayer?: string;
@@ -15,6 +16,13 @@ export function validateFaithSearch(search: Record<string, unknown>): {
   const view = typeof search.view === "string" ? search.view : undefined;
   return {
     view,
+    ordinal:
+      view === "library" &&
+      typeof search.ordinal === "number" &&
+      Number.isSafeInteger(search.ordinal) &&
+      search.ordinal >= 0
+        ? search.ordinal
+        : undefined,
     missalSection:
       view === "missal" &&
       missalSectionIds.some((section) => section === search.missalSection)

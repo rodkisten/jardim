@@ -6,7 +6,7 @@
     "dev": "turbo run dev --filter=@rodkisten/jardim-web",
     "dev:api": "wrangler dev --local-protocol https",
     "build": "turbo run build",
-    "typecheck": "tsc --noEmit && pnpm typecheck:react",
+    "typecheck": "node tooling/prepare-typecheck.mjs && tsc --noEmit && pnpm typecheck:react",
     "test": "pnpm db:generate && turbo run build && vitest run",
     "lint": "rod-standards lint",
     "verify": "wrangler types && turbo run build && pnpm typecheck && vitest run",
