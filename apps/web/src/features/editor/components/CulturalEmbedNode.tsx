@@ -1,3 +1,4 @@
+import { parseGitHubReference } from "../../garden-ui/github-reference";
 import { Node, mergeAttributes } from "@tiptap/core";
 import {
   NodeViewWrapper,
@@ -282,6 +283,20 @@ export const CulturalEmbedNode = Node.create({
             )
               return false;
             const text = $from.parent.textContent.trim();
+            const github = parseGitHubReference(text);
+            if (github && (github.kind === "commit" || github.kind === "pull" || github.kind === "repository")) {
+              const block = view.state.schema.nodes.codeBlock;
+              const paragraph = view.state.schema.nodes.paragraph;
+              if (block && paragraph) {
+                const source = JSON.stringify({ version: 1, id: crypto.randomUUID(), type: "github", kind: github.kind, url: github.url });
+                const replacement = block.create({ language: "garden" }, view.state.schema.text(source));
+                const from = $from.before();
+                const tr = view.state.tr.replaceWith(from, $from.after(), [replacement, paragraph.create()]);
+                tr.setSelection(TextSelection.create(tr.doc, from + replacement.nodeSize + 1));
+                view.dispatch(tr.scrollIntoView());
+                return true;
+              }
+            }
             if (!/^https?:\/\/\S+$/i.test(text)) return false;
             const url = safeWebUrl(text);
             const paragraph = view.state.schema.nodes.paragraph;
@@ -305,6 +320,14 @@ export const CulturalEmbedNode = Node.create({
           handlePaste: (view, event) => {
             const text =
               event.clipboardData?.getData("text/plain").trim() ?? "";
+            const github = parseGitHubReference(text);
+            if (github && !view.state.selection.$from.parent.type.spec.code && !event.clipboardData?.files.length && (github.kind === "commit" || github.kind === "pull" || github.kind === "repository")) {
+              return this.editor.commands.insertContent({
+                type: "codeBlock",
+                attrs: { language: "garden" },
+                content: [{ type: "text", text: JSON.stringify({ version: 1, id: crypto.randomUUID(), type: "github", kind: github.kind, url: github.url }) }],
+              });
+            }
             if (
               !/^https?:\/\/\S+$/i.test(text) ||
               view.state.selection.$from.parent.type.spec.code ||
