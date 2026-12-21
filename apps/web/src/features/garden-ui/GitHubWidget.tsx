@@ -76,7 +76,9 @@ export function GitHubWidget({ block }: { block: Block }) {
               {data.files?.map((file) => (
                 <details key={file.filename} className="rounded-lg border border-border">
                   <summary className="cursor-pointer break-all p-3">{file.filename} <span className="text-muted-foreground">+{file.additions} −{file.deletions}</span></summary>
-                  {file.patch ? <pre className="overflow-x-auto border-t border-border p-3 text-xs"><code>{file.patch}</code></pre> : <p className="p-3 text-muted-foreground">Diff indisponível para este arquivo.</p>}
+                  {file.patch ? <pre className="overflow-x-auto border-t border-border p-3 text-xs"><code className="block min-w-max">{file.patch.split("\n").map((line, index) => (
+  <span key={index} className={`block whitespace-pre px-2 ${line.startsWith("@@") ? "bg-muted text-muted-foreground" : line.startsWith("+") && !line.startsWith("+++") ? "bg-green-500/10 text-green-600 dark:text-green-400" : line.startsWith("-") && !line.startsWith("---") ? "bg-red-500/10 text-red-600 dark:text-red-400" : ""}`}>{line || " "}</span>
+))}</code></pre> : <p className="p-3 text-muted-foreground">Diff indisponível para este arquivo.</p>}
                 </details>
               ))}
             </>
@@ -89,4 +91,5 @@ export function GitHubWidget({ block }: { block: Block }) {
     </Sheet>
   );
 }
+
 
