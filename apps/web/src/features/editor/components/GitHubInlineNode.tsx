@@ -39,6 +39,21 @@ export const GitHubInlineNode = Node.create({
   renderMarkdown(node) {
     return String(node.attrs?.label ?? "");
   },
+  markdownTokenizer: {
+    name: "jardimGitHubInline",
+    level: "inline",
+    start(src) {
+      return src.search(/https:\/\/github\.com\/|[a-z0-9-]+\/[a-z0-9_.-]+@[a-f0-9]{7,40}\b/i);
+    },
+    tokenize(src) {
+      const match = /^(?:https:\/\/github\.com\/[^\s<>()\[\]]+|[a-z0-9-]+\/[a-z0-9_.-]+@[a-f0-9]{7,40}\b)/i.exec(src);
+      const label = match?.[0].replace(/[.,;!?]+$/, "");
+      return label && reference(label) ? { type: "jardimGitHubInline", raw: label, label } : undefined;
+    },
+  },
+  parseMarkdown(token, helpers) {
+    return helpers.createNode("jardimGitHubInline", { label: token.label });
+  },
   addInputRules() {
     return [new InputRule({
       find: /[^\s]+ $/,
