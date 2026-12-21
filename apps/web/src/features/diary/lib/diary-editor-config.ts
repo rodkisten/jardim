@@ -17,6 +17,7 @@ import {
 import { GardenCodeViews } from "../../garden-ui/GardenCodeViews";
 import { CulturalEmbedNode } from "../../editor/components/CulturalEmbedNode";
 import { ScriptureNode } from "../../editor/components/ScriptureNode";
+import { GitHubInlineNode } from "../../editor/components/GitHubInlineNode";
 import { MediaNode } from "../../media/components/MediaNode";
 import type { Draft } from "../../../utils/draft";
 import { normalizeSocialBlocks } from "./normalize-social-blocks";
@@ -30,6 +31,7 @@ export function createDiaryExtensions(): AnyExtension[] {
     MediaNode,
     CulturalEmbedNode,
     ScriptureNode,
+    GitHubInlineNode,
     Markdown,
     GardenCodeViews,
     Highlight,
