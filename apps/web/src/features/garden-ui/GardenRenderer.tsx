@@ -1,3 +1,4 @@
+import { GitHubWidget } from "./GitHubWidget";
 import { useGardenInline } from "./inline-editing";
 import {
   OverviewWidget,
@@ -56,6 +57,8 @@ export function RenderBlock({
 }) {
   const editor = useGardenInline();
   switch (block.type) {
+    case "github":
+      return <GitHubWidget block={block} />;
     case "music-track-card":
       return <MusicTrackCard block={block} />;
     case "music-stats-grid":

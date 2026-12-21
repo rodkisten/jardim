@@ -89,6 +89,15 @@ const project = z.object({
 });
 
 export const GardenBlock = z.discriminatedUnion("type", [
+  z.object({
+    ...common,
+    type: z.literal("github"),
+    kind: z.enum(["commit", "pull", "repository"]),
+    url: https.refine((value) => {
+      const url = new URL(value);
+      return url.hostname === "github.com" && !url.port && !url.username && !url.password;
+    }),
+  }),
   ...musicSchemas,
   OverviewPayload.extend(common),
   z.object({

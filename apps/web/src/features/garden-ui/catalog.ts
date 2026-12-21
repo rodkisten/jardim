@@ -6,6 +6,11 @@ type Template = {
   block: Record<string, unknown>;
 };
 export const gardenTemplates: Template[] = [
+  {
+    label: "GitHub",
+    category: "DevTools",
+    block: { type: "github", kind: "repository", url: "https://github.com/rodkisten/jardim" },
+  },
   ...musicFixtures.map(({ id: _id, version: _version, ...block }) => ({
     label: block.type,
     category: "Música",

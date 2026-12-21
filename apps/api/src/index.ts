@@ -1,3 +1,4 @@
+import { githubPreview } from "./github-preview";
 import { publishEntry, readPublication } from "./publications";
 import { requestDiagnostics, type FailureReporter } from "./observability";
 import { enrichedPreview, processMediaEnrichment } from "./media-enrichment";
@@ -595,6 +596,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const previewAsset = path.match(/^\/v2\/preview-assets\/([a-f0-9]{64})$/);
   if (previewAsset && ["GET", "HEAD"].includes(request.method))
     return readPreviewAsset(request, env, previewAsset[1]);
+  if (path === "/v2/github-preview" && request.method === "GET")
+    return githubPreview(env, url);
   if (path === "/v2/tweet-preview" && request.method === "GET")
     return tweetPreview(env, url, request);
   if (path === "/v2/link-preview" && request.method === "GET")
