@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, GitCommitHorizontal, GitPullRequest, GitBranch } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
@@ -8,7 +8,69 @@ type Block = Extract<GardenBlock, { type: "github" }>;
 type FileChange = { filename: string; additions: number; deletions: number; patch: string | null };
 type Data = { title?: string; description?: string; author?: string; date?: string; sha?: string; state?: string; draft?: boolean; head?: string; base?: string; branch?: string; private?: boolean; additions?: number; deletions?: number; changedFiles?: number; checks?: { name: string; status: string; conclusion: string | null }[]; files?: FileChange[] };
 
+const cache = new Map<string, { data: Data; expires: number }>();
+const pending = new Map<string, Promise<Data>>();
+const queue: { key: string; run: () => void }[] = [];
+let running = 0;
+let preloadBudget = 12;
+
+function drain() {
+  while (running < 2 && queue.length) {
+    running++;
+    queue.shift()!.run();
+  }
+}
+
+function loadPreview(block: Block, priority: boolean, force: boolean): Promise<Data> {
+  const key = block.kind + ":" + block.url;
+  const existing = pending.get(key);
+  if (existing) {
+    if (priority) {
+      const index = queue.findIndex(item => item.key === key);
+      if (index > 0) queue.unshift(queue.splice(index, 1)[0]);
+    }
+    return existing;
+  }
+  const cached = cache.get(key);
+  if (!force && cached && cached.expires > Date.now()) return Promise.resolve(cached.data);
+  if (!priority && preloadBudget <= 0) return Promise.reject(new Error("Preload adiado"));
+  if (!priority) preloadBudget--;
+  const promise = new Promise<Data>((resolve, reject) => {
+    const run = () => {
+      const query = new URLSearchParams({ url: block.url, kind: block.kind });
+      fetch(`/v2/github-preview?${query}`, { cache: "no-store", signal: AbortSignal.timeout(25000) })
+        .then(async response => {
+          if (!response.ok) {
+            const body = await response.json().catch(() => null) as { category?: string } | null;
+            const categories: Record<string, string> = {
+              timeout: "Tempo limite excedido",
+              network: "Falha de conexão externa",
+              invalid_response: "Resposta externa inválida",
+            };
+            throw new Error(`${body?.category ? categories[body.category] ?? "Falha ao carregar GitHub" : "Falha ao carregar GitHub"} (HTTP ${response.status}).`);
+          }
+          const result = await response.json() as { data?: Data };
+          if (!result.data) throw new Error("Resposta inválida do GitHub.");
+          if (cache.size >= 64) cache.delete(cache.keys().next().value!);
+          cache.set(key, { data: result.data, expires: Date.now() + 120000 });
+          resolve(result.data);
+        }).catch(reject).finally(() => {
+          pending.delete(key);
+          running--;
+          drain();
+        });
+    };
+    if (priority) queue.unshift({ key, run });
+    else queue.push({ key, run });
+  });
+  pending.set(key, promise);
+  drain();
+  return promise;
+}
+
 export function GitHubWidget({ block, label }: { block: Block; label?: string }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [near, setNear] = useState(false);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -20,42 +82,35 @@ export function GitHubWidget({ block, label }: { block: Block; label?: string })
   const Icon = block.kind === "commit" ? GitCommitHorizontal : block.kind === "pull" ? GitPullRequest : GitBranch;
 
   useEffect(() => {
-    if (!active) return;
-    setCopied(false);
-    const controller = new AbortController();
-    setData(undefined);
+    if (!near && !active) return;
+    let cancelled = false;
     setError("");
-    const query = new URLSearchParams({ url: block.url, kind: block.kind });
-    fetch(`/v2/github-preview?${query}`, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) {
-          const body = await response.json().catch(() => null) as { category?: string } | null;
-          const categories: Record<string, string> = {
-            timeout: "Tempo limite excedido",
-            network: "Falha de conexão externa",
-            invalid_response: "Resposta externa inválida",
-          };
-          const detail = body?.category ? categories[body.category] : undefined;
-          throw new Error(`${detail ?? "Falha ao carregar GitHub"} (HTTP ${response.status}).`);
-        }
-        const result = await response.json() as { data?: Data };
-        if (!result.data) throw new Error("Resposta inválida do GitHub.");
-        return { data: result.data };
-      })
-      .then((result) => setData(result.data))
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : "Não foi possível carregar os detalhes.");
-        }
-      });
-    return () => controller.abort();
-  }, [active, block.url, block.kind, attempt]);
+    loadPreview(block, active, attempt > 0).then(value => {
+      if (!cancelled) setData(value);
+    }).catch((cause: unknown) => {
+      if (!cancelled && active) setError(cause instanceof Error ? cause.message : "Não foi possível carregar os detalhes.");
+    });
+    return () => { cancelled = true; };
+  }, [near, active, block.url, block.kind, attempt]);
+
+  useEffect(() => {
+    const element = trigger.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "240px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
       <Popover open={preview} onOpenChange={setPreview}>
       <PopoverTrigger asChild>
-        <button type="button" className="not-prose inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 align-baseline text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+        <button ref={trigger} type="button" className="not-prose inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 align-baseline text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0">
             <span className="break-words text-sm font-medium">{label && !label.startsWith("https://github.com/") ? label : block.kind === "commit" ? block.url.split("/").pop()?.slice(0, 7) : block.kind === "pull" ? "#" + block.url.split("/").pop() : block.url.split("/").pop()}</span>
