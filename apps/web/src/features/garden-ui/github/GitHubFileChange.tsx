@@ -26,7 +26,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
 
   return (
     <details
-      className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+      className="group min-w-0 overflow-hidden rounded-xl border border-border bg-[#f6f6f6] dark:bg-[#252525]"
       onToggle={(event) => {
         setExpanded(event.currentTarget.open);
       }}
@@ -38,7 +38,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
         onFocus={() => {
           if (file.patch) warmPierreDiff();
         }}
-        className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 [&::-webkit-details-marker]:hidden"
       >
         <ChevronRight
           aria-hidden="true"
@@ -92,7 +92,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
       </summary>
 
       {expanded && (
-        <div className="min-w-0 border-t border-border">
+        <div className="min-w-0">
           {file.patch ? (
             <GitHubDiff filename={file.filename} patch={file.patch} />
           ) : (

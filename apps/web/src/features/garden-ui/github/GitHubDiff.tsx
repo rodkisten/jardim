@@ -1,9 +1,21 @@
-import { preloadPierreDiff } from "./pierre-preload";
-export { preloadPierreDiff } from "./pierre-preload";
-import { Check, Copy, WrapText } from "lucide-react";
-import { Button } from "../../../components/ui/button";
-import { Component, lazy, Suspense, useMemo, useState } from "react";
+import { Check, Copy, Download, WrapText } from "lucide-react";
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+
+import {
+  CodeBlock,
+  CodeBlockAction,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "../../../components/ui/code-block";
+
+import { preloadPierreDiff } from "./pierre-preload";
+
+export { preloadPierreDiff } from "./pierre-preload";
+
+type DiffMode = "unified" | "split";
 
 interface GitHubDiffProps {
   patch: string;
@@ -38,8 +50,8 @@ function RawDiff({ patch, wrap }: { patch: string; wrap: boolean }) {
     <pre
       className={
         wrap
-          ? "m-0 whitespace-pre-wrap break-all p-3 font-mono text-xs"
-          : "m-0 overflow-x-auto whitespace-pre p-3 font-mono text-xs"
+          ? "m-0 whitespace-pre-wrap break-all p-3 font-mono text-xs leading-relaxed"
+          : "m-0 overflow-x-auto whitespace-pre p-3 font-mono text-xs leading-relaxed"
       }
     >
       {patch}
@@ -64,7 +76,19 @@ function normalizePatch(patch: string, filename: string) {
 
 export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
   const [wrap, setWrap] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<DiffMode>("unified");
+
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+
+  useEffect(() => {
+    if (copyState === "idle") return;
+
+    const timer = window.setTimeout(() => setCopyState("idle"), 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
 
   const normalized = useMemo(
     () => normalizePatch(patch, filename),
@@ -75,59 +99,101 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
 
   async function copyPatch() {
     try {
-      await navigator.clipboard.writeText(patch);
-      setCopied(true);
+      await navigator.clipboard.writeText(normalized);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
+      setCopyState("failed");
     }
   }
 
+  function downloadPatch() {
+    const blob = new Blob([normalized], {
+      type: "text/plain;charset=utf-8",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = `${filename.split("/").pop() || "change"}.patch`;
+
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
-    <section className="min-w-0 overflow-hidden bg-background">
-      <div className="flex min-w-0 items-center gap-1 border-b border-border bg-muted/30 px-2 py-1">
-        <span className="min-w-0 flex-1 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          Unified diff
-        </span>
+    <CodeBlock className="rounded-none">
+      <CodeBlockHeader>
+        <CodeBlockTitle>
+          <div
+            role="group"
+            aria-label="Visualização do diff"
+            className="inline-flex rounded-md bg-black/5 p-0.5 dark:bg-white/5"
+          >
+            {(["unified", "split"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+                className="rounded px-2 py-1.5 text-[11px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+              >
+                {value === "unified" ? "Unified" : "Split"}
+              </button>
+            ))}
+          </div>
+        </CodeBlockTitle>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Alternar quebra de linha"
-          aria-pressed={wrap}
-          onClick={() => setWrap((value) => !value)}
-          className="h-8 gap-1.5 px-2 text-xs"
-        >
-          <WrapText className="size-3.5" />
-          <span className="hidden sm:inline">
-            {wrap ? "Sem quebra" : "Quebrar"}
-          </span>
-        </Button>
+        <CodeBlockActions>
+          <CodeBlockAction
+            aria-label="Alternar quebra de linha"
+            aria-pressed={wrap}
+            title="Quebra de linha"
+            onClick={() => setWrap((value) => !value)}
+          >
+            <WrapText className="size-4" />
+          </CodeBlockAction>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Copiar diff"
-          onClick={() => void copyPatch()}
-          className="h-8 gap-1.5 px-2 text-xs"
-        >
-          {copied ? (
-            <Check className="size-3.5 text-green-500" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
-          {copied ? "Copiado" : "Copiar"}
-        </Button>
-      </div>
+          <CodeBlockAction
+            aria-label="Baixar diff"
+            title="Baixar patch"
+            onClick={downloadPatch}
+          >
+            <Download className="size-4" />
+          </CodeBlockAction>
 
-      <div className="min-w-0 overflow-x-auto">
-        <DiffBoundary key={filename} fallback={fallback}>
+          <CodeBlockAction
+            aria-label="Copiar diff"
+            title="Copiar patch"
+            onClick={() => void copyPatch()}
+          >
+            {copyState === "copied" ? (
+              <Check className="size-4 text-green-500" />
+            ) : (
+              <Copy className="size-4" />
+            )}
+          </CodeBlockAction>
+        </CodeBlockActions>
+      </CodeBlockHeader>
+
+      <span role="status" className="sr-only">
+        {copyState === "copied"
+          ? "Diff copiado"
+          : copyState === "failed"
+            ? "Não foi possível copiar"
+            : ""}
+      </span>
+
+      <CodeBlockContent>
+        <DiffBoundary key={`${filename}:${mode}`} fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Renderer patch={normalized} wrap={wrap} />
+            <Renderer patch={normalized} wrap={wrap} mode={mode} />
           </Suspense>
         </DiffBoundary>
-      </div>
-    </section>
+      </CodeBlockContent>
+    </CodeBlock>
   );
 }

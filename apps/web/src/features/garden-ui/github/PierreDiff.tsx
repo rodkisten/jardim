@@ -15,6 +15,7 @@ import { usePierreTheme } from "./usePierreTheme";
 interface PierreDiffProps {
   patch: string;
   wrap?: boolean;
+  mode?: "unified" | "split";
 }
 
 type DiffOptions = NonNullable<PatchDiffProps<undefined, undefined>["options"]>;
@@ -28,13 +29,13 @@ const virtualizerConfig = {
 const baseOptions = {
   preferredHighlighter: "highlights",
   theme: pierreTheme,
-  diffStyle: "unified",
   disableFileHeader: true,
 } satisfies DiffOptions;
 
 const PierreDiff = memo(function PierreDiff({
   patch,
   wrap = false,
+  mode = "unified",
 }: PierreDiffProps) {
   const themeType = usePierreTheme();
 
@@ -48,10 +49,11 @@ const PierreDiff = memo(function PierreDiff({
   const options = useMemo<DiffOptions>(
     () => ({
       ...baseOptions,
+      diffStyle: mode,
       themeType,
       overflow: wrap ? "wrap" : "scroll",
     }),
-    [themeType, wrap],
+    [themeType, wrap, mode],
   );
 
   const diff = (
