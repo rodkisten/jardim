@@ -1,3 +1,4 @@
+import { warmPierreDiff } from "./pierre-preload";
 import { useState } from "react";
 import { ChevronRight, FileCode2 } from "lucide-react";
 import { GitHubDiff } from "./GitHubDiff";
@@ -30,7 +31,15 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
         setExpanded(event.currentTarget.open);
       }}
     >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden">
+      <summary
+        onPointerEnter={() => {
+          if (file.patch) warmPierreDiff();
+        }}
+        onFocus={() => {
+          if (file.patch) warmPierreDiff();
+        }}
+        className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden"
+      >
         <ChevronRight
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"

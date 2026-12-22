@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { PatchDiff } from "@pierre/diffs/react";
 
 interface PierreDiffProps {
@@ -5,16 +6,22 @@ interface PierreDiffProps {
   wrap?: boolean;
 }
 
-export default function PierreDiff({ patch, wrap = false }: PierreDiffProps) {
-  return (
-    <PatchDiff
-      patch={patch}
-      options={{
+const PierreDiff = memo(function PierreDiff({
+  patch,
+  wrap = false,
+}: PierreDiffProps) {
+  const options = useMemo(
+    () =>
+      ({
         preferredHighlighter: "highlights",
         theme: "pierre-dark",
         diffStyle: "unified",
         overflow: wrap ? "wrap" : "scroll",
-      }}
-    />
+      }) as const,
+    [wrap],
   );
-}
+
+  return <PatchDiff patch={patch} options={options} />;
+});
+
+export default PierreDiff;

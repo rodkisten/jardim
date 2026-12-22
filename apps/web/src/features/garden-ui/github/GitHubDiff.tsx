@@ -1,6 +1,8 @@
+import { preloadPierreDiff } from "./pierre-preload";
+export { preloadPierreDiff } from "./pierre-preload";
 import { Check, Copy, WrapText } from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import { Component, lazy, Suspense, useState } from "react";
+import { Component, lazy, Suspense, useMemo, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
 interface GitHubDiffProps {
@@ -27,21 +29,6 @@ class DiffBoundary extends Component<BoundaryProps, { failed: boolean }> {
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
-}
-
-let rendererPromise: ReturnType<typeof importRenderer> | undefined;
-
-function importRenderer() {
-  return import("./PierreDiff");
-}
-
-export function preloadPierreDiff() {
-  rendererPromise ??= importRenderer().catch((error) => {
-    rendererPromise = undefined;
-    throw error;
-  });
-
-  return rendererPromise;
 }
 
 const Renderer = lazy(preloadPierreDiff);
@@ -79,7 +66,10 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
   const [wrap, setWrap] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const normalized = normalizePatch(patch, filename);
+  const normalized = useMemo(
+    () => normalizePatch(patch, filename),
+    [patch, filename],
+  );
 
   const fallback = <RawDiff patch={patch} wrap={wrap} />;
 
