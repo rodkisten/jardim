@@ -1,3 +1,5 @@
+import { Check, Copy, WrapText } from "lucide-react";
+import { Button } from "../../../components/ui/button";
 import { Component, lazy, Suspense, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
@@ -91,28 +93,42 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
   }
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-background">
-      <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-          {filename.split("/").at(-1)}
+    <section className="min-w-0 overflow-hidden bg-background">
+      <div className="flex min-w-0 items-center gap-1 border-b border-border bg-muted/30 px-2 py-1">
+        <span className="min-w-0 flex-1 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          Unified diff
         </span>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Alternar quebra de linha"
           aria-pressed={wrap}
-          onClick={() => setWrap(!wrap)}
-          className="rounded-md px-2 py-1 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-orange-500"
+          onClick={() => setWrap((value) => !value)}
+          className="h-8 gap-1.5 px-2 text-xs"
         >
-          {wrap ? "Sem quebra" : "Quebrar"}
-        </button>
+          <WrapText className="size-3.5" />
+          <span className="hidden sm:inline">
+            {wrap ? "Sem quebra" : "Quebrar"}
+          </span>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Copiar diff"
           onClick={() => void copyPatch()}
-          className="rounded-md px-2 py-1 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-orange-500"
+          className="h-8 gap-1.5 px-2 text-xs"
         >
+          {copied ? (
+            <Check className="size-3.5 text-green-500" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
           {copied ? "Copiado" : "Copiar"}
-        </button>
+        </Button>
       </div>
 
       <div className="min-w-0 overflow-x-auto">
