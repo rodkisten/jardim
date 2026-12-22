@@ -138,6 +138,11 @@ jobs:
             exit 1
           fi
 
+      - name: Optimize Cloudflare Worker source maps
+        run: |
+          node --test tooling/optimize-worker-sourcemaps.test.mjs
+          node tooling/optimize-worker-sourcemaps.mjs dist/worker-release
+
       - name: Apply additive D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
