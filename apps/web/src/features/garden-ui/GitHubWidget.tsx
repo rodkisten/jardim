@@ -1,3 +1,5 @@
+import { GitHubChangeSummary } from "./github/GitHubChangeSummary";
+import { GitHubChecks } from "./github/GitHubChecks";
 import { GitHubFileChange } from "./github/GitHubFileChange";
 import { preloadPierreDiff } from "./github/GitHubDiff";
 import { useEffect, useRef, useState } from "react";
@@ -303,7 +305,7 @@ export function GitHubWidget({
         <PopoverContent
           align="start"
           sideOffset={8}
-          className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-white/10 bg-popover text-sm shadow-lg"
+          className="w-[360px] max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-border bg-popover p-4 text-sm shadow-xl"
         >
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Icon className="size-4 text-muted-foreground" />
@@ -366,40 +368,16 @@ export function GitHubWidget({
                         : "Fechado"}
                 </p>
               )}
-              {data.changedFiles != null && (
-                <p className="text-xs">
-                  {data.changedFiles} arquivos ·{" "}
-                  <span className="text-green-600 dark:text-green-400">
-                    +{data.additions}
-                  </span>{" "}
-                  <span className="text-red-600 dark:text-red-400">
-                    −-{data.deletions}
-                  </span>
-                </p>
-              )}
-              {!!data.checks?.length && (
-                <div className="space-y-1 border-t border-border pt-2 text-xs">
-                  {data.checks.slice(0, 4).map((check, index) => (
-                    <div key={index} className="flex justify-between gap-2">
-                      <span className="truncate">{check.name}</span>
-                      <span
-                        className={
-                          check.conclusion === "success"
-                            ? "text-green-600 dark:text-green-400"
-                            : check.conclusion === "failure"
-                              ? "text-red-600 dark:text-red-400"
-                              : "text-muted-foreground"
-                        }
-                      >
-                        {check.conclusion ?? check.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <GitHubChangeSummary
+                files={data.changedFiles}
+                additions={data.additions}
+                deletions={data.deletions}
+                compact
+              />
+              <GitHubChecks checks={data.checks} compact />
             </>
           )}
-          <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
             <button
               type="button"
               className="min-h-10 rounded-md bg-muted px-3 text-foreground hover:bg-accent"
@@ -427,13 +405,15 @@ export function GitHubWidget({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[85dvh] max-w-3xl overflow-y-auto rounded-t-2xl"
+          className="mx-auto flex max-h-[92dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-t-2xl"
         >
-          <SheetHeader>
-            <SheetTitle>{data?.title || labels[block.kind]}</SheetTitle>
+          <SheetHeader className="shrink-0 border-b border-border px-4 pb-4 pt-5 text-left">
+            <SheetTitle className="pr-8 text-base leading-snug">
+              {data?.title || labels[block.kind]}
+            </SheetTitle>
             <SheetDescription>GitHub · {labels[block.kind]}</SheetDescription>
           </SheetHeader>
-          <div className="space-y-4 px-4 pb-6 text-sm">
+          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 text-sm">
             {!data && !error && (
               <p role="status" className="text-muted-foreground">
                 Carregando detalhes…
@@ -482,38 +462,12 @@ export function GitHubWidget({
                     {data.description}
                   </p>
                 )}
-                {data.changedFiles != null && (
-                  <p>
-                    {data.changedFiles} arquivos alterados · +{data.additions} −
-                    {data.deletions}
-                  </p>
-                )}
-                {!!data.checks?.length && (
-                  <section className="space-y-2 rounded-lg border border-border p-3">
-                    <h3 className="font-medium">Checks</h3>
-                    {data.checks.map((check, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between gap-3"
-                      >
-                        <span className="min-w-0 break-words">
-                          {check.name}
-                        </span>
-                        <span
-                          className={
-                            check.conclusion === "success"
-                              ? "text-green-500"
-                              : check.conclusion === "failure"
-                                ? "text-red-500"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {check.conclusion ?? check.status}
-                        </span>
-                      </div>
-                    ))}
-                  </section>
-                )}
+                <GitHubChangeSummary
+                  files={data.changedFiles}
+                  additions={data.additions}
+                  deletions={data.deletions}
+                />
+                <GitHubChecks checks={data.checks} />
 
                 {!!data.files?.length && (
                   <section className="min-w-0 space-y-2">
