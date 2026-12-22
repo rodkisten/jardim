@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, GitCommitHorizontal, GitPullRequest, GitBranch } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../../components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../components/ui/sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
 import type { GardenBlock } from "./schema";
 
 type Block = Extract<GardenBlock, { type: "github" }>;
@@ -9,13 +10,17 @@ type Data = { title?: string; description?: string; author?: string; date?: stri
 
 export function GitHubWidget({ block }: { block: Block }) {
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const active = open || preview;
   const [data, setData] = useState<Data>();
   const [error, setError] = useState("");
   const labels = { commit: "Commit", pull: "Pull request", repository: "Repositório" };
   const Icon = block.kind === "commit" ? GitCommitHorizontal : block.kind === "pull" ? GitPullRequest : GitBranch;
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
+    setCopied(false);
     const controller = new AbortController();
     setData(undefined);
     setError("");
@@ -28,11 +33,12 @@ export function GitHubWidget({ block }: { block: Block }) {
       .then((result) => setData(result.data))
       .catch(() => { if (!controller.signal.aborted) setError("Não foi possível carregar os detalhes. Abra o link no GitHub."); });
     return () => controller.abort();
-  }, [open, block.url, block.kind]);
+  }, [active, block.url, block.kind]);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
+    <>
+      <Popover open={preview} onOpenChange={setPreview}>
+      <PopoverTrigger asChild>
         <button type="button" className="not-prose inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0 flex-1">
@@ -41,7 +47,35 @@ export function GitHubWidget({ block }: { block: Block }) {
           </span>
           <span aria-hidden="true">›</span>
         </button>
-      </SheetTrigger>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl text-sm">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Icon className="size-4 text-primary" />
+          {labels[block.kind]}
+        </div>
+        {!data && !error && <p role="status">Carregando detalhes…</p>}
+        {error && <p role="alert">{error}</p>}
+        {data && (
+          <>
+            <p className="font-semibold break-words">{data.title}</p>
+            <p className="text-xs text-muted-foreground">{data.author}{data.date ? ` · ${new Date(data.date).toLocaleDateString("pt-BR")}` : ""}</p>
+            {data.sha && <button type="button" className="rounded-md border px-2 py-1 font-mono text-xs" onClick={async () => {
+              try { await navigator.clipboard.writeText(data.sha!); setCopied(true); } catch { setCopied(false); }
+            }}>{copied ? "SHA copiado" : `Copiar ${data.sha.slice(0, 7)}`}</button>}
+            {data.state && <p className="text-xs">{data.draft ? "Rascunho" : data.state === "merged" ? "Mesclado" : data.state === "open" ? "Aberto" : "Fechado"}</p>}
+            {data.changedFiles != null && <p className="text-xs">{data.changedFiles} arquivos · <span className="text-green-600 dark:text-green-400">+{data.additions}</span> <span className="text-red-600 dark:text-red-400">−{data.deletions}</span></p>}
+            {!!data.checks?.length && <div className="space-y-1 border-t pt-2 text-xs">
+              {data.checks.slice(0, 4).map((check, index) => <div key={index} className="flex justify-between gap-2"><span className="truncate">{check.name}</span><span className={check.conclusion === "success" ? "text-green-600 dark:text-green-400" : check.conclusion === "failure" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}>{check.conclusion ?? check.status}</span></div>)}
+            </div>}
+          </>
+        )}
+        <div className="flex items-center justify-between gap-2 border-t pt-2">
+          <button type="button" className="min-h-10 rounded-md bg-primary px-3 text-primary-foreground" onClick={() => { setOpen(true); setPreview(false); }}>Ver detalhes</button>
+          <a href={block.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs">GitHub <ExternalLink className="size-3" /></a>
+        </div>
+      </PopoverContent>
+      </Popover>
+      <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-3xl overflow-y-auto rounded-t-2xl">
         <SheetHeader>
           <SheetTitle>{data?.title || labels[block.kind]}</SheetTitle>
@@ -89,7 +123,6 @@ export function GitHubWidget({ block }: { block: Block }) {
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
-
-
