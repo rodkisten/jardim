@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, GitCommitHorizontal, GitPullRequest, GitBranch } from "lucide-react";
+import { CheckCircle2, CircleAlert, Clock3, ExternalLink, GitCommitHorizontal, GitPullRequest, GitBranch } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
 import type { GardenBlock } from "./schema";
@@ -13,6 +13,7 @@ const pending = new Map<string, Promise<Data>>();
 const queue: { key: string; run: () => void }[] = [];
 let running = 0;
 let preloadBudget = 12;
+let budgetWindow = Date.now();
 
 function drain() {
   while (running < 2 && queue.length) {
@@ -33,6 +34,10 @@ function loadPreview(block: Block, priority: boolean, force: boolean): Promise<D
   }
   const cached = cache.get(key);
   if (!force && cached && cached.expires > Date.now()) return Promise.resolve(cached.data);
+  if (Date.now() - budgetWindow >= 120000) {
+    preloadBudget = 12;
+    budgetWindow = Date.now();
+  }
   if (!priority && preloadBudget <= 0) return Promise.reject(new Error("Preload adiado"));
   if (!priority) preloadBudget--;
   const promise = new Promise<Data>((resolve, reject) => {
@@ -78,6 +83,9 @@ export function GitHubWidget({ block, label }: { block: Block; label?: string })
   const [data, setData] = useState<Data>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const lastAttempt = useRef(0);
+  const checks = data?.checks ?? [];
+  const checkState = checks.some(check => check.conclusion === "failure" || check.conclusion === "timed_out") ? "failure" : checks.some(check => check.status !== "completed") ? "pending" : checks.length && checks.every(check => check.conclusion === "success") ? "success" : null;
   const labels = { commit: "Commit", pull: "Pull request", repository: "Repositório" };
   const Icon = block.kind === "commit" ? GitCommitHorizontal : block.kind === "pull" ? GitPullRequest : GitBranch;
 
@@ -85,7 +93,9 @@ export function GitHubWidget({ block, label }: { block: Block; label?: string })
     if (!near && !active) return;
     let cancelled = false;
     setError("");
-    loadPreview(block, active, attempt > 0).then(value => {
+    const force = attempt !== lastAttempt.current;
+    lastAttempt.current = attempt;
+    loadPreview(block, active, force).then(value => {
       if (!cancelled) setData(value);
     }).catch((cause: unknown) => {
       if (!cancelled && active) setError(cause instanceof Error ? cause.message : "Não foi possível carregar os detalhes.");
@@ -115,6 +125,9 @@ export function GitHubWidget({ block, label }: { block: Block; label?: string })
           <span className="min-w-0">
             <span className="break-words text-sm font-medium">{label && !label.startsWith("https://github.com/") ? label : block.kind === "commit" ? block.url.split("/").pop()?.slice(0, 7) : block.kind === "pull" ? "#" + block.url.split("/").pop() : block.url.split("/").pop()}</span>
           </span>
+          {checkState === "success" && <CheckCircle2 className="size-3.5 shrink-0 text-green-500" aria-label="Checks aprovados" />}
+          {checkState === "failure" && <CircleAlert className="size-3.5 shrink-0 text-red-500" aria-label="Checks com falha" />}
+          {checkState === "pending" && <Clock3 className="size-3.5 shrink-0 text-muted-foreground" aria-label="Checks pendentes" />}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-white/10 bg-popover text-sm shadow-lg">
@@ -122,7 +135,7 @@ export function GitHubWidget({ block, label }: { block: Block; label?: string })
           <Icon className="size-4 text-muted-foreground" />
           {labels[block.kind]}
         </div>
-        {!data && !error && <p role="status">Carregando detalhes…</p>}
+        {!data && !error && <div role="status" aria-label="Carregando detalhes" className="space-y-2"><div className="h-4 w-3/4 animate-pulse rounded bg-muted" /><div className="h-3 w-1/2 animate-pulse rounded bg-muted" /></div>}
         {error && <p role="alert">{error}</p>}
         {data && (
           <>
