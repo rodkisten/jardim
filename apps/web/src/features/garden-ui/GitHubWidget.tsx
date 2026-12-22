@@ -397,15 +397,15 @@ export function GitHubWidget({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto flex max-h-[92dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-t-2xl"
+          className="mx-auto flex max-h-[92dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-t-2xl border-border bg-background"
         >
-          <SheetHeader className="shrink-0 border-b border-border px-4 pb-4 pt-5 text-left">
+          <SheetHeader className="shrink-0 border-b border-border bg-background px-4 pb-4 pt-5 text-left">
             <SheetTitle className="pr-8 text-base leading-snug">
               {data?.title || labels[block.kind]}
             </SheetTitle>
             <SheetDescription>GitHub · {labels[block.kind]}</SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 text-sm">
+          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 text-sm">
             {!data && !error && (
               <p role="status" className="text-muted-foreground">
                 Carregando detalhes…
@@ -479,16 +479,18 @@ export function GitHubWidget({
                 )}
               </>
             )}
+          </div>
+          <footer className="shrink-0 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <a
               href={block.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-muted px-4 text-foreground"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
-              Abrir no GitHub{" "}
+              Abrir no GitHub
               <ExternalLink className="size-4" aria-hidden="true" />
             </a>
-          </div>
+          </footer>
         </SheetContent>
       </Sheet>
     </>

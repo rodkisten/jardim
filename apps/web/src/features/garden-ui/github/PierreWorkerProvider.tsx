@@ -1,3 +1,4 @@
+import { pierreTheme } from "./pierre-theme";
 import {
   WorkerPoolContextProvider,
   type WorkerInitializationRenderOptions,
@@ -12,6 +13,7 @@ import {
 } from "./pierre-policy";
 
 const highlighterOptions = {
+  theme: pierreTheme,
   preferredHighlighter: "highlights",
 } satisfies WorkerInitializationRenderOptions;
 

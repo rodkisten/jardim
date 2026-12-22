@@ -4,17 +4,20 @@ import {
   type PatchDiffProps,
 } from "@pierre/diffs/react";
 import { memo, useMemo } from "react";
-
 import { PierreWorkerProvider } from "./PierreWorkerProvider";
 import {
   shouldVirtualizePierrePatch,
   shouldUsePierreWorkers,
 } from "./pierre-policy";
+import { pierreTheme } from "./pierre-theme";
+import { usePierreTheme } from "./usePierreTheme";
 
 interface PierreDiffProps {
   patch: string;
   wrap?: boolean;
 }
+
+type DiffOptions = NonNullable<PatchDiffProps<undefined, undefined>["options"]>;
 
 const virtualizerConfig = {
   overscrollSize: 600,
@@ -24,30 +27,41 @@ const virtualizerConfig = {
 
 const baseOptions = {
   preferredHighlighter: "highlights",
-  theme: "pierre-dark",
+  theme: pierreTheme,
   diffStyle: "unified",
-} satisfies NonNullable<PatchDiffProps<undefined, undefined>["options"]>;
+  disableFileHeader: true,
+} satisfies DiffOptions;
 
 const PierreDiff = memo(function PierreDiff({
   patch,
   wrap = false,
 }: PierreDiffProps) {
+  const themeType = usePierreTheme();
+
   const virtualized = useMemo(
     () => shouldVirtualizePierrePatch(patch),
     [patch],
   );
 
-  const options = useMemo<
-    NonNullable<PatchDiffProps<undefined, undefined>["options"]>
-  >(
+  const useWorkers = useMemo(() => shouldUsePierreWorkers(patch), [patch]);
+
+  const options = useMemo<DiffOptions>(
     () => ({
       ...baseOptions,
+      themeType,
       overflow: wrap ? "wrap" : "scroll",
     }),
-    [wrap],
+    [themeType, wrap],
   );
 
-  const diff = <PatchDiff patch={patch} options={options} />;
+  const diff = (
+    <PatchDiff
+      patch={patch}
+      options={options}
+      disableWorkerPool={!useWorkers}
+      className="block min-w-0"
+    />
+  );
 
   const content = virtualized ? (
     <Virtualizer
@@ -61,10 +75,31 @@ const PierreDiff = memo(function PierreDiff({
     diff
   );
 
-  return shouldUsePierreWorkers(patch) ? (
-    <PierreWorkerProvider>{content}</PierreWorkerProvider>
-  ) : (
-    content
+  return (
+    <div
+      data-pierre-theme={themeType}
+      className="
+        min-w-0 bg-background font-mono
+        [--diffs-font-size:12px]
+        [--diffs-line-height:20px]
+        [--diffs-tab-size:2]
+        [--diffs-dark-bg:var(--background)]
+        [--diffs-light-bg:var(--background)]
+        [--diffs-fg-number-override:var(--muted-foreground)]
+        [--diffs-bg-separator-override:var(--muted)]
+        [--diffs-bg-buffer-override:var(--background)]
+        [--diffs-addition-color-override:#16a34a]
+        [--diffs-deletion-color-override:#dc2626]
+        data-[pierre-theme=dark]:[--diffs-addition-color-override:#4ade80]
+        data-[pierre-theme=dark]:[--diffs-deletion-color-override:#f87171]
+      "
+    >
+      {useWorkers ? (
+        <PierreWorkerProvider>{content}</PierreWorkerProvider>
+      ) : (
+        content
+      )}
+    </div>
   );
 });
 
