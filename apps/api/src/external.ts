@@ -1,3 +1,14 @@
+export class ExternalServiceError extends Error {
+  constructor(
+    public readonly category: "http" | "timeout" | "network",
+    public readonly status?: number,
+    public readonly retryAfter?: string,
+  ) {
+    super(status ? `Serviço externo indisponível (${status}).` : `Falha externa: ${category}.`);
+    this.name = "ExternalServiceError";
+  }
+}
+
 /** Bound third-party responses and their full download lifetime. Never log tokens or private payloads. */
 export async function externalJson(
   url: string,
@@ -38,10 +49,12 @@ export async function fetchBoundedBytes(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetcher(url, { ...init, signal: controller.signal });
+    const response = await fetcher(url, { ...init, signal: controller.signal }).catch(() => {
+      throw new ExternalServiceError(controller.signal.aborted ? "timeout" : "network");
+    });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
-      throw Error(`Serviço externo indisponível (${response.status}).`);
+      throw new ExternalServiceError("http", response.status, response.headers.get("retry-after") ?? undefined);
     }
 
     if (!truncate) {
@@ -88,7 +101,11 @@ export async function fetchBoundedBytes(
     }
 
     return { response, bytes };
+  } catch (error) {
+    if (controller.signal.aborted) throw new ExternalServiceError("timeout");
+    throw error;
   } finally {
     clearTimeout(timer);
   }
 }
+

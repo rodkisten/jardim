@@ -2,7 +2,7 @@ import { enqueueMedia } from "./media-enrichment";
 import { readPreferences } from "./preferences";
 import { z } from "@rodkisten/jardim-contracts";
 import { hash } from "./auth";
-import { externalJson } from "./external";
+import { ExternalServiceError, externalJson } from "./external";
 export type IntegrationEnv = Env & {
   SPOTIFY_CLIENT_ID?: string;
   LASTFM_API_KEY?: string;
@@ -567,6 +567,21 @@ async function cachedSpotifyMetadata(
   } catch (error) {
     if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
       return respond(previous, "STALE");
+    if (error instanceof ExternalServiceError) {
+      const status =
+        error.status === 404 ? 404 :
+        error.status === 429 ? 429 :
+        error.category === "timeout" ? 504 : 502;
+      const headers = new Headers({ "Cache-Control": "private, no-store" });
+      if (status === 429 && error.retryAfter && /^\d{1,9}$/.test(error.retryAfter)) {
+        headers.set("Retry-After", error.retryAfter);
+      }
+      console.warn("spotify.metadata_external_failure", {
+        category: error.category,
+        upstreamStatus: error.status,
+      });
+      return Response.json({ error: "Metadados do Spotify indisponíveis." }, { status, headers });
+    }
     throw error;
   }
   try {
