@@ -7,6 +7,14 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### Pesquisa global · Alexandria e Bíblia (19/12/2026)
+
+- [x] Pesquisa unificada de publicações, OCR, Alexandria e Bíblia na página `/search` e Jardim Command; texto, títulos, edições e referências bíblicas, com preservação do destino de leitura.
+- [x] Testes SQLite com migrações reais, isolamento por proprietário, acentos, títulos e referências; CI e deploy do PR #109 aprovados.
+- [ ] Smoke autenticado no acervo real e Safari/iPhone, isolamento visual dos filtros e paginação por fonte.
+
+[Documentação técnica da pesquisa global](docs/global-search.md): arquitetura, indexação, SQL, relevância, contrato HTTP, cliente, segurança, testes e diagnóstico.
+
 ### Missale Romanum · Santuário
 
 Leitor para acompanhar e estudar a Missa em `/faith?view=missal`. O índice de cinco partes é uma divisão de navegação (o rito da comunhão pertence à Liturgia Eucarística). A interface usa a data, a cor, as leituras e, quando disponíveis, as antífonas e orações já retornadas pelo provedor comunitário de liturgia. Esse conteúdo suplementar não é uma edição certificada da tradução da CNBB. O guia de estudo é separado dos textos litúrgicos.
