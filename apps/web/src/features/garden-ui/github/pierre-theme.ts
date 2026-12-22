@@ -1,4 +1,4 @@
 export const pierreTheme = {
-  dark: "pierre-dark",
-  light: "pierre-light",
+  dark: "github-dark",
+  light: "github-light",
 } as const;

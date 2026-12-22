@@ -79,19 +79,21 @@ const PierreDiff = memo(function PierreDiff({
     <div
       data-pierre-theme={themeType}
       className="
-        min-w-0 bg-background font-mono
-        [--diffs-font-size:12px]
-        [--diffs-line-height:20px]
+        min-w-0 overflow-hidden font-mono bg-[#f6f6f6] data-[pierre-theme=dark]:bg-[#252525]
+        [--diffs-font-size:13px]
+        [--diffs-line-height:22px]
         [--diffs-tab-size:2]
-        [--diffs-dark-bg:var(--background)]
-        [--diffs-light-bg:var(--background)]
+        [--diffs-dark-bg:#252525]
+        [--diffs-light-bg:#f6f6f6]
         [--diffs-fg-number-override:var(--muted-foreground)]
-        [--diffs-bg-separator-override:var(--muted)]
-        [--diffs-bg-buffer-override:var(--background)]
+        [--diffs-bg-separator-override:#e9e9e9]
+        data-[pierre-theme=dark]:[--diffs-bg-separator-override:#303030]
+        [--diffs-bg-buffer-override:#f6f6f6]
+        data-[pierre-theme=dark]:[--diffs-bg-buffer-override:#252525]
         [--diffs-addition-color-override:#16a34a]
         [--diffs-deletion-color-override:#dc2626]
-        data-[pierre-theme=dark]:[--diffs-addition-color-override:#4ade80]
-        data-[pierre-theme=dark]:[--diffs-deletion-color-override:#f87171]
+        data-[pierre-theme=dark]:[--diffs-addition-color-override:#7cc995]
+        data-[pierre-theme=dark]:[--diffs-deletion-color-override:#f28b82]
       "
     >
       {useWorkers ? (
