@@ -15,6 +15,7 @@ export function GitHubWidget({ block }: { block: Block }) {
   const active = open || preview;
   const [data, setData] = useState<Data>();
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const labels = { commit: "Commit", pull: "Pull request", repository: "Repositório" };
   const Icon = block.kind === "commit" ? GitCommitHorizontal : block.kind === "pull" ? GitPullRequest : GitBranch;
 
@@ -28,7 +29,14 @@ export function GitHubWidget({ block }: { block: Block }) {
     fetch(`/v2/github-preview?${query}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
-          throw new Error(`Falha ao carregar GitHub (HTTP ${response.status}).`);
+          const body = await response.json().catch(() => null) as { category?: string } | null;
+          const categories: Record<string, string> = {
+            timeout: "Tempo limite excedido",
+            network: "Falha de conexão externa",
+            invalid_response: "Resposta externa inválida",
+          };
+          const detail = body?.category ? categories[body.category] : undefined;
+          throw new Error(`${detail ?? "Falha ao carregar GitHub"} (HTTP ${response.status}).`);
         }
         const result = await response.json() as { data?: Data };
         if (!result.data) throw new Error("Resposta inválida do GitHub.");
@@ -41,14 +49,14 @@ export function GitHubWidget({ block }: { block: Block }) {
         }
       });
     return () => controller.abort();
-  }, [active, block.url, block.kind]);
+  }, [active, block.url, block.kind, attempt]);
 
   return (
     <>
       <Popover open={preview} onOpenChange={setPreview}>
       <PopoverTrigger asChild>
-        <button type="button" className="not-prose inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-          <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <button type="button" className="not-prose inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1 text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-xs text-muted-foreground">GitHub · {labels[block.kind]}</span>
             <span className="block truncate text-sm font-medium">{block.url.replace(/^https:\/\/github\.com\//, "").replace(/(\/commit\/)([a-f0-9]{7})[a-f0-9]+/i, "$1$2")}</span>
@@ -56,9 +64,9 @@ export function GitHubWidget({ block }: { block: Block }) {
           <span aria-hidden="true">›</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl text-sm">
+      <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-white/10 bg-popover text-sm shadow-lg">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Icon className="size-4 text-primary" />
+          <Icon className="size-4 text-muted-foreground" />
           {labels[block.kind]}
         </div>
         {!data && !error && <p role="status">Carregando detalhes…</p>}
@@ -77,8 +85,8 @@ export function GitHubWidget({ block }: { block: Block }) {
             </div>}
           </>
         )}
-        <div className="flex items-center justify-between gap-2 border-t pt-2">
-          <button type="button" className="min-h-10 rounded-md bg-primary px-3 text-primary-foreground" onClick={() => { setOpen(true); setPreview(false); }}>Ver detalhes</button>
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+          <button type="button" className="min-h-10 rounded-md bg-muted px-3 text-foreground hover:bg-accent" onClick={() => { if (error) setAttempt(value => value + 1); else { setOpen(true); setPreview(false); } }}>{error ? "Tentar novamente" : "Ver detalhes"}</button>
           <a href={block.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs">GitHub <ExternalLink className="size-3" /></a>
         </div>
       </PopoverContent>
@@ -125,7 +133,7 @@ export function GitHubWidget({ block }: { block: Block }) {
               ))}
             </>
           )}
-          <a href={block.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-primary-foreground">
+          <a href={block.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-muted px-4 text-foreground">
             Abrir no GitHub <ExternalLink className="size-4" aria-hidden="true" />
           </a>
         </div>
@@ -134,3 +142,4 @@ export function GitHubWidget({ block }: { block: Block }) {
     </>
   );
 }
+
