@@ -6,7 +6,10 @@ import {
 import { memo, useMemo } from "react";
 
 import { PierreWorkerProvider } from "./PierreWorkerProvider";
-import { shouldVirtualizePierrePatch } from "./pierre-policy";
+import {
+  shouldVirtualizePierrePatch,
+  shouldUsePierreWorkers,
+} from "./pierre-policy";
 
 interface PierreDiffProps {
   patch: string;
@@ -46,20 +49,22 @@ const PierreDiff = memo(function PierreDiff({
 
   const diff = <PatchDiff patch={patch} options={options} />;
 
-  return (
-    <PierreWorkerProvider>
-      {virtualized ? (
-        <Virtualizer
-          config={virtualizerConfig}
-          className="h-[min(65dvh,720px)] min-w-0 overflow-auto overscroll-contain"
-          contentClassName="min-w-0"
-        >
-          {diff}
-        </Virtualizer>
-      ) : (
-        diff
-      )}
-    </PierreWorkerProvider>
+  const content = virtualized ? (
+    <Virtualizer
+      config={virtualizerConfig}
+      className="h-[min(65dvh,720px)] min-w-0 overflow-auto overscroll-contain"
+      contentClassName="min-w-0"
+    >
+      {diff}
+    </Virtualizer>
+  ) : (
+    diff
+  );
+
+  return shouldUsePierreWorkers(patch) ? (
+    <PierreWorkerProvider>{content}</PierreWorkerProvider>
+  ) : (
+    content
   );
 });
 

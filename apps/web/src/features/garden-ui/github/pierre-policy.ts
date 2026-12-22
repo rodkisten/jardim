@@ -29,3 +29,7 @@ export function shouldVirtualizePierrePatch(patch: string): boolean {
 
   return false;
 }
+
+export function shouldUsePierreWorkers(patch: string): boolean {
+  return patch.length > PIERRE_MAIN_THREAD_CHARACTERS;
+}

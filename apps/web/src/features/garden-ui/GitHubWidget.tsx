@@ -1,7 +1,6 @@
 import { GitHubChangeSummary } from "./github/GitHubChangeSummary";
 import { GitHubChecks } from "./github/GitHubChecks";
 import { GitHubFileChange } from "./github/GitHubFileChange";
-import { preloadPierreDiff } from "./github/GitHubDiff";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -184,13 +183,6 @@ export function GitHubWidget({
   const [preview, setPreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const active = open || preview;
-  useEffect(() => {
-    if (!open) return;
-
-    void preloadPierreDiff().catch(() => {
-      // The renderer retains its raw-text fallback.
-    });
-  }, [open]);
 
   const [data, setData] = useState<Data>();
   const [error, setError] = useState("");

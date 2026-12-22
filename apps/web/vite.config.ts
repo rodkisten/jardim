@@ -13,6 +13,7 @@ import react from "@vitejs/plugin-react";
 const rustrakOptions = rustrakBuildOptions();
 
 export default defineConfig({
+  worker: { format: "es" },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     dedupe: [
