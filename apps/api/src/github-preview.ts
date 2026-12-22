@@ -34,7 +34,12 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
     const headers = new Headers({ Accept: "application/vnd.github+json", "User-Agent": "Jardim-GitHub-Preview", "X-GitHub-Api-Version": "2022-11-28" });
     if (env.GITHUB_TOKEN) headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
     stage = "fetch";
-    const response = await fetch(endpoint, { headers, redirect: "error", signal: AbortSignal.timeout(8000) });
+    const response = await fetch(endpoint, { headers, redirect: "manual", signal: AbortSignal.timeout(8000) });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => {});
+      console.warn("github.preview.redirect_blocked", { kind: target.kind });
+      return Response.json({ error: "Redirecionamento externo bloqueado." }, { status: 502, headers: { "Cache-Control": "private, no-store" } });
+    }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       console.warn("github.preview.upstream", { kind: target.kind, status: response.status });
@@ -49,10 +54,13 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
       try {
         const result = await fetch(`${endpoint}/files?per_page=30`, {
           headers,
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(8000),
         });
-        if (result.ok) rawFiles = await result.json();
+        if (result.status >= 300 && result.status < 400) {
+          await result.body?.cancel();
+          rawFiles = [];
+        } else if (result.ok) rawFiles = await result.json();
         else await result.body?.cancel();
       } catch {
         rawFiles = [];
@@ -70,10 +78,12 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
       try {
         const result = await fetch(`${base}/commits/${sha}/check-runs?per_page=30`, {
           headers,
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(5000),
         });
-        if (result.ok) {
+        if (result.status >= 300 && result.status < 400) {
+          await result.body?.cancel();
+        } else if (result.ok) {
           const body = await result.json() as { check_runs?: typeof checks };
           checks = (body.check_runs ?? []).slice(0, 30).map(check => ({
             name: String(check.name).slice(0, 200),
@@ -123,4 +133,5 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
     return Response.json({ error: "GitHub temporariamente indisponível.", category }, { status: timeout ? 504 : 502, headers: { "Cache-Control": "private, no-store" } });
   }
 }
+
 
