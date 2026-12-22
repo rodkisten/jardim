@@ -26,6 +26,7 @@ const publicRouteLabels = new Set([
   "/v2/activity/overview",
   "/v2/inbox",
   "/v2/tweet-preview",
+  "/v2/github-preview",
   "/v2/link-preview",
   "/v2/link-thumbnail",
   "/v2/preview-diagnostics",
