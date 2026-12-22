@@ -27,11 +27,19 @@ export function GitHubWidget({ block }: { block: Block }) {
     const query = new URLSearchParams({ url: block.url, kind: block.kind });
     fetch(`/v2/github-preview?${query}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Não foi possível carregar os detalhes.");
-        return response.json() as Promise<{ data: Data }>;
+        if (!response.ok) {
+          throw new Error(`Falha ao carregar GitHub (HTTP ${response.status}).`);
+        }
+        const result = await response.json() as { data?: Data };
+        if (!result.data) throw new Error("Resposta inválida do GitHub.");
+        return { data: result.data };
       })
       .then((result) => setData(result.data))
-      .catch(() => { if (!controller.signal.aborted) setError("Não foi possível carregar os detalhes. Abra o link no GitHub."); });
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "Não foi possível carregar os detalhes.");
+        }
+      });
     return () => controller.abort();
   }, [active, block.url, block.kind]);
 

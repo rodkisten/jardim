@@ -35,7 +35,8 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
     const response = await fetch(endpoint, { headers, redirect: "error", signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
       await response.body?.cancel();
-      return Response.json({ error: "Não foi possível consultar o GitHub." }, { status: response.status === 404 ? 404 : 502, headers: { "Cache-Control": "private, no-store" } });
+      const status = response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") ? 429 : [401, 403, 404].includes(response.status) ? response.status : 502;
+      return Response.json({ error: "Não foi possível consultar o GitHub." }, { status, headers: { "Cache-Control": "private, no-store" } });
     }
     const payload = await response.json() as Record<string, any>;
     let rawFiles: unknown = payload.files;
