@@ -1,27 +1,66 @@
+import {
+  PatchDiff,
+  Virtualizer,
+  type PatchDiffProps,
+} from "@pierre/diffs/react";
 import { memo, useMemo } from "react";
-import { PatchDiff } from "@pierre/diffs/react";
+
+import { PierreWorkerProvider } from "./PierreWorkerProvider";
+import { shouldVirtualizePierrePatch } from "./pierre-policy";
 
 interface PierreDiffProps {
   patch: string;
   wrap?: boolean;
 }
 
+const virtualizerConfig = {
+  overscrollSize: 600,
+  intersectionObserverMargin: 300,
+  resizeDebugging: false,
+};
+
+const baseOptions = {
+  preferredHighlighter: "highlights",
+  theme: "pierre-dark",
+  diffStyle: "unified",
+} satisfies NonNullable<PatchDiffProps<undefined, undefined>["options"]>;
+
 const PierreDiff = memo(function PierreDiff({
   patch,
   wrap = false,
 }: PierreDiffProps) {
-  const options = useMemo(
-    () =>
-      ({
-        preferredHighlighter: "highlights",
-        theme: "pierre-dark",
-        diffStyle: "unified",
-        overflow: wrap ? "wrap" : "scroll",
-      }) as const,
+  const virtualized = useMemo(
+    () => shouldVirtualizePierrePatch(patch),
+    [patch],
+  );
+
+  const options = useMemo<
+    NonNullable<PatchDiffProps<undefined, undefined>["options"]>
+  >(
+    () => ({
+      ...baseOptions,
+      overflow: wrap ? "wrap" : "scroll",
+    }),
     [wrap],
   );
 
-  return <PatchDiff patch={patch} options={options} />;
+  const diff = <PatchDiff patch={patch} options={options} />;
+
+  return (
+    <PierreWorkerProvider>
+      {virtualized ? (
+        <Virtualizer
+          config={virtualizerConfig}
+          className="h-[min(65dvh,720px)] min-w-0 overflow-auto overscroll-contain"
+          contentClassName="min-w-0"
+        >
+          {diff}
+        </Virtualizer>
+      ) : (
+        diff
+      )}
+    </PierreWorkerProvider>
+  );
 });
 
 export default PierreDiff;
