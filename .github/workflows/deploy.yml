@@ -141,7 +141,7 @@ jobs:
       - name: Optimize Cloudflare Worker source maps
         run: |
           node --test tooling/optimize-worker-sourcemaps.test.mjs
-          node tooling/optimize-worker-sourcemaps.mjs dist/worker-release
+          bash tooling/finalize-worker-release.sh "$PWD/dist/worker-release"
 
       - name: Apply additive D1 migrations
         env:
