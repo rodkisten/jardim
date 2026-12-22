@@ -14,6 +14,7 @@ const queue: { key: string; run: () => void }[] = [];
 let running = 0;
 let preloadBudget = 12;
 let budgetWindow = Date.now();
+let cooldownUntil = 0;
 
 function drain() {
   while (running < 2 && queue.length) {
@@ -38,14 +39,38 @@ function loadPreview(block: Block, priority: boolean, force: boolean): Promise<D
     preloadBudget = 12;
     budgetWindow = Date.now();
   }
+  if (Date.now() < cooldownUntil) {
+    if (cached) return Promise.resolve(cached.data);
+    return Promise.reject(new Error("Limite do GitHub atingido. Tente novamente em alguns minutos."));
+  }
   if (!priority && preloadBudget <= 0) return Promise.reject(new Error("Preload adiado"));
   if (!priority) preloadBudget--;
   const promise = new Promise<Data>((resolve, reject) => {
     const run = () => {
+      if (Date.now() < cooldownUntil) {
+        pending.delete(key);
+        running--;
+        if (cached) resolve(cached.data);
+        else reject(new Error("Limite do GitHub atingido. Tente novamente em alguns minutos."));
+        return;
+      }
       const query = new URLSearchParams({ url: block.url, kind: block.kind });
       fetch(`/v2/github-preview?${query}`, { cache: "no-store", signal: AbortSignal.timeout(25000) })
         .then(async response => {
           if (!response.ok) {
+            if (response.status === 429) {
+              const retry = response.headers.get("Retry-After");
+              const seconds = retry && /^\d+$/.test(retry)
+                ? Number(retry)
+                : retry && Number.isFinite(Date.parse(retry))
+                  ? Math.ceil((Date.parse(retry) - Date.now()) / 1000)
+                  : 120;
+              cooldownUntil = Math.max(cooldownUntil, Date.now() + Math.max(60, seconds) * 1000);
+              if (cached) {
+                resolve(cached.data);
+                return;
+              }
+            }
             const body = await response.json().catch(() => null) as { category?: string } | null;
             const categories: Record<string, string> = {
               timeout: "Tempo limite excedido",
