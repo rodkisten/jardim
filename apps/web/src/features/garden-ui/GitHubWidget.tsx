@@ -8,7 +8,7 @@ type Block = Extract<GardenBlock, { type: "github" }>;
 type FileChange = { filename: string; additions: number; deletions: number; patch: string | null };
 type Data = { title?: string; description?: string; author?: string; date?: string; sha?: string; state?: string; draft?: boolean; head?: string; base?: string; branch?: string; private?: boolean; additions?: number; deletions?: number; changedFiles?: number; checks?: { name: string; status: string; conclusion: string | null }[]; files?: FileChange[] };
 
-export function GitHubWidget({ block }: { block: Block }) {
+export function GitHubWidget({ block, label }: { block: Block; label?: string }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -55,13 +55,11 @@ export function GitHubWidget({ block }: { block: Block }) {
     <>
       <Popover open={preview} onOpenChange={setPreview}>
       <PopoverTrigger asChild>
-        <button type="button" className="not-prose inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1 text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" className="not-prose inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 align-baseline text-left text-card-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs text-muted-foreground">GitHub · {labels[block.kind]}</span>
-            <span className="block truncate text-sm font-medium">{block.url.replace(/^https:\/\/github\.com\//, "").replace(/(\/commit\/)([a-f0-9]{7})[a-f0-9]+/i, "$1$2")}</span>
+          <span className="min-w-0">
+            <span className="break-words text-sm font-medium">{label && !label.startsWith("https://github.com/") ? label : block.kind === "commit" ? block.url.split("/").pop()?.slice(0, 7) : block.kind === "pull" ? "#" + block.url.split("/").pop() : block.url.split("/").pop()}</span>
           </span>
-          <span aria-hidden="true">›</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-white/10 bg-popover text-sm shadow-lg">
@@ -78,9 +76,11 @@ export function GitHubWidget({ block }: { block: Block }) {
             {data.sha && <button type="button" className="rounded-md border px-2 py-1 font-mono text-xs" onClick={async () => {
               try { await navigator.clipboard.writeText(data.sha!); setCopied(true); } catch { setCopied(false); }
             }}>{copied ? "SHA copiado" : `Copiar ${data.sha.slice(0, 7)}`}</button>}
+            {data.branch && <p className="text-xs text-muted-foreground">Branch: {data.branch}</p>}
+            {data.description && block.kind === "repository" && <p className="text-xs text-muted-foreground">{data.description}</p>}
             {data.state && <p className="text-xs">{data.draft ? "Rascunho" : data.state === "merged" ? "Mesclado" : data.state === "open" ? "Aberto" : "Fechado"}</p>}
             {data.changedFiles != null && <p className="text-xs">{data.changedFiles} arquivos · <span className="text-green-600 dark:text-green-400">+{data.additions}</span> <span className="text-red-600 dark:text-red-400">−{data.deletions}</span></p>}
-            {!!data.checks?.length && <div className="space-y-1 border-t pt-2 text-xs">
+            {!!data.checks?.length && <div className="space-y-1 border-t border-border pt-2 text-xs">
               {data.checks.slice(0, 4).map((check, index) => <div key={index} className="flex justify-between gap-2"><span className="truncate">{check.name}</span><span className={check.conclusion === "success" ? "text-green-600 dark:text-green-400" : check.conclusion === "failure" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}>{check.conclusion ?? check.status}</span></div>)}
             </div>}
           </>

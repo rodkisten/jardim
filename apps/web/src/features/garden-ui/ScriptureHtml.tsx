@@ -3,7 +3,10 @@ import { createPortal } from "react-dom";
 import { scanScriptureReferences } from "../faith/pages/scripture-scanner";
 import { ScriptureInline } from "./ScriptureInline";
 
-type Target = { element: HTMLElement; label: string };
+import { GitHubWidget } from "./GitHubWidget";
+import { parseGitHubReference } from "./github-reference";
+
+type Target = { element: HTMLElement; label: string; github?: { kind: "commit" | "pull" | "repository"; url: string } };
 
 export function ScriptureHtml({ html }: { html: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -38,13 +41,28 @@ export function ScriptureHtml({ html }: { html: string }) {
       fragment.append(node.data.slice(cursor));
       node.replaceWith(fragment);
     }
+    for (const anchor of container.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      if (anchor.closest("code, pre") || anchor.querySelector("img")) continue;
+      const reference = parseGitHubReference(anchor.getAttribute("href") ?? "");
+      if (!reference || (reference.kind !== "commit" && reference.kind !== "pull" && reference.kind !== "repository")) continue;
+      const label = anchor.textContent?.trim();
+      if (!label) continue;
+      const element = document.createElement("span");
+      anchor.replaceWith(element);
+      next.push({ element, label, github: { kind: reference.kind, url: reference.url } });
+    }
+    for (const item of container.querySelectorAll("li")) {
+      if (item.querySelector(":scope > input[type=checkbox], :scope > p > input[type=checkbox]")) {
+        item.classList.add("list-none");
+      }
+    }
     setTargets(next);
   }, [html]);
   return (
     <>
       <div ref={root} />
-      {targets.map(({ element, label }, index) =>
-        createPortal(<ScriptureInline label={label} />, element, String(index)),
+      {targets.map(({ element, label, github }, index) =>
+        createPortal(github ? <GitHubWidget label={label} block={{ version: 1, id: `github-link-${index}`, type: "github", ...github }} /> : <ScriptureInline label={label} />, element, String(index)),
       )}
     </>
   );
