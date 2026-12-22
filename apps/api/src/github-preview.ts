@@ -29,16 +29,21 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
   if (!target || kind !== target.kind) return Response.json({ error: "Link do GitHub inválido." }, { status: 400 });
   const base = `https://api.github.com/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}`;
   const endpoint = target.kind === "commit" ? `${base}/commits/${target.id}` : target.kind === "pull" ? `${base}/pulls/${target.id}` : base;
+  let stage = "headers";
   try {
     const headers = new Headers({ Accept: "application/vnd.github+json", "User-Agent": "Jardim-GitHub-Preview", "X-GitHub-Api-Version": "2022-11-28" });
     if (env.GITHUB_TOKEN) headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
+    stage = "fetch";
     const response = await fetch(endpoint, { headers, redirect: "error", signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => {});
+      console.warn("github.preview.upstream", { kind: target.kind, status: response.status });
       const status = response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") ? 429 : [401, 403, 404].includes(response.status) ? response.status : 502;
       return Response.json({ error: "Não foi possível consultar o GitHub." }, { status, headers: { "Cache-Control": "private, no-store" } });
     }
+    stage = "decode";
     const payload = await response.json() as Record<string, any>;
+    stage = "normalize";
     let rawFiles: unknown = payload.files;
     if (target.kind === "pull") {
       try {
@@ -111,7 +116,11 @@ export async function githubPreview(env: GitHubEnv, url: URL): Promise<Response>
       date: payload.updated_at ?? null,
     };
     return Response.json({ kind: target.kind, data: { ...data, checks } }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch {
-    return Response.json({ error: "GitHub temporariamente indisponível." }, { status: 502, headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    const category = timeout ? "timeout" : stage === "fetch" ? "network" : "invalid_response";
+    console.warn("github.preview.failure", { kind: target.kind, stage, category });
+    return Response.json({ error: "GitHub temporariamente indisponível.", category }, { status: timeout ? 504 : 502, headers: { "Cache-Control": "private, no-store" } });
   }
 }
+
