@@ -1,5 +1,13 @@
-import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, FileCode2, Search, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileCode2,
+  Maximize2,
+  Minimize2,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { GitHubLazyDiff } from "./GitHubLazyDiff";
 import { useGitHubFiles } from "./useGitHubFiles";
@@ -83,6 +91,25 @@ export function GitHubFilesViewer({
   });
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      setExpanded(false);
+    }
+
+    window.addEventListener("keydown", onKeyDown, true);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [expanded]);
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -103,18 +130,46 @@ export function GitHubFilesViewer({
   }
 
   return (
-    <section className="not-prose min-w-0 space-y-2 font-sans">
+    <section
+      data-code-viewer-expanded={expanded}
+      aria-label="Visualizador de código do GitHub"
+      className={
+        expanded
+          ? "not-prose fixed inset-0 z-[100] flex h-[100dvh] min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain bg-background px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] font-sans"
+          : "not-prose min-w-0 space-y-2 font-sans"
+      }
+    >
       <div className="flex items-center justify-between px-1">
         <h3 className="text-xs font-medium text-muted-foreground">
           Arquivos alterados
         </h3>
 
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
-          {files.length}
-          {typeof total === "number" && total > files.length
-            ? ` / ${total}`
-            : ""}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            {files.length}
+            {typeof total === "number" && total > files.length
+              ? ` / ${total}`
+              : ""}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={
+              expanded ? "Restaurar visualizador" : "Expandir visualizador"
+            }
+            aria-pressed={expanded}
+            title={expanded ? "Restaurar" : "Tela cheia"}
+            onClick={() => setExpanded((value) => !value)}
+            className="size-11 shrink-0"
+          >
+            {expanded ? (
+              <Minimize2 className="size-4" />
+            ) : (
+              <Maximize2 className="size-4" />
+            )}
+          </Button>
+        </div>
       </div>
 
       <div className="min-w-0 rounded-xl border border-border bg-card p-1.5">
