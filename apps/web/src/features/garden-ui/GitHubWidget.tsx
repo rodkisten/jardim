@@ -114,7 +114,11 @@ function loadPreview(
           );
         return;
       }
-      const query = new URLSearchParams({ url: block.url, kind: block.kind });
+      const query = new URLSearchParams({
+        url: block.url,
+        kind: block.kind,
+        mode: "summary",
+      });
       fetch(`/v2/github-preview?${query}`, {
         cache: "no-store",
         signal: AbortSignal.timeout(25000),
@@ -439,10 +443,11 @@ export function GitHubWidget({
                 />
                 <GitHubChecks checks={data.checks} />
 
-                {!!data.files?.length && (
+                {open && block.kind !== "repository" && (
                   <GitHubFilesViewer
                     key={block.url}
-                    files={data.files}
+                    url={block.url}
+                    kind={block.kind}
                     total={data.changedFiles}
                   />
                 )}

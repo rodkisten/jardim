@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileCode2, Search, X } from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import { GitHubDiff } from "./GitHubDiff";
+import { GitHubLazyDiff } from "./GitHubLazyDiff";
+import { useGitHubFiles } from "./useGitHubFiles";
 import type { GitHubFileChangeData } from "./GitHubFileChange";
 import { warmPierreDiff } from "./pierre-preload";
 
 interface GitHubFilesViewerProps {
-  files: GitHubFileChangeData[];
+  url: string;
+  kind: "commit" | "pull";
   total?: number;
 }
 
@@ -35,7 +37,7 @@ function FilePicker({ files, selected, onSelect }: FilePickerProps) {
             aria-pressed={active}
             onClick={() => onSelect(file.filename)}
             onPointerEnter={() => {
-              if (file.patch) warmPierreDiff();
+              warmPierreDiff();
             }}
             className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/60 aria-pressed:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400"
           >
@@ -70,7 +72,15 @@ function FilePicker({ files, selected, onSelect }: FilePickerProps) {
   );
 }
 
-export function GitHubFilesViewer({ files, total }: GitHubFilesViewerProps) {
+export function GitHubFilesViewer({
+  url,
+  kind,
+  total,
+}: GitHubFilesViewerProps) {
+  const { files, loading, hasMore, error, loadMore, retry } = useGitHubFiles({
+    url,
+    kind,
+  });
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
 
@@ -145,17 +155,42 @@ export function GitHubFilesViewer({ files, total }: GitHubFilesViewerProps) {
           onSelect={setSelected}
         />
 
-        {!visible.length && (
+        {!visible.length && !loading && !error && (
           <p className="px-3 py-5 text-center text-xs text-muted-foreground">
             Nenhum arquivo encontrado.
           </p>
         )}
       </div>
 
-      {typeof total === "number" && total > files.length && (
+      {error && (
+        <div role="alert" className="space-y-2 text-xs">
+          <p>{error}</p>
+          <Button variant="outline" onClick={retry}>
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
+      {loading && (
+        <p role="status" className="px-2 py-3 text-xs text-muted-foreground">
+          Carregando arquivos…
+        </p>
+      )}
+
+      {hasMore && !loading && !error && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={loadMore}
+          className="min-h-11 w-full"
+        >
+          Carregar mais arquivos
+        </Button>
+      )}
+
+      {hasMore && query && (
         <p className="px-1 text-xs text-muted-foreground">
-          Exibindo {files.length} de {total} arquivos. Consulte o GitHub para
-          ver os demais.
+          A busca considera os arquivos já carregados.
         </p>
       )}
 
@@ -211,17 +246,12 @@ export function GitHubFilesViewer({ files, total }: GitHubFilesViewerProps) {
             </Button>
           </div>
 
-          {active.patch ? (
-            <GitHubDiff
-              key={active.filename}
-              filename={active.filename}
-              patch={active.patch}
-            />
-          ) : (
-            <p className="p-4 text-xs text-muted-foreground">
-              Diff indisponível para este arquivo.
-            </p>
-          )}
+          <GitHubLazyDiff
+            key={`${active.page}:${active.filename}`}
+            url={url}
+            kind={kind}
+            file={active}
+          />
         </div>
       )}
     </section>
