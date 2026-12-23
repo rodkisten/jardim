@@ -119,7 +119,8 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitejs/plugin-rsc": "0.5.41",
     "tailwindcss": "^4.1.0",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
+    "typescript-ast": "npm:typescript@6.0.3",
     "vite": "8.3.8",
     "wrangler": "4.63.0"
   }

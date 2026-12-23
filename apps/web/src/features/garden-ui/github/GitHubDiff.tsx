@@ -117,7 +117,7 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
     anchor.href = url;
     anchor.download = `${filename.split("/").pop() || "change"}.patch`;
 
-    document.body.append(anchor);
+    document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
 
