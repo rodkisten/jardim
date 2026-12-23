@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { GitHubLazyDiff } from "./GitHubLazyDiff";
+import { GitHubHistoryBar } from "./GitHubHistoryBar";
+import { useGitHubNavigationHistory } from "./useGitHubNavigationHistory";
+import { useGitHubHistoryShortcuts } from "./useGitHubHistoryShortcuts";
 import { GitHubFileContent } from "./GitHubFileContent";
 import { useGitHubFiles } from "./useGitHubFiles";
 
@@ -37,6 +40,7 @@ export function GitHubFilesViewer({
   const [expanded, setExpanded] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(true);
   const [mode, setMode] = useState<GitHubViewerMode>("diff");
+  const navigation = useGitHubNavigationHistory();
 
   const closeFullscreen = useCallback(() => setExpanded(false), []);
 
@@ -53,10 +57,45 @@ export function GitHubFilesViewer({
   const active = index >= 0 ? files[index] : undefined;
 
   function selectFile(filename: string) {
+    navigation.visit({ filename, mode });
     setSelected(filename);
     setPickerOpen(false);
     setFocusRequest((value) => value + 1);
   }
+
+  function changeMode(nextMode: GitHubViewerMode) {
+    if (selected) {
+      navigation.visit({
+        filename: selected,
+        mode: nextMode,
+      });
+    }
+
+    setMode(nextMode);
+  }
+
+  function jumpHistory(cursor: number) {
+    const entry = navigation.history.entries[cursor];
+
+    if (!entry) return;
+
+    if (!files.some((file) => file.filename === entry.filename)) {
+      return;
+    }
+
+    navigation.jump(cursor);
+    setSelected(entry.filename);
+    setMode(entry.mode);
+    setPickerOpen(false);
+    setFocusRequest((value) => value + 1);
+  }
+
+  const onHistoryKeyDown = useGitHubHistoryShortcuts({
+    back: () => jumpHistory(navigation.history.cursor - 1),
+    forward: () => jumpHistory(navigation.history.cursor + 1),
+    canGoBack: navigation.canGoBack,
+    canGoForward: navigation.canGoForward,
+  });
 
   useGitHubViewerEffects(
     expanded,
@@ -73,6 +112,7 @@ export function GitHubFilesViewer({
 
   return (
     <section
+      onKeyDown={onHistoryKeyDown}
       data-code-viewer-expanded={expanded}
       aria-label="Visualizador de código do GitHub"
       className={
@@ -87,6 +127,8 @@ export function GitHubFilesViewer({
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
       />
+
+      <GitHubHistoryBar history={navigation.history} onJump={jumpHistory} />
 
       <GitHubFileBrowser
         count={files.length}
@@ -129,7 +171,7 @@ export function GitHubFilesViewer({
               setSelected(undefined);
               setPickerOpen(true);
             }}
-            onModeChange={setMode}
+            onModeChange={changeMode}
           />
 
           {mode === "diff" ? (
