@@ -1,0 +1,133 @@
+import {
+  CodeView,
+  type CodeViewHandle,
+  type CodeViewProps,
+} from "@pierre/diffs/react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Search } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { PierreWorkerProvider } from "./PierreWorkerProvider";
+import { pierreTheme } from "./pierre-theme";
+import { usePierreTheme } from "./usePierreTheme";
+
+type NativeItems = NonNullable<CodeViewProps<undefined, undefined>["items"]>;
+
+interface Props {
+  items: NativeItems;
+  wrap: boolean;
+  expanded: boolean;
+  workers: boolean;
+}
+
+export function PierreCodeView({ items, wrap, expanded, workers }: Props) {
+  const themeType = usePierreTheme();
+
+  const viewerRef = useRef<CodeViewHandle<undefined, undefined>>(null);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const options = useMemo(
+    () => ({
+      preferredHighlighter: "highlights" as const,
+      theme: pierreTheme,
+      themeType,
+      disableFileHeader: true,
+      enableLineSelection: true,
+      overflow: wrap ? ("wrap" as const) : ("scroll" as const),
+    }),
+    [themeType, wrap],
+  );
+
+  const openSearch = useCallback(() => {
+    viewerRef.current?.openSearch();
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+
+    if (!root) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== "f"
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      openSearch();
+    }
+
+    root.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      root.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openSearch]);
+
+  const content = (
+    <CodeView
+      ref={viewerRef}
+      items={items}
+      options={options}
+      disableWorkerPool={!workers}
+      className={
+        expanded
+          ? "h-[max(240px,calc(100dvh-15rem))] min-w-0 overflow-auto overscroll-contain"
+          : "h-[min(65dvh,720px)] min-w-0 overflow-auto overscroll-contain"
+      }
+    />
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      tabIndex={0}
+      data-pierre-theme={themeType}
+      aria-label="Visualizador de código"
+      className="
+        min-w-0 overflow-hidden outline-none
+        bg-[#f6f6f6] font-mono
+        data-[pierre-theme=dark]:bg-[#252525]
+        [--diffs-font-size:13px]
+        [--diffs-line-height:21px]
+        [--diffs-tab-size:2]
+        [--diffs-dark-bg:#252525]
+        [--diffs-light-bg:#f6f6f6]
+        [--diffs-fg-number-override:var(--muted-foreground)]
+        [--diffs-bg-separator-override:#e9e9e9]
+        data-[pierre-theme=dark]:[--diffs-bg-separator-override:#303030]
+      "
+    >
+      <div className="flex min-h-11 items-center justify-between border-b border-border px-2 font-sans">
+        <span className="px-1 text-[11px] text-muted-foreground">
+          Código-fonte
+        </span>
+
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={openSearch}
+          className="min-h-10 gap-2 text-xs"
+          aria-label="Buscar no código"
+          title="Buscar no código (Ctrl/Cmd + F)"
+        >
+          <Search className="size-4" />
+          Buscar
+          <kbd className="hidden rounded border border-border px-1 text-[10px] text-muted-foreground sm:inline">
+            Ctrl/⌘ F
+          </kbd>
+        </Button>
+      </div>
+
+      {workers ? (
+        <PierreWorkerProvider>{content}</PierreWorkerProvider>
+      ) : (
+        content
+      )}
+    </div>
+  );
+}
