@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { GitHubDiff } from "./GitHubDiff";
-import { loadGitHubPatch, type LazyFile } from "./useGitHubFiles";
+import {
+  loadGitHubContent,
+  loadGitHubPatch,
+  type LazyFile,
+} from "./useGitHubFiles";
+import type { PierreRevisionPair } from "./PierreDiff";
 
 interface Props {
   url: string;
@@ -15,6 +20,67 @@ export function GitHubLazyDiff({ url, kind, file }: Props) {
   }>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [contextAttempt, setContextAttempt] = useState(0);
+  const [contextLoading, setContextLoading] = useState(false);
+  const [contextError, setContextError] = useState("");
+  const [revisions, setRevisions] = useState<PierreRevisionPair>();
+
+  useEffect(() => {
+    if (contextAttempt === 0) return;
+
+    const controller = new AbortController();
+    const target = { url, kind };
+
+    Promise.all([
+      loadGitHubContent(target, file, "before", controller.signal),
+      loadGitHubContent(target, file, "after", controller.signal),
+    ])
+      .then(([before, after]) => {
+        if (controller.signal.aborted) return;
+
+        if (
+          (before.status !== "ok" && before.status !== "absent") ||
+          (after.status !== "ok" && after.status !== "absent")
+        ) {
+          throw new Error("Contexto completo indisponível para este arquivo.");
+        }
+
+        setRevisions({
+          before: {
+            name: before.status === "ok" ? before.filename : file.filename,
+            contents: before.status === "ok" ? before.contents : "",
+          },
+          after: {
+            name: after.status === "ok" ? after.filename : file.filename,
+            contents: after.status === "ok" ? after.contents : "",
+          },
+        });
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setContextError(
+            cause instanceof Error
+              ? cause.message
+              : "Falha ao carregar contexto.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setContextLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [url, kind, file.filename, file.page, contextAttempt]);
+
+  function loadContext() {
+    if (contextLoading || revisions) return;
+
+    setContextError("");
+    setContextLoading(true);
+    setContextAttempt((value) => value + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,5 +138,14 @@ export function GitHubLazyDiff({ url, kind, file }: Props) {
     );
   }
 
-  return <GitHubDiff filename={file.filename} patch={result.patch} />;
+  return (
+    <GitHubDiff
+      filename={file.filename}
+      patch={result.patch}
+      revisions={revisions}
+      contextLoading={contextLoading}
+      contextError={contextError}
+      onLoadContext={loadContext}
+    />
+  );
 }

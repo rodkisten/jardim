@@ -1,4 +1,6 @@
+import { parseDiffFromFile } from "@pierre/diffs";
 import {
+  FileDiff,
   PatchDiff,
   Virtualizer,
   type PatchDiffProps,
@@ -12,7 +14,14 @@ import {
 import { pierreTheme } from "./pierre-theme";
 import { usePierreTheme } from "./usePierreTheme";
 
+export type PierreRevisionPair = {
+  before: { name: string; contents: string };
+  after: { name: string; contents: string };
+};
+
 interface PierreDiffProps {
+  revisions?: PierreRevisionPair;
+  expandContext?: boolean;
   patch: string;
   wrap?: boolean;
   mode?: "unified" | "split";
@@ -36,27 +45,59 @@ const PierreDiff = memo(function PierreDiff({
   patch,
   wrap = false,
   mode = "unified",
+  revisions,
+  expandContext = false,
 }: PierreDiffProps) {
   const themeType = usePierreTheme();
 
   const virtualized = useMemo(
-    () => shouldVirtualizePierrePatch(patch),
-    [patch],
+    () =>
+      shouldVirtualizePierrePatch(patch) ||
+      (!!revisions &&
+        (shouldVirtualizePierrePatch(revisions.before.contents) ||
+          shouldVirtualizePierrePatch(revisions.after.contents))),
+    [patch, revisions],
   );
 
-  const useWorkers = useMemo(() => shouldUsePierreWorkers(patch), [patch]);
+  const useWorkers = useMemo(
+    () =>
+      shouldUsePierreWorkers(patch) ||
+      (!!revisions &&
+        shouldUsePierreWorkers(
+          revisions.before.contents + revisions.after.contents,
+        )),
+    [patch, revisions],
+  );
 
   const options = useMemo<DiffOptions>(
     () => ({
       ...baseOptions,
       diffStyle: mode,
+      expandUnchanged: expandContext,
+      expansionLineCount: 20,
+      collapsedContextThreshold: 8,
       themeType,
       overflow: wrap ? "wrap" : "scroll",
     }),
-    [themeType, wrap, mode],
+    [themeType, wrap, mode, expandContext],
   );
 
-  const diff = (
+  const fileDiff = useMemo(
+    () =>
+      revisions
+        ? parseDiffFromFile(revisions.before, revisions.after)
+        : undefined,
+    [revisions],
+  );
+
+  const diff = fileDiff ? (
+    <FileDiff
+      fileDiff={fileDiff}
+      options={options}
+      disableWorkerPool={!useWorkers}
+      className="block min-w-0"
+    />
+  ) : (
     <PatchDiff
       patch={patch}
       options={options}

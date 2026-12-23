@@ -1,4 +1,11 @@
-import { Check, Copy, Download, WrapText } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  Copy,
+  Download,
+  LoaderCircle,
+  WrapText,
+} from "lucide-react";
 import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
@@ -15,9 +22,15 @@ import { preloadPierreDiff } from "./pierre-preload";
 
 export { preloadPierreDiff } from "./pierre-preload";
 
+import type { PierreRevisionPair } from "./PierreDiff";
+
 type DiffMode = "unified" | "split";
 
 interface GitHubDiffProps {
+  revisions?: PierreRevisionPair;
+  contextLoading?: boolean;
+  contextError?: string;
+  onLoadContext?: () => void;
   patch: string;
   filename: string;
 }
@@ -74,7 +87,15 @@ function normalizePatch(patch: string, filename: string) {
   ].join("\n");
 }
 
-export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
+export function GitHubDiff({
+  patch,
+  filename,
+  revisions,
+  contextLoading = false,
+  contextError,
+  onLoadContext,
+}: GitHubDiffProps) {
+  const [expandContext, setExpandContext] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [mode, setMode] = useState<DiffMode>("unified");
 
@@ -148,6 +169,33 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
         </CodeBlockTitle>
 
         <CodeBlockActions>
+          {onLoadContext && (
+            <CodeBlockAction
+              aria-label="Carregar ou expandir contexto"
+              aria-pressed={expandContext}
+              title={
+                revisions
+                  ? "Expandir ou recolher todas as linhas"
+                  : "Carregar contexto completo"
+              }
+              onClick={() => {
+                if (contextLoading) return;
+
+                if (!revisions) {
+                  onLoadContext();
+                  return;
+                }
+
+                setExpandContext((value) => !value);
+              }}
+            >
+              {contextLoading ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <ChevronsUpDown className="size-4" />
+              )}
+            </CodeBlockAction>
+          )}
           <CodeBlockAction
             aria-label="Alternar quebra de linha"
             aria-pressed={wrap}
@@ -187,10 +235,32 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
             : ""}
       </span>
 
+      {contextError && (
+        <p
+          role="alert"
+          className="border-b border-border px-3 py-2 text-xs text-muted-foreground"
+        >
+          {contextError}
+        </p>
+      )}
+
+      {revisions && (
+        <p className="border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+          Contexto completo disponível. Use os separadores do diff para revelar
+          linhas ou o botão para expandir tudo.
+        </p>
+      )}
+
       <CodeBlockContent>
         <DiffBoundary key={`${filename}:${mode}`} fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Renderer patch={normalized} wrap={wrap} mode={mode} />
+            <Renderer
+              patch={normalized}
+              wrap={wrap}
+              mode={mode}
+              revisions={revisions}
+              expandContext={expandContext}
+            />
           </Suspense>
         </DiffBoundary>
       </CodeBlockContent>
