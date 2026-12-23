@@ -1,3 +1,5 @@
+import { githubFileContent } from "./github-file-content";
+
 type GitHubEnv = Env & { GITHUB_TOKEN?: string };
 
 type Target = {
@@ -71,7 +73,7 @@ export async function githubPreview(
   const filename = url.searchParams.get("filename");
 
   if (
-    !["legacy", "summary", "files", "patch"].includes(mode) ||
+    !["legacy", "summary", "files", "patch", "content"].includes(mode) ||
     !Number.isInteger(page) ||
     page < 1 ||
     page > 100 ||
@@ -90,6 +92,10 @@ export async function githubPreview(
     });
     if (env.GITHUB_TOKEN)
       headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
+    if (mode === "content") {
+      return await githubFileContent(target, endpoint, url, headers);
+    }
+
     if (mode === "files" || mode === "patch") {
       const filesEndpoint =
         target.kind === "pull" ? `${endpoint}/files` : endpoint;

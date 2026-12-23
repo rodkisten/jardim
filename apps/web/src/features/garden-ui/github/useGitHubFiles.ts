@@ -127,3 +127,33 @@ export function loadGitHubPatch(
     signal,
   );
 }
+
+export type GitHubContentResult =
+  | {
+      status: "ok";
+      filename: string;
+      sha: string;
+      contents: string;
+      size: number;
+    }
+  | {
+      status: "absent" | "unsupported" | "revision_unavailable";
+    };
+
+export function loadGitHubContent(
+  target: Target,
+  file: LazyFile,
+  side: "before" | "after",
+  signal?: AbortSignal,
+) {
+  return request<GitHubContentResult>(
+    target,
+    {
+      mode: "content",
+      page: String(file.page),
+      filename: file.filename,
+      side,
+    },
+    signal,
+  );
+}

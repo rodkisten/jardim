@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { GitHubLazyDiff } from "./GitHubLazyDiff";
+import { GitHubFileContent } from "./GitHubFileContent";
 import { useGitHubFiles } from "./useGitHubFiles";
 import type { GitHubFileChangeData } from "./GitHubFileChange";
 import { warmPierreDiff } from "./pierre-preload";
@@ -92,6 +93,7 @@ export function GitHubFilesViewer({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
   const [expanded, setExpanded] = useState(false);
+  const [mode, setMode] = useState<"diff" | "before" | "after">("diff");
 
   useEffect(() => {
     if (!expanded) return;
@@ -301,12 +303,48 @@ export function GitHubFilesViewer({
             </Button>
           </div>
 
-          <GitHubLazyDiff
-            key={`${active.page}:${active.filename}`}
-            url={url}
-            kind={kind}
-            file={active}
-          />
+          <div
+            role="group"
+            aria-label="Modo de visualização"
+            className="grid grid-cols-3 gap-1 border-b border-border p-1.5"
+          >
+            {(
+              [
+                ["diff", "Diff"],
+                ["before", "Antes"],
+                ["after", "Depois"],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant={mode === value ? "secondary" : "ghost"}
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+                className="min-h-11"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+
+          {mode === "diff" ? (
+            <GitHubLazyDiff
+              key={`${active.page}:${active.filename}`}
+              url={url}
+              kind={kind}
+              file={active}
+            />
+          ) : (
+            <GitHubFileContent
+              key={`${active.page}:${active.filename}:${mode}`}
+              url={url}
+              kind={kind}
+              file={active}
+              side={mode}
+              expanded={expanded}
+            />
+          )}
         </div>
       )}
     </section>
