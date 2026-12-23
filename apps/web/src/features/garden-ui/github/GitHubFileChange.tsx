@@ -1,6 +1,7 @@
 import { warmPierreDiff } from "./pierre-preload";
 import { useState } from "react";
-import { ChevronRight, FileCode2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { FileIcon } from "../../../components/ui/file-icon";
 import { GitHubDiff } from "./GitHubDiff";
 
 export interface GitHubFileChangeData {
@@ -45,10 +46,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
         />
 
-        <FileCode2
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-        />
+        <FileIcon path={file.filename} className="size-5 shrink-0" />
 
         <div className="min-w-0 flex-1">
           <div className="truncate font-sans text-[13px] font-medium">

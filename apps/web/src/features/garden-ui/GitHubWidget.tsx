@@ -1,3 +1,4 @@
+import { GitHubMarkdown } from "./github/GitHubMarkdown";
 import { GitHubMetadata } from "./github/GitHubMetadata";
 import { GitHubChangeSummary } from "./github/GitHubChangeSummary";
 import { GitHubChecks } from "./github/GitHubChecks";
@@ -431,11 +432,14 @@ export function GitHubWidget({
             {data && (
               <>
                 <GitHubMetadata {...data} kind={block.kind} url={block.url} />
-                {description && (
-                  <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                )}
+                {description &&
+                  (block.kind === "pull" ? (
+                    <GitHubMarkdown>{description}</GitHubMarkdown>
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">
+                      {description}
+                    </p>
+                  ))}
                 <GitHubChangeSummary
                   files={data.changedFiles}
                   additions={data.additions}

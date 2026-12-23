@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FileIcon } from "../../../components/ui/file-icon";
 import {
   ChevronLeft,
   ChevronRight,
-  FileCode2,
   Maximize2,
   Minimize2,
   Search,
@@ -50,10 +50,7 @@ function FilePicker({ files, selected, onSelect }: FilePickerProps) {
             }}
             className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/60 aria-pressed:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400"
           >
-            <FileCode2
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
-            />
+            <FileIcon path={file.filename} className="size-5 shrink-0" />
 
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium">
@@ -90,6 +87,8 @@ export function GitHubFilesViewer({
     url,
     kind,
   });
+  const codeViewerRef = useRef<HTMLDivElement>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
   const [expanded, setExpanded] = useState(false);
@@ -125,10 +124,37 @@ export function GitHubFilesViewer({
 
   const active = index >= 0 ? visible[index] : undefined;
 
+  function selectFile(filename: string) {
+    setSelected(filename);
+    setFocusRequest((value) => value + 1);
+  }
+
+  useEffect(() => {
+    if (!focusRequest) return;
+
+    const frame = requestAnimationFrame(() => {
+      const element = codeViewerRef.current;
+      if (!element) return;
+
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      element.focus({ preventScroll: true });
+      element.scrollIntoView({
+        behavior: reducedMotion ? "instant" : "smooth",
+        block: "start",
+        inline: "nearest",
+      });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [focusRequest]);
+
   function navigate(offset: number) {
     const next = visible[index + offset];
 
-    if (next) setSelected(next.filename);
+    if (next) selectFile(next.filename);
   }
 
   return (
@@ -209,7 +235,7 @@ export function GitHubFilesViewer({
         <FilePicker
           files={visible}
           selected={active?.filename}
-          onSelect={setSelected}
+          onSelect={selectFile}
         />
 
         {!visible.length && !loading && !error && (
@@ -252,7 +278,13 @@ export function GitHubFilesViewer({
       )}
 
       {active && (
-        <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-[#f6f6f6] [[data-theme=dark]_&]:bg-[#252525]">
+        <div
+          ref={codeViewerRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={`Código de ${active.filename}`}
+          className="min-w-0 scroll-mt-3 overflow-hidden rounded-xl border border-border bg-[#f6f6f6] outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 [[data-theme=dark]_&]:bg-[#252525]"
+        >
           <div className="flex min-h-12 items-center gap-1 border-b border-border px-1">
             <Button
               type="button"
@@ -267,12 +299,15 @@ export function GitHubFilesViewer({
             </Button>
 
             <div className="min-w-0 flex-1 text-center">
-              <p
-                title={active.filename}
-                className="truncate text-xs font-medium"
-              >
-                {active.filename.split("/").pop()}
-              </p>
+              <div className="flex min-w-0 items-center justify-center gap-1.5">
+                <FileIcon path={active.filename} className="size-4 shrink-0" />
+                <p
+                  title={active.filename}
+                  className="truncate text-xs font-medium"
+                >
+                  {active.filename.split("/").pop()}
+                </p>
+              </div>
 
               <p className="text-[10px] tabular-nums text-muted-foreground">
                 {index + 1} de {visible.length}
