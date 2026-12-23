@@ -42,6 +42,7 @@ const PierreFile = memo(function PierreFile({
   return (
     <PierreCodeView
       items={items}
+      symbolSource={{ filename, contents }}
       wrap={wrap}
       expanded={expanded}
       workers={workers}

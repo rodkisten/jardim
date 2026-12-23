@@ -29,3 +29,8 @@ skills:
     - .cursor/skills
     - .gemini/skills
     - .github/skills
+
+packageExtensions:
+  "oxc-parser@0.164.0":
+    dependencies:
+      "@oxc-parser/binding-wasm32-wasip1": "0.164.0"

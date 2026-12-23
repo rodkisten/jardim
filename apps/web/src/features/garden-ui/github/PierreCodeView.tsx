@@ -1,10 +1,20 @@
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  lazy,
+  Suspense,
+  useState,
+} from "react";
+import {
   CodeView,
   type CodeViewHandle,
   type CodeViewProps,
 } from "@pierre/diffs/react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Search } from "lucide-react";
+
+import { Braces, Search } from "lucide-react";
+
 import { Button } from "../../../components/ui/button";
 import { PierreWorkerProvider } from "./PierreWorkerProvider";
 import { pierreTheme } from "./pierre-theme";
@@ -13,10 +23,20 @@ import { usePierreNavigation } from "./usePierreNavigation";
 import { usePierreFullscreenContinuity } from "./usePierreFullscreenContinuity";
 import type { PierreNavigationMemory } from "./pierre-navigation-memory";
 
+const GitHubSymbolPanel = lazy(() =>
+  import("./GitHubSymbolPanel").then((module) => ({
+    default: module.GitHubSymbolPanel,
+  })),
+);
+
 type NativeItems = NonNullable<CodeViewProps<undefined, undefined>["items"]>;
 
 interface Props {
   items: NativeItems;
+  symbolSource?: {
+    filename: string;
+    contents: string;
+  };
   wrap: boolean;
   expanded: boolean;
   workers: boolean;
@@ -28,6 +48,7 @@ interface Props {
 
 export function PierreCodeView({
   items,
+  symbolSource,
   wrap,
   expanded,
   workers,
@@ -37,6 +58,10 @@ export function PierreCodeView({
   navigationKey,
 }: Props) {
   const themeType = usePierreTheme();
+  const [symbolsOpen, setSymbolsOpen] = useState(false);
+
+  const supportsSymbols =
+    symbolSource && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(symbolSource.filename);
 
   const viewerRef = useRef<CodeViewHandle<undefined, undefined>>(null);
 
@@ -65,6 +90,31 @@ export function PierreCodeView({
     }),
     [themeType, wrap, diffMode, expandContext],
   );
+
+  function jumpToSymbol(line: number) {
+    const item = items[0];
+
+    if (!item || item.type !== "file") return;
+
+    setSymbolsOpen(false);
+
+    requestAnimationFrame(() => {
+      viewerRef.current?.scrollToAnchor(
+        {
+          type: "line",
+          id: item.id,
+          lineNumber: line,
+          side: undefined,
+          viewportOffset: 16,
+        },
+        "instant",
+      );
+
+      rootRef.current?.focus({
+        preventScroll: true,
+      });
+    });
+  }
 
   const openSearch = useCallback(() => {
     viewerRef.current?.openSearch();
@@ -143,21 +193,52 @@ export function PierreCodeView({
           {diffMode ? "Alterações" : "Código-fonte"}
         </span>
 
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={openSearch}
-          className="min-h-10 gap-2 text-xs"
-          aria-label="Buscar no código"
-          title="Buscar no código (Ctrl/Cmd + F)"
-        >
-          <Search className="size-4" />
-          Buscar
-          <kbd className="hidden rounded border border-border px-1 text-[10px] text-muted-foreground sm:inline">
-            Ctrl/⌘ F
-          </kbd>
-        </Button>
+        <div className="flex items-center gap-1">
+          {supportsSymbols && (
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={symbolsOpen}
+              onClick={() => setSymbolsOpen((value) => !value)}
+              className="min-h-10 gap-2 text-xs"
+            >
+              <Braces className="size-4" />
+              Símbolos
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={openSearch}
+            className="min-h-10 gap-2 text-xs"
+            aria-label="Buscar no código"
+            title="Buscar no código (Ctrl/Cmd + F)"
+          >
+            <Search className="size-4" />
+            Buscar
+            <kbd className="hidden rounded border border-border px-1 text-[10px] text-muted-foreground sm:inline">
+              Ctrl/⌘ F
+            </kbd>
+          </Button>
+        </div>
       </div>
+
+      {symbolsOpen && supportsSymbols && symbolSource && (
+        <Suspense
+          fallback={
+            <p className="p-3 text-xs text-muted-foreground">
+              Carregando símbolos…
+            </p>
+          }
+        >
+          <GitHubSymbolPanel
+            filename={symbolSource.filename}
+            contents={symbolSource.contents}
+            onSelect={jumpToSymbol}
+          />
+        </Suspense>
+      )}
 
       {workers ? (
         <PierreWorkerProvider>{content}</PierreWorkerProvider>
