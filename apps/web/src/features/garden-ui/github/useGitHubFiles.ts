@@ -53,12 +53,14 @@ function request<T>(
   target: Target,
   params: Record<string, string>,
   signal?: AbortSignal,
+  intent: "foreground" | "preload" = "foreground",
 ): Promise<T> {
   return withGitHubPreviewCache(
     target,
     params,
     (sharedSignal) => requestNetwork<T>(target, params, sharedSignal),
     signal,
+    intent,
   );
 }
 
@@ -169,5 +171,22 @@ export function loadGitHubContent(
       side,
     },
     signal,
+  );
+}
+
+export function preloadGitHubPatch(
+  target: Target,
+  file: LazyFile,
+  signal: AbortSignal,
+) {
+  return request<PatchResult>(
+    target,
+    {
+      mode: "patch",
+      page: String(file.page),
+      filename: file.filename,
+    },
+    signal,
+    "preload",
   );
 }

@@ -32,7 +32,20 @@ registerRoute(
   ({ url }) =>
     url.origin === self.location.origin && url.pathname === "/auth/logout",
   ({ request }) =>
-    logout(request, fetch, caches, () => self.registration.unregister()),
+    logout(request, fetch, caches, async () => {
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+
+      for (const client of clients) {
+        client.postMessage({
+          type: "JARDIM_AUTH_INVALIDATED",
+        });
+      }
+
+      return self.registration.unregister();
+    }),
   "POST",
 );
 // Verify the authenticated shell before Workbox installs its precache.

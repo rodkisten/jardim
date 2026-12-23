@@ -7,6 +7,7 @@ import { useGitHubNavigationHistory } from "./useGitHubNavigationHistory";
 import { useGitHubHistoryShortcuts } from "./useGitHubHistoryShortcuts";
 import { GitHubFileContent } from "./GitHubFileContent";
 import { useGitHubFiles } from "./useGitHubFiles";
+import { useGitHubNeighborPreload } from "./useGitHubNeighborPreload";
 
 import { GitHubFileBrowser } from "./GitHubFileBrowser";
 import { GitHubFilesFeedback } from "./GitHubFilesFeedback";
@@ -55,6 +56,14 @@ export function GitHubFilesViewer({
   const index = files.findIndex((file) => file.filename === selected);
 
   const active = index >= 0 ? files[index] : undefined;
+
+  useGitHubNeighborPreload({
+    url,
+    kind,
+    files,
+    index,
+    mode,
+  });
 
   function selectFile(filename: string) {
     navigation.visit({ filename, mode });
