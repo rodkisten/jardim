@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withGitHubPreviewCache } from "./github-preview-client-cache";
 import type { GitHubFileChangeData } from "./GitHubFileChange";
 
 export type LazyFile = GitHubFileChangeData & {
@@ -20,7 +21,7 @@ type Target = {
   kind: "commit" | "pull";
 };
 
-async function request<T>(
+async function requestNetwork<T>(
   target: Target,
   params: Record<string, string>,
   signal?: AbortSignal,
@@ -48,7 +49,20 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
-export function useGitHubFiles(target: Target) {
+function request<T>(
+  target: Target,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return withGitHubPreviewCache(
+    target,
+    params,
+    () => requestNetwork<T>(target, params, signal),
+    signal,
+  );
+}
+
+export function useGitHubFiles({ url, kind }: Target) {
   const [files, setFiles] = useState<LazyFile[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -60,7 +74,7 @@ export function useGitHubFiles(target: Target) {
     const controller = new AbortController();
 
     request<FilePage>(
-      target,
+      { url, kind },
       { mode: "files", page: String(page) },
       controller.signal,
     )
@@ -94,7 +108,7 @@ export function useGitHubFiles(target: Target) {
       });
 
     return () => controller.abort();
-  }, [target.url, target.kind, page, attempt]);
+  }, [url, kind, page, attempt]);
 
   function loadMore() {
     if (loading || !hasMore || error) return;
