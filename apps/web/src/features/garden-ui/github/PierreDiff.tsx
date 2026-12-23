@@ -1,6 +1,7 @@
 import { parseDiffFromFile, parsePatchFiles } from "@pierre/diffs";
 import type { CodeViewProps } from "@pierre/diffs/react";
 import { memo, useMemo, useState } from "react";
+
 import { PierreCodeView } from "./PierreCodeView";
 import { usePierreDiffIdentity } from "./usePierreDiffIdentity";
 import { shouldUsePierreWorkers } from "./pierre-policy";
@@ -84,22 +85,24 @@ const PierreDiff = memo(function PierreDiff({
     );
   }
 
+  const memory =
+    identity.status === "ready"
+      ? (navigationMemory ?? localMemory)
+      : localMemory;
+
+  const key = identity.status === "ready" ? identity.digest : "local-diff";
+
   return (
     <PierreCodeView
+      key={key}
       items={items}
       wrap={wrap}
       expanded={expanded}
       workers={workers}
       diffMode={mode}
       expandContext={expandContext}
-      navigationMemory={
-        identity.status === "ready"
-          ? (navigationMemory ?? localMemory)
-          : localMemory
-      }
-      navigationKey={
-        identity.status === "ready" ? identity.digest : "local-diff"
-      }
+      navigationMemory={memory}
+      navigationKey={key}
     />
   );
 });

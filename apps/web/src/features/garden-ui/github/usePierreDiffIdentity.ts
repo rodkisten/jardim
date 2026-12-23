@@ -52,7 +52,9 @@ export function usePierreDiffIdentity(source: string | undefined): Identity {
     };
   }, [source]);
 
-  if (!source) return { status: "unavailable" };
+  if (!source) {
+    return { status: "unavailable" };
+  }
 
   if (resolved?.source !== source) {
     return { status: "pending" };
