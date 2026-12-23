@@ -1,4 +1,5 @@
 import { GitHubPreviewCache } from "./github-preview-cache";
+import { GitHubPreviewInflight } from "./github-preview-inflight";
 
 import {
   githubPreviewCacheKey,
@@ -12,17 +13,20 @@ const cache = new GitHubPreviewCache({
   maxEntries: 128,
 });
 
+const inflight = new GitHubPreviewInflight();
+
+let generation = 0;
+
 export async function withGitHubPreviewCache<T>(
   target: GitHubPreviewTarget,
   params: Record<string, string>,
-  load: () => Promise<T>,
+  load: (signal?: AbortSignal) => Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
   signal?.throwIfAborted();
 
-  // Never share cached responses across SSR requests.
   if (typeof window === "undefined") {
-    return load();
+    return load(signal);
   }
 
   const key = githubPreviewCacheKey(target, params);
@@ -32,21 +36,38 @@ export async function withGitHubPreviewCache<T>(
     return cached;
   }
 
-  const result = await load();
+  const currentGeneration = generation;
 
-  signal?.throwIfAborted();
+  return inflight.run(
+    key,
+    async (sharedSignal) => {
+      const result = await load(sharedSignal);
 
-  if (isCacheableGitHubPreview(result)) {
-    cache.set(key, result, githubPreviewCacheTtl(target));
-  }
+      sharedSignal.throwIfAborted();
 
-  return result;
+      if (
+        generation === currentGeneration &&
+        isCacheableGitHubPreview(result)
+      ) {
+        cache.set(key, result, githubPreviewCacheTtl(target));
+      }
+
+      return result;
+    },
+    signal,
+  );
 }
 
 export function clearGitHubPreviewCache(): void {
+  generation += 1;
+
   cache.clear();
+  inflight.clear();
 }
 
 export function getGitHubPreviewCacheStats() {
-  return cache.stats();
+  return {
+    ...cache.stats(),
+    inflight: inflight.stats(),
+  };
 }

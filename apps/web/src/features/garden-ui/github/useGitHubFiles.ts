@@ -57,7 +57,7 @@ function request<T>(
   return withGitHubPreviewCache(
     target,
     params,
-    () => requestNetwork<T>(target, params, signal),
+    (sharedSignal) => requestNetwork<T>(target, params, sharedSignal),
     signal,
   );
 }
