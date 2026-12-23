@@ -7,13 +7,23 @@ import {
 } from "./useGitHubFiles";
 import type { PierreRevisionPair } from "./PierreDiff";
 
+import type { PierreNavigationMemory } from "./pierre-navigation-memory";
+
 interface Props {
+  navigationMemory?: PierreNavigationMemory;
+  expanded?: boolean;
   url: string;
   kind: "commit" | "pull";
   file: LazyFile;
 }
 
-export function GitHubLazyDiff({ url, kind, file }: Props) {
+export function GitHubLazyDiff({
+  url,
+  kind,
+  file,
+  navigationMemory,
+  expanded,
+}: Props) {
   const [result, setResult] = useState<{
     patch: string | null;
     truncated: boolean;
@@ -72,7 +82,7 @@ export function GitHubLazyDiff({ url, kind, file }: Props) {
       });
 
     return () => controller.abort();
-  }, [url, kind, file.filename, file.page, contextAttempt]);
+  }, [url, kind, file, contextAttempt]);
 
   function loadContext() {
     if (contextLoading || revisions) return;
@@ -98,7 +108,7 @@ export function GitHubLazyDiff({ url, kind, file }: Props) {
       });
 
     return () => controller.abort();
-  }, [url, kind, file.filename, file.page, attempt]);
+  }, [url, kind, file, attempt]);
 
   if (error) {
     return (
@@ -141,6 +151,16 @@ export function GitHubLazyDiff({ url, kind, file }: Props) {
   return (
     <GitHubDiff
       filename={file.filename}
+      navigationMemory={navigationMemory}
+      navigationKey={JSON.stringify([
+        url,
+        kind,
+        file.filename,
+        "diff",
+        result.patch,
+        revisions ?? null,
+      ])}
+      expanded={expanded}
       patch={result.patch}
       revisions={revisions}
       contextLoading={contextLoading}

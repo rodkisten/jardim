@@ -135,6 +135,8 @@ export function GitHubFilesViewer({
           {mode === "diff" ? (
             <GitHubLazyDiff
               key={`${active.page}:${active.filename}`}
+              navigationMemory={navigationMemory}
+              expanded={expanded}
               url={url}
               kind={kind}
               file={active}

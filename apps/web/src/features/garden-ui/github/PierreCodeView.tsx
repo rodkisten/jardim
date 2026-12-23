@@ -19,6 +19,8 @@ interface Props {
   wrap: boolean;
   expanded: boolean;
   workers: boolean;
+  diffMode?: "unified" | "split";
+  expandContext?: boolean;
   navigationMemory: PierreNavigationMemory;
   navigationKey: string;
 }
@@ -28,6 +30,8 @@ export function PierreCodeView({
   wrap,
   expanded,
   workers,
+  diffMode,
+  expandContext = false,
   navigationMemory,
   navigationKey,
 }: Props) {
@@ -50,9 +54,13 @@ export function PierreCodeView({
       themeType,
       disableFileHeader: true,
       enableLineSelection: true,
+      diffStyle: diffMode ?? "unified",
+      expandUnchanged: expandContext,
+      expansionLineCount: 20,
+      collapsedContextThreshold: 8,
       overflow: wrap ? ("wrap" as const) : ("scroll" as const),
     }),
-    [themeType, wrap],
+    [themeType, wrap, diffMode, expandContext],
   );
 
   const openSearch = useCallback(() => {
@@ -114,6 +122,12 @@ export function PierreCodeView({
         [--diffs-font-size:13px]
         [--diffs-line-height:21px]
         [--diffs-tab-size:2]
+        [--diffs-bg-buffer-override:#f6f6f6]
+        data-[pierre-theme=dark]:[--diffs-bg-buffer-override:#252525]
+        [--diffs-addition-color-override:#16a34a]
+        [--diffs-deletion-color-override:#dc2626]
+        data-[pierre-theme=dark]:[--diffs-addition-color-override:#7cc995]
+        data-[pierre-theme=dark]:[--diffs-deletion-color-override:#f28b82]
         [--diffs-dark-bg:#252525]
         [--diffs-light-bg:#f6f6f6]
         [--diffs-fg-number-override:var(--muted-foreground)]
@@ -123,7 +137,7 @@ export function PierreCodeView({
     >
       <div className="flex min-h-11 items-center justify-between border-b border-border px-2 font-sans">
         <span className="px-1 text-[11px] text-muted-foreground">
-          Código-fonte
+          {diffMode ? "Alterações" : "Código-fonte"}
         </span>
 
         <Button

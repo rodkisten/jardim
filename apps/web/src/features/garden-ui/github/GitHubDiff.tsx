@@ -1,3 +1,5 @@
+import { GitHubDiffBoundary } from "./GitHubDiffBoundary";
+import { GitHubRawDiff } from "./GitHubRawDiff";
 import {
   Check,
   ChevronsUpDown,
@@ -6,8 +8,7 @@ import {
   LoaderCircle,
   WrapText,
 } from "lucide-react";
-import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { ErrorInfo, ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   CodeBlock,
@@ -23,10 +24,14 @@ import { preloadPierreDiff } from "./pierre-preload";
 export { preloadPierreDiff } from "./pierre-preload";
 
 import type { PierreRevisionPair } from "./PierreDiff";
+import type { PierreNavigationMemory } from "./pierre-navigation-memory";
 
 type DiffMode = "unified" | "split";
 
 interface GitHubDiffProps {
+  navigationMemory?: PierreNavigationMemory;
+  navigationKey?: string;
+  expanded?: boolean;
   revisions?: PierreRevisionPair;
   contextLoading?: boolean;
   contextError?: string;
@@ -35,42 +40,7 @@ interface GitHubDiffProps {
   filename: string;
 }
 
-interface BoundaryProps {
-  children: ReactNode;
-  fallback: ReactNode;
-}
-
-class DiffBoundary extends Component<BoundaryProps, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.warn("[garden:pierre]", error, info.componentStack);
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
 const Renderer = lazy(preloadPierreDiff);
-
-function RawDiff({ patch, wrap }: { patch: string; wrap: boolean }) {
-  return (
-    <pre
-      className={
-        wrap
-          ? "m-0 whitespace-pre-wrap break-all p-3 font-mono text-xs leading-relaxed"
-          : "m-0 overflow-x-auto whitespace-pre p-3 font-mono text-xs leading-relaxed"
-      }
-    >
-      {patch}
-    </pre>
-  );
-}
 
 function normalizePatch(patch: string, filename: string) {
   if (patch.startsWith("diff --git ") || patch.startsWith("--- ")) {
@@ -91,6 +61,9 @@ export function GitHubDiff({
   patch,
   filename,
   revisions,
+  navigationMemory,
+  navigationKey,
+  expanded,
   contextLoading = false,
   contextError,
   onLoadContext,
@@ -116,7 +89,7 @@ export function GitHubDiff({
     [patch, filename],
   );
 
-  const fallback = <RawDiff patch={patch} wrap={wrap} />;
+  const fallback = <GitHubRawDiff patch={patch} wrap={wrap} />;
 
   async function copyPatch() {
     try {
@@ -252,7 +225,7 @@ export function GitHubDiff({
       )}
 
       <CodeBlockContent>
-        <DiffBoundary key={`${filename}:${mode}`} fallback={fallback}>
+        <GitHubDiffBoundary key={filename} fallback={fallback}>
           <Suspense fallback={fallback}>
             <Renderer
               patch={normalized}
@@ -260,9 +233,12 @@ export function GitHubDiff({
               mode={mode}
               revisions={revisions}
               expandContext={expandContext}
+              navigationMemory={navigationMemory}
+              navigationKey={navigationKey}
+              expanded={expanded}
             />
           </Suspense>
-        </DiffBoundary>
+        </GitHubDiffBoundary>
       </CodeBlockContent>
     </CodeBlock>
   );
