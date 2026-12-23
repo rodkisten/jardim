@@ -1,3 +1,4 @@
+import { GitHubMetadata } from "./github/GitHubMetadata";
 import { GitHubChangeSummary } from "./github/GitHubChangeSummary";
 import { GitHubChecks } from "./github/GitHubChecks";
 import { GitHubFilesViewer } from "./github/GitHubFilesViewer";
@@ -425,37 +426,7 @@ export function GitHubWidget({
             )}
             {data && (
               <>
-                <p className="text-muted-foreground">
-                  {[
-                    data.author,
-                    data.date && !Number.isNaN(Date.parse(data.date))
-                      ? new Date(data.date).toLocaleString("pt-BR")
-                      : undefined,
-                    data.sha?.slice(0, 7),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {data.state && (
-                  <p>
-                    {data.draft ? "Rascunho · " : ""}
-                    {data.state === "open"
-                      ? "Aberto"
-                      : data.state === "merged"
-                        ? "Mesclado"
-                        : "Fechado"}
-                  </p>
-                )}
-                {data.head && (
-                  <p className="break-all text-muted-foreground">
-                    {data.head} → {data.base}
-                  </p>
-                )}
-                {data.branch && (
-                  <p className="text-muted-foreground">
-                    Branch principal: {data.branch}
-                  </p>
-                )}
+                <GitHubMetadata {...data} kind={block.kind} url={block.url} />
                 {description && (
                   <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">
                     {description}
