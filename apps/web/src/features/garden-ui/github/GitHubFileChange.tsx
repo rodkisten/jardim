@@ -26,7 +26,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
 
   return (
     <details
-      className="group min-w-0 overflow-hidden rounded-xl border border-border bg-[#f6f6f6] dark:bg-[#252525]"
+      className="group min-w-0 overflow-hidden rounded-lg border border-black/[0.08] bg-[#f6f6f6] [[data-theme=dark]_&]:border-white/[0.08] [[data-theme=dark]_&]:bg-[#252525]"
       onToggle={(event) => {
         setExpanded(event.currentTarget.open);
       }}
@@ -38,7 +38,7 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
         onFocus={() => {
           if (file.patch) warmPierreDiff();
         }}
-        className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 [&::-webkit-details-marker]:hidden"
       >
         <ChevronRight
           aria-hidden="true"
@@ -51,12 +51,14 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
         />
 
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-medium">{name}</div>
+          <div className="truncate font-sans text-[13px] font-medium">
+            {name}
+          </div>
 
           {directory && (
             <div
               title={file.filename}
-              className="truncate font-mono text-[10px] text-muted-foreground"
+              className="truncate font-mono text-[11px] text-muted-foreground"
             >
               {directory}/
             </div>
@@ -65,11 +67,11 @@ export function GitHubFileChange({ file }: GitHubFileChangeProps) {
 
         <div className="flex shrink-0 flex-col items-end gap-1">
           <div className="flex gap-1.5 font-mono text-[10px] tabular-nums">
-            <span className="text-green-600 dark:text-green-400">
+            <span className="text-green-700 [[data-theme=dark]_&]:text-[#7cc995]">
               +{file.additions}
             </span>
 
-            <span className="text-red-600 dark:text-red-400">
+            <span className="text-red-700 [[data-theme=dark]_&]:text-[#f28b82]">
               -{file.deletions}
             </span>
           </div>

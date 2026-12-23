@@ -83,7 +83,7 @@ const PierreDiff = memo(function PierreDiff({
       className="
         min-w-0 overflow-hidden font-mono bg-[#f6f6f6] data-[pierre-theme=dark]:bg-[#252525]
         [--diffs-font-size:13px]
-        [--diffs-line-height:22px]
+        [--diffs-line-height:21px]
         [--diffs-tab-size:2]
         [--diffs-dark-bg:#252525]
         [--diffs-light-bg:#f6f6f6]

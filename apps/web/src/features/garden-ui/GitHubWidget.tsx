@@ -190,7 +190,9 @@ export function GitHubWidget({
   const lastAttempt = useRef(0);
   const description =
     block.kind === "commit" && data?.description
-      ? data.description.split("\n").slice(1).join("\n").trim()
+      ? data.description.split("\n")[0].trim() === data.title?.trim()
+        ? data.description.split("\n").slice(1).join("\n").trim()
+        : data.description
       : data?.description;
 
   const checks = data?.checks ?? [];
@@ -402,15 +404,15 @@ export function GitHubWidget({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto flex max-h-[92dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-t-2xl border-border bg-background font-sans [&>button]:focus:ring-neutral-400"
+          className="mx-auto flex max-h-[94dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-t-2xl border-border bg-background font-sans [&>button]:focus:ring-neutral-400"
         >
           <SheetHeader className="shrink-0 border-b border-border bg-background px-4 pb-3 pt-4 text-left">
-            <SheetTitle className="pr-8 font-sans text-sm font-semibold leading-snug">
+            <SheetTitle className="pr-10 font-sans text-base font-semibold leading-snug tracking-tight">
               {data?.title || labels[block.kind]}
             </SheetTitle>
             <SheetDescription>GitHub · {labels[block.kind]}</SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 text-sm">
+          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 pb-4 pt-3 text-sm sm:px-5">
             {!data && !error && (
               <p role="status" className="text-muted-foreground">
                 Carregando detalhes…
@@ -455,7 +457,7 @@ export function GitHubWidget({
                   </p>
                 )}
                 {description && (
-                  <p className="whitespace-pre-wrap break-words">
+                  <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">
                     {description}
                   </p>
                 )}
@@ -490,7 +492,7 @@ export function GitHubWidget({
               href={block.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
             >
               Abrir no GitHub
               <ExternalLink className="size-4" aria-hidden="true" />

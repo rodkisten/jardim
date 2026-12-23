@@ -8,7 +8,7 @@ export function CodeBlock({ className = "", ...props }: ContainerProps) {
     <div
       {...props}
       data-slot="code-block"
-      className={`not-prose min-w-0 overflow-hidden rounded-xl bg-[#f6f6f6] text-foreground dark:bg-[#252525] ${className}`}
+      className={`not-prose min-w-0 overflow-hidden rounded-xl bg-[#f6f6f6] text-foreground [[data-theme=dark]_&]:bg-[#252525] ${className}`}
     />
   );
 }
@@ -18,7 +18,7 @@ export function CodeBlockHeader({ className = "", ...props }: ContainerProps) {
     <div
       {...props}
       data-slot="code-block-header"
-      className={`flex min-h-11 min-w-0 items-center gap-2 px-3 py-1.5 font-sans ${className}`}
+      className={`flex min-h-12 min-w-0 items-center gap-1.5 border-b border-black/[0.06] px-2 py-1 font-sans [[data-theme=dark]_&]:border-white/[0.07] ${className}`}
     />
   );
 }
@@ -53,7 +53,7 @@ export function CodeBlockAction({
       variant="ghost"
       size="sm"
       {...props}
-      className={`h-9 min-w-9 gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-neutral-400 ${className}`}
+      className={`h-11 min-w-11 gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-neutral-400 ${className}`}
     />
   );
 }

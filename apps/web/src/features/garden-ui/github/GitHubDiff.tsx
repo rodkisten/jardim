@@ -131,7 +131,7 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
           <div
             role="group"
             aria-label="Visualização do diff"
-            className="inline-flex rounded-md bg-black/5 p-0.5 dark:bg-white/5"
+            className="inline-flex rounded-md bg-black/5 p-0.5 [[data-theme=dark]_&]:bg-white/5"
           >
             {(["unified", "split"] as const).map((value) => (
               <button
@@ -139,7 +139,7 @@ export function GitHubDiff({ patch, filename }: GitHubDiffProps) {
                 type="button"
                 aria-pressed={mode === value}
                 onClick={() => setMode(value)}
-                className="rounded px-2 py-1.5 text-[11px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                className="min-h-10 rounded px-2.5 text-[11px] font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
               >
                 {value === "unified" ? "Unified" : "Split"}
               </button>
