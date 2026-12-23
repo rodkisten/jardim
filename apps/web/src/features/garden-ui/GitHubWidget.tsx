@@ -1,6 +1,6 @@
 import { GitHubChangeSummary } from "./github/GitHubChangeSummary";
 import { GitHubChecks } from "./github/GitHubChecks";
-import { GitHubFileChange } from "./github/GitHubFileChange";
+import { GitHubFilesViewer } from "./github/GitHubFilesViewer";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -469,20 +469,11 @@ export function GitHubWidget({
                 <GitHubChecks checks={data.checks} />
 
                 {!!data.files?.length && (
-                  <section className="min-w-0 space-y-2">
-                    <div className="flex items-center justify-between px-1">
-                      <h3 className="font-sans text-xs font-medium text-muted-foreground">
-                        Arquivos alterados
-                      </h3>
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                        {data.files.length}
-                      </span>
-                    </div>
-
-                    {data.files.map((file) => (
-                      <GitHubFileChange key={file.filename} file={file} />
-                    ))}
-                  </section>
+                  <GitHubFilesViewer
+                    key={block.url}
+                    files={data.files}
+                    total={data.changedFiles}
+                  />
                 )}
               </>
             )}

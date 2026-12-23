@@ -1,0 +1,229 @@
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, FileCode2, Search, X } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { GitHubDiff } from "./GitHubDiff";
+import type { GitHubFileChangeData } from "./GitHubFileChange";
+import { warmPierreDiff } from "./pierre-preload";
+
+interface GitHubFilesViewerProps {
+  files: GitHubFileChangeData[];
+  total?: number;
+}
+
+interface FilePickerProps {
+  files: GitHubFileChangeData[];
+  selected: string | undefined;
+  onSelect: (filename: string) => void;
+}
+
+function FilePicker({ files, selected, onSelect }: FilePickerProps) {
+  return (
+    <div
+      className="max-h-60 space-y-1 overflow-y-auto overscroll-contain"
+      aria-label="Arquivos alterados"
+    >
+      {files.map((file) => {
+        const active = selected === file.filename;
+        const segments = file.filename.split("/");
+        const name = segments.pop();
+        const directory = segments.join("/");
+
+        return (
+          <button
+            key={file.filename}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(file.filename)}
+            onPointerEnter={() => {
+              if (file.patch) warmPierreDiff();
+            }}
+            className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/60 aria-pressed:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400"
+          >
+            <FileCode2
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">
+                {name}
+              </span>
+
+              {directory && (
+                <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                  {directory}/
+                </span>
+              )}
+            </span>
+
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-green-700 [[data-theme=dark]_&]:text-[#7cc995]">
+              +{file.additions}
+            </span>
+
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-red-700 [[data-theme=dark]_&]:text-[#f28b82]">
+              -{file.deletions}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function GitHubFilesViewer({ files, total }: GitHubFilesViewerProps) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string>();
+
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
+
+    return term
+      ? files.filter((file) => file.filename.toLowerCase().includes(term))
+      : files;
+  }, [files, query]);
+
+  const index = visible.findIndex((file) => file.filename === selected);
+
+  const active = index >= 0 ? visible[index] : undefined;
+
+  function navigate(offset: number) {
+    const next = visible[index + offset];
+
+    if (next) setSelected(next.filename);
+  }
+
+  return (
+    <section className="not-prose min-w-0 space-y-2 font-sans">
+      <div className="flex items-center justify-between px-1">
+        <h3 className="text-xs font-medium text-muted-foreground">
+          Arquivos alterados
+        </h3>
+
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {files.length}
+          {typeof total === "number" && total > files.length
+            ? ` / ${total}`
+            : ""}
+        </span>
+      </div>
+
+      <div className="min-w-0 rounded-xl border border-border bg-card p-1.5">
+        <div className="flex min-h-11 items-center gap-2 px-2">
+          <Search
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Buscar arquivos alterados"
+            placeholder="Buscar arquivo..."
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          />
+
+          {query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Limpar busca"
+              onClick={() => setQuery("")}
+              className="size-11 shrink-0"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
+
+        <div className="my-1 border-t border-border" />
+
+        <FilePicker
+          files={visible}
+          selected={active?.filename}
+          onSelect={setSelected}
+        />
+
+        {!visible.length && (
+          <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+            Nenhum arquivo encontrado.
+          </p>
+        )}
+      </div>
+
+      {typeof total === "number" && total > files.length && (
+        <p className="px-1 text-xs text-muted-foreground">
+          Exibindo {files.length} de {total} arquivos. Consulte o GitHub para
+          ver os demais.
+        </p>
+      )}
+
+      {active && (
+        <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-[#f6f6f6] [[data-theme=dark]_&]:bg-[#252525]">
+          <div className="flex min-h-12 items-center gap-1 border-b border-border px-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={index <= 0}
+              onClick={() => navigate(-1)}
+              aria-label="Arquivo anterior"
+              className="size-11 shrink-0"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+
+            <div className="min-w-0 flex-1 text-center">
+              <p
+                title={active.filename}
+                className="truncate text-xs font-medium"
+              >
+                {active.filename.split("/").pop()}
+              </p>
+
+              <p className="text-[10px] tabular-nums text-muted-foreground">
+                {index + 1} de {visible.length}
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={index >= visible.length - 1}
+              onClick={() => navigate(1)}
+              aria-label="Próximo arquivo"
+              className="size-11 shrink-0"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSelected(undefined)}
+              aria-label="Fechar diff"
+              className="size-11 shrink-0"
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+
+          {active.patch ? (
+            <GitHubDiff
+              key={active.filename}
+              filename={active.filename}
+              patch={active.patch}
+            />
+          ) : (
+            <p className="p-4 text-xs text-muted-foreground">
+              Diff indisponível para este arquivo.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
