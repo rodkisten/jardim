@@ -12,6 +12,7 @@ import {
   type GitHubViewerMode,
 } from "./GitHubViewerToolbar";
 import { useGitHubViewerEffects } from "./useGitHubViewerEffects";
+import type { PierreNavigationMemory } from "./pierre-navigation-memory";
 
 interface GitHubFilesViewerProps {
   url: string;
@@ -29,6 +30,7 @@ export function GitHubFilesViewer({
     kind,
   });
   const codeViewerRef = useRef<HTMLDivElement>(null);
+  const [navigationMemory] = useState<PierreNavigationMemory>(() => new Map());
   const [focusRequest, setFocusRequest] = useState(0);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
@@ -145,6 +147,7 @@ export function GitHubFilesViewer({
               file={active}
               side={mode}
               expanded={expanded}
+              navigationMemory={navigationMemory}
             />
           )}
         </div>

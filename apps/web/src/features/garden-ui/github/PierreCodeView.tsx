@@ -9,6 +9,8 @@ import { Button } from "../../../components/ui/button";
 import { PierreWorkerProvider } from "./PierreWorkerProvider";
 import { pierreTheme } from "./pierre-theme";
 import { usePierreTheme } from "./usePierreTheme";
+import { usePierreNavigation } from "./usePierreNavigation";
+import type { PierreNavigationMemory } from "./pierre-navigation-memory";
 
 type NativeItems = NonNullable<CodeViewProps<undefined, undefined>["items"]>;
 
@@ -17,14 +19,29 @@ interface Props {
   wrap: boolean;
   expanded: boolean;
   workers: boolean;
+  navigationMemory: PierreNavigationMemory;
+  navigationKey: string;
 }
 
-export function PierreCodeView({ items, wrap, expanded, workers }: Props) {
+export function PierreCodeView({
+  items,
+  wrap,
+  expanded,
+  workers,
+  navigationMemory,
+  navigationKey,
+}: Props) {
   const themeType = usePierreTheme();
 
   const viewerRef = useRef<CodeViewHandle<undefined, undefined>>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const navigation = usePierreNavigation(
+    viewerRef,
+    navigationMemory,
+    navigationKey,
+  );
 
   const options = useMemo(
     () => ({
@@ -72,6 +89,8 @@ export function PierreCodeView({ items, wrap, expanded, workers }: Props) {
     <CodeView
       ref={viewerRef}
       items={items}
+      onScroll={navigation.onScroll}
+      onSelectedLinesChange={navigation.onSelectedLinesChange}
       options={options}
       disableWorkerPool={!workers}
       className={

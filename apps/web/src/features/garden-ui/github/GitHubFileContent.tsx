@@ -7,6 +7,11 @@ import {
   type LazyFile,
 } from "./useGitHubFiles";
 
+import {
+  pierreNavigationKey,
+  type PierreNavigationMemory,
+} from "./pierre-navigation-memory";
+
 const PierreFile = lazy(() => import("./PierreFile"));
 
 interface Props {
@@ -15,6 +20,7 @@ interface Props {
   file: LazyFile;
   side: "before" | "after";
   expanded: boolean;
+  navigationMemory: PierreNavigationMemory;
 }
 
 const messages = {
@@ -23,7 +29,14 @@ const messages = {
   revision_unavailable: "Não foi possível resolver a revisão.",
 };
 
-export function GitHubFileContent({ url, kind, file, side, expanded }: Props) {
+export function GitHubFileContent({
+  url,
+  kind,
+  file,
+  side,
+  expanded,
+  navigationMemory,
+}: Props) {
   const [result, setResult] = useState<GitHubContentResult>();
 
   const [error, setError] = useState("");
@@ -51,7 +64,7 @@ export function GitHubFileContent({ url, kind, file, side, expanded }: Props) {
       });
 
     return () => controller.abort();
-  }, [url, kind, file.filename, file.page, side, attempt]);
+  }, [url, kind, file, side, attempt]);
 
   if (error) {
     return (
@@ -143,6 +156,14 @@ export function GitHubFileContent({ url, kind, file, side, expanded }: Props) {
           contents={result.contents}
           wrap={wrap}
           expanded={expanded}
+          navigationMemory={navigationMemory}
+          navigationKey={pierreNavigationKey(
+            url,
+            kind,
+            file.filename,
+            side,
+            result.sha,
+          )}
         />
       </Suspense>
     </div>
