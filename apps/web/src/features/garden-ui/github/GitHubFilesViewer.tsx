@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useGitHubFullscreen } from "./useGitHubFullscreen";
 
 import { GitHubLazyDiff } from "./GitHubLazyDiff";
 import { GitHubHistoryBar } from "./GitHubHistoryBar";
@@ -37,12 +38,11 @@ export function GitHubFilesViewer({
   const [focusRequest, setFocusRequest] = useState(0);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
-  const [expanded, setExpanded] = useState(false);
+  const { rootRef, expanded, closeFullscreen, toggleFullscreen } =
+    useGitHubFullscreen();
   const [pickerOpen, setPickerOpen] = useState(true);
   const [mode, setMode] = useState<GitHubViewerMode>("diff");
   const navigation = useGitHubNavigationHistory();
-
-  const closeFullscreen = useCallback(() => setExpanded(false), []);
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -112,12 +112,13 @@ export function GitHubFilesViewer({
 
   return (
     <section
+      ref={rootRef}
       onKeyDown={onHistoryKeyDown}
       data-code-viewer-expanded={expanded}
       aria-label="Visualizador de código do GitHub"
       className={
         expanded
-          ? "not-prose fixed inset-0 z-[100] flex h-[100dvh] min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain bg-background px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] font-sans"
+          ? "not-prose fixed inset-0 z-[100] isolate flex h-[100dvh] min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain bg-background px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] font-sans"
           : "not-prose min-w-0 space-y-2 font-sans"
       }
     >
@@ -125,7 +126,7 @@ export function GitHubFilesViewer({
         count={files.length}
         total={total}
         expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
+        onToggle={toggleFullscreen}
       />
 
       <GitHubHistoryBar history={navigation.history} onJump={jumpHistory} />

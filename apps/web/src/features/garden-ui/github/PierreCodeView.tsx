@@ -10,6 +10,7 @@ import { PierreWorkerProvider } from "./PierreWorkerProvider";
 import { pierreTheme } from "./pierre-theme";
 import { usePierreTheme } from "./usePierreTheme";
 import { usePierreNavigation } from "./usePierreNavigation";
+import { usePierreFullscreenContinuity } from "./usePierreFullscreenContinuity";
 import type { PierreNavigationMemory } from "./pierre-navigation-memory";
 
 type NativeItems = NonNullable<CodeViewProps<undefined, undefined>["items"]>;
@@ -46,6 +47,8 @@ export function PierreCodeView({
     navigationMemory,
     navigationKey,
   );
+
+  usePierreFullscreenContinuity(viewerRef, expanded, navigationKey);
 
   const options = useMemo(
     () => ({
