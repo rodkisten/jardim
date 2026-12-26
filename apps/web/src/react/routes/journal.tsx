@@ -9,6 +9,7 @@ import {
   type TimelineSearch,
 } from "../../utils/timeline-context";
 import { normalizeTag } from "../../utils/hashtags";
+import { parseAudioTarget } from "../../utils/audio-target";
 import { Home } from "../../features/home/pages/Home";
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
@@ -78,11 +79,12 @@ export function journalRoutes<T extends AnyRootRoute>(
       q?: string;
       tag?: string;
       view?: "constellation";
-      kind?: "publication" | "image" | "library" | "alexandria" | "bible";
+      kind?: "publication" | "image" | "audio" | "library" | "alexandria" | "bible";
     } => ({
       kind:
         search.kind === "publication" ||
         search.kind === "image" ||
+        search.kind === "audio" ||
         search.kind === "library" ||
         search.kind === "alexandria" ||
         search.kind === "bible"
@@ -113,7 +115,10 @@ export function journalRoutes<T extends AnyRootRoute>(
       reader?: "focus" | "settings";
       hashtag?: string;
       hashtagInstance?: string;
+      audioId?: string;
+      audioStartMs?: number;
     } => ({
+      ...parseAudioTarget(search),
       hashtag: normalizeTag(search.hashtag),
       hashtagInstance:
         typeof search.hashtagInstance === "string"

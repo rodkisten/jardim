@@ -2,6 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { imageReferences, type OcrMemory } from "./image-ocr-index";
 
 type Hit = { mediaId: string; snippet: string };
+export type AudioSearchHit = Hit & {
+  kind: "audio";
+  segmentId: number;
+  startMs: number;
+  endMs: number;
+  rankScore: number;
+};
+export type MemoryAudioHit = AudioSearchHit & { memoryId: string };
+
+export function validAudioHit(hit: Record<string, unknown>): boolean {
+  return typeof hit.mediaId === "string" &&
+    Number.isSafeInteger(hit.segmentId) &&
+    typeof hit.startMs === "number" &&
+    Number.isSafeInteger(hit.startMs) &&
+    hit.startMs >= 0 &&
+    typeof hit.endMs === "number" &&
+    Number.isSafeInteger(hit.endMs) &&
+    hit.endMs >= hit.startMs;
+}
 export type LibrarySearchHit = {
   kind: "library";
   source: "alexandria" | "bible";
@@ -20,11 +39,13 @@ type SearchHit =
       | ({ kind: "image" } & Hit)
       | { kind: "publication"; memoryId: string; snippet: string }
     ) & { rankScore: number })
-  | LibrarySearchHit;
+  | LibrarySearchHit
+  | AudioSearchHit;
 type Result = {
   query: string;
   hits: SearchHit[];
   libraryUnavailable?: boolean;
+  audioUnavailable?: boolean;
 };
 
 /** Debounced, abortable FTS search; associate only currently referenced attachments. */
@@ -44,7 +65,7 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
       cancel();
       setResult(undefined);
       if (!navigator.onLine) {
-        setResult({ query: term, hits: [], libraryUnavailable: true });
+        setResult({ query: term, hits: [], libraryUnavailable: true, audioUnavailable: true });
         return;
       }
       const request = new AbortController();
@@ -65,7 +86,7 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
           if (!response.ok) {
             await response.body?.cancel();
             if (!request.signal.aborted)
-              setResult({ query: term, hits: [], libraryUnavailable: true });
+              setResult({ query: term, hits: [], libraryUnavailable: true, audioUnavailable: true });
             return;
           }
           const data = (await response.json()) as {
@@ -79,6 +100,7 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
               typeof hit.snippet === "string" &&
               Number.isFinite(hit.rankScore) &&
               ((hit.kind === "image" && typeof hit.mediaId === "string") ||
+                (hit.kind === "audio" && validAudioHit(hit)) ||
                 (hit.kind === "publication" &&
                   typeof hit.memoryId === "string") ||
                 (hit.kind === "library" &&
@@ -101,10 +123,13 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
             libraryUnavailable:
               Array.isArray(data.unavailableSources) &&
               data.unavailableSources.includes("library"),
+            audioUnavailable:
+              Array.isArray(data.unavailableSources) &&
+              data.unavailableSources.includes("audio"),
           });
         } catch {
           if (!request.signal.aborted)
-            setResult({ query: term, hits: [], libraryUnavailable: true });
+            setResult({ query: term, hits: [], libraryUnavailable: true, audioUnavailable: true });
         }
       }, 250);
     };
@@ -122,12 +147,16 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
     const ranks = new Map<string, number>();
     const publications = new Map<string, string>();
     const library: LibrarySearchHit[] = [];
+    const audio: MemoryAudioHit[] = [];
+    const rankedAudio = new Set<string>();
     if (result?.query !== term)
       return {
         matches,
         ranks,
         publications,
         library,
+        audio,
+        audioUnavailable: false,
         libraryUnavailable:
           result?.query === term && !!result.libraryUnavailable,
       };
@@ -148,6 +177,14 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
         if (!currentIds.has(hit.memoryId)) continue;
         publications.set(hit.memoryId, hit.snippet);
         ranks.set(hit.memoryId, (ranks.get(hit.memoryId) ?? 0) + hit.rankScore);
+      } else if (hit.kind === "audio") {
+        for (const memoryId of new Set(byMedia.get(hit.mediaId) ?? [])) {
+          audio.push({ ...hit, memoryId });
+          if (!rankedAudio.has(memoryId)) {
+            rankedAudio.add(memoryId);
+            ranks.set(memoryId, (ranks.get(memoryId) ?? 0) + hit.rankScore);
+          }
+        }
       } else
         for (const id of new Set(byMedia.get(hit.mediaId) ?? [])) {
           if (matches.has(id)) continue;
@@ -160,6 +197,8 @@ export function useCloudOcrSearch(memories: OcrMemory[], query: string) {
       ranks,
       publications,
       library,
+      audio,
+      audioUnavailable: !!result.audioUnavailable,
       libraryUnavailable: result?.query === term && !!result.libraryUnavailable,
     };
   }, [memories, result, term]);

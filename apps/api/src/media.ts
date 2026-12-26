@@ -1,5 +1,7 @@
 import { renderOrbImage } from "./orb-media";
 import { generateWaveform } from "./audio-waveform";
+import { enqueueStoredAudio } from "./audio-transcript-queue";
+import { audioTranscriptionEnabled } from "./audio-transcript-read";
 import { z, mediaTypes } from "@rodkisten/jardim-contracts";
 const MAX = 12 * 1024 * 1024;
 const ORIGINAL_MAX = 24 * 1024 * 1024;
@@ -96,6 +98,14 @@ export async function media(
       return winner?.customMetadata?.sha256 === digest
         ? Response.json({ id, size, type })
         : new Response("Arquivo conflitante", { status: 409 });
+    }
+    if (!original && type.startsWith("audio/") && audioTranscriptionEnabled(env)) {
+      try {
+        await enqueueStoredAudio(env, id, stored);
+      } catch {
+        // The R2 upload is durable; the scheduled scan repairs missed jobs.
+        console.warn("audio.transcript_enqueue_failed");
+      }
     }
     return Response.json({ id, size, type }, { status: 201 });
   }

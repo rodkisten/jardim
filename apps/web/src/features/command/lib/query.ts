@@ -5,6 +5,7 @@ export const sources = [
   "Alexandria",
   "Bíblia",
   "OCR",
+  "Áudio",
   "Navegação",
 ] as const;
 export type Source = (typeof sources)[number];
