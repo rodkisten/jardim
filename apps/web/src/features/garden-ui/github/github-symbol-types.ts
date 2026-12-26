@@ -5,7 +5,9 @@ export type SymbolKind =
   | "type"
   | "variable"
   | "method"
-  | "enum";
+  | "enum"
+  | "import"
+  | "export";
 
 export interface CodeSymbol {
   id: string;
