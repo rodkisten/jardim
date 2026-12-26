@@ -18,6 +18,8 @@ await build({
   minify: true,
   // Keep linked server maps outside the public dist/web asset directory.
   sourcemap: true,
+  // Preserve mappings without embedding every dependency's source.
+  sourcesContent: false,
   format: "esm",
   platform: "browser",
   // These runtime modules are supplied by Workers with nodejs_compat.
