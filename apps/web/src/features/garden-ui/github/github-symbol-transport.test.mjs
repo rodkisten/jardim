@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { SymbolTransport } from "./github-symbol-transport.ts";
+import "./github-symbol-test-loader.mjs";
+
+const { SymbolTransport } = await import("./github-symbol-transport.ts");
 
 function createHarness() {
   const workers = [];

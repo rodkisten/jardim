@@ -1,7 +1,7 @@
 import type { SymbolRequest, SymbolResponse } from "./github-symbol-protocol";
 
-import { recordSymbolMetric } from "./github-symbol-metrics.ts";
-import { symbolPolicy } from "./github-symbol-policy.ts";
+import { recordSymbolMetric } from "./github-symbol-metrics";
+import { symbolPolicy } from "./github-symbol-policy";
 
 function createSymbolWorker(): Worker {
   return new Worker(new URL("./github-symbol.worker.ts", import.meta.url), {
