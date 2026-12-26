@@ -107,8 +107,12 @@ jobs:
             routes:[{pattern:($origin|sub("^https://";"")),custom_domain:true}],
             vars:{APP_ORIGIN:$origin}, observability:{enabled:true}
           }' > wrangler.preview.json
+          bash tooling/prepare-worker-release.sh
+          node --test tooling/optimize-worker-sourcemaps.test.mjs
+          bash tooling/finalize-worker-release.sh "$PWD/dist/worker-release"
+          (cd dist/worker-release && sha256sum -c SHA256SUMS)
           pnpm exec wrangler d1 migrations apply "$name" --remote --config wrangler.preview.json
-          pnpm exec wrangler deploy --config wrangler.preview.json
+          pnpm exec wrangler deploy "$PWD/dist/worker-release/worker.js" --config wrangler.preview.json --no-bundle --upload-source-maps
           jq -nc '{JARDIM_PASSWORD:env.PREVIEW_PASSWORD,INTEGRATION_KEY:env.PREVIEW_KEY}' | pnpm exec wrangler secret bulk --config wrangler.preview.json
       - name: Verify HTTPS preview
         if: env.PR != '103' && vars.JARDIM_FULL_STACK_PREVIEW != 'true'
