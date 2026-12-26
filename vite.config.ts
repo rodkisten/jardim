@@ -12,6 +12,7 @@ const rustrakOptions = rustrakBuildOptions();
 const uploadSourceMaps = Boolean(rustrakOptions);
 
 export default defineConfig({
+  worker: { format: "es" },
   root: fileURLToPath(new URL("./apps/web", import.meta.url)),
 
   plugins: [
@@ -32,7 +33,11 @@ export default defineConfig({
           "**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}",
           "ocr/v7/*.traineddata.gz",
         ],
-        globIgnores: ["**/downloads/**"],
+        globIgnores: [
+          "**/github-symbol.worker-*.js",
+          "**/parser.wasm32-wasip1-*.wasm",
+          "**/downloads/**",
+        ],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },
 

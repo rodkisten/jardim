@@ -6,6 +6,8 @@ import {
   Search,
   Variable,
   LoaderCircle,
+  ArrowDownToLine,
+  ArrowUpFromLine,
 } from "lucide-react";
 
 import { Button } from "../../../components/ui/button";
@@ -26,6 +28,8 @@ const icons = {
   variable: Variable,
   method: Braces,
   enum: Layers,
+  import: ArrowDownToLine,
+  export: ArrowUpFromLine,
 } satisfies Record<SymbolKind, typeof Braces>;
 
 export function GitHubSymbolPanel({ filename, contents, onSelect }: Props) {
