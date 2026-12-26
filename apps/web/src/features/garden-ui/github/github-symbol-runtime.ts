@@ -23,12 +23,26 @@ const inflight = new Map<string, Promise<Success>>();
 
 let generation = 0;
 let lifecycleInstalled = false;
+let sessionInvalidated = false;
+
+const invalidationListeners = new Set<() => void>();
+
+export function subscribeSymbolInvalidation(listener: () => void): () => void {
+  invalidationListeners.add(listener);
+  return () => {
+    invalidationListeners.delete(listener);
+  };
+}
 
 export function clearSymbolRuntime(): void {
   generation++;
   cache.clear();
   inflight.clear();
   transport.dispose();
+
+  for (const listener of invalidationListeners) {
+    listener();
+  }
 }
 
 function installLifecycle(): void {
@@ -40,6 +54,7 @@ function installLifecycle(): void {
 
   navigator.serviceWorker?.addEventListener("message", (event) => {
     if (event.data?.type === "JARDIM_AUTH_INVALIDATED") {
+      sessionInvalidated = true;
       clearSymbolRuntime();
     }
   });
@@ -59,6 +74,10 @@ async function analyze(
       throw new Error(result.message);
     }
 
+    if (generation !== currentGeneration) {
+      throw new DOMException("Análise invalidada.", "AbortError");
+    }
+
     if (generation === currentGeneration) {
       cache.set(key, result, estimateSymbolBytes(key, result));
       recordSymbolMetric("completed");
@@ -67,7 +86,9 @@ async function analyze(
 
     return result;
   } catch (error) {
-    recordSymbolMetric("failed");
+    if (generation === currentGeneration) {
+      recordSymbolMetric("failed");
+    }
     throw error;
   }
 }
@@ -77,6 +98,10 @@ export function requestGitHubSymbols(
   contents: string,
 ): Promise<Success> {
   installLifecycle();
+
+  if (sessionInvalidated) {
+    return Promise.reject(new DOMException("Sessão invalidada.", "AbortError"));
+  }
 
   if (!supportsSymbolSource(contents)) {
     return Promise.reject(new Error("Arquivo grande demais."));

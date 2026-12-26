@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import type { CodeSymbol } from "./github-symbol-types";
 
 import { recordSymbolMetric } from "./github-symbol-metrics";
-import { requestGitHubSymbols } from "./github-symbol-runtime";
+import {
+  requestGitHubSymbols,
+  subscribeSymbolInvalidation,
+} from "./github-symbol-runtime";
 
 type SymbolState =
   | { status: "loading" }
@@ -38,6 +41,18 @@ export function useGitHubSymbols(
       if (active) setCompleted({ filename, contents, state });
     }
 
+    const unsubscribe = subscribeSymbolInvalidation(() => {
+      active = false;
+      setCompleted({
+        filename,
+        contents,
+        state: {
+          status: "error",
+          message: "Análise invalidada. Reabra o arquivo.",
+        },
+      });
+    });
+
     requestGitHubSymbols(filename, contents).then(publish, (error: unknown) => {
       publish({
         status: "error",
@@ -50,6 +65,7 @@ export function useGitHubSymbols(
 
     return () => {
       active = false;
+      unsubscribe();
 
       if (!settled) recordSymbolMetric("cancelled");
     };

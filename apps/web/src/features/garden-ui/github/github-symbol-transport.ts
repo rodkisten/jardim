@@ -1,7 +1,33 @@
 import type { SymbolRequest, SymbolResponse } from "./github-symbol-protocol";
 
-import { recordSymbolMetric } from "./github-symbol-metrics";
-import { symbolPolicy } from "./github-symbol-policy";
+import { recordSymbolMetric } from "./github-symbol-metrics.ts";
+import { symbolPolicy } from "./github-symbol-policy.ts";
+
+function createSymbolWorker(): Worker {
+  return new Worker(new URL("./github-symbol.worker.ts", import.meta.url), {
+    type: "module",
+  });
+}
+
+function isSymbolResponse(value: unknown): value is SymbolResponse {
+  if (!value || typeof value !== "object") return false;
+  if (!("id" in value) || typeof value.id !== "number") return false;
+  if (!("status" in value)) return false;
+
+  if (value.status === "error") {
+    return "message" in value && typeof value.message === "string";
+  }
+
+  return (
+    value.status === "ok" &&
+    "symbols" in value &&
+    Array.isArray(value.symbols) &&
+    "durationMs" in value &&
+    typeof value.durationMs === "number" &&
+    Number.isFinite(value.durationMs) &&
+    value.durationMs >= 0
+  );
+}
 
 interface Pending {
   resolve: (response: SymbolResponse) => void;
@@ -11,6 +37,12 @@ interface Pending {
 
 export class SymbolTransport {
   private worker: Worker | undefined;
+
+  private readonly createWorker: () => Worker;
+
+  constructor(createWorker = createSymbolWorker) {
+    this.createWorker = createWorker;
+  }
   private nextId = 0;
   private idle: ReturnType<typeof setTimeout> | undefined;
   private readonly pending = new Map<number, Pending>();
@@ -44,13 +76,17 @@ export class SymbolTransport {
   private getWorker(): Worker {
     if (this.worker) return this.worker;
 
-    const worker = new Worker(
-      new URL("./github-symbol.worker.ts", import.meta.url),
-      { type: "module" },
-    );
+    const worker = this.createWorker();
 
     worker.onmessage = (event: MessageEvent<SymbolResponse>) => {
-      if (this.worker === worker) this.receive(event.data);
+      if (this.worker !== worker) return;
+
+      if (!isSymbolResponse(event.data)) {
+        this.dispose("Resposta inválida do Worker.");
+        return;
+      }
+
+      this.receive(event.data);
     };
 
     worker.onerror = () => {
