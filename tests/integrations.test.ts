@@ -134,11 +134,31 @@ test("weather requests stay on fixed origins, validate location and preserve mod
     expect(url.hostname).toBe("api.open-meteo.com");
     expect(url.searchParams.get("timezone")).toBe("auto");
     expect(url.searchParams.get("forecast_days")).toBe("2");
-    expect(url.searchParams.get("current")).toBe(
-      "temperature_2m,apparent_temperature,weather_code,is_day",
+    expect(url.protocol).toBe("https:");
+    expect(url.pathname).toBe("/v1/forecast");
+    expect(url.searchParams.get("current")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m",
+        "apparent_temperature",
+        "weather_code",
+        "is_day",
+      ]),
     );
-    expect(url.searchParams.get("hourly")).toBe(
-      "temperature_2m,weather_code,precipitation_probability",
+    expect(url.searchParams.get("hourly")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m",
+        "weather_code",
+        "precipitation_probability",
+        "is_day",
+      ]),
+    );
+    expect(url.searchParams.get("daily")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m_min",
+        "temperature_2m_max",
+        "sunrise",
+        "sunset",
+      ]),
     );
     return Response.json({
       timezone: "America/Sao_Paulo",
