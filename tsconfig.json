@@ -9,6 +9,9 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
+    "paths": {
+      "@/*": ["./apps/web/src/*"]
+    },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true
   },

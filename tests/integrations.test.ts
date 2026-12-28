@@ -132,16 +132,18 @@ test("weather requests stay on fixed origins, validate location and preserve mod
   const upstream: typeof fetch = async (input) => {
     const url = new URL(String(input));
     expect(url.hostname).toBe("api.open-meteo.com");
+    expect(url.searchParams.get("latitude")).toBe("-20");
+    expect(url.searchParams.get("longitude")).toBe("-42");
     expect(url.searchParams.get("timezone")).toBe("auto");
     expect(url.searchParams.get("forecast_days")).toBe("2");
+    expect(url.protocol).toBe("https:");
+    expect(url.pathname).toBe("/v1/forecast");
     expect(url.searchParams.get("current")?.split(",")).toEqual(
       expect.arrayContaining([
         "temperature_2m",
         "apparent_temperature",
         "weather_code",
         "is_day",
-        "relative_humidity_2m",
-        "wind_speed_10m",
       ]),
     );
     expect(url.searchParams.get("hourly")?.split(",")).toEqual(
@@ -150,6 +152,14 @@ test("weather requests stay on fixed origins, validate location and preserve mod
         "weather_code",
         "precipitation_probability",
         "is_day",
+      ]),
+    );
+    expect(url.searchParams.get("daily")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m_min",
+        "temperature_2m_max",
+        "sunrise",
+        "sunset",
       ]),
     );
     return Response.json({

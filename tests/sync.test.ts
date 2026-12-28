@@ -158,3 +158,30 @@ test("transport rejects oversized streamed bodies and aborts stalled requests", 
     fetchProtocol("/v1/sync/pull", undefined, stalled, 10),
   ).rejects.toThrow("aborted");
 });
+
+test("transport honors caller cancellation before and during a request", async () => {
+  const { fetchProtocol } =
+    await import("@rodkisten/jardim-local-db/transport");
+  const controller = new AbortController();
+  const reason = new Error("Timeline unmounted");
+  let calls = 0;
+  const fetcher: typeof fetch = async (_input, init) => {
+    calls++;
+    return new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () =>
+        reject(init.signal?.reason),
+      );
+    });
+  };
+  const pending = fetchProtocol(
+    "/v2/spotify/track",
+    { signal: controller.signal },
+    fetcher,
+  );
+  controller.abort(reason);
+  await expect(pending).rejects.toBe(reason);
+  await expect(
+    fetchProtocol("/v2/spotify/track", { signal: controller.signal }, fetcher),
+  ).rejects.toBe(reason);
+  expect(calls).toBe(1);
+});

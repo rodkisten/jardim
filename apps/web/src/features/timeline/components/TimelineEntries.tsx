@@ -1,15 +1,8 @@
 import { ActivityStack } from "../../activity/components/ActivityStack";
 import { activityStackKey } from "../../activity/lib/stack-key";
 import { TimelineMotion } from "../../../components/TimelineMotion";
-import { useEffect, useState, useMemo } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { fetchSpotifyTrack } from "../../../utils/music-providers";
-import { loadLink } from "../../../utils/link-cache";
-import { spotifyPreviewAlbum } from "../../../utils/spotify-preview-album";
-import {
-  musicDB,
-  type LocalListening,
-} from "../../../utils/music-insights-local";
+import { useTimelineSpotifyMetadata } from "../hooks/useTimelineSpotifyMetadata";
+import type { LocalListening } from "../../../utils/music-insights-local";
 import type { TimelineSearch } from "../../../utils/timeline-context";
 import type { Memory } from "@rodkisten/jardim-contracts";
 import { timelineKind } from "../../../utils/timeline-presentation";
@@ -53,16 +46,17 @@ function albumStackKey(
 function resolveStackKey(
   memory: Memory,
   resolveListening: (memory: Memory) => LocalListening | undefined,
-  albums: Map<string, { artist: string; album: string }>,
+  albums: ReadonlyMap<string, { artist: string; album: string }>,
 ) {
   if (memory.id.startsWith("activity:")) return undefined;
   if (!isMedia(memory)) return githubStackKey(memory);
   const links = timelineMediaLinks(memory);
   const explicit = links.find((href) => /\/(playlist|album|show)\//.test(href));
   if (explicit) {
-    const playlist = /^https:\/\/open\.spotify\.com\/playlist\/([A-Za-z0-9]{22})$/.exec(
-      explicit,
-    );
+    const playlist =
+      /^https:\/\/open\.spotify\.com\/playlist\/([A-Za-z0-9]{22})$/.exec(
+        explicit,
+      );
     return playlist ? "spotify:playlist:" + playlist[1] : explicit;
   }
   if (links.length !== 1) return undefined;
@@ -87,85 +81,8 @@ export function TimelineEntries({
     import("../../activity/lib/types").ActivityRecord
   >;
 }) {
-  const trackUrls = memories.flatMap(timelineMediaLinks).filter(href => href.startsWith("https://open.spotify.com/track/"));
-  const trackSignature = JSON.stringify([...new Set(trackUrls)].sort());
-  const urls = useMemo(() => JSON.parse(trackSignature) as string[], [trackSignature]);
-  const listening = useLiveQuery(async () => {
-    const ids = [
-      ...new Set(
-        memories
-          .flatMap(timelineMediaLinks)
-          .filter((href) => href.startsWith("https://open.spotify.com/track/"))
-          .map((href) => "spotify:track:" + href.split("/").pop()),
-      ),
-    ];
-    const rows = await musicDB.listening.where("trackId").anyOf(ids).toArray();
-    const grouped = new Map<string, LocalListening[]>();
-    for (const row of rows) {
-      const list = grouped.get(row.trackId) ?? [];
-      list.push(row);
-      grouped.set(row.trackId, list);
-    }
-    return grouped;
-  }, [trackSignature]);
-  const [albumResult, setAlbumResult] = useState<{ signature: string; albums: Map<string, { artist: string; album: string }> }>();
-  const albums = albumResult?.albums ?? new Map<string, { artist: string; album: string }>();
-  useEffect(() => {
-    const controller = new AbortController();
-
-    void (async () => {
-      const found = new Map<string, { artist: string; album: string }>();
-      for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
-        await Promise.all(
-          urls.slice(i, i + 6).map(async (href) => {
-            try {
-              const track = await fetchSpotifyTrack(
-                href.split("/").pop()!,
-                controller.signal,
-              );
-              found.set(href, {
-                artist: track.artists.map((artist) => artist.name).join(", "),
-                album: track.album.name,
-              });
-              return;
-            } catch {
-              if (controller.signal.aborted) return;
-            }
-            const preview = await loadLink(href, controller.signal);
-            const album = spotifyPreviewAlbum(preview?.description);
-            if (album) found.set(href, album);
-          }),
-        );
-      }
-      if (!controller.signal.aborted) setAlbumResult({ signature: trackSignature, albums: found });
-    })().catch(() => {
-      if (!controller.signal.aborted) setAlbumResult({ signature: trackSignature, albums: new Map() });
-    });
-    return () => controller.abort();
-  }, [urls, trackSignature]);
-  const resolveListening = (memory: Memory) => {
-    const href = timelineMediaLinks(memory).find((link) =>
-      link.includes("/track/"),
-    );
-    const id = href?.split("/").pop();
-    const rows = id ? listening?.get("spotify:track:" + id) : undefined;
-    return rows?.reduce<LocalListening | undefined>((best, row) => {
-      const distance = Math.abs(
-        Date.parse(row.occurredAt) - Date.parse(memory.createdAt),
-      );
-      return distance <= 30 * 60_000 &&
-        (!best ||
-          distance <
-            Math.abs(
-              Date.parse(best.occurredAt) - Date.parse(memory.createdAt),
-            ))
-        ? row
-        : best;
-    }, undefined);
-  };
-  if (urls.length && (!listening || albumResult?.signature !== trackSignature)) {
-    return <div aria-busy="true" aria-label="Agrupando reproduções" className="space-y-2">{Array.from({ length: 2 }, (_, index) => <div key={index} className="h-24 rounded-xl border border-border bg-muted/30" />)}</div>;
-  }
+  // Metadata improves grouping, but must never gate the memory list.
+  const { albums, resolveListening } = useTimelineSpotifyMetadata(memories);
   return (
     <div
       className={
