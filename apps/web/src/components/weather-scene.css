@@ -694,3 +694,1103 @@ a.daylight-marker {
     transform: none;
   }
 }
+
+
+
+
+/* ==================================================
+   JARDIM · WEATHER SCENE 2.0
+   Atmospheric Rendering Engine
+   ================================================== */
+
+.daylight-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background: #263b42;
+}
+
+.daylight-scene {
+  --weather-sky-top: #315e83;
+  --weather-sky-bottom: #8caaa9;
+
+  --weather-land-far: #526f78;
+  --weather-land-mid: #304d4d;
+  --weather-land-near: #182e29;
+
+  --weather-grass: #839b7c;
+  --weather-cloud: #e9f3f6;
+  --weather-sun: #fff0b6;
+  --weather-glow: #ffe3a5;
+  --weather-mist: #d6e8e6;
+  --weather-heat: #ffdfad;
+
+  --weather-cloud-opacity: 0.16;
+  --weather-humidity-opacity: 0;
+  --weather-rain-opacity: 0.42;
+  --weather-wind-duration: 24s;
+  --weather-heat-opacity: 0;
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  overflow: hidden;
+  pointer-events: none;
+
+  background: linear-gradient(
+    180deg,
+    var(--weather-sky-top),
+    var(--weather-sky-bottom)
+  );
+}
+
+.daylight-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==================================================
+   01 · ATMOSPHERIC PERIODS
+   ================================================== */
+
+.daylight-scene[data-period="day"] {
+  --weather-sky-top: #315e83;
+  --weather-sky-bottom: #8caaa9;
+}
+
+.daylight-scene[data-period="sunrise"] {
+  --weather-sky-top: #465778;
+  --weather-sky-bottom: #e0a58b;
+
+  --weather-sun: #fff0cf;
+  --weather-glow: #ffc7a1;
+
+  --weather-land-far: #77717c;
+  --weather-land-mid: #484f54;
+  --weather-land-near: #263b36;
+
+  --weather-cloud: #ffe0d3;
+}
+
+.daylight-scene[data-period="sunset"] {
+  --weather-sky-top: #40334e;
+  --weather-sky-bottom: #d58d65;
+
+  --weather-sun: #ffda91;
+  --weather-glow: #ffae65;
+
+  --weather-land-far: #745b63;
+  --weather-land-mid: #483d46;
+  --weather-land-near: #252d2b;
+
+  --weather-cloud: #efb7a5;
+}
+
+.daylight-scene[data-period="night"] {
+  --weather-sky-top: #0d1428;
+  --weather-sky-bottom: #303e58;
+
+  --weather-land-far: #293a50;
+  --weather-land-mid: #202e3b;
+  --weather-land-near: #131f27;
+
+  --weather-cloud: #a6b6cc;
+  --weather-grass: #536b65;
+  --weather-mist: #a2b9ce;
+}
+
+/* ==================================================
+   02 · THERMAL ATMOSPHERE
+   ================================================== */
+
+.daylight-scene[data-period="day"][data-thermal="freezing"] {
+  --weather-sky-top: #395b7b;
+  --weather-sky-bottom: #c2dce5;
+
+  --weather-land-far: #819eaf;
+  --weather-land-mid: #4f6d80;
+  --weather-land-near: #2b4858;
+
+  --weather-grass: #b0c8ce;
+  --weather-sun: #edf8ff;
+  --weather-glow: #b9e6ff;
+}
+
+.daylight-scene[data-period="day"][data-thermal="cold"] {
+  --weather-sky-top: #3a6381;
+  --weather-sky-bottom: #a9c9d4;
+
+  --weather-land-far: #658d9d;
+  --weather-land-mid: #41616d;
+  --weather-land-near: #243e48;
+
+  --weather-sun: #e7f4ff;
+  --weather-glow: #c7e6f9;
+}
+
+.daylight-scene[data-period="day"][data-thermal="cool"] {
+  --weather-sky-top: #376a80;
+  --weather-sky-bottom: #a4c4be;
+
+  --weather-land-far: #638f89;
+  --weather-land-mid: #416b63;
+  --weather-land-near: #25483f;
+}
+
+.daylight-scene[data-period="day"][data-thermal="comfortable"] {
+  --weather-sky-top: #315e83;
+  --weather-sky-bottom: #8caaa9;
+
+  --weather-land-far: #526f78;
+  --weather-land-mid: #304d4d;
+  --weather-land-near: #182e29;
+}
+
+.daylight-scene[data-period="day"][data-thermal="warm"] {
+  --weather-sky-top: #537b91;
+  --weather-sky-bottom: #d3c49a;
+
+  --weather-land-far: #7c896d;
+  --weather-land-mid: #53644c;
+  --weather-land-near: #344735;
+
+  --weather-sun: #fff0a6;
+  --weather-glow: #ffdc89;
+}
+
+.daylight-scene[data-period="day"][data-thermal="hot"] {
+  --weather-sky-top: #a07558;
+  --weather-sky-bottom: #e2b775;
+
+  --weather-land-far: #947b59;
+  --weather-land-mid: #67583e;
+  --weather-land-near: #403d2d;
+
+  --weather-grass: #b6a477;
+  --weather-sun: #fff0a1;
+  --weather-glow: #ffbe68;
+}
+
+.daylight-scene[data-period="day"][data-thermal="extreme"] {
+  --weather-sky-top: #9e5140;
+  --weather-sky-bottom: #efa46c;
+
+  --weather-land-far: #a27452;
+  --weather-land-mid: #79543e;
+  --weather-land-near: #49382c;
+
+  --weather-grass: #b9a074;
+  --weather-sun: #fff1b4;
+  --weather-glow: #ff9861;
+  --weather-heat: #ffe2b6;
+}
+
+/* ==================================================
+   03 · METEOROLOGICAL CONDITIONS
+   ================================================== */
+
+.daylight-scene[data-condition="partly-cloudy"] {
+  --weather-cloud: #f1f3ee;
+}
+
+.daylight-scene[data-condition="cloudy"] {
+  --weather-sky-top: #405b70;
+  --weather-sky-bottom: #879ba0;
+
+  --weather-cloud: #d4e0e4;
+}
+
+.daylight-scene[data-condition="fog"] {
+  --weather-sky-top: #46595e;
+  --weather-sky-bottom: #9daaa4;
+
+  --weather-cloud: #c7d5d2;
+  --weather-mist: #dce9e4;
+
+  --weather-land-far: #83948e;
+  --weather-land-mid: #596e66;
+  --weather-land-near: #344c42;
+}
+
+.daylight-scene[data-condition="drizzle"] {
+  --weather-sky-top: #405967;
+  --weather-sky-bottom: #839da2;
+
+  --weather-cloud: #b6c8ce;
+  --weather-land-far: #55777b;
+  --weather-land-mid: #385b57;
+  --weather-land-near: #203d35;
+}
+
+.daylight-scene[data-condition="rain"] {
+  --weather-sky-top: #263644;
+  --weather-sky-bottom: #50636b;
+
+  --weather-cloud: #9cabb8;
+  --weather-land-far: #405a64;
+  --weather-land-mid: #2d464a;
+  --weather-land-near: #192e2d;
+
+  --weather-grass: #71958a;
+}
+
+.daylight-scene[data-condition="storm"] {
+  --weather-sky-top: #171d30;
+  --weather-sky-bottom: #414d61;
+
+  --weather-cloud: #8492a8;
+  --weather-land-far: #354656;
+  --weather-land-mid: #263742;
+  --weather-land-near: #17252b;
+
+  --weather-grass: #647e79;
+}
+
+.daylight-scene[data-condition="snow"] {
+  --weather-sky-top: #617c99;
+  --weather-sky-bottom: #c7dbe7;
+
+  --weather-cloud: #e5eff6;
+  --weather-land-far: #a3b8ca;
+  --weather-land-mid: #7f99ae;
+  --weather-land-near: #506b80;
+
+  --weather-grass: #c4d6e2;
+}
+
+/* ==================================================
+   04 · COMPOSITE ATMOSPHERES
+   ================================================== */
+
+/* Warm rain */
+
+.daylight-scene[data-condition="rain"][data-thermal="hot"],
+.daylight-scene[data-condition="rain"][data-thermal="extreme"],
+.daylight-scene[data-condition="drizzle"][data-thermal="hot"],
+.daylight-scene[data-condition="drizzle"][data-thermal="extreme"] {
+  --weather-sky-top: #515c59;
+  --weather-sky-bottom: #929d81;
+
+  --weather-land-far: #627c70;
+  --weather-land-mid: #3e6253;
+  --weather-land-near: #294638;
+
+  --weather-mist: #d6e3c9;
+}
+
+/* Cold rain */
+
+.daylight-scene[data-condition="rain"][data-thermal="cold"],
+.daylight-scene[data-condition="rain"][data-thermal="freezing"] {
+  --weather-sky-top: #30495e;
+  --weather-sky-bottom: #748e9f;
+
+  --weather-land-far: #526d7e;
+  --weather-land-mid: #344f60;
+  --weather-land-near: #203744;
+}
+
+/* Night precipitation */
+
+.daylight-scene[data-period="night"][data-condition="rain"],
+.daylight-scene[data-period="night"][data-condition="drizzle"],
+.daylight-scene[data-period="night"][data-condition="cloudy"],
+.daylight-scene[data-period="night"][data-condition="storm"] {
+  --weather-sky-top: #101a29;
+  --weather-sky-bottom: #303f50;
+
+  --weather-cloud: #72849b;
+  --weather-land-far: #2b3e4b;
+  --weather-land-mid: #1c303b;
+  --weather-land-near: #11232a;
+}
+
+.daylight-scene[data-period="night"][data-condition="fog"] {
+  --weather-sky-top: #202c39;
+  --weather-sky-bottom: #52636b;
+
+  --weather-mist: #a3b9c2;
+}
+
+.daylight-scene[data-period="night"][data-condition="snow"] {
+  --weather-sky-top: #1b2940;
+  --weather-sky-bottom: #536a83;
+
+  --weather-land-far: #627b91;
+  --weather-land-mid: #425d73;
+  --weather-land-near: #2c4357;
+}
+
+/* ==================================================
+   05 · CELESTIAL OBJECTS
+   ================================================== */
+
+.daylight-orb {
+  fill: var(--weather-sun);
+
+  filter: drop-shadow(
+    0 0 18px var(--weather-glow)
+  );
+
+  transform-box: fill-box;
+  transform-origin: center;
+
+  animation:
+    weather-solar-breathe
+    9s ease-in-out infinite alternate;
+}
+
+.weather-solar-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+
+  animation:
+    weather-halo-breathe
+    12s ease-in-out infinite alternate;
+}
+
+[data-thermal="hot"] .daylight-orb,
+[data-thermal="extreme"] .daylight-orb {
+  filter:
+    drop-shadow(0 0 16px var(--weather-glow))
+    drop-shadow(0 0 32px var(--weather-glow));
+}
+
+[data-thermal="hot"] .weather-solar-halo,
+[data-thermal="extreme"] .weather-solar-halo {
+  animation-duration: 7s;
+}
+
+.weather-moon {
+  fill: #e8edf3;
+
+  filter:
+    drop-shadow(0 0 8px rgb(210 229 255 / 0.35))
+    drop-shadow(0 0 20px rgb(210 229 255 / 0.12));
+}
+
+.weather-moon-halo {
+  fill: #c1d8ff;
+  opacity: 0.07;
+  filter: blur(14px);
+}
+
+.weather-stars {
+  opacity: 0.85;
+}
+
+.daylight-star {
+  fill: #f4f7ff;
+
+  animation:
+    daylight-twinkle
+    4s ease-in-out infinite alternate;
+}
+
+/* ==================================================
+   06 · CLOUD SYSTEM
+   ================================================== */
+
+.weather-cloud-layer {
+  fill: var(--weather-cloud);
+}
+
+.weather-cloud-far {
+  opacity: calc(var(--weather-cloud-opacity) * 0.65);
+
+  animation:
+    weather-cloud-drift
+    calc(var(--weather-wind-duration) * 1.8)
+    ease-in-out infinite alternate;
+
+  filter: blur(1.5px);
+}
+
+.weather-cloud-near {
+  opacity: var(--weather-cloud-opacity);
+
+  animation:
+    daylight-drift
+    var(--weather-wind-duration)
+    ease-in-out infinite alternate;
+}
+
+[data-condition="storm"] .weather-cloud-far {
+  filter: blur(3px);
+}
+
+[data-condition="fog"] .weather-cloud-layer {
+  filter: blur(5px);
+}
+
+/* ==================================================
+   07 · LANDSCAPE & PARALLAX
+   ================================================== */
+
+.daylight-depth {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.daylight-depth-sky {
+  animation:
+    daylight-breathe
+    32s ease-in-out infinite alternate;
+}
+
+.daylight-depth-far {
+  animation:
+    daylight-far
+    18s ease-in-out infinite alternate;
+}
+
+.daylight-depth-mid {
+  animation:
+    daylight-mid
+    14s ease-in-out infinite alternate;
+}
+
+.daylight-depth-near {
+  animation:
+    daylight-near
+    10s ease-in-out infinite alternate;
+}
+
+.weather-landscape-far {
+  fill: var(--weather-land-far);
+  opacity: 0.78;
+}
+
+.weather-landscape-mid {
+  fill: var(--weather-land-mid);
+  opacity: 0.92;
+}
+
+.weather-landscape-near {
+  fill: var(--weather-land-near);
+}
+
+.daylight-grass {
+  stroke: var(--weather-grass);
+  opacity: 0.6;
+
+  transform-box: fill-box;
+  transform-origin: bottom center;
+
+  animation:
+    daylight-sway
+    calc(var(--weather-wind-duration) * 0.25)
+    ease-in-out infinite alternate;
+}
+
+[data-condition="storm"] .daylight-grass {
+  animation-duration: 1.8s;
+}
+
+/* ==================================================
+   08 · HUMIDITY & ATMOSPHERIC MIST
+   ================================================== */
+
+.weather-mist {
+  opacity: var(--weather-humidity-opacity);
+}
+
+.weather-mist-layer {
+  fill: var(--weather-mist);
+
+  filter: blur(12px);
+
+  animation:
+    weather-mist-drift
+    24s ease-in-out infinite alternate;
+}
+
+.weather-mist-layer:nth-child(even) {
+  animation-direction: alternate-reverse;
+}
+
+[data-condition="fog"] .weather-mist {
+  opacity: 0.62;
+}
+
+[data-condition="fog"] .weather-mist-layer {
+  filter: blur(9px);
+}
+
+[data-period="night"] .weather-mist {
+  opacity: calc(var(--weather-humidity-opacity) * 0.8);
+}
+
+[data-period="night"][data-condition="fog"] .weather-mist {
+  opacity: 0.48;
+}
+
+/* ==================================================
+   09 · HEAT & THERMAL SHIMMER
+   ================================================== */
+
+.weather-heat {
+  opacity: calc(var(--weather-heat-opacity) * 0.45);
+}
+
+.weather-heat-wave {
+  stroke: var(--weather-heat);
+  stroke-linecap: round;
+
+  filter: blur(0.7px);
+
+  transform-box: fill-box;
+  transform-origin: center;
+
+  animation:
+    weather-heat-rise
+    4.5s ease-in-out infinite;
+}
+
+[data-condition="rain"] .weather-heat,
+[data-condition="drizzle"] .weather-heat {
+  opacity: calc(var(--weather-heat-opacity) * 0.12);
+}
+
+[data-period="night"] .weather-heat {
+  opacity: calc(var(--weather-heat-opacity) * 0.18);
+}
+
+/* ==================================================
+   10 · RAIN & PRECIPITATION
+   ================================================== */
+
+.weather-precipitation {
+  opacity: var(--weather-rain-opacity);
+}
+
+.daylight-rain {
+  stroke: #c5e3f4;
+
+  animation:
+    daylight-fall
+    1.2s linear infinite;
+}
+
+.daylight-rain:nth-child(3n) {
+  animation-duration: 0.95s;
+}
+
+.daylight-rain:nth-child(5n) {
+  animation-duration: 1.45s;
+  opacity: 0.65;
+}
+
+[data-condition="drizzle"] .daylight-rain {
+  stroke: #d8e7ec;
+  animation-duration: 1.8s;
+  opacity: 0.6;
+}
+
+[data-condition="storm"] .daylight-rain {
+  stroke: #c4d7ed;
+  animation-duration: 0.65s;
+}
+
+/* ==================================================
+   11 · SNOW
+   ================================================== */
+
+.weather-snow {
+  opacity: 0.85;
+}
+
+.weather-snowflake {
+  fill: #f5fbff;
+
+  animation:
+    weather-snow-fall
+    10s linear infinite;
+}
+
+.weather-snowflake:nth-child(3n) {
+  opacity: 0.5;
+  filter: blur(0.6px);
+}
+
+/* ==================================================
+   12 · STORM LIGHTNING
+   ================================================== */
+
+.weather-lightning {
+  opacity: 0.12;
+
+  filter: drop-shadow(
+    0 0 12px rgb(220 230 255 / 0.5)
+  );
+
+  animation:
+    weather-lightning-pulse
+    24s ease-in-out infinite;
+}
+
+/* ==================================================
+   13 · EDITORIAL READABILITY
+   ================================================== */
+
+.daylight-hero::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.42),
+      rgb(0 0 0 / 0.08) 65%,
+      transparent
+    ),
+    linear-gradient(
+      0deg,
+      rgb(0 0 0 / 0.36),
+      transparent 65%
+    );
+}
+
+.daylight-degrees {
+  font-size: clamp(3rem, 12vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.daylight-hero .jardim-editorial {
+  font-family: "Fraunces", serif;
+}
+
+/* ==================================================
+   14 · LIQUID GLASS WEATHER INDICATORS
+   ================================================== */
+
+.weather-indicators {
+  position: relative;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.weather-indicator {
+  --indicator-color: #f2f5f7;
+
+  position: relative;
+  isolation: isolate;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 30px;
+  gap: 6px;
+  padding: 6px 10px;
+
+  border: 0;
+  border-radius: 999px;
+
+  color: var(--indicator-color);
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+
+  background:
+    radial-gradient(
+      ellipse at 92% 0%,
+      rgb(255 255 255 / 0.12),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 8% 100%,
+      rgb(255 255 255 / 0.035),
+      transparent 55%
+    ),
+    rgb(12 20 24 / 0.28);
+
+  -webkit-backdrop-filter:
+    blur(12px)
+    saturate(180%);
+
+  backdrop-filter:
+    blur(12px)
+    saturate(180%);
+
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 4px 12px rgb(0 0 0 / 0.12),
+    0 12px 24px -8px rgb(0 0 0 / 0.2),
+    inset 0 1px 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 2px rgb(255 255 255 / 0.035);
+
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.weather-indicator::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  border-radius: inherit;
+  pointer-events: none;
+
+  box-shadow:
+    inset 0 4px 8px -6px rgb(255 255 255 / 0.16),
+    inset 0 -4px 8px -6px rgb(255 255 255 / 0.06);
+}
+
+.weather-indicator svg {
+  flex-shrink: 0;
+
+  width: 14px;
+  height: 14px;
+
+  color: inherit;
+  stroke-width: 1.8;
+}
+
+.weather-indicator-label {
+  color: rgb(255 255 255 / 0.75);
+
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.weather-condition-indicator {
+  --indicator-color: #e9f1f4;
+}
+
+/* ==================================================
+   15 · THERMAL COLOR SYSTEM
+   ================================================== */
+
+.weather-indicator[data-thermal="freezing"] {
+  --indicator-color: #b9e9ff;
+}
+
+.weather-indicator[data-thermal="cold"] {
+  --indicator-color: #91d3ff;
+}
+
+.weather-indicator[data-thermal="cool"] {
+  --indicator-color: #9ddfda;
+}
+
+.weather-indicator[data-thermal="comfortable"] {
+  --indicator-color: #b5e7bd;
+}
+
+.weather-indicator[data-thermal="warm"] {
+  --indicator-color: #ffe19a;
+}
+
+.weather-indicator[data-thermal="hot"] {
+  --indicator-color: #ffb477;
+}
+
+.weather-indicator[data-thermal="extreme"] {
+  --indicator-color: #ff9393;
+}
+
+.weather-indicator[data-thermal="hot"] svg,
+.weather-indicator[data-thermal="extreme"] svg {
+  filter: drop-shadow(
+    0 0 5px currentColor
+  );
+}
+
+/* ==================================================
+   16 · HUMIDITY & WIND INDICATORS
+   ================================================== */
+
+.weather-humidity-indicator {
+  --indicator-color: #a8dcef;
+}
+
+.weather-humidity-indicator[data-humidity="high"] {
+  --indicator-color: #a8efdc;
+}
+
+.weather-humidity-indicator[data-humidity="low"] {
+  --indicator-color: #ffd19a;
+}
+
+.weather-wind-indicator {
+  --indicator-color: #c8d8f2;
+}
+
+/* ==================================================
+   17 · CELESTIAL ANIMATIONS
+   ================================================== */
+
+@keyframes weather-solar-breathe {
+  from {
+    transform: scale(0.98);
+  }
+
+  to {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes weather-halo-breathe {
+  from {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes daylight-twinkle {
+  from {
+    opacity: 0.25;
+  }
+
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* ==================================================
+   18 · ATMOSPHERIC ANIMATIONS
+   ================================================== */
+
+@keyframes daylight-drift {
+  from {
+    transform: translateX(-8px);
+  }
+
+  to {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes weather-cloud-drift {
+  from {
+    transform: translateX(12px);
+  }
+
+  to {
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes weather-mist-drift {
+  from {
+    transform: translateX(-24px);
+  }
+
+  to {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes weather-heat-rise {
+  0% {
+    transform: translateY(8px) scaleY(0.85);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.7;
+  }
+
+  75% {
+    opacity: 0.45;
+  }
+
+  100% {
+    transform: translateY(-24px) scaleY(1.1);
+    opacity: 0;
+  }
+}
+
+/* ==================================================
+   19 · LANDSCAPE ANIMATIONS
+   ================================================== */
+
+@keyframes daylight-breathe {
+  from {
+    transform: translate(0, 0);
+  }
+
+  to {
+    transform: translate(3px, -2px);
+  }
+}
+
+@keyframes daylight-far {
+  from {
+    transform: translateX(-2px) scale(1.08);
+  }
+
+  to {
+    transform: translateX(2px) scale(1.08);
+  }
+}
+
+@keyframes daylight-mid {
+  from {
+    transform: translateX(-4px) scale(1.08);
+  }
+
+  to {
+    transform: translateX(4px) scale(1.08);
+  }
+}
+
+@keyframes daylight-near {
+  from {
+    transform: translateX(-7px) scale(1.08);
+  }
+
+  to {
+    transform: translateX(7px) scale(1.08);
+  }
+}
+
+@keyframes daylight-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+/* ==================================================
+   20 · PRECIPITATION ANIMATIONS
+   ================================================== */
+
+@keyframes daylight-fall {
+  from {
+    transform: translate(14px, -70px);
+  }
+
+  to {
+    transform: translate(-28px, 100px);
+  }
+}
+
+@keyframes weather-snow-fall {
+  0% {
+    transform: translate(-8px, -40px);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: translate(12px, 50px);
+  }
+
+  85% {
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: translate(-4px, 140px);
+    opacity: 0;
+  }
+}
+
+@keyframes weather-lightning-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0;
+  }
+
+  85% {
+    opacity: 0.32;
+  }
+
+  92% {
+    opacity: 0.08;
+  }
+}
+
+/* ==================================================
+   21 · TRANSPARENCY FALLBACK
+   ================================================== */
+
+@supports not (
+  (backdrop-filter: blur(1px)) or
+  (-webkit-backdrop-filter: blur(1px))
+) {
+  .weather-indicator {
+    background: rgb(22 32 38 / 0.92);
+  }
+}
+
+/* ==================================================
+   22 · ACCESSIBILITY
+   ================================================== */
+
+@media (prefers-reduced-transparency: reduce) {
+  .weather-indicator {
+    background: #25343c;
+
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .weather-indicator {
+    background: #17242c;
+
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  }
+
+  .weather-indicator-label {
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daylight-scene *,
+  .weather-indicator {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .weather-lightning {
+    opacity: 0;
+  }
+
+  .weather-heat-wave {
+    opacity: 0.45;
+  }
+}
+
+
