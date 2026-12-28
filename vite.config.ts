@@ -14,6 +14,10 @@ const uploadSourceMaps = Boolean(rustrakOptions);
 export default defineConfig({
   root: fileURLToPath(new URL("./apps/web", import.meta.url)),
 
+  worker: {
+    format: "es",
+  },
+
   plugins: [
     tailwindcss(),
     ocrAssets(),
