@@ -1,214 +1,383 @@
+/* ──────────────────────────────────────────
+   DAYLIGHT · LIQUID GLASS ULTRA CLEAR
+   ────────────────────────────────────────── */
+
 .daylight-hero {
+  --glass-tint: 11%;
+  --glass-blur: 12px;
+  --glass-saturation: 1.8;
+  --glass-specular: 0.06;
+  --glass-radius: 32px;
+
   position: relative;
   isolation: isolate;
   overflow: hidden;
+
   color: #fff;
-  background: #263b42;
+  border-radius: var(--glass-radius);
+  border: 1px solid rgb(255 255 255 / 0.19);
+
+  background: color-mix(
+    in srgb,
+    var(--background, #0f121a) var(--glass-tint),
+    transparent
+  );
+
+  -webkit-backdrop-filter:
+    blur(var(--glass-blur))
+    saturate(var(--glass-saturation));
+
+  backdrop-filter:
+    blur(var(--glass-blur))
+    saturate(var(--glass-saturation));
+
+  box-shadow:
+    0 2px 5px #0002,
+    0 10px 25px #0003,
+    inset 0 1px 1px rgb(255 255 255 / 0.06),
+    inset 0 -1px 2px rgb(255 255 255 / 0.03),
+    inset 0 0 9px rgb(255 255 255 / 0.0096);
 }
-.daylight-scene {
+
+/* ──────────────────────────────────────────
+   SPECULAR RIM
+   ────────────────────────────────────────── */
+
+.daylight-hero::before {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 2;
+
+  border-radius: inherit;
+  padding: 1.5px;
   pointer-events: none;
-  background: linear-gradient(#315e83, #8caaa9);
+
+  opacity: var(--glass-specular);
+
+  background: conic-gradient(
+    from 25deg,
+    transparent,
+    #fff9,
+    transparent 27%,
+    #fff3 44%,
+    #fffc 58%,
+    transparent 77%,
+    #fff9
+  );
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  mask-composite: exclude;
 }
-.daylight-scene[data-scene="sunset"] {
-  background: linear-gradient(#40334e, #b67861);
-}
-.daylight-scene[data-scene="night"] {
-  background: linear-gradient(#11152c, #343a58);
-}
-.daylight-scene[data-scene="rain"] {
-  background: linear-gradient(#263644, #50636b);
-}
-.daylight-scene svg {
-  width: 100%;
-  height: 100%;
-}
-.daylight-orb {
-  fill: #fff0b6;
-  filter: drop-shadow(0 0 22px #ffe3a5);
-}
-[data-scene="rain"] .daylight-orb {
-  opacity: 0;
-}
-[data-scene="night"] .daylight-orb {
-  fill: #e2e1d0;
-}
-.daylight-clouds {
-  animation: daylight-drift 24s ease-in-out infinite alternate;
-}
-.daylight-star {
-  fill: white;
-  animation: daylight-twinkle 4s ease-in-out infinite alternate;
-}
-.daylight-rain {
-  stroke: #c5dce9;
-  opacity: 0.32;
-  animation: daylight-fall 1.2s linear infinite;
-}
+
+/* ──────────────────────────────────────────
+   OPTICAL TRANSMISSION
+   ────────────────────────────────────────── */
+
 .daylight-hero::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.38), transparent),
-    linear-gradient(0deg, rgb(0 0 0 / 0.3), transparent);
+
+  border-radius: inherit;
   pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      rgb(255 255 255 / 0.0132),
+      transparent 48%
+    ),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.38),
+      transparent
+    ),
+    linear-gradient(
+      0deg,
+      rgb(0 0 0 / 0.3),
+      transparent
+    ),
+    color-mix(
+      in srgb,
+      var(--background, #0f121a) var(--glass-tint),
+      transparent
+    );
+
+  -webkit-backdrop-filter:
+    blur(var(--glass-blur))
+    saturate(var(--glass-saturation));
+
+  backdrop-filter:
+    blur(var(--glass-blur))
+    saturate(var(--glass-saturation));
+
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.06),
+    inset 0 -1px 2px rgb(255 255 255 / 0.03);
 }
+
+/* ──────────────────────────────────────────
+   ATMOSPHERIC SCENES
+   ────────────────────────────────────────── */
+
+.daylight-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background: linear-gradient(#315e83, #8caaa9);
+}
+
+.daylight-scene[data-scene="sunrise"] {
+  background: linear-gradient(#465778, #d49b83);
+}
+
+.daylight-scene[data-scene="sunset"] {
+  background: linear-gradient(#40334e, #b67861);
+}
+
+.daylight-scene[data-scene="night"] {
+  background: linear-gradient(#11152c, #343a58);
+}
+
+.daylight-scene[data-scene="rain"] {
+  background: linear-gradient(#263644, #50636b);
+}
+
+.daylight-scene[data-scene="cloudy"] {
+  background: linear-gradient(#405b70, #879ba0);
+}
+
+.daylight-scene[data-scene="fog"] {
+  background: linear-gradient(#46595e, #9daaa4);
+}
+
+.daylight-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ──────────────────────────────────────────
+   CELESTIAL ELEMENTS
+   ────────────────────────────────────────── */
+
+.daylight-orb {
+  fill: #fff0b6;
+  filter: drop-shadow(0 0 22px #ffe3a5);
+}
+
+[data-scene="night"] .daylight-orb {
+  fill: #e2e1d0;
+  filter: drop-shadow(0 0 18px #e2e1d066);
+}
+
+[data-scene="rain"] .daylight-orb {
+  opacity: 0;
+}
+
+[data-scene="cloudy"] .daylight-orb,
+[data-scene="fog"] .daylight-orb {
+  opacity: 0.3;
+}
+
+.daylight-clouds {
+  animation: daylight-drift 24s ease-in-out
+    infinite alternate;
+}
+
+.daylight-star {
+  fill: white;
+  animation: daylight-twinkle 4s ease-in-out
+    infinite alternate;
+}
+
+.daylight-rain {
+  stroke: #c5dce9;
+  opacity: 0.32;
+  animation: daylight-fall 1.2s linear infinite;
+}
+
+/* ──────────────────────────────────────────
+   ATMOSPHERIC DEPTH
+   ────────────────────────────────────────── */
+
+.daylight-depth {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.daylight-depth-sky {
+  animation: daylight-breathe 32s ease-in-out
+    infinite alternate;
+}
+
+.daylight-depth-far {
+  animation: daylight-far 18s ease-in-out
+    infinite alternate;
+}
+
+.daylight-depth-mid {
+  animation: daylight-mid 14s ease-in-out
+    infinite alternate;
+}
+
+.daylight-depth-near {
+  animation: daylight-near 10s ease-in-out
+    infinite alternate;
+}
+
+.daylight-grass {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+
+  animation: daylight-sway 6s ease-in-out
+    infinite alternate;
+}
+
+/* ──────────────────────────────────────────
+   TYPOGRAPHY
+   ────────────────────────────────────────── */
+
 .daylight-degrees {
   font-size: clamp(3rem, 12vw, 5rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.055em;
 }
+
+.daylight-hero .jardim-editorial {
+  font-family: "Fraunces", serif;
+}
+
+/* ──────────────────────────────────────────
+   ANIMATION ENGINE
+   ────────────────────────────────────────── */
+
 @keyframes daylight-drift {
   to {
     transform: translateX(18px);
   }
 }
+
 @keyframes daylight-twinkle {
   from {
     opacity: 0.3;
   }
+
   to {
     opacity: 0.85;
   }
 }
+
 @keyframes daylight-fall {
   from {
     transform: translate(10px, -70px);
   }
+
   to {
     transform: translate(-20px, 100px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .daylight-scene * {
-    animation: none !important;
-  }
-}
 
-.daylight-scene[data-scene="sunrise"] {
-  background: linear-gradient(#465778, #d49b83);
-}
-.daylight-scene[data-scene="cloudy"] {
-  background: linear-gradient(#405b70, #879ba0);
-}
-.daylight-scene[data-scene="fog"] {
-  background: linear-gradient(#46595e, #9daaa4);
-}
-[data-scene="cloudy"] .daylight-orb,
-[data-scene="fog"] .daylight-orb {
-  opacity: 0.3;
-}
-.daylight-depth {
-  transform-box: view-box;
-  transform-origin: center;
-}
-.daylight-depth-far,
-.daylight-depth-mid,
-.daylight-depth-near {
-  scale: 1.08;
-}
-.daylight-depth-sky {
-  animation: daylight-breathe 32s ease-in-out infinite alternate;
-}
-.daylight-depth-far {
-  animation: daylight-far 38s ease-in-out infinite alternate;
-}
-.daylight-depth-mid {
-  animation: daylight-mid 29s ease-in-out infinite alternate;
-}
-.daylight-depth-near {
-  animation: daylight-near 23s ease-in-out infinite alternate;
-}
-.daylight-grass {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: daylight-sway 6s ease-in-out infinite alternate;
-}
 @keyframes daylight-breathe {
   to {
     translate: 3px -2px;
   }
 }
+
 @keyframes daylight-far {
+  from {
+    transform: translateX(-2px) scale(1.08);
+  }
+
   to {
-    translate: -2px 1px;
+    transform: translateX(2px) scale(1.08);
   }
 }
+
 @keyframes daylight-mid {
+  from {
+    transform: translateX(-4px) scale(1.08);
+  }
+
   to {
-    translate: 4px -2px;
+    transform: translateX(4px) scale(1.08);
   }
 }
+
 @keyframes daylight-near {
+  from {
+    transform: translateX(-7px) scale(1.08);
+  }
+
   to {
-    translate: -7px 3px;
+    transform: translateX(7px) scale(1.08);
   }
 }
+
 @keyframes daylight-sway {
   from {
     rotate: -3deg;
   }
+
   to {
     rotate: 3deg;
   }
 }
+
+/* ──────────────────────────────────────────
+   ACCESSIBILITY & FALLBACK
+   ────────────────────────────────────────── */
+
+@supports not (
+  (backdrop-filter: blur(1px)) or
+  (-webkit-backdrop-filter: blur(1px))
+) {
+  .daylight-hero {
+    background: #263b42;
+  }
+
+  .daylight-hero::after {
+    background: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.48),
+      rgb(0 0 0 / 0.12)
+    );
+  }
+}
+
+@media (prefers-contrast: more) {
+  .daylight-hero {
+    border-color: rgb(255 255 255 / 0.45);
+  }
+
+  .daylight-hero::after {
+    background: rgb(0 0 0 / 0.55);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .daylight-scene *,
   .daylight-depth,
   .daylight-grass {
     animation: none !important;
     translate: none;
     rotate: none;
-  }
-}
-
-.daylight-depth-far {
-  animation: daylight-far 18s ease-in-out infinite alternate;
-}
-.daylight-depth-mid {
-  animation: daylight-mid 14s ease-in-out infinite alternate;
-}
-.daylight-depth-near {
-  animation: daylight-near 10s ease-in-out infinite alternate;
-}
-@keyframes daylight-far {
-  from {
-    transform: translateX(-2px) scale(1.08);
-  }
-  to {
-    transform: translateX(2px) scale(1.08);
-  }
-}
-@keyframes daylight-mid {
-  from {
-    transform: translateX(-4px) scale(1.08);
-  }
-  to {
-    transform: translateX(4px) scale(1.08);
-  }
-}
-@keyframes daylight-near {
-  from {
-    transform: translateX(-7px) scale(1.08);
-  }
-  to {
-    transform: translateX(7px) scale(1.08);
-  }
-}
-.daylight-depth-far,
-.daylight-depth-mid,
-.daylight-depth-near {
-  scale: none;
-}
-.daylight-hero .jardim-editorial {
-  font-family: "Fraunces", serif;
-}
-@media (prefers-reduced-motion: reduce) {
-  .daylight-depth {
-    animation: none !important;
   }
 }
