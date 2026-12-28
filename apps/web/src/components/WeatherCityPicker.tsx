@@ -11,17 +11,22 @@ export function WeatherCityPicker({
   const { q, setQ, search, choose } = state;
   return (
     <div className="rounded-xl bg-black/30 p-3">
-      <button type="button" className="text-xs" onClick={onClose}>
+      <button
+        type="button"
+        className="min-h-11 rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-white"
+        onClick={onClose}
+      >
         Fechar
       </button>
       <form
-        className="mt-2 flex gap-2"
+        className="mt-2 flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           search.mutate();
         }}
       >
         <Input
+          className="min-w-0 text-base"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           minLength={2}

@@ -191,10 +191,10 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
   return (
     <Squircle radius={24} className="daylight-hero p-4 sm:p-6">
       <WeatherScene forecast={value} />
-      {heading}
+      {heading && <div className="[&_p]:opacity-100">{heading}</div>}
       <div className="mt-5 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-xs opacity-80">
+          <span className="flex items-center gap-1 text-xs text-white">
             <MapPin className="size-3 shrink-0" aria-hidden="true" />
             {city?.label.split(",")[0] || "Escolher cidade"}
           </span>
@@ -211,7 +211,7 @@ export function WeatherCard({ heading }: { heading?: ReactNode }) {
         {value ? (
           <WeatherDetails forecast={value} day={day} />
         ) : (
-          <p className="text-xs opacity-80">
+          <p className="text-xs text-white">
             {city ? "Consultando clima…" : "Configure sua cidade no menu."}
           </p>
         )}

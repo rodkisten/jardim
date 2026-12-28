@@ -1,4 +1,8 @@
-import { getCelestialOpacity, type WeatherModel } from "./WeatherSceneModel";
+import {
+  getCelestialOpacity,
+  getRainPhases,
+  type WeatherModel,
+} from "./WeatherSceneModel";
 
 function renderWeatherDefinitions({
   gradientId,
@@ -237,6 +241,17 @@ function renderWeatherHeat() {
   );
 }
 
+function renderWeatherRainDrop(index: number, slant: number) {
+  return (
+    <path
+      key={index}
+      d={`M${((index * 31) % 390) - 15} ${((index * 47) % 460) - 60} l${slant} ${12 + (index % 4) * 3}`}
+      strokeWidth={index % 3 === 0 ? 1.3 : 0.8}
+      strokeLinecap="round"
+    />
+  );
+}
+
 function renderWeatherRain({
   density,
   slant,
@@ -246,17 +261,14 @@ function renderWeatherRain({
 }) {
   return (
     <g className="weather-precipitation">
-      {Array.from({ length: density }, (_, index) => (
-        <path
-          key={index}
+      {getRainPhases(density).map((drops, phase, phases) => (
+        <g
+          key={phase}
           className="daylight-rain"
-          style={{
-            animationDelay: `${-(index % 13) / 10}s`,
-          }}
-          d={`M${((index * 31) % 390) - 15} ${((index * 47) % 460) - 60} l${slant} ${12 + (index % 4) * 3}`}
-          strokeWidth={index % 3 === 0 ? 1.3 : 0.8}
-          strokeLinecap="round"
-        />
+          style={{ animationDelay: `${-phase / phases.length}s` }}
+        >
+          {drops.map((index) => renderWeatherRainDrop(index, slant))}
+        </g>
       ))}
     </g>
   );

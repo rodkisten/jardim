@@ -7,8 +7,7 @@ import { getThermalAppearance, getWeatherConditionIcon } from "./WeatherScene";
 
 type WeatherForecast = z.infer<typeof Forecast>;
 
-export const weatherGlassSurface =
-  "border-0 bg-[#0c1418]/65 bg-[image:radial-gradient(ellipse_at_92%_0%,rgba(255,255,255,.12),transparent_58%)] shadow-[0_4px_12px_rgba(0,0,0,.12),inset_0_1px_1px_rgba(255,255,255,.12),inset_0_-1px_2px_rgba(255,255,255,.035)] supports-backdrop-filter:bg-[#0c1418]/30 supports-backdrop-filter:backdrop-blur-[12px] supports-backdrop-filter:backdrop-saturate-[1.8]";
+export const weatherGlassSurface = "weather-glass-marker";
 
 function renderWeatherTemperature({ value }: { value: number }) {
   const thermal = getThermalAppearance(value);
@@ -149,7 +148,7 @@ function renderWeatherHour({
     >
       <time
         dateTime={hour.time}
-        className="text-[10px] text-white/85 tabular-nums"
+        className="text-[11px] text-white tabular-nums"
       >
         {hour.time.slice(11, 16).replace(":", "h")}
       </time>
@@ -165,7 +164,7 @@ function renderWeatherHour({
         {Math.round(hour.temperature)}°
         <span className="sr-only"> Celsius, {thermal.label}</span>
       </span>
-      <span className="text-[10px] text-sky-100/90 tabular-nums">
+      <span className="text-[11px] text-sky-100 tabular-nums">
         <span className="sr-only">Probabilidade de precipitação: </span>
         {hour.probability === null ? (
           <>
@@ -186,6 +185,7 @@ function renderWeatherHourly({ forecast }: { forecast: WeatherForecast }) {
   return (
     <ul
       className="mt-3 grid grid-cols-5 gap-1 sm:gap-1.5"
+      role="list"
       aria-label="Previsão horária"
     >
       {hours.map((hour) => renderWeatherHour({ hour }))}
@@ -208,7 +208,7 @@ export function WeatherDetails({
       {current ? (
         renderWeatherTemperature({ value: current.temperature_2m })
       ) : (
-        <p className="text-xs opacity-80">Temperatura atual indisponível</p>
+        <p className="text-xs text-white">Temperatura atual indisponível</p>
       )}
       <p className="flex items-center gap-2 text-sm font-medium">
         {createElement(Icon, {
@@ -220,7 +220,7 @@ export function WeatherDetails({
       {renderWeatherRange({ forecast: forecast })}
       {renderWeatherMetrics({ forecast: forecast })}
       {renderWeatherHourly({ forecast: forecast })}
-      <p className="text-[10px] opacity-80">
+      <p className="text-[11px] text-white">
         {forecast.date === day
           ? "Open-Meteo"
           : "Previsão anterior · " + forecast.date}

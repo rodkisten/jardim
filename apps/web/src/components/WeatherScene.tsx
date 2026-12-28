@@ -7,6 +7,7 @@ import {
   type WeatherForecast,
 } from "./WeatherSceneModel";
 import "./weather-scene.css";
+import "./weather-glass.css";
 
 export {
   getThermalAppearance,

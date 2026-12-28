@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { getWeatherConditionIcon } from "../apps/web/src/components/WeatherSceneModel";
+import {
+  getRainPhases,
+  getWeatherConditionIcon,
+} from "../apps/web/src/components/WeatherSceneModel";
 
 test("weather icons respect local daylight and distinguish precipitation types", () => {
   expect(getWeatherConditionIcon(0, 1).displayName).toBe("Sun");
@@ -25,4 +28,14 @@ test("weather icons do not imply sunshine when optional observations are absent"
   expect(getWeatherConditionIcon(999, 1).displayName).toBe(
     "CircleQuestionMark",
   );
+});
+
+test("rain phases preserve every drop while limiting animation work", () => {
+  for (const density of [0, 1, 7, 18, 26, 40, 56, 64]) {
+    const phases = getRainPhases(density);
+    expect(phases).toHaveLength(Math.min(density, 8));
+    expect(phases.flat().sort((a, b) => a - b)).toEqual(
+      Array.from({ length: density }, (_, index) => index),
+    );
+  }
 });

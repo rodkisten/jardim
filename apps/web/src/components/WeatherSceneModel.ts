@@ -220,6 +220,17 @@ function getCloudOpacity(condition: WeatherCondition, cloudCover?: number) {
   return CONDITION_CLOUD_OPACITY[condition];
 }
 
+// Group drops into at most eight independent animation phases for WebKit.
+export function getRainPhases(density: number): number[][] {
+  const phases = 8;
+  return Array.from({ length: Math.min(density, phases) }, (_, phase) =>
+    Array.from(
+      { length: Math.ceil((density - phase) / phases) },
+      (_, index) => phase + index * phases,
+    ),
+  );
+}
+
 function getRainDensity(
   condition: WeatherCondition,
   code: number,

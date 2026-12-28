@@ -28,7 +28,7 @@ export function WeatherMenu({
           aria-label="Opções do clima"
           className={
             weatherGlassSurface +
-            " flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+            " flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 motion-safe:active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
           }
         >
           <Ellipsis className="size-4" aria-hidden="true" />
