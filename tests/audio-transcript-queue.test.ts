@@ -28,11 +28,29 @@ function fixture() {
         Promise.all(statements.map((statement) => statement.run())),
     },
   } as unknown as Env;
-  const object = {
-    size: 10,
-    httpMetadata: { contentType: "audio/webm" },
-    customMetadata: { sha256: digest },
-  } as R2Object;
+  
+const object = {
+  key: "audio.webm",
+  version: "test-version",
+  size: 10,
+  etag: digest,
+  httpEtag: `"${digest}"`,
+  uploaded: new Date(0),
+  storageClass: "Standard",
+  checksums: {
+    toJSON: () => ({}),
+  },
+  httpMetadata: {
+    contentType: "audio/webm",
+  },
+  customMetadata: {
+    sha256: digest,
+  },
+  writeHttpMetadata(headers: Headers) {
+    headers.set("Content-Type", "audio/webm");
+  },
+} satisfies R2Object;
+  
   return { db, env, object };
 }
 
