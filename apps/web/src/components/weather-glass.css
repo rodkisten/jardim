@@ -1,0 +1,67 @@
+/* Keep the landscape unfiltered; only weather markers have optical material. */
+.daylight-hero::after {
+  background:
+    linear-gradient(90deg, rgb(5 12 18 / 0.7), rgb(5 12 18 / 0.56)),
+    linear-gradient(0deg, rgb(5 12 18 / 0.26), transparent 70%);
+}
+
+.weather-glass-marker,
+.weather-indicator {
+  border: 0;
+  background:
+    radial-gradient(
+      ellipse at 92% 0%,
+      rgb(255 255 255 / 0.12),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 8% 100%,
+      rgb(255 255 255 / 0.04),
+      transparent 55%
+    ),
+    rgb(12 20 24 / 0.85);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.16),
+    0 8px 18px -8px rgb(0 0 0 / 0.24),
+    inset 0 1px 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 2px rgb(255 255 255 / 0.04);
+}
+
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .weather-glass-marker,
+  .weather-indicator {
+    background-color: rgb(12 20 24 / 0.48);
+    -webkit-backdrop-filter: blur(8px) saturate(135%);
+    backdrop-filter: blur(8px) saturate(135%);
+  }
+}
+
+.weather-indicator::before {
+  box-shadow: none;
+}
+
+.weather-indicator-label {
+  color: white;
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .weather-glass-marker,
+  .weather-indicator {
+    background: #17242c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .daylight-hero::after {
+    background: rgb(5 12 18 / 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-glass-marker {
+    transition: none;
+  }
+}
