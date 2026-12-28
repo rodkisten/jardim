@@ -9,6 +9,8 @@
 
 ## 📚 Navegação
 
+- [🎨 Visual Blueprint & wireframes](VISUAL-BLUEPRINT.md)
+
 - [VISION](VISION.md)
 - [PRODUCT](PRODUCT.md)
 - [DESIGN-SYSTEM](DESIGN-SYSTEM.md)
