@@ -7,8 +7,13 @@ export async function fetchProtocol(
   maxBytes = 12 * 1024 * 1024,
 ): Promise<Response> {
   const controller = new AbortController();
+  const upstream = init?.signal;
+  const abort = () => controller.abort(upstream?.reason);
+  if (upstream?.aborted) abort();
+  else upstream?.addEventListener("abort", abort, { once: true });
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    controller.signal.throwIfAborted();
     const response = await fetcher(input, {
       ...init,
       signal: controller.signal,
@@ -40,5 +45,6 @@ export async function fetchProtocol(
     });
   } finally {
     clearTimeout(timeout);
+    upstream?.removeEventListener("abort", abort);
   }
 }
