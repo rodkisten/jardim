@@ -12,6 +12,7 @@ import { DropdownMenu } from "radix-ui"
 import { ReaderNavigation } from "./ReaderNavigation"
 import { lazy } from "react"
 import { BrowserIsland } from "./BrowserIsland"
+
 const JardimCommand = lazy(() => import("../components/JardimCommand").then(m => ({ default: m.JardimCommand })))
 
 export function AppHeader({
@@ -49,13 +50,13 @@ export function AppHeader({
       >
         <Activity className="size-5" />
       </Link>
-      <Link
+      {/*<Link
         to="/inbox"
         aria-label="Inbox"
         className="p-2 text-muted-foreground"
       >
         <InboxIcon className="size-5" />
-      </Link>
+      </Link>*/}
       <button
         type="button"
         aria-label="Verificar atualização do Jardim"
