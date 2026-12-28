@@ -134,11 +134,23 @@ test("weather requests stay on fixed origins, validate location and preserve mod
     expect(url.hostname).toBe("api.open-meteo.com");
     expect(url.searchParams.get("timezone")).toBe("auto");
     expect(url.searchParams.get("forecast_days")).toBe("2");
-    expect(url.searchParams.get("current")).toBe(
-      "temperature_2m,apparent_temperature,weather_code,is_day",
+    expect(url.searchParams.get("current")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m",
+        "apparent_temperature",
+        "weather_code",
+        "is_day",
+        "relative_humidity_2m",
+        "wind_speed_10m",
+      ]),
     );
-    expect(url.searchParams.get("hourly")).toBe(
-      "temperature_2m,weather_code,precipitation_probability",
+    expect(url.searchParams.get("hourly")?.split(",")).toEqual(
+      expect.arrayContaining([
+        "temperature_2m",
+        "weather_code",
+        "precipitation_probability",
+        "is_day",
+      ]),
     );
     return Response.json({
       timezone: "America/Sao_Paulo",
@@ -154,6 +166,7 @@ test("weather requests stay on fixed origins, validate location and preserve mod
         temperature_2m: [22],
         weather_code: [2],
         precipitation_probability: [40],
+        is_day: [0],
       },
       daily: {
         sunrise: ["2026-11-13T05:15"],
@@ -173,7 +186,11 @@ test("weather requests stay on fixed origins, validate location and preserve mod
   expect(await response.json()).toMatchObject({
     kind: "forecast",
     current: { temperature_2m: 24, apparent_temperature: 25 },
-    hourly: { time: ["2026-11-14T00:00"], temperature_2m: [22] },
+    hourly: {
+      time: ["2026-11-14T00:00"],
+      temperature_2m: [22],
+      is_day: [0],
+    },
     sunrise: "2026-11-13T05:15",
     sunset: "2026-11-13T18:15",
     minimum: 18.5,
