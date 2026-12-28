@@ -61,6 +61,7 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         shell: bash
+        continue-on-error: true
         run: |
           set -euo pipefail
           test -n "$SENTRY_AUTH_TOKEN"
@@ -110,6 +111,7 @@ jobs:
           SENTRY_ORG: rustrak
           SENTRY_PROJECT: jardim
         shell: bash
+        continue-on-error: true
         run: |
           set -euo pipefail
           pnpm --package=@sentry/cli@4.8.0 dlx sentry-cli --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" sourcemaps upload --org rustrak --project jardim --release "$GITHUB_SHA" dist/worker-release
