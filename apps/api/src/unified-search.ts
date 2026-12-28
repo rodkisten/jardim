@@ -1,6 +1,7 @@
 import { searchPublications } from "./publication-search";
 import { searchImageOcr } from "./image-ocr";
 import { searchLibrary, type LibraryHit } from "./library-search";
+import { searchAudioTranscripts, type AudioHit } from "./audio-transcript-search";
 
 type PublicationHit = {
   memoryId: string;
@@ -15,6 +16,7 @@ export function fuseSearchResults(
   publications: PublicationHit[],
   images: ImageHit[],
   library: LibraryHit[] = [],
+  audio: AudioHit[] = [],
 ) {
   const ranked = [
     ...publications.map((hit, index) => ({
@@ -25,6 +27,11 @@ export function fuseSearchResults(
     ...library.map((hit, index) => ({
       ...hit,
       kind: "library" as const,
+      rankScore: 1 / (60 + index + 1),
+    })),
+    ...audio.map((hit, index) => ({
+      ...hit,
+      kind: "audio" as const,
       rankScore: 1 / (60 + index + 1),
     })),
     ...images.map((hit, index) => ({
@@ -53,26 +60,29 @@ export async function searchUnified(
   url: URL,
   owner: string,
 ): Promise<Response> {
-  const [publications, images, library] = await Promise.allSettled([
+  const [publications, images, library, audio] = await Promise.allSettled([
     readHits<PublicationHit>(searchPublications(env, url)),
     readHits<ImageHit>(searchImageOcr(env, url)),
     searchLibrary(env.DB, owner, url),
+    searchAudioTranscripts(env.DB, url),
   ]);
   const notes = sourceHits(publications, "publications");
   const media = sourceHits(images, "images");
   const books = sourceHits(library, "library");
+  const transcripts = sourceHits(audio, "audio");
   if (
-    [publications, images, library].every((item) => item.status === "rejected")
+    [publications, images, library, audio].every((item) => item.status === "rejected")
   )
     return Response.json({ error: "Search unavailable" }, { status: 503 });
 
   return Response.json(
     {
-      results: fuseSearchResults(notes, media, books),
+      results: fuseSearchResults(notes, media, books, transcripts),
       unavailableSources: [
         ...(publications.status === "rejected" ? ["publication"] : []),
         ...(images.status === "rejected" ? ["image"] : []),
         ...(library.status === "rejected" ? ["library"] : []),
+        ...(audio.status === "rejected" ? ["audio"] : []),
       ],
     },
     { headers: { "Cache-Control": "private, no-store" } },

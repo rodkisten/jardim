@@ -55,6 +55,8 @@ import { studioCatalog } from "./studio-catalog";
 import { readImageOcr, searchImageOcr } from "./image-ocr";
 import { searchUnified } from "./unified-search";
 import { enqueueImageOcr, imageOcrStatus } from "./image-ocr-queue";
+import { enqueueAudioTranscript } from "./audio-transcript-queue";
+import { audioTranscriptionEnabled, readAudioTranscript } from "./audio-transcript-read";
 import { mutate, revisionPage, history } from "./revisions";
 import { ingest, devices } from "./capture";
 import { ingestCulturalPlays, listCulturalPlays } from "./cultural-import";
@@ -722,6 +724,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
     });
   if (path === "/v2/search" && request.method === "GET")
     return searchUnified(env, url, "personal");
+  const transcript = path.match(/^\/v2\/transcripts\/([a-f0-9-]{36})(\/retry)?$/i);
+  if (transcript && request.method === "GET" && !transcript[2])
+    return readAudioTranscript(env, transcript[1]);
+  if (transcript && request.method === "POST") {
+    if (!audioTranscriptionEnabled(env))
+      return jsonError(503, "ASR_DISABLED", "Transcrição indisponível");
+    return enqueueAudioTranscript(env, transcript[1], Boolean(transcript[2]));
+  }
   if (path === "/v2/ocr/search" && request.method === "GET")
     return searchImageOcr(env, url);
   const ocrImage = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})$/i);
@@ -1047,6 +1057,7 @@ export async function limitedBody(request: Request, limit: number) {
 }
 
 import { runImageOcr } from "./image-ocr-runner";
+import { runAudioTranscripts } from "./audio-transcript-runner";
 
 export function createWorker(reportFailure: FailureReporter = () => undefined) {
   return {
@@ -1072,6 +1083,12 @@ export function createWorker(reportFailure: FailureReporter = () => undefined) {
       } catch (err) {
         console.warn("image.ocr_scheduled_failed");
         reportFailure("ocr", err);
+      }
+      try {
+        await runAudioTranscripts(env);
+      } catch (err) {
+        console.warn("audio.transcript_scheduled_failed");
+        reportFailure("media", err);
       }
       const connected = await env.DB.prepare(
         "SELECT 1 FROM integration_tokens WHERE provider=?",

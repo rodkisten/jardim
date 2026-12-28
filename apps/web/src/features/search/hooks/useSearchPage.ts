@@ -24,6 +24,8 @@ export function useSearchPage() {
     publications,
     library,
     libraryUnavailable,
+    audio,
+    audioUnavailable,
   } = useCloudOcrSearch(state.memories, query);
   const localMatching = selectMemories(state.memories, {
     period: "all",
@@ -49,7 +51,9 @@ export function useSearchPage() {
       timeZone: zone,
     }).map((memory) => memory.id),
   );
+  const audioIds = new Set(audio.map((hit) => hit.memoryId));
   const filtered = matching.filter((memory) => {
+    if (kind === "audio") return audioIds.has(memory.id);
     if (kind === "image")
       return (
         cloudMatches.has(memory.id) || !!imageOcrMatch(memory, ocr.jobs, query)
@@ -76,5 +80,7 @@ export function useSearchPage() {
     memories,
     ocr,
     cloudMatches,
+    audio,
+    audioUnavailable,
   };
 }

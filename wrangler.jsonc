@@ -37,6 +37,8 @@
   "vars": {
     "APP_ORIGIN": "https://jardim.migos.club",
     "IMAGE_OCR_ENABLED": "true",
+    "AUDIO_TRANSCRIPTION_ENABLED": "false",
+    "AUDIO_TRANSCRIPTION_BACKFILL_ENABLED": "false",
   },
   "secrets": {
     "required": ["JARDIM_PASSWORD"],

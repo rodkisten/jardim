@@ -6,6 +6,7 @@ import { useMemories } from "../../../hooks/useMemories";
 import { useImageOcr } from "../../../utils/use-image-ocr";
 import { imageOcrMatch } from "../../../utils/image-ocr-match";
 import { normalizeOcrText } from "../../../utils/image-ocr-index";
+import { mediaTime } from "../../../utils/waveform";
 import { normalize, commandScore } from "../lib/scoring";
 import type { CommandPreference } from "../lib/storage";
 
@@ -36,6 +37,8 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
     publications,
     library,
     libraryUnavailable,
+    audio,
+    audioUnavailable,
   } = useCloudOcrSearch(memories, query);
   const corpus = useMemo(
     () =>
@@ -102,6 +105,7 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
       (!item.key.startsWith("faith:") || preferences.modules.faith) &&
       commandScore(item.label + " " + item.description, term) > 0,
   );
+  const titles = new Map(memories.map((memory) => [memory.id, memory.title]));
   const entries = [
     ...actions,
     ...extra,
@@ -110,6 +114,16 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
       label: hit.title + " · " + hit.reference,
       description: hit.snippet,
       run: () => void navigate(libraryDestination(hit)),
+    })),
+    ...audio.slice(0, 10).map((hit) => ({
+      key: "audio:" + hit.memoryId + ":" + hit.mediaId + ":" + hit.segmentId,
+      label: (titles.get(hit.memoryId) || "Memória") + " · " + mediaTime(hit.startMs / 1000),
+      description: hit.snippet,
+      run: () => void navigate({
+        to: "/memories/$id",
+        params: { id: hit.memoryId },
+        search: { audioId: hit.mediaId, audioStartMs: hit.startMs },
+      }),
     })),
     ...results.map((memory) => ({
       key: memory.id,
@@ -136,5 +150,5 @@ export function useCommandEntries(query: string, history: CommandPreference[]) {
       (pb?.usedAt ?? 0) - (pa?.usedAt ?? 0)
     );
   });
-  return { entries, libraryUnavailable };
+  return { entries, libraryUnavailable, audioUnavailable };
 }

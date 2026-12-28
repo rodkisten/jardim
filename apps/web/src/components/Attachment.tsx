@@ -2,6 +2,7 @@ import { reportDuration } from "../app/observability/performance";
 import { useNearViewport } from "../hooks/useNearViewport";
 import { VideoPlayer } from "./VideoPlayer";
 import { VoicePlayer } from "./VoicePlayer";
+import { AudioTargetContext } from "./audio-target-context";
 import { ImageOcrPanel } from "./ImageOcrPanel";
 import { ImageViewer } from "./ImageViewer";
 import { createContext, useContext, useCallback, useEffect, useState } from "react";
@@ -41,6 +42,8 @@ function decodeHeaderFilename(
 export function Attachment({ id, audioOnly = false }: { id: string; audioOnly?: boolean }) {
   const hideAudio = useContext(HideInlineAudio);
   const { ref, ready } = useNearViewport<HTMLDivElement>("320px");
+  const target = useContext(AudioTargetContext);
+  const shouldLoad = ready || target.audioId === id;
   const [media, setMedia] = useState<Media | null>(null);
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -49,7 +52,7 @@ export function Attachment({ id, audioOnly = false }: { id: string; audioOnly?: 
   const cached = dimensions?.id === id ? dimensions : undefined;
 
   useEffect(() => {
-    if (!ready) return;
+    if (!shouldLoad) return;
     const started = performance.now();
     let reported = false;
     const finish = (failed = false) => {
@@ -177,7 +180,7 @@ export function Attachment({ id, audioOnly = false }: { id: string; audioOnly?: 
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (originalUrl) URL.revokeObjectURL(originalUrl);
     };
-  }, [id, attempt, ready]);
+  }, [id, attempt, shouldLoad]);
 
   const handleDimensions = useCallback(
     (width: number, height: number) => {
