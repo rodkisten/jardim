@@ -1,6 +1,6 @@
 import { getCelestialOpacity, type WeatherModel } from "./WeatherSceneModel";
 
-function WeatherDefinitions({
+function renderWeatherDefinitions({
   gradientId,
   moonMaskId,
 }: {
@@ -45,7 +45,7 @@ function WeatherDefinitions({
   );
 }
 
-function WeatherMoon({ moonMaskId }: { moonMaskId: string }) {
+function renderWeatherMoon({ moonMaskId }: { moonMaskId: string }) {
   return (
     <>
       <circle cx="280" cy="80" r="44" className="weather-moon-halo" />
@@ -61,7 +61,7 @@ function WeatherMoon({ moonMaskId }: { moonMaskId: string }) {
   );
 }
 
-function WeatherSun({
+function renderWeatherSun({
   gradientId,
   lowSun,
 }: {
@@ -85,7 +85,7 @@ function WeatherSun({
   );
 }
 
-function WeatherCelestial({
+function renderWeatherCelestial({
   model,
   gradientId,
   moonMaskId,
@@ -102,16 +102,14 @@ function WeatherCelestial({
 
   return (
     <g className="daylight-depth daylight-depth-sky" opacity={opacity}>
-      {model.period === "night" ? (
-        <WeatherMoon moonMaskId={moonMaskId} />
-      ) : (
-        <WeatherSun gradientId={gradientId} lowSun={lowSun} />
-      )}
+      {model.period === "night"
+        ? renderWeatherMoon({ moonMaskId: moonMaskId })
+        : renderWeatherSun({ gradientId: gradientId, lowSun: lowSun })}
     </g>
   );
 }
 
-function WeatherStars() {
+function renderWeatherStars() {
   return (
     <g className="weather-stars">
       {Array.from({ length: 24 }, (_, index) => (
@@ -130,7 +128,7 @@ function WeatherStars() {
   );
 }
 
-function WeatherClouds() {
+function renderWeatherClouds() {
   return (
     <>
       <g className="weather-cloud-layer weather-cloud-far">
@@ -148,7 +146,7 @@ function WeatherClouds() {
   );
 }
 
-function WeatherGrass() {
+function renderWeatherGrass() {
   return (
     <>
       {Array.from({ length: 9 }, (_, index) => (
@@ -171,7 +169,7 @@ function WeatherGrass() {
   );
 }
 
-function WeatherLandscape() {
+function renderWeatherLandscape() {
   return (
     <>
       <g className="daylight-depth daylight-depth-far">
@@ -194,13 +192,13 @@ function WeatherLandscape() {
           d="M-20 256 Q87 201 173 246 T380 226 V360 H-20Z"
         />
 
-        <WeatherGrass />
+        {renderWeatherGrass()}
       </g>
     </>
   );
 }
 
-function WeatherMist() {
+function renderWeatherMist() {
   return (
     <g className="weather-mist">
       {Array.from({ length: 5 }, (_, index) => (
@@ -220,7 +218,7 @@ function WeatherMist() {
   );
 }
 
-function WeatherHeat() {
+function renderWeatherHeat() {
   return (
     <g className="weather-heat">
       {Array.from({ length: 6 }, (_, index) => (
@@ -239,7 +237,13 @@ function WeatherHeat() {
   );
 }
 
-function WeatherRain({ density, slant }: { density: number; slant: number }) {
+function renderWeatherRain({
+  density,
+  slant,
+}: {
+  density: number;
+  slant: number;
+}) {
   return (
     <g className="weather-precipitation">
       {Array.from({ length: density }, (_, index) => (
@@ -258,7 +262,7 @@ function WeatherRain({ density, slant }: { density: number; slant: number }) {
   );
 }
 
-function WeatherSnow() {
+function renderWeatherSnow() {
   return (
     <g className="weather-snow">
       {Array.from({ length: 38 }, (_, index) => (
@@ -278,7 +282,7 @@ function WeatherSnow() {
   );
 }
 
-function WeatherLightning() {
+function renderWeatherLightning() {
   return (
     <g className="weather-lightning">
       <path
@@ -289,7 +293,7 @@ function WeatherLightning() {
   );
 }
 
-function WeatherAtmosphere({ model }: { model: WeatherModel }) {
+function renderWeatherAtmosphere({ model }: { model: WeatherModel }) {
   const showMist = model.condition === "fog" || model.humidityOpacity > 0.04;
 
   const showHeat =
@@ -299,17 +303,19 @@ function WeatherAtmosphere({ model }: { model: WeatherModel }) {
 
   return (
     <>
-      {showMist && <WeatherMist />}
+      {showMist && renderWeatherMist()}
 
-      {showHeat && <WeatherHeat />}
+      {showHeat && renderWeatherHeat()}
 
-      {model.rainDensity > 0 && (
-        <WeatherRain density={model.rainDensity} slant={model.rainSlant} />
-      )}
+      {model.rainDensity > 0 &&
+        renderWeatherRain({
+          density: model.rainDensity,
+          slant: model.rainSlant,
+        })}
 
-      {model.condition === "snow" && <WeatherSnow />}
+      {model.condition === "snow" && renderWeatherSnow()}
 
-      {model.condition === "storm" && <WeatherLightning />}
+      {model.condition === "storm" && renderWeatherLightning()}
     </>
   );
 }
@@ -333,21 +339,24 @@ export function WeatherArtwork({
       preserveAspectRatio="xMidYMid slice"
       focusable="false"
     >
-      <WeatherDefinitions gradientId={gradientId} moonMaskId={moonMaskId} />
+      {renderWeatherDefinitions({
+        gradientId: gradientId,
+        moonMaskId: moonMaskId,
+      })}
 
-      {showStars && <WeatherStars />}
+      {showStars && renderWeatherStars()}
 
-      <WeatherCelestial
-        model={model}
-        gradientId={gradientId}
-        moonMaskId={moonMaskId}
-      />
+      {renderWeatherCelestial({
+        model: model,
+        gradientId: gradientId,
+        moonMaskId: moonMaskId,
+      })}
 
-      <WeatherClouds />
+      {renderWeatherClouds()}
 
-      <WeatherLandscape />
+      {renderWeatherLandscape()}
 
-      <WeatherAtmosphere model={model} />
+      {renderWeatherAtmosphere({ model: model })}
     </svg>
   );
 }

@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { CloudRain, Droplets, Umbrella, Wind } from "lucide-react";
 import {
   CONDITION_LABELS,
@@ -7,7 +8,7 @@ import {
   type WeatherModel,
 } from "./WeatherSceneModel";
 
-function WeatherConditionIndicator({ model }: { model: WeatherModel }) {
+function renderWeatherConditionIndicator({ model }: { model: WeatherModel }) {
   const ConditionIcon = getWeatherConditionIcon(
     model.code,
     model.period === "night" ? 0 : 1,
@@ -15,14 +16,17 @@ function WeatherConditionIndicator({ model }: { model: WeatherModel }) {
 
   return (
     <span className="weather-indicator weather-condition-indicator">
-      <ConditionIcon className="size-4" aria-hidden="true" />
+      {createElement(ConditionIcon, {
+        className: "size-4",
+        "aria-hidden": true,
+      })}
 
       {CONDITION_LABELS[model.condition]}
     </span>
   );
 }
 
-function WeatherThermalIndicator({
+function renderWeatherThermalIndicator({
   temperature,
   apparent = false,
 }: {
@@ -54,7 +58,7 @@ function WeatherThermalIndicator({
   );
 }
 
-function WeatherHumidityIndicator({ humidity }: { humidity: number }) {
+function renderWeatherHumidityIndicator({ humidity }: { humidity: number }) {
   const level = humidity >= 80 ? "high" : humidity < 30 ? "low" : "normal";
 
   return (
@@ -74,7 +78,7 @@ function WeatherHumidityIndicator({ humidity }: { humidity: number }) {
   );
 }
 
-function WeatherRainIndicator({ chance }: { chance: number }) {
+function renderWeatherRainIndicator({ chance }: { chance: number }) {
   return (
     <span
       className="weather-indicator"
@@ -91,7 +95,7 @@ function WeatherRainIndicator({ chance }: { chance: number }) {
   );
 }
 
-function WeatherWindIndicator({
+function renderWeatherWindIndicator({
   wind,
   gusts,
 }: {
@@ -117,7 +121,7 @@ function WeatherWindIndicator({
   );
 }
 
-function WeatherPrecipitationIndicator({
+function renderWeatherPrecipitationIndicator({
   precipitation,
 }: {
   precipitation: number;
@@ -149,31 +153,33 @@ export function WeatherIndicators({ model }: { model: WeatherModel }) {
       role="group"
       aria-label="Condições meteorológicas"
     >
-      <WeatherConditionIndicator model={model} />
+      {renderWeatherConditionIndicator({ model: model })}
 
-      {model.temperature !== undefined && (
-        <WeatherThermalIndicator temperature={model.temperature} />
-      )}
+      {model.temperature !== undefined &&
+        renderWeatherThermalIndicator({ temperature: model.temperature })}
 
-      {model.apparent !== undefined && (
-        <WeatherThermalIndicator temperature={model.apparent} apparent />
-      )}
+      {model.apparent !== undefined &&
+        renderWeatherThermalIndicator({
+          temperature: model.apparent,
+          apparent: true,
+        })}
 
-      {model.humidity !== undefined && (
-        <WeatherHumidityIndicator humidity={model.humidity} />
-      )}
+      {model.humidity !== undefined &&
+        renderWeatherHumidityIndicator({ humidity: model.humidity })}
 
-      {model.rainChance !== undefined && (
-        <WeatherRainIndicator chance={model.rainChance} />
-      )}
+      {model.rainChance !== undefined &&
+        renderWeatherRainIndicator({ chance: model.rainChance })}
 
-      {model.precipitation !== undefined && (
-        <WeatherPrecipitationIndicator precipitation={model.precipitation} />
-      )}
+      {model.precipitation !== undefined &&
+        renderWeatherPrecipitationIndicator({
+          precipitation: model.precipitation,
+        })}
 
-      {model.wind !== undefined && (
-        <WeatherWindIndicator wind={model.wind} gusts={model.windGusts} />
-      )}
+      {model.wind !== undefined &&
+        renderWeatherWindIndicator({
+          wind: model.wind,
+          gusts: model.windGusts,
+        })}
     </div>
   );
 }

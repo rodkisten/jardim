@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import type { z } from "@rodkisten/jardim-contracts";
 import { Droplets, Umbrella, Wind, type LucideIcon } from "lucide-react";
 import { condition, type Forecast } from "../utils/weather";
@@ -9,7 +10,7 @@ type WeatherForecast = z.infer<typeof Forecast>;
 export const weatherGlassSurface =
   "border-0 bg-[#0c1418]/65 bg-[image:radial-gradient(ellipse_at_92%_0%,rgba(255,255,255,.12),transparent_58%)] shadow-[0_4px_12px_rgba(0,0,0,.12),inset_0_1px_1px_rgba(255,255,255,.12),inset_0_-1px_2px_rgba(255,255,255,.035)] supports-backdrop-filter:bg-[#0c1418]/30 supports-backdrop-filter:backdrop-blur-[12px] supports-backdrop-filter:backdrop-saturate-[1.8]";
 
-function WeatherTemperature({ value }: { value: number }) {
+function renderWeatherTemperature({ value }: { value: number }) {
   const thermal = getThermalAppearance(value);
   return (
     <p
@@ -23,7 +24,7 @@ function WeatherTemperature({ value }: { value: number }) {
   );
 }
 
-function ApparentTemperature({ value }: { value: number }) {
+function renderApparentTemperature({ value }: { value: number }) {
   const thermal = getThermalAppearance(value);
   const Icon = thermal.icon;
   return (
@@ -31,14 +32,17 @@ function ApparentTemperature({ value }: { value: number }) {
       className="inline-flex items-center gap-1 font-medium"
       style={{ color: thermal.color }}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {createElement(Icon, {
+        className: "size-3.5 shrink-0",
+        "aria-hidden": true,
+      })}
       Sensação {Math.round(value)}°
       <span className="sr-only"> Celsius, {thermal.label}</span>
     </span>
   );
 }
 
-function WeatherRange({ forecast }: { forecast: WeatherForecast }) {
+function renderWeatherRange({ forecast }: { forecast: WeatherForecast }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <span className="text-sky-200">
@@ -51,14 +55,15 @@ function WeatherRange({ forecast }: { forecast: WeatherForecast }) {
         <span className="sr-only">Máxima: </span>
         {Math.round(forecast.maximum)}°
       </span>
-      {forecast.current && (
-        <ApparentTemperature value={forecast.current.apparent_temperature} />
-      )}
+      {forecast.current &&
+        renderApparentTemperature({
+          value: forecast.current.apparent_temperature,
+        })}
     </div>
   );
 }
 
-function WeatherMetric({
+function renderWeatherMetric({
   icon: Icon,
   label,
   value,
@@ -77,14 +82,17 @@ function WeatherMetric({
         tone
       }
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {createElement(Icon, {
+        className: "size-3.5 shrink-0",
+        "aria-hidden": true,
+      })}
       <span className="sr-only">{label}: </span>
       {value}
     </span>
   );
 }
 
-function WeatherMetrics({ forecast }: { forecast: WeatherForecast }) {
+function renderWeatherMetrics({ forecast }: { forecast: WeatherForecast }) {
   const humidity = forecast.current?.relative_humidity_2m;
   const wind = forecast.current?.wind_speed_10m;
   const chance = forecast.rainChance;
@@ -96,35 +104,32 @@ function WeatherMetrics({ forecast }: { forecast: WeatherForecast }) {
       role="group"
       aria-label="Condições meteorológicas"
     >
-      {humidity != null && (
-        <WeatherMetric
-          icon={Droplets}
-          label="Umidade relativa"
-          value={Math.round(humidity) + "%"}
-          tone="text-teal-100"
-        />
-      )}
-      {wind != null && (
-        <WeatherMetric
-          icon={Wind}
-          label="Velocidade do vento"
-          value={Math.round(wind) + " km/h"}
-          tone="text-blue-100"
-        />
-      )}
-      {chance != null && (
-        <WeatherMetric
-          icon={Umbrella}
-          label="Probabilidade máxima de precipitação hoje"
-          value={Math.round(chance) + "%"}
-          tone="text-sky-100"
-        />
-      )}
+      {humidity != null &&
+        renderWeatherMetric({
+          icon: Droplets,
+          label: "Umidade relativa",
+          value: Math.round(humidity) + "%",
+          tone: "text-teal-100",
+        })}
+      {wind != null &&
+        renderWeatherMetric({
+          icon: Wind,
+          label: "Velocidade do vento",
+          value: Math.round(wind) + " km/h",
+          tone: "text-blue-100",
+        })}
+      {chance != null &&
+        renderWeatherMetric({
+          icon: Umbrella,
+          label: "Probabilidade máxima de precipitação hoje",
+          value: Math.round(chance) + "%",
+          tone: "text-sky-100",
+        })}
     </div>
   );
 }
 
-function WeatherHour({
+function renderWeatherHour({
   hour,
 }: {
   hour: ReturnType<typeof getHourlyWeather>[number];
@@ -136,6 +141,7 @@ function WeatherHour({
 
   return (
     <li
+      key={hour.time}
       className={
         weatherGlassSurface +
         " flex min-w-0 flex-col items-center gap-1 rounded-[20px] px-0.5 py-2.5 text-center"
@@ -147,7 +153,10 @@ function WeatherHour({
       >
         {hour.time.slice(11, 16).replace(":", "h")}
       </time>
-      <Icon className="size-4 shrink-0 text-amber-100" aria-hidden="true" />
+      {createElement(Icon, {
+        className: "size-4 shrink-0 text-amber-100",
+        "aria-hidden": true,
+      })}
       <span className="sr-only">{description}</span>
       <span
         className="text-sm font-bold tabular-nums sm:text-base"
@@ -171,7 +180,7 @@ function WeatherHour({
   );
 }
 
-function WeatherHourly({ forecast }: { forecast: WeatherForecast }) {
+function renderWeatherHourly({ forecast }: { forecast: WeatherForecast }) {
   const hours = getHourlyWeather(forecast);
   if (hours.length === 0) return null;
   return (
@@ -179,9 +188,7 @@ function WeatherHourly({ forecast }: { forecast: WeatherForecast }) {
       className="mt-3 grid grid-cols-5 gap-1 sm:gap-1.5"
       aria-label="Previsão horária"
     >
-      {hours.map((hour) => (
-        <WeatherHour key={hour.time} hour={hour} />
-      ))}
+      {hours.map((hour) => renderWeatherHour({ hour }))}
     </ul>
   );
 }
@@ -199,17 +206,20 @@ export function WeatherDetails({
   return (
     <>
       {current ? (
-        <WeatherTemperature value={current.temperature_2m} />
+        renderWeatherTemperature({ value: current.temperature_2m })
       ) : (
         <p className="text-xs opacity-80">Temperatura atual indisponível</p>
       )}
       <p className="flex items-center gap-2 text-sm font-medium">
-        <Icon className="size-4 shrink-0 text-amber-100" aria-hidden="true" />
+        {createElement(Icon, {
+          className: "size-4 shrink-0 text-amber-100",
+          "aria-hidden": true,
+        })}
         {condition(code)}
       </p>
-      <WeatherRange forecast={forecast} />
-      <WeatherMetrics forecast={forecast} />
-      <WeatherHourly forecast={forecast} />
+      {renderWeatherRange({ forecast: forecast })}
+      {renderWeatherMetrics({ forecast: forecast })}
+      {renderWeatherHourly({ forecast: forecast })}
       <p className="text-[10px] opacity-80">
         {forecast.date === day
           ? "Open-Meteo"

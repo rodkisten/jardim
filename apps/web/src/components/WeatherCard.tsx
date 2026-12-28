@@ -1,18 +1,13 @@
 import type { ReactNode } from "react";
 import { WeatherScene } from "./WeatherScene";
-import { WeatherDetails, weatherGlassSurface } from "./WeatherDetails";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "./ui/dropdown-menu";
+import { WeatherDetails } from "./WeatherDetails";
+import { WeatherMenu } from "./WeatherCardMenu";
+import { WeatherCityPicker } from "./WeatherCityPicker";
 import { Squircle } from "./ui/squircle";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { z } from "@rodkisten/jardim-contracts";
-import { Button, Input } from "@rodkisten/girassol/react";
-import { Ellipsis, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import {
   City,
   Cities,
@@ -136,8 +131,18 @@ function useWeatherSave(
 ) {
   const [message, setMessage] = useState("");
   const memories = useMemories();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const day = localDay(
-    new Date(),
+    now,
     value?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
   const recorded = memories.memories.some(
@@ -174,93 +179,7 @@ function useWeatherSave(
   return { day, recorded, save, message };
 }
 
-function WeatherMenu({
-  refreshDisabled,
-  saveDisabled,
-  onRefresh,
-  onSave,
-  onChoose,
-}: {
-  refreshDisabled: boolean;
-  saveDisabled: boolean;
-  onRefresh: () => void;
-  onSave: () => void;
-  onChoose: () => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="Opções do clima"
-          className={
-            weatherGlassSurface +
-            " flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
-          }
-        >
-          <Ellipsis className="size-4" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={refreshDisabled} onSelect={onRefresh}>
-          Atualizar clima
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={saveDisabled} onSelect={onSave}>
-          Guardar previsão
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onChoose}>Trocar cidade</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function WeatherCityPicker({
-  state,
-  onClose,
-}: {
-  state: ReturnType<typeof useWeatherCity>;
-  onClose: () => void;
-}) {
-  const { q, setQ, search, choose } = state;
-  return (
-    <div className="rounded-xl bg-black/30 p-3">
-      <button type="button" className="text-xs" onClick={onClose}>
-        Fechar
-      </button>
-      <form
-        className="mt-2 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          search.mutate();
-        }}
-      >
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          minLength={2}
-          maxLength={80}
-          required
-          aria-label="Buscar cidade"
-          placeholder="Buscar cidade"
-        />
-        <Button disabled={search.isPending}>Buscar</Button>
-      </form>
-      {search.data?.cities.map((place) => (
-        <Button
-          key={place.latitude + ":" + place.longitude}
-          variant="ghost"
-          disabled={choose.isPending}
-          onClick={() => {
-            choose.mutate(place);
-            onClose();
-          }}
-        >
-          {place.label}
-        </Button>
-      ))}
-    </div>
-  );
-}
+export type WeatherCityState = ReturnType<typeof useWeatherCity>;
 
 export function WeatherCard({ heading }: { heading?: ReactNode }) {
   const cityState = useWeatherCity();
