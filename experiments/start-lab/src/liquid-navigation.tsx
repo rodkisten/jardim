@@ -6,8 +6,11 @@ import { House, LibraryBig, AudioLines, Ellipsis } from "lucide-react"
 import { sections } from "./navigation"
 import { navigationCapacity } from "./navigation-capacity"
 const icons = { "/": House, "/alexandria": LibraryBig, "/studio": AudioLines }
+
+
 const glass =
-  "border border-white/15 bg-card/75 shadow-[inset_0_1px_1px_rgba(255,255,255,.12),0_12px_36px_rgba(0,0,0,.28)] backdrop-blur-2xl backdrop-saturate-150"
+  "border-width[0.5px] border-white/05 bg-card/75 shadow-[inset_0_1px_1px_rgba(255,255,255,.12),0_12px_36px_rgba(0,0,0,.28)] backdrop-blur-2xl backdrop-saturate-150"
+
 const item =
   "relative flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full text-muted-foreground transition-[background,color,transform] duration-200 active:scale-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring"
 export function LiquidNavigation() {
