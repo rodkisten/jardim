@@ -1,27 +1,282 @@
-/* ──────────────────────────────────────────
-   DAYLIGHT · LIQUID GLASS ULTRA CLEAR
-   ────────────────────────────────────────── */
+
+/* ==================================================
+   JARDIM · DAYLIGHT
+   Liquid Glass Ultra Clear
+   ================================================== */
+
+/* --------------------------------------------------
+   01 · DESIGN TOKENS
+   -------------------------------------------------- */
 
 .daylight-hero {
   --glass-tint: 11%;
   --glass-blur: 12px;
   --glass-saturation: 1.8;
   --glass-specular: 0.06;
-  --glass-radius: 32px;
+  --glass-border: rgb(255 255 255 / 0.19);
+
+  --glass-spring: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --glass-press: cubic-bezier(0.2, 0.8, 0.4, 1);
 
   position: relative;
   isolation: isolate;
   overflow: hidden;
-
   color: #fff;
-  border-radius: var(--glass-radius);
-  border: 1px solid rgb(255 255 255 / 0.19);
+  background: #263b42;
+}
 
-  background: color-mix(
-    in srgb,
-    var(--background, #0f121a) var(--glass-tint),
-    transparent
+/* --------------------------------------------------
+   02 · ATMOSPHERIC SCENE
+   -------------------------------------------------- */
+
+.daylight-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background: linear-gradient(
+    #315e83,
+    #8caaa9
   );
+}
+
+.daylight-scene[data-scene="sunrise"] {
+  background: linear-gradient(
+    #465778,
+    #d49b83
+  );
+}
+
+.daylight-scene[data-scene="sunset"] {
+  background: linear-gradient(
+    #40334e,
+    #b67861
+  );
+}
+
+.daylight-scene[data-scene="night"] {
+  background: linear-gradient(
+    #11152c,
+    #343a58
+  );
+}
+
+.daylight-scene[data-scene="rain"] {
+  background: linear-gradient(
+    #263644,
+    #50636b
+  );
+}
+
+.daylight-scene[data-scene="cloudy"] {
+  background: linear-gradient(
+    #405b70,
+    #879ba0
+  );
+}
+
+.daylight-scene[data-scene="fog"] {
+  background: linear-gradient(
+    #46595e,
+    #9daaa4
+  );
+}
+
+.daylight-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --------------------------------------------------
+   03 · SCENE CONTRAST
+
+   No backdrop-filter on the hero.
+   Preserve the original landscape.
+   -------------------------------------------------- */
+
+.daylight-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.38),
+      transparent
+    ),
+    linear-gradient(
+      0deg,
+      rgb(0 0 0 / 0.3),
+      transparent
+    );
+}
+
+/* --------------------------------------------------
+   04 · CELESTIAL ELEMENTS
+   -------------------------------------------------- */
+
+.daylight-orb {
+  fill: #fff0b6;
+
+  filter: drop-shadow(
+    0 0 22px #ffe3a5
+  );
+}
+
+[data-scene="night"] .daylight-orb {
+  fill: #e2e1d0;
+
+  filter: drop-shadow(
+    0 0 18px rgb(226 225 208 / 0.4)
+  );
+}
+
+[data-scene="rain"] .daylight-orb {
+  opacity: 0;
+}
+
+[data-scene="cloudy"] .daylight-orb,
+[data-scene="fog"] .daylight-orb {
+  opacity: 0.3;
+}
+
+.daylight-clouds {
+  animation:
+    daylight-drift
+    24s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-star {
+  fill: white;
+
+  animation:
+    daylight-twinkle
+    4s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-rain {
+  stroke: #c5dce9;
+  opacity: 0.32;
+
+  animation:
+    daylight-fall
+    1.2s
+    linear
+    infinite;
+}
+
+/* --------------------------------------------------
+   05 · ATMOSPHERIC DEPTH & PARALLAX
+   -------------------------------------------------- */
+
+.daylight-depth {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.daylight-depth-sky {
+  animation:
+    daylight-breathe
+    32s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-depth-far {
+  animation:
+    daylight-far
+    18s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-depth-mid {
+  animation:
+    daylight-mid
+    14s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-depth-near {
+  animation:
+    daylight-near
+    10s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+.daylight-grass {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+
+  animation:
+    daylight-sway
+    6s
+    ease-in-out
+    infinite
+    alternate;
+}
+
+/* --------------------------------------------------
+   06 · TYPOGRAPHY
+   -------------------------------------------------- */
+
+.daylight-degrees {
+  font-size: clamp(3rem, 12vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.daylight-hero .jardim-editorial {
+  font-family: "Fraunces", serif;
+}
+
+/* --------------------------------------------------
+   07 · LIQUID GLASS OPTICAL MATERIAL
+
+   Applied only to floating markers and controls.
+   -------------------------------------------------- */
+
+.daylight-glass,
+.daylight-marker,
+.daylight-glass-button {
+  position: relative;
+  isolation: isolate;
+
+  border: 1px solid var(--glass-border);
+
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      rgb(255 255 255 / 0.0132),
+      transparent 48%
+    ),
+    color-mix(
+      in srgb,
+      var(--background, #0f121a)
+        var(--glass-tint),
+      transparent
+    );
 
   -webkit-backdrop-filter:
     blur(var(--glass-blur))
@@ -39,20 +294,23 @@
     inset 0 0 9px rgb(255 255 255 / 0.0096);
 }
 
-/* ──────────────────────────────────────────
-   SPECULAR RIM
-   ────────────────────────────────────────── */
+/* --------------------------------------------------
+   08 · SPECULAR RIM
 
-.daylight-hero::before {
+   Directional optical reflections.
+   -------------------------------------------------- */
+
+.daylight-glass::before,
+.daylight-marker::before,
+.daylight-glass-button::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
 
   border-radius: inherit;
   padding: 1.5px;
-  pointer-events: none;
 
+  pointer-events: none;
   opacity: var(--glass-specular);
 
   background: conic-gradient(
@@ -77,197 +335,186 @@
     linear-gradient(#fff 0 0);
 
   mask-composite: exclude;
+
+  transition: opacity 320ms ease;
 }
 
-/* ──────────────────────────────────────────
-   OPTICAL TRANSMISSION
-   ────────────────────────────────────────── */
+/* --------------------------------------------------
+   09 · HOURLY FORECAST
+   -------------------------------------------------- */
 
-.daylight-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.daylight-hourly {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 
-  border-radius: inherit;
-  pointer-events: none;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
 
-  background:
-    radial-gradient(
-      ellipse at 12% 0%,
-      rgb(255 255 255 / 0.0132),
-      transparent 48%
-    ),
-    linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.38),
-      transparent
-    ),
-    linear-gradient(
-      0deg,
-      rgb(0 0 0 / 0.3),
-      transparent
-    ),
-    color-mix(
-      in srgb,
-      var(--background, #0f121a) var(--glass-tint),
-      transparent
-    );
+  border: 0;
+  background: transparent;
 
-  -webkit-backdrop-filter:
-    blur(var(--glass-blur))
-    saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 
-  backdrop-filter:
-    blur(var(--glass-blur))
-    saturate(var(--glass-saturation));
+  box-shadow: none;
+}
+
+.daylight-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  gap: 8px;
+  padding: 12px 4px;
+
+  border-radius: 22px;
+
+  color: inherit;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.daylight-marker-time {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  color: rgb(255 255 255 / 0.78);
+}
+
+.daylight-marker-temperature {
+  font-size: clamp(1rem, 4vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+
+  color: #fff;
+}
+
+.daylight-marker-probability {
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+
+  color: rgb(255 255 255 / 0.72);
+}
+
+.daylight-marker[data-current="true"] {
+  --glass-tint: 20%;
+  --glass-specular: 0.24;
+  --glass-border: rgb(255 255 255 / 0.28);
+}
+
+/* --------------------------------------------------
+   10 · FLOATING GLASS CONTROLS
+   -------------------------------------------------- */
+
+.daylight-glass-button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  border-radius: 50%;
+  color: inherit;
+
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+
+  -webkit-tap-highlight-color: transparent;
+
+  transition:
+    transform 480ms var(--glass-spring),
+    border-color 240ms ease,
+    box-shadow 320ms ease;
+}
+
+.daylight-glass-button svg {
+  width: 20px;
+  height: 20px;
+
+  transition:
+    transform 420ms var(--glass-spring);
+}
+
+/* --------------------------------------------------
+   11 · LIQUID PRESS
+
+   Asymmetric compression and elastic release.
+   Only interactive elements receive press effects.
+   -------------------------------------------------- */
+
+.daylight-glass-button:active,
+button.daylight-marker:active,
+a.daylight-marker:active {
+  transform:
+    translateY(1px)
+    scale(0.87, 0.93);
+
+  transition:
+    transform 100ms var(--glass-press);
 
   box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.06),
-    inset 0 -1px 2px rgb(255 255 255 / 0.03);
+    0 1px 3px #0002,
+    0 4px 12px #0002,
+    inset 0 1px 2px rgb(255 255 255 / 0.16),
+    inset 0 -1px 2px rgb(255 255 255 / 0.08);
 }
 
-/* ──────────────────────────────────────────
-   ATMOSPHERIC SCENES
-   ────────────────────────────────────────── */
-
-.daylight-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-
-  background: linear-gradient(#315e83, #8caaa9);
+.daylight-glass-button:active::before,
+button.daylight-marker:active::before,
+a.daylight-marker:active::before {
+  opacity: 0.4;
 }
 
-.daylight-scene[data-scene="sunrise"] {
-  background: linear-gradient(#465778, #d49b83);
+.daylight-glass-button:active svg {
+  transform: scale(0.94);
 }
 
-.daylight-scene[data-scene="sunset"] {
-  background: linear-gradient(#40334e, #b67861);
+button.daylight-marker,
+a.daylight-marker {
+  cursor: pointer;
+  touch-action: manipulation;
+
+  transition:
+    transform 480ms var(--glass-spring),
+    box-shadow 320ms ease,
+    border-color 240ms ease;
 }
 
-.daylight-scene[data-scene="night"] {
-  background: linear-gradient(#11152c, #343a58);
+/* --------------------------------------------------
+   12 · HOVER & FOCUS
+   -------------------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .daylight-glass-button:hover,
+  button.daylight-marker:hover,
+  a.daylight-marker:hover {
+    --glass-specular: 0.22;
+    --glass-border: rgb(255 255 255 / 0.3);
+
+    transform: translateY(-1px);
+  }
 }
 
-.daylight-scene[data-scene="rain"] {
-  background: linear-gradient(#263644, #50636b);
+.daylight-glass-button:focus-visible,
+.daylight-marker:focus-visible,
+.daylight-glass:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 3px;
 }
 
-.daylight-scene[data-scene="cloudy"] {
-  background: linear-gradient(#405b70, #879ba0);
-}
-
-.daylight-scene[data-scene="fog"] {
-  background: linear-gradient(#46595e, #9daaa4);
-}
-
-.daylight-scene svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ──────────────────────────────────────────
-   CELESTIAL ELEMENTS
-   ────────────────────────────────────────── */
-
-.daylight-orb {
-  fill: #fff0b6;
-  filter: drop-shadow(0 0 22px #ffe3a5);
-}
-
-[data-scene="night"] .daylight-orb {
-  fill: #e2e1d0;
-  filter: drop-shadow(0 0 18px #e2e1d066);
-}
-
-[data-scene="rain"] .daylight-orb {
-  opacity: 0;
-}
-
-[data-scene="cloudy"] .daylight-orb,
-[data-scene="fog"] .daylight-orb {
-  opacity: 0.3;
-}
-
-.daylight-clouds {
-  animation: daylight-drift 24s ease-in-out
-    infinite alternate;
-}
-
-.daylight-star {
-  fill: white;
-  animation: daylight-twinkle 4s ease-in-out
-    infinite alternate;
-}
-
-.daylight-rain {
-  stroke: #c5dce9;
-  opacity: 0.32;
-  animation: daylight-fall 1.2s linear infinite;
-}
-
-/* ──────────────────────────────────────────
-   ATMOSPHERIC DEPTH
-   ────────────────────────────────────────── */
-
-.daylight-depth {
-  transform-box: view-box;
-  transform-origin: center;
-}
-
-.daylight-depth-sky {
-  animation: daylight-breathe 32s ease-in-out
-    infinite alternate;
-}
-
-.daylight-depth-far {
-  animation: daylight-far 18s ease-in-out
-    infinite alternate;
-}
-
-.daylight-depth-mid {
-  animation: daylight-mid 14s ease-in-out
-    infinite alternate;
-}
-
-.daylight-depth-near {
-  animation: daylight-near 10s ease-in-out
-    infinite alternate;
-}
-
-.daylight-grass {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-
-  animation: daylight-sway 6s ease-in-out
-    infinite alternate;
-}
-
-/* ──────────────────────────────────────────
-   TYPOGRAPHY
-   ────────────────────────────────────────── */
-
-.daylight-degrees {
-  font-size: clamp(3rem, 12vw, 5rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.055em;
-}
-
-.daylight-hero .jardim-editorial {
-  font-family: "Fraunces", serif;
-}
-
-/* ──────────────────────────────────────────
-   ANIMATION ENGINE
-   ────────────────────────────────────────── */
+/* --------------------------------------------------
+   13 · ATMOSPHERIC ANIMATION ENGINE
+   -------------------------------------------------- */
 
 @keyframes daylight-drift {
   to {
@@ -303,31 +550,43 @@
 
 @keyframes daylight-far {
   from {
-    transform: translateX(-2px) scale(1.08);
+    transform:
+      translateX(-2px)
+      scale(1.08);
   }
 
   to {
-    transform: translateX(2px) scale(1.08);
+    transform:
+      translateX(2px)
+      scale(1.08);
   }
 }
 
 @keyframes daylight-mid {
   from {
-    transform: translateX(-4px) scale(1.08);
+    transform:
+      translateX(-4px)
+      scale(1.08);
   }
 
   to {
-    transform: translateX(4px) scale(1.08);
+    transform:
+      translateX(4px)
+      scale(1.08);
   }
 }
 
 @keyframes daylight-near {
   from {
-    transform: translateX(-7px) scale(1.08);
+    transform:
+      translateX(-7px)
+      scale(1.08);
   }
 
   to {
-    transform: translateX(7px) scale(1.08);
+    transform:
+      translateX(7px)
+      scale(1.08);
   }
 }
 
@@ -341,34 +600,68 @@
   }
 }
 
-/* ──────────────────────────────────────────
-   ACCESSIBILITY & FALLBACK
-   ────────────────────────────────────────── */
+/* --------------------------------------------------
+   14 · COMPACT MOBILE LAYOUT
+   -------------------------------------------------- */
+
+@media (max-width: 380px) {
+  .daylight-hourly {
+    gap: 4px;
+  }
+
+  .daylight-marker {
+    gap: 6px;
+    padding: 10px 2px;
+    border-radius: 18px;
+  }
+
+  .daylight-marker-time,
+  .daylight-marker-probability {
+    font-size: 0.6875rem;
+  }
+}
+
+/* --------------------------------------------------
+   15 · PROGRESSIVE ENHANCEMENT
+   -------------------------------------------------- */
 
 @supports not (
   (backdrop-filter: blur(1px)) or
   (-webkit-backdrop-filter: blur(1px))
 ) {
-  .daylight-hero {
-    background: #263b42;
-  }
-
-  .daylight-hero::after {
-    background: linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.48),
-      rgb(0 0 0 / 0.12)
-    );
+  .daylight-glass,
+  .daylight-marker,
+  .daylight-glass-button {
+    background: rgb(15 18 26 / 0.72);
   }
 }
 
+/* --------------------------------------------------
+   16 · ACCESSIBILITY
+   -------------------------------------------------- */
+
 @media (prefers-contrast: more) {
-  .daylight-hero {
+  .daylight-glass,
+  .daylight-marker,
+  .daylight-glass-button {
+    background: rgb(15 18 26 / 0.85);
     border-color: rgb(255 255 255 / 0.45);
   }
 
-  .daylight-hero::after {
-    background: rgb(0 0 0 / 0.55);
+  .daylight-marker-time,
+  .daylight-marker-probability {
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .daylight-glass,
+  .daylight-marker,
+  .daylight-glass-button {
+    background: rgb(15 18 26 / 0.95);
+
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -379,5 +672,25 @@
     animation: none !important;
     translate: none;
     rotate: none;
+  }
+
+  .daylight-glass,
+  .daylight-marker,
+  .daylight-glass-button,
+  .daylight-glass-button svg,
+  .daylight-glass::before,
+  .daylight-marker::before,
+  .daylight-glass-button::before {
+    transition: none;
+  }
+
+  .daylight-glass-button:hover,
+  .daylight-glass-button:active,
+  .daylight-glass-button:active svg,
+  button.daylight-marker:hover,
+  button.daylight-marker:active,
+  a.daylight-marker:hover,
+  a.daylight-marker:active {
+    transform: none;
   }
 }
