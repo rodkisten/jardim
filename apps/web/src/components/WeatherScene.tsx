@@ -7,6 +7,7 @@ import {
   CloudLightning,
   CloudRain,
   CloudSnow,
+  CloudSun,
   Droplets,
   Flame,
   MoonStar,
@@ -15,6 +16,7 @@ import {
   Thermometer,
   ThermometerSnowflake,
   ThermometerSun,
+  Umbrella,
   Wind,
 } from "lucide-react";
 import { useId, type CSSProperties } from "react";
@@ -22,15 +24,6 @@ import type { Forecast } from "../utils/weather";
 import "./weather-scene.css";
 
 type WeatherForecast = z.infer<typeof Forecast>;
-
-type WeatherCurrent = NonNullable<
-  WeatherForecast["current"]
-> & {
-  relative_humidity_2m?: number;
-  precipitation?: number;
-  wind_speed_10m?: number;
-  cloud_cover?: number;
-};
 
 type WeatherCondition =
   | "clear"
@@ -110,7 +103,7 @@ const THERMAL_LEVELS = {
 
 const CONDITION_ICONS = {
   clear: Sun,
-  "partly-cloudy": Cloud,
+  "partly-cloudy": CloudSun,
   cloudy: Cloud,
   fog: CloudFog,
   drizzle: CloudDrizzle,
@@ -129,6 +122,32 @@ const CONDITION_LABELS = {
   snow: "Neve",
   storm: "Trovoadas",
 } as const;
+
+const CONDITION_CLOUD_OPACITY = {
+  clear: 0.07,
+  "partly-cloudy": 0.28,
+  cloudy: 0.65,
+  fog: 0.42,
+  drizzle: 0.48,
+  rain: 0.62,
+  snow: 0.48,
+  storm: 0.8,
+} as const;
+
+const PRECIPITATION_CONDITIONS =
+  new Set<WeatherCondition>([
+    "rain",
+    "drizzle",
+    "storm",
+  ]);
+
+const OBSCURED_CONDITIONS =
+  new Set<WeatherCondition>([
+    "rain",
+    "drizzle",
+    "storm",
+    "snow",
+  ]);
 
 function clamp(
   value: number,
@@ -160,7 +179,9 @@ export function getThermalAppearance(
 export function getWeatherCondition(
   code: number,
 ): WeatherCondition {
-  if (code >= 95 && code <= 99) return "storm";
+  if (code >= 95 && code <= 99) {
+    return "storm";
+  }
 
   if (
     (code >= 71 && code <= 77) ||
@@ -177,10 +198,21 @@ export function getWeatherCondition(
     return "rain";
   }
 
-  if (code >= 51 && code <= 57) return "drizzle";
-  if (code === 45 || code === 48) return "fog";
-  if (code === 3) return "cloudy";
-  if (code === 1 || code === 2) return "partly-cloudy";
+  if (code >= 51 && code <= 57) {
+    return "drizzle";
+  }
+
+  if (code === 45 || code === 48) {
+    return "fog";
+  }
+
+  if (code === 3) {
+    return "cloudy";
+  }
+
+  if (code === 1 || code === 2) {
+    return "partly-cloudy";
+  }
 
   return "clear";
 }
@@ -202,8 +234,13 @@ function getWeatherPeriod(
     ? Math.abs(Date.parse(forecast.sunset) - time)
     : Number.POSITIVE_INFINITY;
 
-  if (sunsetDistance < 3_600_000) return "sunset";
-  if (sunriseDistance < 2_700_000) return "sunrise";
+  if (sunsetDistance < 3_600_000) {
+    return "sunset";
+  }
+
+  if (sunriseDistance < 2_700_000) {
+    return "sunrise";
+  }
 
   return current.is_day === 0 ? "night" : "day";
 }
@@ -213,21 +250,10 @@ function getCloudOpacity(
   cloudCover?: number,
 ) {
   if (cloudCover !== undefined) {
-    return clamp(cloudCover / 100, 0.04, 0.85);
+    return clamp(cloudCover / 100, 0, 0.85);
   }
 
-  const opacity = {
-    clear: 0.07,
-    "partly-cloudy": 0.28,
-    cloudy: 0.65,
-    fog: 0.42,
-    drizzle: 0.48,
-    rain: 0.62,
-    snow: 0.48,
-    storm: 0.8,
-  };
-
-  return opacity[condition];
+  return CONDITION_CLOUD_OPACITY[condition];
 }
 
 function getRainDensity(
@@ -235,11 +261,7 @@ function getRainDensity(
   code: number,
   precipitation?: number,
 ) {
-  if (
-    condition !== "rain" &&
-    condition !== "drizzle" &&
-    condition !== "storm"
-  ) {
+  if (!PRECIPITATION_CONDITIONS.has(condition)) {
     return 0;
   }
 
@@ -252,28 +274,85 @@ function getRainDensity(
   if (condition === "storm") return 64;
   if (condition === "drizzle") return 18;
 
-  if ([65, 67, 82].includes(code)) return 56;
-  if ([63, 81].includes(code)) return 40;
+  if ([65, 67, 82].includes(code)) {
+    return 56;
+  }
+
+  if ([63, 81].includes(code)) {
+    return 40;
+  }
 
   return 26;
+}
+
+function getRainSlant(
+  wind?: number,
+  direction?: number,
+) {
+  if (wind === undefined) return -5;
+
+  const strength = clamp(wind / 3, 1, 22);
+
+  if (direction === undefined) {
+    return -strength;
+  }
+
+  const radians = (direction * Math.PI) / 180;
+
+  return -Math.sin(radians) * strength;
+}
+
+function getHumidityOpacity(humidity?: number) {
+  if (humidity === undefined) return 0;
+
+  return clamp((humidity - 65) / 35, 0, 1) * 0.38;
+}
+
+function getHeatOpacity(apparent?: number) {
+  if (apparent === undefined) return 0;
+
+  return clamp((apparent - 30) / 15, 0, 1);
+}
+
+function getWindDuration(wind?: number) {
+  if (wind === undefined) return 24;
+
+  return clamp(32 - wind * 0.6, 6, 32);
 }
 
 function getWeatherModel(
   forecast?: WeatherForecast,
 ) {
-  const current = forecast?.current as
-    | WeatherCurrent
-    | undefined;
+  const current = forecast?.current;
 
   const code =
     current?.weather_code ?? forecast?.code ?? 0;
 
   const temperature = current?.temperature_2m;
+
   const apparent =
     current?.apparent_temperature ?? temperature;
 
-  const humidity = current?.relative_humidity_2m;
-  const wind = current?.wind_speed_10m;
+  const humidity =
+    current?.relative_humidity_2m ?? undefined;
+
+  const wind =
+    current?.wind_speed_10m ?? undefined;
+
+  const windDirection =
+    current?.wind_direction_10m ?? undefined;
+
+  const windGusts =
+    current?.wind_gusts_10m ?? undefined;
+
+  const precipitation =
+    current?.precipitation ?? undefined;
+
+  const cloudCover =
+    current?.cloud_cover ?? undefined;
+
+  const rainChance =
+    forecast?.rainChance ?? undefined;
 
   const condition = getWeatherCondition(code);
   const period = getWeatherPeriod(forecast);
@@ -283,48 +362,205 @@ function getWeatherModel(
       ? "comfortable"
       : getThermalLevel(apparent);
 
-  const rainDensity = getRainDensity(
-    condition,
-    code,
-    current?.precipitation,
-  );
-
-  const humidityOpacity =
-    humidity === undefined
-      ? 0
-      : clamp((humidity - 65) / 35, 0, 1) * 0.38;
-
-  const heatOpacity =
-    apparent === undefined
-      ? 0
-      : clamp((apparent - 30) / 15, 0, 1);
-
-  const windDuration =
-    wind === undefined
-      ? 24
-      : clamp(32 - wind * 0.6, 6, 32);
-
   return {
     code,
     temperature,
     apparent,
     humidity,
     wind,
+    windDirection,
+    windGusts,
+    precipitation,
+    cloudCover,
+    rainChance,
     condition,
     period,
     thermal,
-    rainDensity,
-    humidityOpacity,
-    heatOpacity,
-    windDuration,
-    cloudOpacity: getCloudOpacity(
+
+    rainDensity: getRainDensity(
       condition,
-      current?.cloud_cover,
+      code,
+      precipitation,
     ),
+
+    rainSlant: getRainSlant(
+      wind,
+      windDirection,
+    ),
+
+    humidityOpacity:
+      getHumidityOpacity(humidity),
+
+    heatOpacity:
+      getHeatOpacity(apparent),
+
+    windDuration:
+      getWindDuration(wind),
+
+    cloudOpacity:
+      getCloudOpacity(condition, cloudCover),
   };
 }
 
-type WeatherModel = ReturnType<typeof getWeatherModel>;
+type WeatherModel = ReturnType<
+  typeof getWeatherModel
+>;
+
+function getSceneStyle(
+  model: WeatherModel,
+): WeatherSceneStyle {
+  return {
+    "--weather-cloud-opacity":
+      model.cloudOpacity,
+
+    "--weather-humidity-opacity":
+      model.humidityOpacity,
+
+    "--weather-rain-opacity":
+      model.condition === "storm" ? 0.65 : 0.42,
+
+    "--weather-wind-duration":
+      `${model.windDuration}s`,
+
+    "--weather-heat-opacity":
+      model.heatOpacity,
+  };
+}
+
+function getCelestialOpacity(
+  model: WeatherModel,
+) {
+  if (OBSCURED_CONDITIONS.has(model.condition)) {
+    return 0;
+  }
+
+  if (
+    model.condition === "cloudy" ||
+    model.condition === "fog"
+  ) {
+    return 0.28;
+  }
+
+  if (model.cloudCover !== undefined) {
+    return clamp(
+      1 - model.cloudCover / 115,
+      0.12,
+      1,
+    );
+  }
+
+  return 1;
+}
+
+function WeatherDefinitions({
+  gradientId,
+  moonMaskId,
+}: {
+  gradientId: string;
+  moonMaskId: string;
+}) {
+  return (
+    <defs>
+      <radialGradient id={gradientId}>
+        <stop
+          offset="0%"
+          stopColor="var(--weather-glow, #ffe1a1)"
+          stopOpacity=".6"
+        />
+
+        <stop
+          offset="45%"
+          stopColor="var(--weather-glow, #ffc879)"
+          stopOpacity=".18"
+        />
+
+        <stop
+          offset="100%"
+          stopColor="var(--weather-glow, #ffc879)"
+          stopOpacity="0"
+        />
+      </radialGradient>
+
+      <mask
+        id={moonMaskId}
+        maskUnits="userSpaceOnUse"
+        x="240"
+        y="40"
+        width="80"
+        height="80"
+      >
+        <rect
+          x="240"
+          y="40"
+          width="80"
+          height="80"
+          fill="white"
+        />
+
+        <circle
+          cx="291"
+          cy="70"
+          r="23"
+          fill="black"
+        />
+      </mask>
+    </defs>
+  );
+}
+
+function WeatherMoon({
+  moonMaskId,
+}: {
+  moonMaskId: string;
+}) {
+  return (
+    <>
+      <circle
+        cx="280"
+        cy="80"
+        r="44"
+        className="weather-moon-halo"
+      />
+
+      <circle
+        cx="280"
+        cy="80"
+        r="25"
+        className="weather-moon"
+        mask={`url(#${moonMaskId})`}
+      />
+    </>
+  );
+}
+
+function WeatherSun({
+  gradientId,
+  lowSun,
+}: {
+  gradientId: string;
+  lowSun: boolean;
+}) {
+  const y = lowSun ? 155 : 80;
+
+  return (
+    <>
+      <circle
+        cx="280"
+        cy={y}
+        r="75"
+        fill={`url(#${gradientId})`}
+        className="weather-solar-halo"
+      />
+
+      <circle
+        cx="280"
+        cy={y}
+        r={lowSun ? 34 : 28}
+        className="daylight-orb"
+      />
+    </>
+  );
+}
 
 function WeatherCelestial({
   model,
@@ -335,21 +571,9 @@ function WeatherCelestial({
   gradientId: string;
   moonMaskId: string;
 }) {
-  const night = model.period === "night";
+  const opacity = getCelestialOpacity(model);
 
-  const obscured =
-    model.condition === "storm" ||
-    model.condition === "rain" ||
-    model.condition === "snow" ||
-    model.condition === "drizzle";
-
-  if (obscured) return null;
-
-  const opacity =
-    model.condition === "cloudy" ||
-    model.condition === "fog"
-      ? 0.28
-      : 1;
+  if (opacity === 0) return null;
 
   const lowSun =
     model.period === "sunrise" ||
@@ -360,40 +584,13 @@ function WeatherCelestial({
       className="daylight-depth daylight-depth-sky"
       opacity={opacity}
     >
-      {night ? (
-        <>
-          <circle
-            cx="280"
-            cy="80"
-            r="44"
-            className="weather-moon-halo"
-          />
-
-          <circle
-            cx="280"
-            cy="80"
-            r="25"
-            className="weather-moon"
-            mask={`url(#${moonMaskId})`}
-          />
-        </>
+      {model.period === "night" ? (
+        <WeatherMoon moonMaskId={moonMaskId} />
       ) : (
-        <>
-          <circle
-            cx="280"
-            cy={lowSun ? 155 : 80}
-            r="75"
-            fill={`url(#${gradientId})`}
-            className="weather-solar-halo"
-          />
-
-          <circle
-            cx="280"
-            cy={lowSun ? 155 : 80}
-            r={lowSun ? 34 : 28}
-            className="daylight-orb"
-          />
-        </>
+        <WeatherSun
+          gradientId={gradientId}
+          lowSun={lowSun}
+        />
       )}
     </g>
   );
@@ -436,6 +633,29 @@ function WeatherClouds() {
   );
 }
 
+function WeatherGrass() {
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, index) => (
+        <g
+          key={index}
+          transform={`translate(${index * 43 - 8} ${260 + (index % 3) * 12})`}
+        >
+          <path
+            className="daylight-grass"
+            style={{
+              animationDelay: `${-(index % 5)}s`,
+            }}
+            d="M0 65 Q-4 24 0 0 M0 32 Q-14 14 -18 17 M0 22 Q12 5 16 8"
+            fill="none"
+            strokeWidth="1.3"
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
 function WeatherLandscape() {
   return (
     <>
@@ -459,22 +679,7 @@ function WeatherLandscape() {
           d="M-20 256 Q87 201 173 246 T380 226 V360 H-20Z"
         />
 
-        {Array.from({ length: 9 }, (_, index) => (
-          <g
-            key={index}
-            transform={`translate(${index * 43 - 8} ${260 + (index % 3) * 12})`}
-          >
-            <path
-              className="daylight-grass"
-              style={{
-                animationDelay: `${-(index % 5)}s`,
-              }}
-              d="M0 65 Q-4 24 0 0 M0 32 Q-14 14 -18 17 M0 22 Q12 5 16 8"
-              fill="none"
-              strokeWidth="1.3"
-            />
-          </g>
-        ))}
+        <WeatherGrass />
       </g>
     </>
   );
@@ -521,8 +726,10 @@ function WeatherHeat() {
 
 function WeatherRain({
   density,
+  slant,
 }: {
   density: number;
+  slant: number;
 }) {
   return (
     <g className="weather-precipitation">
@@ -533,7 +740,7 @@ function WeatherRain({
           style={{
             animationDelay: `${-(index % 13) / 10}s`,
           }}
-          d={`M${(index * 31) % 390 - 15} ${(index * 47) % 460 - 60} l-5 ${12 + (index % 4) * 3}`}
+          d={`M${(index * 31) % 390 - 15} ${(index * 47) % 460 - 60} l${slant} ${12 + (index % 4) * 3}`}
           strokeWidth={index % 3 === 0 ? 1.3 : 0.8}
           strokeLinecap="round"
         />
@@ -573,15 +780,49 @@ function WeatherLightning() {
   );
 }
 
-function WeatherIndicators({
+function WeatherAtmosphere({
   model,
 }: {
   model: WeatherModel;
 }) {
-  const thermal = THERMAL_LEVELS[model.thermal];
+  const showMist =
+    model.condition === "fog" ||
+    model.humidityOpacity > 0.04;
 
-  const ThermalIcon = thermal.icon;
+  const showHeat =
+    model.heatOpacity > 0 &&
+    model.condition !== "snow" &&
+    model.condition !== "storm";
 
+  return (
+    <>
+      {showMist && <WeatherMist />}
+
+      {showHeat && <WeatherHeat />}
+
+      {model.rainDensity > 0 && (
+        <WeatherRain
+          density={model.rainDensity}
+          slant={model.rainSlant}
+        />
+      )}
+
+      {model.condition === "snow" && (
+        <WeatherSnow />
+      )}
+
+      {model.condition === "storm" && (
+        <WeatherLightning />
+      )}
+    </>
+  );
+}
+
+function WeatherConditionIndicator({
+  model,
+}: {
+  model: WeatherModel;
+}) {
   const ConditionIcon =
     model.period === "night" &&
     model.condition === "clear"
@@ -589,54 +830,272 @@ function WeatherIndicators({
       : CONDITION_ICONS[model.condition];
 
   return (
-    <div className="weather-indicators">
-      <span className="weather-indicator weather-condition-indicator">
-        <ConditionIcon className="size-4" />
+    <span className="weather-indicator weather-condition-indicator">
+      <ConditionIcon
+        className="size-4"
+        aria-hidden="true"
+      />
 
-        {CONDITION_LABELS[model.condition]}
+      {CONDITION_LABELS[model.condition]}
+    </span>
+  );
+}
+
+function WeatherThermalIndicator({
+  temperature,
+  apparent = false,
+}: {
+  temperature: number;
+  apparent?: boolean;
+}) {
+  const level = getThermalLevel(temperature);
+  const thermal = THERMAL_LEVELS[level];
+  const ThermalIcon = thermal.icon;
+
+  const label = apparent
+    ? "Sensação térmica"
+    : "Temperatura";
+
+  return (
+    <span
+      className="weather-indicator"
+      data-thermal={level}
+      title={`${label}: ${temperature}°C · ${thermal.label}`}
+    >
+      <ThermalIcon
+        className="size-4"
+        aria-hidden="true"
+      />
+
+      <span className="font-semibold tabular-nums">
+        {Math.round(temperature)}°
       </span>
 
+      <span className="weather-indicator-label">
+        {apparent ? "Sensação" : "Temperatura"}
+      </span>
+    </span>
+  );
+}
+
+function WeatherHumidityIndicator({
+  humidity,
+}: {
+  humidity: number;
+}) {
+  const level =
+    humidity >= 80
+      ? "high"
+      : humidity < 30
+        ? "low"
+        : "normal";
+
+  return (
+    <span
+      className="weather-indicator weather-humidity-indicator"
+      data-humidity={level}
+      title={`Umidade relativa: ${Math.round(humidity)}%`}
+    >
+      <Droplets
+        className="size-4"
+        aria-hidden="true"
+      />
+
+      <span className="font-semibold tabular-nums">
+        {Math.round(humidity)}%
+      </span>
+
+      <span className="weather-indicator-label">
+        Umidade
+      </span>
+    </span>
+  );
+}
+
+function WeatherRainIndicator({
+  chance,
+}: {
+  chance: number;
+}) {
+  return (
+    <span
+      className="weather-indicator"
+      title={`Probabilidade máxima de precipitação hoje: ${chance}%`}
+    >
+      <Umbrella
+        className="size-4 text-sky-200"
+        aria-hidden="true"
+      />
+
+      <span className="font-semibold text-sky-200 tabular-nums">
+        {Math.round(chance)}%
+      </span>
+
+      <span className="weather-indicator-label">
+        Chuva
+      </span>
+    </span>
+  );
+}
+
+function WeatherWindIndicator({
+  wind,
+  gusts,
+}: {
+  wind: number;
+  gusts?: number;
+}) {
+  const description =
+    gusts === undefined
+      ? `Vento: ${Math.round(wind)} km/h`
+      : `Vento: ${Math.round(wind)} km/h · Rajadas: ${Math.round(gusts)} km/h`;
+
+  return (
+    <span
+      className="weather-indicator weather-wind-indicator"
+      title={description}
+    >
+      <Wind
+        className="size-4"
+        aria-hidden="true"
+      />
+
+      <span className="font-semibold tabular-nums">
+        {Math.round(wind)}
+      </span>
+
+      <span className="weather-indicator-label">
+        km/h
+      </span>
+    </span>
+  );
+}
+
+function WeatherPrecipitationIndicator({
+  precipitation,
+}: {
+  precipitation: number;
+}) {
+  if (precipitation <= 0) return null;
+
+  const amount = new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 1,
+  }).format(precipitation);
+
+  return (
+    <span
+      className="weather-indicator"
+      title={`Precipitação no intervalo atual: ${amount} mm`}
+    >
+      <CloudRain
+        className="size-4 text-sky-200"
+        aria-hidden="true"
+      />
+
+      <span className="font-semibold text-sky-200 tabular-nums">
+        {amount}
+      </span>
+
+      <span className="weather-indicator-label">
+        mm
+      </span>
+    </span>
+  );
+}
+
+function WeatherIndicators({
+  model,
+}: {
+  model: WeatherModel;
+}) {
+  return (
+    <div
+      className="weather-indicators"
+      role="group"
+      aria-label="Condições meteorológicas"
+    >
+      <WeatherConditionIndicator model={model} />
+
+      {model.temperature !== undefined && (
+        <WeatherThermalIndicator
+          temperature={model.temperature}
+        />
+      )}
+
       {model.apparent !== undefined && (
-        <span
-          className="weather-indicator"
-          data-thermal={model.thermal}
-          title={`Sensação térmica: ${model.apparent}°C`}
-        >
-          <ThermalIcon className="size-4" />
-
-          <span>{Math.round(model.apparent)}°</span>
-
-          <span className="weather-indicator-label">
-            Sensação
-          </span>
-        </span>
+        <WeatherThermalIndicator
+          temperature={model.apparent}
+          apparent
+        />
       )}
 
       {model.humidity !== undefined && (
-        <span
-          className="weather-indicator weather-humidity-indicator"
-          data-humidity={
-            model.humidity >= 80
-              ? "high"
-              : model.humidity < 30
-                ? "low"
-                : "normal"
-          }
-        >
-          <Droplets className="size-4" />
+        <WeatherHumidityIndicator
+          humidity={model.humidity}
+        />
+      )}
 
-          {Math.round(model.humidity)}%
-        </span>
+      {model.rainChance !== undefined && (
+        <WeatherRainIndicator
+          chance={model.rainChance}
+        />
+      )}
+
+      {model.precipitation !== undefined && (
+        <WeatherPrecipitationIndicator
+          precipitation={model.precipitation}
+        />
       )}
 
       {model.wind !== undefined && (
-        <span className="weather-indicator weather-wind-indicator">
-          <Wind className="size-4" />
-
-          {Math.round(model.wind)} km/h
-        </span>
+        <WeatherWindIndicator
+          wind={model.wind}
+          gusts={model.windGusts}
+        />
       )}
     </div>
+  );
+}
+
+function WeatherArtwork({
+  model,
+  gradientId,
+  moonMaskId,
+}: {
+  model: WeatherModel;
+  gradientId: string;
+  moonMaskId: string;
+}) {
+  const showStars =
+    model.period === "night" &&
+    (model.condition === "clear" ||
+      model.condition === "partly-cloudy");
+
+  return (
+    <svg
+      viewBox="0 0 360 340"
+      preserveAspectRatio="xMidYMid slice"
+      focusable="false"
+    >
+      <WeatherDefinitions
+        gradientId={gradientId}
+        moonMaskId={moonMaskId}
+      />
+
+      {showStars && <WeatherStars />}
+
+      <WeatherCelestial
+        model={model}
+        gradientId={gradientId}
+        moonMaskId={moonMaskId}
+      />
+
+      <WeatherClouds />
+
+      <WeatherLandscape />
+
+      <WeatherAtmosphere model={model} />
+    </svg>
   );
 }
 
@@ -651,29 +1110,6 @@ export function WeatherScene({
 
   const model = getWeatherModel(forecast);
 
-  const style: WeatherSceneStyle = {
-    "--weather-cloud-opacity": model.cloudOpacity,
-    "--weather-humidity-opacity": model.humidityOpacity,
-    "--weather-rain-opacity":
-      model.condition === "storm" ? 0.65 : 0.42,
-    "--weather-wind-duration": `${model.windDuration}s`,
-    "--weather-heat-opacity": model.heatOpacity,
-  };
-
-  const showStars =
-    model.period === "night" &&
-    (model.condition === "clear" ||
-      model.condition === "partly-cloudy");
-
-  const showMist =
-    model.condition === "fog" ||
-    model.humidityOpacity > 0.04;
-
-  const showHeat =
-    model.heatOpacity > 0 &&
-    model.condition !== "snow" &&
-    model.condition !== "storm";
-
   return (
     <>
       <div
@@ -682,91 +1118,17 @@ export function WeatherScene({
         data-period={model.period}
         data-condition={model.condition}
         data-thermal={model.thermal}
-        style={style}
+        style={getSceneStyle(model)}
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 360 340"
-          preserveAspectRatio="xMidYMid slice"
-          focusable="false"
-        >
-          <defs>
-            <radialGradient id={gradientId}>
-              <stop
-                offset="0%"
-                stopColor="#ffe1a1"
-                stopOpacity=".6"
-              />
-
-              <stop
-                offset="45%"
-                stopColor="#ffc879"
-                stopOpacity=".18"
-              />
-
-              <stop
-                offset="100%"
-                stopColor="#ffc879"
-                stopOpacity="0"
-              />
-            </radialGradient>
-
-            <mask
-              id={moonMaskId}
-              maskUnits="userSpaceOnUse"
-              x="240"
-              y="40"
-              width="80"
-              height="80"
-            >
-              <rect
-                x="240"
-                y="40"
-                width="80"
-                height="80"
-                fill="white"
-              />
-
-              <circle
-                cx="291"
-                cy="70"
-                r="23"
-                fill="black"
-              />
-            </mask>
-          </defs>
-
-          {showStars && <WeatherStars />}
-
-          <WeatherCelestial
-            model={model}
-            gradientId={gradientId}
-            moonMaskId={moonMaskId}
-          />
-
-          <WeatherClouds />
-
-          <WeatherLandscape />
-
-          {showMist && <WeatherMist />}
-
-          {showHeat && <WeatherHeat />}
-
-          {model.rainDensity > 0 && (
-            <WeatherRain density={model.rainDensity} />
-          )}
-
-          {model.condition === "snow" && (
-            <WeatherSnow />
-          )}
-
-          {model.condition === "storm" && (
-            <WeatherLightning />
-          )}
-        </svg>
+        <WeatherArtwork
+          model={model}
+          gradientId={gradientId}
+          moonMaskId={moonMaskId}
+        />
       </div>
 
-      {showIndicators && (
+      {forecast && showIndicators && (
         <WeatherIndicators model={model} />
       )}
     </>
