@@ -132,6 +132,8 @@ test("weather requests stay on fixed origins, validate location and preserve mod
   const upstream: typeof fetch = async (input) => {
     const url = new URL(String(input));
     expect(url.hostname).toBe("api.open-meteo.com");
+    expect(url.searchParams.get("latitude")).toBe("-20");
+    expect(url.searchParams.get("longitude")).toBe("-42");
     expect(url.searchParams.get("timezone")).toBe("auto");
     expect(url.searchParams.get("forecast_days")).toBe("2");
     expect(url.protocol).toBe("https:");
