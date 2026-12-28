@@ -100,6 +100,7 @@ jobs:
           fi
           jq -n --arg name "$name" --arg db "$db" --arg origin "https://pr${PR}.jardim.migos.club" '{
             name:$name, main:"dist/worker.js", compatibility_date:"2026-11-12",
+            upload_source_maps:false, # Preview only: Wrangler 4.150+ otherwise exceeds the 15 MiB compressed map budget.
             compatibility_flags:["nodejs_compat"], workers_dev:false, preview_urls:false,
             assets:{directory:"./dist/web",binding:"OCR_ASSETS",run_worker_first:true},
             ai:{binding:"AI"}, d1_databases:[{binding:"DB",database_name:$name,database_id:$db,migrations_dir:"infra/cloudflare/migrations"}],
