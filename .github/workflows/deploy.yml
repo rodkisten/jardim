@@ -56,6 +56,7 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
 
       - name: Validate Rustrak upload access
+        id: rustrak_preflight
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -67,7 +68,8 @@ jobs:
           test -n "$SENTRY_AUTH_TOKEN"
           test -n "$CF_ACCESS_CLIENT_ID"
           test -n "$CF_ACCESS_CLIENT_SECRET"
-          curl -fsS --max-time 30 \
+          curl -fsS --retry 2 --retry-delay 3 --retry-max-time 75 \
+            --retry-all-errors --max-time 25 \
             -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
             -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
             -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
@@ -75,6 +77,7 @@ jobs:
             jq -e '.url == "https://errors.migos.club/api/0/organizations/rustrak/chunk-upload/" and (.accept | index("artifact_bundles") != null)' >/dev/null
 
       - name: Build application
+        id: build
         env:
           VITE_RUSTRAK_DSN: ${{ vars.VITE_RUSTRAK_DSN }}
           VITE_APP_RELEASE: ${{ github.sha }}
@@ -86,7 +89,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         uses: rodkisten/github/src/console-run@9d04949ee92f45bd4d9affe88a2e0104b82c97c8
         with:
-          command: pnpm build
+          command: bash tooling/build-observability.sh
 
       - name: Ensure source maps are not public
         shell: bash
@@ -103,6 +106,7 @@ jobs:
         run: bash tooling/prepare-worker-release.sh
 
       - name: Upload final Worker source maps
+        id: worker_sourcemaps
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -114,9 +118,21 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          pnpm --package=@sentry/cli@4.8.0 dlx sentry-cli --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" sourcemaps upload --org rustrak --project jardim --release "$GITHUB_SHA" dist/worker-release
+          export SENTRY_CUSTOM_HEADERS="CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID; CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
+          for attempt in 1 2 3; do
+            if timeout 120s pnpm --package=@sentry/cli@4.8.0 dlx sentry-cli sourcemap upload dist/worker-release --org rustrak --project jardim --release "$GITHUB_SHA"; then
+              exit 0
+            fi
+            if [[ "$attempt" != 3 ]]; then
+              sleep "$((attempt * 5))"
+            fi
+          done
+          echo "::warning::Worker sourcemap upload failed after three attempts"
+          exit 1
 
       - name: Audit uploaded Worker sourcemap
+        id: worker_sourcemap_audit
+        if: steps.worker_sourcemaps.outcome == 'success'
         continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -128,7 +144,8 @@ jobs:
           debug_id="$(jq -er '.debug_id // .debugId' dist/worker-release/worker.js.map)"
           response="$(mktemp)"
           trap 'rm -f "$response"' EXIT
-          curl -fsS --max-time 30 \
+          curl -fsS --retry 2 --retry-delay 3 --retry-max-time 75 \
+            --retry-all-errors --max-time 25 \
             -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
             -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
             -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
@@ -139,6 +156,16 @@ jobs:
             echo "::warning::Worker Debug ID not found in returned sourcemap listing (pagination or indexing delay possible)"
             exit 1
           fi
+
+      - name: Report release observability
+        if: always()
+        env:
+          PREFLIGHT_OUTCOME: ${{ steps.rustrak_preflight.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.worker_sourcemaps.outcome }}
+          AUDIT_OUTCOME: ${{ steps.worker_sourcemap_audit.outcome }}
+        shell: bash
+        run: bash tooling/report-observability.sh
 
       - name: Optimize Cloudflare Worker source maps
         run: |
