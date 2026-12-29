@@ -175,7 +175,17 @@ export function journalRoutes<T extends AnyRootRoute>(
       return <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />;
     },
   });
+  const life = createRoute({
+    getParentRoute: () => parent,
+    ...(options.clientOnly ? { ssr: false as const } : {}),
+    path: "/life",
+    component: lazyRouteComponent(
+      () => import("../../features/life/LifePage"),
+      "LifePage",
+    ),
+  });
   return [
+    life,
     home,
     timeline,
     diary,
