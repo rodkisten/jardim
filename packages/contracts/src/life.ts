@@ -40,7 +40,6 @@ export const temporalSchema = z
 
 export type LifeTemporal = z.infer<typeof temporalSchema>;
 
-
 const base = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(120),
@@ -58,7 +57,6 @@ export const contextSchema = z.discriminatedUnion("kind", [
 
 export type LifeContext = z.infer<typeof contextSchema>;
 export type ContextKind = LifeContext["kind"];
-
 
 export const entrySchema = z.object({
   id: z.string().uuid(),
@@ -82,7 +80,11 @@ export const lifeAssetMetadata = z.object({
   kind: lifeAssetKind,
   name: z.string().min(1).max(1024),
   mime: z.string().min(1).max(255),
-  size: z.number().int().positive().max(50 * 1024 * 1024),
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(50 * 1024 * 1024),
   modifiedAt: z.number().int().nonnegative(),
   createdAt: z.number().int().nonnegative(),
   originalName: z.string().max(1024).optional(),

@@ -7,11 +7,7 @@ const receipt = z.object({
   type: z.string(),
 });
 
-async function uploadBlob(
-  id: string,
-  blob: Blob,
-  originalName?: string,
-) {
+async function uploadBlob(id: string, blob: Blob, originalName?: string) {
   const type = blob.type.split(";")[0].toLowerCase();
   const path = "/v2/life/media/" + id + (originalName ? "/original" : "");
   const headers = new Headers({ "Content-Type": type });
@@ -34,5 +30,9 @@ async function uploadBlob(
 export async function uploadLifeAsset(asset: LifeAsset) {
   await uploadBlob(asset.id, asset.blob);
   if (asset.original)
-    await uploadBlob(asset.id, asset.original, asset.originalName || asset.name);
+    await uploadBlob(
+      asset.id,
+      asset.original,
+      asset.originalName || asset.name,
+    );
 }

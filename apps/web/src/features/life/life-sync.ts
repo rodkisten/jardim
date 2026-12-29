@@ -13,6 +13,7 @@ import { canonical } from "../../utils/cloud-sync-equality";
 import { reconcilePageSet } from "../../utils/cloud-sync-orchestrator";
 import { lifeDB } from "./store";
 import { uploadLifeAsset } from "./life-upload";
+import { hydrateLife } from "./life-hydration";
 
 type LifeCollection = Extract<
   Collection,
@@ -67,7 +68,10 @@ export async function syncLife() {
       if (!(await reconcilePageSet(collection)))
         throw new Error("Leitura remota incompleta.");
     }
-    await navigator.locks.request("jardim-cloud-sync", stageLife);
+    await navigator.locks.request("jardim-cloud-sync", async () => {
+      await hydrateLife();
+      await stageLife();
+    });
     const result = await flushSync();
     const pending = await syncDB.outbox
       .filter((item) => item.collection.startsWith("life_"))

@@ -6,10 +6,7 @@ export function LifeSyncControl() {
   const sync = useMutation({ mutationFn: syncLife });
   return (
     <div className="space-y-2">
-      <Button
-        disabled={sync.isPending}
-        onClick={() => sync.mutate()}
-      >
+      <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
         {sync.isPending ? "Sincronizando…" : "Enviar lembranças à nuvem"}
       </Button>
       {sync.isError && (
