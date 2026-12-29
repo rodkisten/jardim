@@ -56,7 +56,7 @@ async function transaction(env: SyncEnv, query: Query): Promise<unknown[]> {
   if (
     !["postgres:", "postgresql:"].includes(url.protocol) ||
     !url.hostname.endsWith(".neon.tech") ||
-    decodeURIComponent(url.username) !== "jardim_sync_runtime"
+    decodeURIComponent(url.username) !== "jardim_sync_app"
   )
     throw new Error("invalid configuration");
   const response = await fetch("https://" + url.hostname + "/sql", {

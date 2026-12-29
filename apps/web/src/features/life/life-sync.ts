@@ -10,7 +10,10 @@ import {
   type Collection,
 } from "../../utils/cloud-sync";
 import { canonical } from "../../utils/cloud-sync-equality";
-import { reconcilePageSet } from "../../utils/cloud-sync-orchestrator";
+import {
+  reconcilePageSet,
+  syncStatus,
+} from "../../utils/cloud-sync-orchestrator";
 import { lifeDB } from "./store";
 import { uploadLifeAsset } from "./life-upload";
 import { hydrateLife } from "./life-hydration";
@@ -60,6 +63,8 @@ async function stageLife() {
 export async function syncLife() {
   if (!navigator.locks) throw new Error("Sincronização indisponível.");
   return navigator.locks.request("jardim-life-sync", async () => {
+    if (!(await syncStatus()).ready)
+      throw new Error("Banco remoto indisponível.");
     for (const collection of [
       "life_entries",
       "life_contexts",

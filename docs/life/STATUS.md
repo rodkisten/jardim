@@ -53,3 +53,7 @@ Corrected MediaContext import and added WebKit migration replay and legacy blob 
 ## R03 validation evidence
 
 Run 52500258256: build, typecheck, LIFE unit tests and persistent WebKit migration/replay/legacy preservation/recording retry passed. Canonical format patch applied. Global lint remains failing on baseline and candidate; final CI pending. No production deployment.
+
+## Neon runtime readiness
+
+Repository security documentation identifies `jardim_sync_app` as the LOGIN identity inheriting `jardim_sync_runtime` (NOLOGIN). The API previously required the group role as the connection username. Align the API with the documented restricted login. Credential provisioning and migration 007 remain unverified. LIFE checks cloud readiness before uploading. No database credentials or personal records were accessed.
