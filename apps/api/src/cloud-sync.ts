@@ -3,6 +3,7 @@ import {
   GardenInteractionPayload,
   validGardenInteractionKey,
 } from "@rodkisten/jardim-contracts";
+import { validLifeMutation } from "./life-sync-contract";
 export const SyncCollection = z.enum([
   "astro_profiles",
   "oracle_prompts",
@@ -11,6 +12,9 @@ export const SyncCollection = z.enum([
   "music_checkpoints",
   "composer_drafts",
   "garden_interactions",
+  "life_entries",
+  "life_contexts",
+  "life_assets",
 ]);
 export const SyncMutation = z
   .object({
@@ -30,7 +34,8 @@ export const SyncMutation = z
       (validGardenInteractionKey(value.id) &&
         (value.deleted ||
           GardenInteractionPayload.safeParse(value.payload).success)),
-  );
+  )
+  .refine(validLifeMutation);
 export const SyncPull = z.object({
   collection: SyncCollection,
   afterId: z.string().max(200).default(""),

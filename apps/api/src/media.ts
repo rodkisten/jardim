@@ -6,6 +6,13 @@ import { z, mediaTypes } from "@rodkisten/jardim-contracts";
 const MAX = 12 * 1024 * 1024;
 const ORIGINAL_MAX = 24 * 1024 * 1024;
 const allowed = new Set<string>(mediaTypes);
+const lifeDocumentTypes = new Set(["application/pdf", "text/plain"]);
+
+function mediaStorageKey(id: string, original: boolean, privateLife: boolean) {
+  const key = original ? `original/${id}` : id;
+  return privateLife ? `life/${key}` : key;
+}
+
 function hex(buffer: ArrayBuffer) {
   return Array.from(new Uint8Array(buffer), (v) =>
     v.toString(16).padStart(2, "0"),
@@ -16,12 +23,13 @@ export async function media(
   env: Env,
   id: string,
   original = false,
+  privateLife = false,
 ) {
   if (!z.uuid().safeParse(id).success)
     return new Response("ID inválido", { status: 400 });
   // Keep originals in a distinct immutable namespace, separate from optimized media IDs.
-  const storageKey = original ? `original/${id}` : id;
-  const maxSize = original ? ORIGINAL_MAX : MAX;
+  const storageKey = mediaStorageKey(id, original, privateLife);
+  const maxSize = privateLife ? 50 * 1024 * 1024 : original ? ORIGINAL_MAX : MAX;
   if (request.method === "PUT") {
     const type = (request.headers.get("Content-Type") || "")
       .split(";")[0]
@@ -37,7 +45,7 @@ export async function media(
     if (
       original
         ? !type.startsWith("image/") || type === "image/svg+xml"
-        : !allowed.has(type)
+        : !allowed.has(type) && !(privateLife && lifeDocumentTypes.has(type))
     )
       return Response.json({ error: "Formato não permitido" }, { status: 415 });
     if (Number(request.headers.get("Content-Length") || 0) > maxSize)
@@ -99,7 +107,7 @@ export async function media(
         ? Response.json({ id, size, type })
         : new Response("Arquivo conflitante", { status: 409 });
     }
-    if (!original && type.startsWith("audio/") && audioTranscriptionEnabled(env)) {
+    if (!privateLife && !original && type.startsWith("audio/") && audioTranscriptionEnabled(env)) {
       try {
         await enqueueStoredAudio(env, id, stored);
       } catch {
@@ -109,7 +117,7 @@ export async function media(
     }
     return Response.json({ id, size, type }, { status: 201 });
   }
-  if (original && request.method === "GET" && !request.headers.has("Range")) {
+  if (!privateLife && original && request.method === "GET" && !request.headers.has("Range")) {
     const query = new URL(request.url).searchParams;
     if (query.get("optimize") === "1") {
       const dimension = Number(query.get("dimension"));
@@ -138,7 +146,7 @@ export async function media(
       );
     }
   }
-  if (!original && request.method === "GET" && !request.headers.has("Range")) {
+  if (!privateLife && !original && request.method === "GET" && !request.headers.has("Range")) {
     const query = new URL(request.url).searchParams;
     if (query.get("waveform") === "1") {
       const head = await env.MEDIA.head(storageKey);
@@ -173,7 +181,9 @@ export async function media(
         head.httpMetadata?.contentType || "application/octet-stream",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
-      ...(original ? { "Content-Disposition": "attachment" } : {}),
+      ...(original || lifeDocumentTypes.has(head.httpMetadata?.contentType ?? "")
+        ? { "Content-Disposition": "attachment" }
+        : {}),
       "Accept-Ranges": "bytes",
       ETag: head.httpEtag,
     });

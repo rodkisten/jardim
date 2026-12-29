@@ -1,7 +1,15 @@
 name: "🌻 LIFE · Native validation"
 on:
   push:
-    branches: [feat/life-first-memory]
+    branches: [main]
+    paths:
+      - 'apps/web/src/features/life/**'
+      - 'apps/api/src/**'
+      - 'packages/contracts/**'
+      - 'packages/local-db/**'
+      - 'infra/neon/**'
+      - 'tests/life*'
+      - '.github/workflows/life-validation.yml'
 permissions:
   contents: read
   packages: read
@@ -30,12 +38,12 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Generate canonical formatting patch
         run: |
-          pnpm exec oxfmt apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
-          git diff -- apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs > "$RUNNER_TEMP/life-format.patch"
+          pnpm exec oxfmt packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+          git diff -- packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs > "$RUNNER_TEMP/life-format.patch"
           cat "$RUNNER_TEMP/life-format.patch"
-          git restore -- apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+          git restore -- packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
       - name: Format LIFE source
-        run: pnpm exec oxfmt --check apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+        run: pnpm exec oxfmt --check packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
       - name: Lint
         if: success() || failure()
         run: pnpm lint:json
