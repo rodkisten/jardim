@@ -39,7 +39,9 @@ export function AssetCard({ asset }: { asset: LifeAsset }) {
           Remover
         </Button>
       </div>
-      <p role="alert" className="text-xs">{error}</p>
+      <p role="alert" className="text-xs">
+        {error}
+      </p>
     </article>
   );
 }

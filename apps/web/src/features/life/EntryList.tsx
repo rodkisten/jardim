@@ -26,7 +26,9 @@ export function EntryList({
             <p className="text-sm text-muted-foreground">
               {describeDate(entry.temporal)}
             </p>
-            <p className="break-words font-medium">{entry.title || entry.original}</p>
+            <p className="break-words font-medium">
+              {entry.title || entry.original}
+            </p>
             {entry.narrative && (
               <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
                 {entry.narrative}

@@ -20,17 +20,19 @@ export function AssetImport({ entryId }: { entryId: string }) {
 
   return (
     <div className="space-y-2">
-        <ComposerMedia
-          localScope={entryId}
-          onPersistRecording={async (file, id) => {
-            await importAssets(entryId, [file], id);
-            setMessage("Gravação guardada neste dispositivo.");
-          }}
-          attachments={[]}
-          onFiles={(files) => { if (files.length) void save(files); }}
-          onRemove={() => undefined}
-          onError={setMessage}
-        />
+      <ComposerMedia
+        localScope={entryId}
+        onPersistRecording={async (file, id) => {
+          await importAssets(entryId, [file], id);
+          setMessage("Gravação guardada neste dispositivo.");
+        }}
+        attachments={[]}
+        onFiles={(files) => {
+          if (files.length) void save(files);
+        }}
+        onRemove={() => undefined}
+        onError={setMessage}
+      />
       <label className="block space-y-2 text-sm">
         Adicionar documentos
         <input

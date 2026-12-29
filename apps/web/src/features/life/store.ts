@@ -53,11 +53,12 @@ export async function migrateLife() {
       legacy.entries,
       legacy.contexts,
       legacy.assets,
-      () => Promise.all([
-        legacy.entries.toArray(),
-        legacy.contexts.toArray(),
-        legacy.assets.toArray(),
-      ]),
+      () =>
+        Promise.all([
+          legacy.entries.toArray(),
+          legacy.contexts.toArray(),
+          legacy.assets.toArray(),
+        ]),
     );
     const db = lifeDB();
     const garden = instance;
@@ -74,7 +75,8 @@ export async function migrateLife() {
           if (!(await db.entries.get(entry.id))) await db.entries.add(entry);
         }
         for (const context of contexts) {
-          if (!(await db.contexts.get(context.id))) await db.contexts.add(context);
+          if (!(await db.contexts.get(context.id)))
+            await db.contexts.add(context);
         }
         for (const asset of assets) {
           if (!(await db.assets.get(asset.id))) await db.assets.add(asset);

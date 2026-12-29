@@ -24,7 +24,10 @@ export function EventEditor({
   onClose: () => void;
 }) {
   const attachments = useLiveQuery(async () => {
-    const assets = await lifeDB().assets.where("entryId").equals(entry.id).toArray();
+    const assets = await lifeDB()
+      .assets.where("entryId")
+      .equals(entry.id)
+      .toArray();
     return assets.map((asset) => ({
       id: asset.id,
       blob: asset.blob,
@@ -85,24 +88,28 @@ export function EventEditor({
       <section aria-label="História" className="space-y-2">
         <h3 className="text-sm font-medium">História</h3>
         <MediaContext.Provider value={attachments ?? []}>
-        <DiaryEditor
-          draft={{
-            title: entry.title,
-            body: entry.narrative,
-            tags: "",
-            document: entry.document ?? null,
-          }}
-          onChange={() => undefined}
-          noteId={entry.id}
-          onFiles={(files) => {
-            void importAssets(entry.id, files).then((ids) => {
-              window.dispatchEvent(new CustomEvent("jardim:insert-attachments", {
-                detail: { noteId: entry.id, ids },
-              }));
-            }).catch(() => setError("Não foi possível guardar os anexos."));
-          }}
-          snapshotRef={snapshot}
-        />
+          <DiaryEditor
+            draft={{
+              title: entry.title,
+              body: entry.narrative,
+              tags: "",
+              document: entry.document ?? null,
+            }}
+            onChange={() => undefined}
+            noteId={entry.id}
+            onFiles={(files) => {
+              void importAssets(entry.id, files)
+                .then((ids) => {
+                  window.dispatchEvent(
+                    new CustomEvent("jardim:insert-attachments", {
+                      detail: { noteId: entry.id, ids },
+                    }),
+                  );
+                })
+                .catch(() => setError("Não foi possível guardar os anexos."));
+            }}
+            snapshotRef={snapshot}
+          />
         </MediaContext.Provider>
       </section>
       <label className="block space-y-1">

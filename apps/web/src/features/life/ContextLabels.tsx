@@ -9,7 +9,10 @@ export function ContextLabels({ ids }: { ids: string[] }) {
       {contexts
         ?.filter((item) => ids.includes(item.id))
         .map((item) => (
-          <span key={item.id} className="rounded-full bg-muted px-3 py-1 text-xs">
+          <span
+            key={item.id}
+            className="rounded-full bg-muted px-3 py-1 text-xs"
+          >
             {item.name}
           </span>
         ))}

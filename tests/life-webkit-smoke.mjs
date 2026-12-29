@@ -4,7 +4,9 @@ import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 const require = createRequire(import.meta.url);
-const { webkit } = require(process.env.LIFE_BROWSER + "/node_modules/playwright");
+const { webkit } = require(
+  process.env.LIFE_BROWSER + "/node_modules/playwright",
+);
 const bundle = await readFile(process.env.LIFE_BUNDLE);
 const server = createServer((req, res) => {
   if (req.url === "/store.js") {
@@ -31,7 +33,12 @@ try {
       original: "Synthetic memory",
       title: "",
       narrative: "",
-      temporal: { precision: "unknown", value: "", end: "", approximate: false },
+      temporal: {
+        precision: "unknown",
+        value: "",
+        end: "",
+        approximate: false,
+      },
       createdAt: now,
       updatedAt: now,
     });
@@ -51,7 +58,10 @@ try {
     await LifeStore.migrateLife();
   });
   await page.reload();
-  assert.equal(await page.evaluate(() => LifeStore.lifeDB().entries.count()), 1);
+  assert.equal(
+    await page.evaluate(() => LifeStore.lifeDB().entries.count()),
+    1,
+  );
   const evidence = await page.evaluate(async () => {
     await LifeStore.migrateLife();
     const db = LifeStore.lifeDB();
@@ -76,7 +86,9 @@ try {
     legacyEntries: 1,
     legacyAssets: 1,
   });
-  console.log("PASS: WebKit migration, repeated migration and legacy preservation");
+  console.log(
+    "PASS: WebKit migration, repeated migration and legacy preservation",
+  );
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

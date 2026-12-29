@@ -90,7 +90,9 @@ export function LifeWorkspace() {
         <EntryList
           title={view === "inbox" ? "Sementes" : "Timeline"}
           entries={entries
-            ?.filter((entry) => entry.kind === (view === "inbox" ? "seed" : "event"))
+            ?.filter(
+              (entry) => entry.kind === (view === "inbox" ? "seed" : "event"),
+            )
             .sort((a, b) => b.temporal.value.localeCompare(a.temporal.value))}
           onSelect={setSelected}
         />

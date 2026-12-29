@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 
 export function useAssetUrl(blob: Blob) {
-  const [url, setUrl] = useState("");
+  const [resource, setResource] = useState<{ blob: Blob; url: string }>();
 
   useEffect(() => {
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
+    const url = URL.createObjectURL(blob);
+    const frame = requestAnimationFrame(() => setResource({ blob, url }));
+    return () => {
+      cancelAnimationFrame(frame);
+      URL.revokeObjectURL(url);
+    };
   }, [blob]);
 
-  return url;
+  return resource?.blob === blob ? resource.url : "";
 }

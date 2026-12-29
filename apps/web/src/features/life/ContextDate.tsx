@@ -35,7 +35,9 @@ export function ContextDate({
           aria-label="Início"
           placeholder="AAAA, AAAA-MM ou AAAA-MM-DD"
           value={value.value}
-          onChange={(event) => onChange({ ...value, value: event.target.value })}
+          onChange={(event) =>
+            onChange({ ...value, value: event.target.value })
+          }
         />
       )}
       {value.precision === "range" && (

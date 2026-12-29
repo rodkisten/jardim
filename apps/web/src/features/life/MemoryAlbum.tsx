@@ -23,7 +23,9 @@ export function MemoryAlbum({ entryId }: { entryId?: string }) {
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {assets?.map((asset) => <AssetCard key={asset.id} asset={asset} />)}
+        {assets?.map((asset) => (
+          <AssetCard key={asset.id} asset={asset} />
+        ))}
       </div>
     </section>
   );

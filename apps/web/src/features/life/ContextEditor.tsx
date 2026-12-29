@@ -35,7 +35,9 @@ export function ContextEditor({
     try {
       const base = { id: entry?.id ?? crypto.randomUUID(), name, temporal };
       await saveContext(
-        kind === "relationship" ? { ...base, kind, personId } : { ...base, kind },
+        kind === "relationship"
+          ? { ...base, kind, personId }
+          : { ...base, kind },
       );
       onClose();
     } catch {
@@ -96,8 +98,15 @@ export function ContextEditor({
       <ContextDate value={temporal} onChange={setTemporal} />
       <p role="alert">{error}</p>
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>Salvar</Button>
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+        <Button type="submit" disabled={busy}>
+          Salvar
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={busy}
+        >
           Cancelar
         </Button>
       </div>

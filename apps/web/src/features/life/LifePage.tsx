@@ -27,7 +27,10 @@ export function LifePage() {
   });
   const migration = useQuery({
     queryKey: ["life", "migration"],
-    queryFn: async () => { await migrateLife(); return true; },
+    queryFn: async () => {
+      await migrateLife();
+      return true;
+    },
     enabled: enabled && session.data === true,
     retry: false,
     staleTime: Infinity,
@@ -40,7 +43,12 @@ export function LifePage() {
       <p className="p-4">Entre no Jardim para acessar o LIFE experimental.</p>
     );
   }
-  if (migration.isError) return <p role="alert">Não foi possível migrar as lembranças. Os dados antigos foram mantidos.</p>;
+  if (migration.isError)
+    return (
+      <p role="alert">
+        Não foi possível migrar as lembranças. Os dados antigos foram mantidos.
+      </p>
+    );
   if (!migration.data) return <p role="status">Preparando lembranças…</p>;
   return <LifeWorkspace />;
 }
