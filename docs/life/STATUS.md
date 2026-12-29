@@ -25,3 +25,7 @@ Local Dexie v2 adds context entities (people, relationships, chapters), optional
 ## LIFE.04 candidate
 
 Dexie v3 adds local file blobs linked to existing entries, album navigation, file selection, previews via existing GardenTweetVideo, download and confirmed removal. 50 MiB per file. File modification time retained separately; EXIF extraction deferred (no installed parser confirmed). No remote upload, real-data readiness or browser validation.
+
+## Reuse first R01
+
+Reused DiaryEditor and ImageViewer; existing GardenTweetVideo retained. RichDocument persisted alongside narrative. See REUSE-AUDIT.md for inspected contracts and blockers. Candidate awaiting CI; no migration or cloud upload.

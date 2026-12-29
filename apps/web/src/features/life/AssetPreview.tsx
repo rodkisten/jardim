@@ -1,3 +1,4 @@
+import { ImageViewer } from "../../components/ImageViewer";
 import GardenTweetVideo from "../../components/GardenTweetVideo";
 import { type LifeAsset } from "./asset-domain";
 
@@ -10,14 +11,7 @@ export function AssetPreview({
 }) {
   switch (asset.kind) {
     case "image":
-      return (
-        <img
-          src={url}
-          alt={asset.name}
-          loading="lazy"
-          className="max-h-72 w-full rounded-lg object-contain"
-        />
-      );
+      return <ImageViewer url={url} name={asset.name} />;
     case "video":
       return <GardenTweetVideo src={url} ratio={16 / 9} />;
     case "audio":

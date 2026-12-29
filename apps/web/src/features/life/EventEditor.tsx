@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { DiaryEditor } from "../diary/components/DiaryEditor";
+import { type Draft } from "../../utils/draft";
 import { Button, Input } from "@rodkisten/girassol/react";
 import { saveEntry, type LifeEntry } from "./store";
 import { ContextPicker } from "./ContextPicker";
@@ -19,7 +21,7 @@ export function EventEditor({
   onClose: () => void;
 }) {
   const [title, setTitle] = useState(entry.title);
-  const [narrative, setNarrative] = useState(entry.narrative);
+  const snapshot = useRef<() => Pick<Draft, "body" | "document">>(null);
   const [contextIds, setContextIds] = useState(entry.contextIds ?? []);
   const [date, setDate] = useState(entry.temporal);
   const [error, setError] = useState("");
@@ -32,10 +34,13 @@ export function EventEditor({
     }
     setBusy(true);
     try {
+      const content = snapshot.current?.();
+      if (!content) throw new Error("Editor indisponível.");
       await saveEntry({
         ...entry,
         title,
-        narrative,
+        narrative: content.body,
+        document: content.document,
         contextIds,
         kind: "event",
         temporal: date,
@@ -50,13 +55,7 @@ export function EventEditor({
   }
 
   return (
-    <form
-      className="space-y-3 rounded-xl border border-border p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
+    <section className="space-y-3 rounded-xl border border-border p-4">
       <h2 className="font-semibold">Organizar lembrança</h2>
       <label className="block space-y-1">
         Título
@@ -69,15 +68,19 @@ export function EventEditor({
       <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
         {entry.original}
       </p>
-      <label className="block space-y-1">
-        História
-        <textarea
-          className="min-h-32 w-full rounded-md border border-border bg-background p-3 text-base"
-          value={narrative}
-          maxLength={20000}
-          onChange={(event) => setNarrative(event.target.value)}
+      <section aria-label="História" className="space-y-2">
+        <h3 className="text-sm font-medium">História</h3>
+        <DiaryEditor
+          draft={{
+            title: entry.title,
+            body: entry.narrative,
+            tags: "",
+            document: entry.document ?? null,
+          }}
+          onChange={() => undefined}
+          snapshotRef={snapshot}
         />
-      </label>
+      </section>
       <label className="block space-y-1">
         Precisão
         <select
@@ -134,7 +137,7 @@ export function EventEditor({
         {error}
       </p>
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="button" disabled={busy} onClick={() => void submit()}>
           Salvar evento
         </Button>
         <Button
@@ -146,6 +149,6 @@ export function EventEditor({
           Cancelar
         </Button>
       </div>
-    </form>
+    </section>
   );
 }

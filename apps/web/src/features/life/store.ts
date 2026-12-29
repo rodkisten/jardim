@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
+import { RichDocument } from "@rodkisten/jardim-contracts";
 import { temporalSchema } from "./temporal";
 import { type LifeAsset } from "./asset-domain";
 import { type LifeContext, contextSchema } from "./context-domain";
@@ -10,6 +11,7 @@ export const entrySchema = z.object({
   original: z.string().trim().min(1).max(20000),
   title: z.string().trim().max(200),
   narrative: z.string().trim().max(20000),
+  document: RichDocument.nullable().optional(),
   temporal: temporalSchema,
   contextIds: z.array(z.string().uuid()).default([]),
   createdAt: z.number(),

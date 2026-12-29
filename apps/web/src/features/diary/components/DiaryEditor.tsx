@@ -12,14 +12,14 @@ import { createDiaryInitialState } from "../lib/diary-editor-config";
 import { useWritingPreferences } from "../hooks/useWritingPreferences";
 import { transferFiles } from "../../../utils/transfer-files";
 import "../../../components/rich-content.css";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { mediaMarker } from "../../../utils/markdown-media";
 import { MediaContext } from "../../media/components/MediaNode";
 import { useEditor } from "@tiptap/react";
 import { MarkdownManager } from "@tiptap/markdown";
 import { Slice } from "@tiptap/pm/model";
 import { markdownRoundTripMatches } from "../../../utils/markdown-engine";
-import type { RichDocument } from "@rodkisten/jardim-contracts";
+import { RichDocument } from "@rodkisten/jardim-contracts";
 import type { Draft } from "../../../utils/draft";
 
 const PASTE_MARKDOWN_PATTERN =
@@ -30,11 +30,13 @@ export function DiaryEditor({
   onChange,
   noteId,
   onFiles,
+  snapshotRef,
 }: {
   draft: Draft;
   onChange: (body: string, document: RichDocument | null) => void;
   noteId?: string;
   onFiles?: (files: File[]) => void;
+  snapshotRef?: React.Ref<() => Pick<Draft, "body" | "document">>;
 }) {
   const attachments = useContext(MediaContext);
   const { pendingEditor, serializationTimer, publishLatest } =
@@ -137,6 +139,18 @@ export function DiaryEditor({
   });
 
   useDiaryMarkdownConversion(editor, markdownState, onChange);
+
+  useImperativeHandle(
+    snapshotRef,
+    () => () => {
+      if (!editor) return { body: draft.body, document: draft.document };
+      if (markdown !== null) return { body: markdown, document: null };
+      const document = RichDocument.parse(editor.getJSON());
+      const body = editor.getMarkdown();
+      return { body, document };
+    },
+    [draft.body, draft.document, editor, markdown],
+  );
 
   const visualMode = markdown === null;
   useEffect(() => {
