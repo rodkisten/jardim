@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
 import { temporalSchema } from "./temporal";
+import { type LifeAsset } from "./asset-domain";
 import { type LifeContext, contextSchema } from "./context-domain";
 
 export const entrySchema = z.object({
@@ -19,11 +20,13 @@ export type LifeEntry = z.input<typeof entrySchema>;
 class LifeDemoDB extends Dexie {
   entries!: EntityTable<LifeEntry, "id">;
   contexts!: EntityTable<LifeContext, "id">;
+  assets!: EntityTable<LifeAsset, "id">;
 
   constructor() {
     super("jardim-life-synthetic-alpha");
     this.version(1).stores({ entries: "id,kind,createdAt" });
     this.version(2).stores({ contexts: "id,kind,name,personId" });
+    this.version(3).stores({ assets: "id,entryId,kind,createdAt" });
   }
 }
 

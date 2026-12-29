@@ -1,11 +1,12 @@
 import { Button } from "@rodkisten/girassol/react";
 
-export type MemoryView = "timeline" | "inbox" | "context";
+export type MemoryView = "timeline" | "inbox" | "context" | "album";
 
 const tabs = [
   { id: "timeline", label: "Timeline" },
   { id: "inbox", label: "Sementes" },
   { id: "context", label: "Pessoas e capítulos" },
+  { id: "album", label: "Acervo" },
 ] as const;
 
 export function MemoryNavigation({

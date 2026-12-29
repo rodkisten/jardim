@@ -2,6 +2,7 @@ import { Button, Card, CardContent } from "@rodkisten/girassol/react";
 import { type LifeEntry } from "./store";
 import { describeDate } from "./temporal";
 import { ContextLabels } from "./ContextLabels";
+import { MemoryAlbum } from "./MemoryAlbum";
 
 export function EntryList({
   title,
@@ -32,6 +33,7 @@ export function EntryList({
               </p>
             )}
             <ContextLabels ids={entry.contextIds ?? []} />
+            <MemoryAlbum entryId={entry.id} />
             <Button variant="outline" onClick={() => onSelect(entry)}>
               {entry.kind === "seed" ? "Transformar em evento" : "Editar"}
             </Button>

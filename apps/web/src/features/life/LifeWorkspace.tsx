@@ -6,6 +6,7 @@ import { EntryList } from "./EntryList";
 import { EventEditor } from "./EventEditor";
 import { SeedComposer } from "./SeedComposer";
 import { ContextLibrary } from "./ContextLibrary";
+import { MemoryAlbum } from "./MemoryAlbum";
 import { MemoryNavigation, type MemoryView } from "./MemoryNavigation";
 
 const emptyDate: LifeTemporal = {
@@ -83,9 +84,9 @@ export function LifeWorkspace() {
           onClose={() => setSelected(null)}
         />
       )}
-      {view === "context" ? (
-        <ContextLibrary />
-      ) : (
+      {view === "album" && <MemoryAlbum />}
+      {view === "context" && <ContextLibrary />}
+      {(view === "timeline" || view === "inbox") && (
         <EntryList
           title={view === "inbox" ? "Sementes" : "Timeline"}
           entries={entries

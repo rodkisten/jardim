@@ -21,3 +21,7 @@ Implemented free-text seed capture, inbox/timeline navigation, narrative editing
 ## LIFE.03 candidate
 
 Local Dexie v2 adds context entities (people, relationships, chapters), optional event associations, creation/editing and context labels. Existing entries remain readable. No remote sync, deletion, identity merge or real-data readiness. CI pending.
+
+## LIFE.04 candidate
+
+Dexie v3 adds local file blobs linked to existing entries, album navigation, file selection, previews via existing GardenTweetVideo, download and confirmed removal. 50 MiB per file. File modification time retained separately; EXIF extraction deferred (no installed parser confirmed). No remote upload, real-data readiness or browser validation.
