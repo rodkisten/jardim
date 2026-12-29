@@ -1,5 +1,5 @@
 import { assetLimit, classifyAsset, type LifeAsset } from "./asset-domain";
-import { lifeDB } from "./store";
+import { lifeDB, lifeVersion } from "./store";
 import { detachedBlob } from "@rodkisten/jardim-local-db";
 import { hashLifeBlob, lifeMime } from "./life-integrity";
 
@@ -64,7 +64,10 @@ export async function importAssets(
 
 export async function removeAsset(id: string) {
   const db = lifeDB();
-  await db.transaction("rw", db.assets, db.intents, async () => {
+  await db.transaction("rw", db.assets, db.intents, db.versions, async () => {
+    const current = await db.assets.get(id);
+    if (current)
+      await db.versions.add(lifeVersion("life_assets", id, "delete", current));
     await db.intents.put({
       collection: "life_assets",
       id,

@@ -50,14 +50,18 @@ export async function readLifePayload(
   }
 }
 
+export async function readLifeSnapshot(collection: LifeCollection, id: string) {
+  const db = lifeDB();
+  if (collection === "life_entries") return (await db.entries.get(id)) ?? null;
+  if (collection === "life_contexts") return (await db.contexts.get(id)) ?? null;
+  return (await db.assets.get(id)) ?? null;
+}
+
 export function withLifeRecords<T>(run: () => Promise<T>) {
   const db = lifeDB();
   return db.transaction(
     "rw",
-    db.entries,
-    db.contexts,
-    db.assets,
-    db.intents,
+    [db.entries, db.contexts, db.assets, db.intents, db.versions, db.resolutions],
     run,
   );
 }

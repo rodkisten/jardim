@@ -12,6 +12,7 @@ import {
 import { lifeDB, type LifeIntent } from "./store";
 import { uploadLifeAsset } from "./life-upload";
 import { hydrateLife } from "./life-hydration";
+import { recoverLifeResolutions } from "./life-conflicts";
 import {
   intentKey,
   lifeCollections,
@@ -146,6 +147,7 @@ export async function syncLife() {
     const incomplete = await navigator.locks.request(
       "jardim-cloud-sync",
       async () => {
+        await recoverLifeResolutions();
         const hydration = await hydrateLife();
         return hydration + (await stageLife());
       },

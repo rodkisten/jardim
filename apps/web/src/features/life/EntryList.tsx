@@ -1,8 +1,15 @@
 import { Button, Card, CardContent } from "@rodkisten/girassol/react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { memorySyncStatus } from "./life-status";
 import { type LifeEntry } from "./store";
 import { describeDate } from "./temporal";
 import { ContextLabels } from "./ContextLabels";
 import { MemoryAlbum } from "./MemoryAlbum";
+
+function MemorySyncLabel({ entry }: { entry: LifeEntry }) {
+  const status = useLiveQuery(() => memorySyncStatus(entry), [entry]);
+  return <p className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>;
+}
 
 export function EntryList({
   title,
@@ -34,6 +41,7 @@ export function EntryList({
                 {entry.narrative}
               </p>
             )}
+            <MemorySyncLabel entry={entry} />
             <ContextLabels ids={entry.contextIds ?? []} />
             <MemoryAlbum entryId={entry.id} />
             <Button variant="outline" onClick={() => onSelect(entry)}>

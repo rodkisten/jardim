@@ -5,7 +5,7 @@ import {
 } from "@rodkisten/jardim-contracts/life";
 import { syncDB, type Remote } from "../../utils/cloud-sync";
 import { detachedBlob } from "@rodkisten/jardim-local-db";
-import { lifeDB } from "./store";
+import { lifeDB, lifeVersion } from "./store";
 import { downloadLifeBlob } from "./life-upload";
 import { verifyLifeBlob } from "./life-integrity";
 import {
@@ -13,6 +13,7 @@ import {
   type LifePayload,
   lifeCollections,
   readLifePayload,
+  readLifeSnapshot,
   sameLifePayload,
   withLifeRecords,
 } from "./life-records";
@@ -26,7 +27,7 @@ async function canHydrate(row: Remote, collection: LifeCollection) {
   return Boolean(baseline && sameLifePayload(baseline, local));
 }
 
-async function hydrateAsset(payload: LifePayload) {
+export async function hydrateAsset(payload: LifePayload) {
   const asset = lifeAssetMetadata.parse(payload);
   const blob = await downloadLifeBlob(asset.id);
   await verifyLifeBlob(blob, asset);
@@ -45,7 +46,7 @@ async function hydrateAsset(payload: LifePayload) {
   return { ...asset, blob: await detachedBlob(blob), original };
 }
 
-async function applyRow(
+export async function applyRow(
   row: Remote,
   collection: LifeCollection,
   payload: LifePayload | null,
@@ -80,7 +81,7 @@ async function applyRow(
   return true;
 }
 
-function parseRemotePayload(row: Remote, collection: LifeCollection) {
+export function parseRemotePayload(row: Remote, collection: LifeCollection) {
   if (row.deleted) return null;
   switch (collection) {
     case "life_entries":
@@ -114,7 +115,11 @@ async function hydrateRow(row: Remote, collection: LifeCollection) {
     if (sameLifePayload(row, latest)) return true;
     if (latest && !(baseline && sameLifePayload(baseline, latest)))
       return false;
-    return applyRow(row, collection, payload, asset);
+    const previous = await readLifeSnapshot(collection, row.id);
+    const applied = await applyRow(row, collection, payload, asset);
+    if (applied && previous)
+      await db.versions.add(lifeVersion(collection, row.id, "hydration", previous));
+    return applied;
   });
   if (applied) await syncDB.baseline.put(row);
   return applied;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LifeRecoveryPanel } from "./LifeRecoveryPanel";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
@@ -64,6 +65,7 @@ export function LifeWorkspace() {
         </p>
       </header>
       <LifeSyncControl />
+      <LifeRecoveryPanel />
       <MemoryNavigation
         view={view}
         onChange={setView}

@@ -101,6 +101,10 @@ export class GardenDB extends Dexie {
     this.version(9).stores({
       lifeIntents: "[collection+id],collection",
     });
+    this.version(10).stores({
+      lifeVersions: "id,[collection+recordId],entryId,[entryId+recordId],createdAt",
+      lifeResolutions: "[collection+id]",
+    });
   }
   /** Persist the annotation and its delivery intent in the same transaction. */
   async createAnnotation(input: Omit<LocalAnnotation, "key" | "id">) {
