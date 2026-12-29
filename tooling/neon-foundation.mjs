@@ -26,23 +26,41 @@ async function probe() {
       params: [owner],
     },
     {
-      query: "select revision from jardim.sync_write_once($1::uuid,'life_entries',$2,0,'{\"synthetic\":true}'::jsonb,false)",
-      params: [mutation, id],
+      query: "select set_config('jardim.diagnostic_id',$1,true), set_config('jardim.diagnostic_mutation',$2,true)",
+      params: [id, mutation],
     },
     {
-      query: "select revision from jardim.sync_write_once($1::uuid,'life_entries',$2,0,'{\"synthetic\":true}'::jsonb,false)",
-      params: [mutation, id],
+      query: `DO $$
+DECLARE
+  v_id text := current_setting('jardim.diagnostic_id');
+  v_mutation uuid := current_setting('jardim.diagnostic_mutation')::uuid;
+  v_owner text := current_setting('jardim.owner_id');
+  v_count bigint;
+  v_revision bigint;
+BEGIN
+  SELECT count(*), max(revision) INTO v_count,v_revision
+    FROM jardim.sync_write_once(v_mutation,'life_entries',v_id,0,'{"synthetic":true}'::jsonb,false);
+  IF v_count <> 1 OR v_revision IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'initial write assertion failed';
+  END IF;
+  SELECT count(*), max(revision) INTO v_count,v_revision
+    FROM jardim.sync_write_once(v_mutation,'life_entries',v_id,0,'{"synthetic":true}'::jsonb,false);
+  IF v_count <> 1 OR v_revision IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'replay assertion failed';
+  END IF;
+  SELECT count(*) INTO v_count
+    FROM jardim.sync_write_once(v_mutation,'life_entries',v_id,0,'{"synthetic":false}'::jsonb,false);
+  IF v_count <> 0 THEN RAISE EXCEPTION 'receipt mismatch assertion failed'; END IF;
+  PERFORM set_config('jardim.owner_id',v_owner || '-other',true);
+  SELECT count(*) INTO v_count FROM jardim.sync_records WHERE record_id=v_id;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'RLS assertion failed'; END IF;
+  PERFORM set_config('jardim.owner_id',v_owner,true);
+  SELECT count(*) INTO v_count FROM jardim.sync_records WHERE record_id=v_id AND revision=1;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'owner visibility assertion failed'; END IF;
+  RAISE EXCEPTION USING ERRCODE='P7001', MESSAGE='synthetic assertions passed; rollback';
+END $$`,
+      params: [],
     },
-    {
-      query: "select set_config('jardim.owner_id',$1,true)",
-      params: [owner + "-other"],
-    },
-    {
-      query: "select count(*)::int as visible from jardim.sync_records where record_id=$1",
-      params: [id],
-    },
-    // Deliberately abort the entire transaction; no synthetic record survives.
-    { query: "select 1/0", params: [] },
   ];
   async function request(batch) {
     return fetch("https://" + url.hostname + "/sql", {
@@ -68,8 +86,8 @@ async function probe() {
   const rollback = await request(queries);
   assert.ok(!rollback.ok);
   const failure = await rollback.json();
-  assert.equal(failure.code, "22012");
-  console.log("PASS: LIFE write/replay statements reached intentional rollback");
+  assert.equal(failure.code, "P7001");
+  console.log("PASS: LIFE write, replay, mismatch and owner isolation assertions");
   const check = await request([
     queries[1],
     {
