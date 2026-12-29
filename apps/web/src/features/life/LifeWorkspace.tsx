@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Button } from "@rodkisten/girassol/react";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import { type LifeTemporal } from "./temporal";
 import { EntryList } from "./EntryList";
 import { EventEditor } from "./EventEditor";
 import { SeedComposer } from "./SeedComposer";
+import { ContextLibrary } from "./ContextLibrary";
+import { MemoryNavigation, type MemoryView } from "./MemoryNavigation";
 
 const emptyDate: LifeTemporal = {
   precision: "unknown",
@@ -19,7 +20,7 @@ export function LifeWorkspace() {
   const [selected, setSelected] = useState<LifeEntry | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<"timeline" | "inbox">("timeline");
+  const [view, setView] = useState<MemoryView>("timeline");
   const [composing, setComposing] = useState(false);
 
   async function addSeed(original: string) {
@@ -60,23 +61,11 @@ export function LifeWorkspace() {
           Alpha local: use dados fictícios até a proteção ser validada.
         </p>
       </header>
-      <nav aria-label="Lembranças" className="flex flex-wrap gap-2">
-        <Button
-          variant={view === "timeline" ? "default" : "outline"}
-          aria-pressed={view === "timeline"}
-          onClick={() => setView("timeline")}
-        >
-          Timeline
-        </Button>
-        <Button
-          variant={view === "inbox" ? "default" : "outline"}
-          aria-pressed={view === "inbox"}
-          onClick={() => setView("inbox")}
-        >
-          Sementes
-        </Button>
-        <Button onClick={() => setComposing(true)}>Nova lembrança</Button>
-      </nav>
+      <MemoryNavigation
+        view={view}
+        onChange={setView}
+        onCapture={() => setComposing(true)}
+      />
       {composing && (
         <SeedComposer
           busy={busy}
@@ -94,17 +83,13 @@ export function LifeWorkspace() {
           onClose={() => setSelected(null)}
         />
       )}
-      {view === "inbox" ? (
-        <EntryList
-          title="Sementes"
-          entries={entries?.filter((entry) => entry.kind === "seed")}
-          onSelect={setSelected}
-        />
+      {view === "context" ? (
+        <ContextLibrary />
       ) : (
         <EntryList
-          title="Timeline"
+          title={view === "inbox" ? "Sementes" : "Timeline"}
           entries={entries
-            ?.filter((entry) => entry.kind === "event")
+            ?.filter((entry) => entry.kind === (view === "inbox" ? "seed" : "event"))
             .sort((a, b) => b.temporal.value.localeCompare(a.temporal.value))}
           onSelect={setSelected}
         />

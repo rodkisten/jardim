@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Input } from "@rodkisten/girassol/react";
 import { saveEntry, type LifeEntry } from "./store";
+import { ContextPicker } from "./ContextPicker";
 import { precisionSchema, temporalSchema, type LifeTemporal } from "./temporal";
 
 const emptyDate: LifeTemporal = {
@@ -19,6 +20,7 @@ export function EventEditor({
 }) {
   const [title, setTitle] = useState(entry.title);
   const [narrative, setNarrative] = useState(entry.narrative);
+  const [contextIds, setContextIds] = useState(entry.contextIds ?? []);
   const [date, setDate] = useState(entry.temporal);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export function EventEditor({
         ...entry,
         title,
         narrative,
+        contextIds,
         kind: "event",
         temporal: date,
         updatedAt: Date.now(),
@@ -126,6 +129,7 @@ export function EventEditor({
         />
         Aproximada
       </label>
+      <ContextPicker selected={contextIds} onChange={setContextIds} />
       <p role="alert" className="text-sm">
         {error}
       </p>

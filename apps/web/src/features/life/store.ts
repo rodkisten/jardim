@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
 import { temporalSchema } from "./temporal";
+import { type LifeContext, contextSchema } from "./context-domain";
 
 export const entrySchema = z.object({
   id: z.string().uuid(),
@@ -9,17 +10,20 @@ export const entrySchema = z.object({
   title: z.string().trim().max(200),
   narrative: z.string().trim().max(20000),
   temporal: temporalSchema,
+  contextIds: z.array(z.string().uuid()).default([]),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
-export type LifeEntry = z.infer<typeof entrySchema>;
+export type LifeEntry = z.input<typeof entrySchema>;
 
 class LifeDemoDB extends Dexie {
   entries!: EntityTable<LifeEntry, "id">;
+  contexts!: EntityTable<LifeContext, "id">;
 
   constructor() {
     super("jardim-life-synthetic-alpha");
     this.version(1).stores({ entries: "id,kind,createdAt" });
+    this.version(2).stores({ contexts: "id,kind,name,personId" });
   }
 }
 
@@ -31,4 +35,16 @@ export function lifeDB() {
 
 export async function saveEntry(entry: LifeEntry) {
   await lifeDB().entries.put(entrySchema.parse(entry));
+}
+
+export async function saveContext(context: LifeContext) {
+  const parsed = contextSchema.parse(context);
+  const db = lifeDB();
+  await db.transaction("rw", db.contexts, async () => {
+    if (parsed.kind === "relationship") {
+      const person = await db.contexts.get(parsed.personId);
+      if (person?.kind !== "person") throw new Error("Pessoa inválida.");
+    }
+    await db.contexts.put(parsed);
+  });
 }

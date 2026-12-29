@@ -17,3 +17,7 @@ Run 52427469221: build, TS7, temporal tests and WebKit persistence PASS. Lint ba
 ## LIFE.02 interface candidate
 
 Implemented free-text seed capture, inbox/timeline navigation, narrative editing and semantic card layout. Local synthetic alpha only; no sync, media, people or real-data readiness. UI smoke deferred by user; CI gates retained. Candidate not yet validated.
+
+## LIFE.03 candidate
+
+Local Dexie v2 adds context entities (people, relationships, chapters), optional event associations, creation/editing and context labels. Existing entries remain readable. No remote sync, deletion, identity merge or real-data readiness. CI pending.
