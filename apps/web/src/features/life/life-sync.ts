@@ -34,6 +34,8 @@ async function stage(
     .count();
   if (pending) return;
   const remote = await syncDB.remote.get([collection, id]);
+  if (remote?.deleted)
+    throw new Error("Registro excluído remotamente. Dados locais preservados.");
   if (remote && canonical(remote.payload) === canonical(payload)) return;
   const baseline = await syncDB.baseline.get([collection, id]);
   if (remote && (!baseline || canonical(remote) !== canonical(baseline)))
@@ -77,7 +79,7 @@ export async function syncLife() {
       await hydrateLife();
       await stageLife();
     });
-    const result = await flushSync();
+    const result = await flushSync(() => true, "life");
     const pending = await syncDB.outbox
       .filter((item) => item.collection.startsWith("life_"))
       .count();

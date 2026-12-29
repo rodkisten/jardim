@@ -91,7 +91,10 @@ async function request(path: string, init?: RequestInit) {
 export function retryDelay(attempts: number) {
   return Math.min(300000, 1000 * 2 ** Math.min(attempts, 8));
 }
-export async function flushSync(allowed: () => boolean = () => true) {
+export async function flushSync(
+  allowed: () => boolean = () => true,
+  scope: "general" | "life" = "general",
+) {
   if (!navigator.locks) return { sent: 0, conflicts: 0, unavailable: true };
   return navigator.locks.request("jardim-cloud-sync", async () => {
     let sent = 0,
@@ -106,6 +109,7 @@ export async function flushSync(allowed: () => boolean = () => true) {
       .filter(
         (item) =>
           item.state === "pending" &&
+          item.collection.startsWith("life_") === (scope === "life") &&
           item.nextAt <= Date.now() &&
           (item.collection !== "garden_interactions" || gardenSyncEnabled()),
       )
