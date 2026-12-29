@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react"
 export const surfaces = {
   navigation: [
     "/",
+    "/life",
     "/timeline",
     "/diary",
     "/capsules",

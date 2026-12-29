@@ -22,6 +22,7 @@ import {
   CalendarDays,
   Cross,
   House,
+  Heart,
   Layers,
   Plus,
   LibraryBig,
@@ -136,6 +137,7 @@ interface NavStyleVars extends CSSProperties {
 
 const NAV_ITEMS = [
   { to: "/", label: "Hoje", icon: House },
+  { to: "/life", label: "LIFE", icon: Heart },
   {
     to: "/timeline",
     label: "Timeline",

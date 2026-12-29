@@ -26,6 +26,12 @@ export function ModuleExplorer({ exploring }: { exploring: boolean }) {
       </button>
       {exploring && (
         <div className="jardim-motion-reveal absolute bottom-full right-0 mb-2 w-52 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-xl">
+          <Link
+            to="/life"
+            className="flex items-center gap-2 rounded-lg p-3 text-sm hover:bg-muted"
+          >
+            <Heart className="size-4 text-primary" /> LIFE
+          </Link>
           {preferences.modules.astro && (
             <Link
               to="/astro"
