@@ -37,6 +37,7 @@ export async function hydrateLife() {
   }
   for (const row of await syncDB.remote.where("collection").equals("life_assets").toArray()) {
     if (row.deleted || await db.assets.get(row.id)) continue;
+    if (await db.intents.get(["life_assets", row.id])) continue;
     const asset = lifeAssetMetadata.parse(row.payload);
     if (asset.id !== row.id) throw new Error("Identidade inválida.");
     const blob = await download(asset.id);

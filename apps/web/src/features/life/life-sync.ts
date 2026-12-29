@@ -49,6 +49,31 @@ async function stage(
   });
 }
 
+async function stageDeletions() {
+  const db = lifeDB();
+  for (const intent of await db.intents.toArray()) {
+    if (!intent.deleted) continue;
+    const key = [intent.collection, intent.id] as const;
+    const pending = await syncDB.outbox
+      .where("[collection+id]")
+      .equals([...key])
+      .count();
+    if (pending) continue;
+    const remote = await syncDB.remote.get([...key]);
+    if (!remote || remote.deleted) continue;
+    const baseline = await syncDB.baseline.get([...key]);
+    if (!baseline || canonical(remote) !== canonical(baseline))
+      throw new Error("Conflito de exclusão. Intenção local preservada.");
+    await enqueueSync({
+      collection: intent.collection,
+      id: intent.id,
+      expectedRevision: Number(remote.revision),
+      deleted: true,
+      payload: null,
+    });
+  }
+}
+
 async function stageLife() {
   const db = lifeDB();
   for (const entry of await db.entries.toArray())
@@ -77,6 +102,7 @@ export async function syncLife() {
     }
     await navigator.locks.request("jardim-cloud-sync", async () => {
       await hydrateLife();
+      await stageDeletions();
       await stageLife();
     });
     const result = await flushSync(() => true, "life");
