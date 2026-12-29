@@ -7,12 +7,19 @@ if (!connection) {
   process.exit(1);
 }
 
+let stage = "parse connection URL";
+
 async function probe() {
   const url = new URL(connection);
+  stage = "validate protocol";
   assert.ok(["postgres:", "postgresql:"].includes(url.protocol));
+  stage = "validate Neon hostname";
   assert.ok(url.hostname.endsWith(".neon.tech"));
+  stage = "validate restricted login name";
   assert.equal(decodeURIComponent(url.username), "jardim_sync_app");
+  stage = "validate database name";
   assert.equal(url.pathname, "/jardim_insights");
+  console.log("PASS: connection URL shape");
   const owner = "diagnostic-" + randomUUID();
   const id = randomUUID();
   const mutation = randomUUID();
@@ -75,19 +82,25 @@ END $$`,
       signal: AbortSignal.timeout(30000),
     });
   }
+  stage = "Neon HTTP authentication";
   const response = await request(queries.slice(0, 2));
+  console.log("Neon HTTP status:", response.status);
   assert.ok(response.ok);
   const result = await response.json();
   const identity = result.results[0].rows[0];
+  stage = "verify database runtime identity";
   assert.equal(identity.identity, "jardim_sync_app");
   assert.equal(identity.db, "jardim_insights");
   assert.equal(identity.bypass, false);
   console.log("PASS: restricted Neon login");
+  stage = "transactional LIFE assertions";
   const rollback = await request(queries);
   assert.ok(!rollback.ok);
   const failure = await rollback.json();
+  console.log("SQLSTATE:", /^[A-Z0-9]{5}$/.test(failure.code ?? "") ? failure.code : "unavailable");
   assert.equal(failure.code, "P7001");
   console.log("PASS: LIFE write, replay, mismatch and owner isolation assertions");
+  stage = "verify rollback";
   const check = await request([
     queries[1],
     {
@@ -104,6 +117,6 @@ END $$`,
 try {
   await probe();
 } catch {
-  console.error("Neon diagnostic failed; details suppressed to protect credentials");
+  console.error("Neon diagnostic failed at:", stage);
   process.exitCode = 1;
 }
