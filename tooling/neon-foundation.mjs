@@ -13,7 +13,8 @@ let stage = "parse connection URL";
 function diagnosticQueries(owner, id, mutation) {
   return [
     {
-      query: "select current_user as identity, current_database() as db, rolbypassrls as bypass from pg_roles where rolname=current_user",
+      query:
+        "select current_user as identity, current_database() as db, rolbypassrls as bypass from pg_roles where rolname=current_user",
       params: [],
     },
     {
@@ -21,7 +22,8 @@ function diagnosticQueries(owner, id, mutation) {
       params: [owner],
     },
     {
-      query: "select set_config('jardim.diagnostic_id',$1,true), set_config('jardim.diagnostic_mutation',$2,true)",
+      query:
+        "select set_config('jardim.diagnostic_id',$1,true), set_config('jardim.diagnostic_mutation',$2,true)",
       params: [id, mutation],
     },
     {
@@ -104,7 +106,8 @@ async function probe() {
   const check = await request([
     queries[1],
     {
-      query: "select count(*)::int as visible from jardim.sync_records where record_id=$1",
+      query:
+        "select count(*)::int as visible from jardim.sync_records where record_id=$1",
       params: [id],
     },
   ]);
