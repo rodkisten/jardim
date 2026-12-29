@@ -1,3 +1,4 @@
+import { VoicePlayer } from "../../components/VoicePlayer";
 import { ImageViewer } from "../../components/ImageViewer";
 import GardenTweetVideo from "../../components/GardenTweetVideo";
 import { type LifeAsset } from "./asset-domain";
@@ -15,7 +16,7 @@ export function AssetPreview({
     case "video":
       return <GardenTweetVideo src={url} ratio={16 / 9} />;
     case "audio":
-      return <audio className="w-full" src={url} controls preload="none" />;
+      return <VoicePlayer id={asset.id} url={url} localOnly />;
     case "document":
       return null;
   }

@@ -1,4 +1,4 @@
-type Draft = { id: string; chunks: Blob[]; mime: string; updated: number; envelope?: number[]; intervalMs?: number };
+type Draft = { scope?: string; id: string; chunks: Blob[]; mime: string; updated: number; envelope?: number[]; intervalMs?: number };
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("jardim-voice-recovery", 1);

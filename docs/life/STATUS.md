@@ -29,3 +29,7 @@ Dexie v3 adds local file blobs linked to existing entries, album navigation, fil
 ## Reuse first R01
 
 Reused DiaryEditor and ImageViewer; existing GardenTweetVideo retained. RichDocument persisted alongside narrative. See REUSE-AUDIT.md for inspected contracts and blockers. Candidate awaiting CI; no migration or cloud upload.
+
+## Reuse R02 candidate
+
+Shared ComposerMedia and VoiceRecorder integrated with scoped local recovery and Studio catalog bypass. VoicePlayer reused with remote transcript disabled for local assets. Original blobs retained; recovery drafts intentionally retained until durable acknowledgement is implemented. R03 shared DB migration and inline media context pending. No runtime validation yet.

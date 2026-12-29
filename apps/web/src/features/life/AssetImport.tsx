@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ComposerMedia } from "../media/components/ComposerMedia";
 import { importAssets } from "./asset-storage";
 
 export function AssetImport({ entryId }: { entryId: string }) {
@@ -19,13 +20,22 @@ export function AssetImport({ entryId }: { entryId: string }) {
 
   return (
     <div className="space-y-2">
+      {!busy && (
+        <ComposerMedia
+          localScope={entryId}
+          attachments={[]}
+          onFiles={(files) => { if (files.length) void save(files); }}
+          onRemove={() => undefined}
+          onError={setMessage}
+        />
+      )}
       <label className="block space-y-2 text-sm">
-        Adicionar fotos, vídeos, áudios ou documentos
+        Adicionar documentos
         <input
           type="file"
           multiple
           disabled={busy}
-          accept="image/*,video/*,audio/*,application/pdf,text/plain"
+          accept="application/pdf,text/plain"
           className="block w-full min-w-0 text-base"
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);

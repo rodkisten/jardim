@@ -34,6 +34,7 @@ type Props = {
   onFiles: (files: File[]) => void
   onError: (message: string) => void
   onFallback: () => void
+  localScope?: string
   catalogTitle?: string
   sharedTransition?: boolean
   catalogLocation?: import("../../studio/studio-store").StudioLocation
@@ -54,6 +55,7 @@ export function VoiceRecorder({
   onFiles,
   onError,
   onFallback,
+  localScope,
   catalogTitle,
   catalogLocation,
   sharedTransition,
@@ -91,9 +93,10 @@ export function VoiceRecorder({
   >([])
   useEffect(() => {
     void listVoiceDrafts()
+      .then((drafts) => drafts.filter((draft) => draft.scope === localScope))
       .then(setRecovered)
       .catch(() => undefined)
-  }, [])
+  }, [localScope])
   function recover(draft: (typeof recovered)[number]) {
     const type = draft.mime.split(";")[0]
     onFiles([
@@ -271,6 +274,7 @@ export function VoiceRecorder({
         bytes += e.data.size
         const snapshot = {
           id: draftId,
+          scope: localScope,
           chunks: [...chunks],
           mime: recorder.mimeType || e.data.type,
           updated: Date.now(),
@@ -385,7 +389,7 @@ export function VoiceRecorder({
               },
             }
             setDiagnostics(diagnostic)
-            try {
+            if (!localScope) try {
               await studioDb.recordings.put({
                 id: draftId,
                 blob,
