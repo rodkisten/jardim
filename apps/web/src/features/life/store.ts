@@ -18,6 +18,13 @@ export class LifeDemoDB extends Dexie {
   }
 }
 
+export type LifeIntent = {
+  collection: "life_entries" | "life_contexts" | "life_assets";
+  id: string;
+  token: string;
+  deleted: boolean;
+};
+
 let instance: GardenDB | undefined;
 
 export function lifeDB() {
@@ -26,6 +33,9 @@ export function lifeDB() {
     entries: db.table<LifeEntry, string>("lifeEntries"),
     contexts: db.table<LifeContext, string>("lifeContexts"),
     assets: db.table<LifeAsset, string>("lifeAssets"),
+    intents: db.table<LifeIntent, [LifeIntent["collection"], string]>(
+      "lifeIntents",
+    ),
     transaction: db.transaction.bind(db),
   };
 }
@@ -75,17 +85,33 @@ export async function migrateLife() {
 }
 
 export async function saveEntry(entry: LifeEntry) {
-  await lifeDB().entries.put(entrySchema.parse(entry));
+  const parsed = entrySchema.parse(entry);
+  const db = lifeDB();
+  await db.transaction("rw", db.entries, db.intents, async () => {
+    await db.entries.put(parsed);
+    await db.intents.put({
+      collection: "life_entries",
+      id: parsed.id,
+      token: crypto.randomUUID(),
+      deleted: false,
+    });
+  });
 }
 
 export async function saveContext(context: LifeContext) {
   const parsed = contextSchema.parse(context);
   const db = lifeDB();
-  await db.transaction("rw", db.contexts, async () => {
+  await db.transaction("rw", db.contexts, db.intents, async () => {
     if (parsed.kind === "relationship") {
       const person = await db.contexts.get(parsed.personId);
       if (person?.kind !== "person") throw new Error("Pessoa inválida.");
     }
     await db.contexts.put(parsed);
+    await db.intents.put({
+      collection: "life_contexts",
+      id: parsed.id,
+      token: crypto.randomUUID(),
+      deleted: false,
+    });
   });
 }

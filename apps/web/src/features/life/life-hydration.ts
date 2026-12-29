@@ -43,7 +43,8 @@ export async function hydrateLife() {
     if (blob.size !== asset.size || blob.type !== asset.mime)
       throw new Error("Arquivo remoto inválido.");
     const original = asset.originalName ? await download(asset.id, true) : undefined;
-    await db.transaction("rw", db.entries, db.assets, async () => {
+    await db.transaction("rw", db.entries, db.assets, db.intents, async () => {
+      if (await db.intents.get(["life_assets", row.id])) return;
       if (!(await db.entries.get(asset.entryId))) return;
       if (!(await db.assets.get(row.id)))
         await db.assets.add({ ...asset, blob, original });

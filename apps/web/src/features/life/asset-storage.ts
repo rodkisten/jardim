@@ -43,7 +43,7 @@ export async function importAssets(
     }),
   );
   const db = lifeDB();
-  await db.transaction("rw", db.entries, db.assets, async () => {
+  await db.transaction("rw", db.entries, db.assets, db.intents, async () => {
     if (!(await db.entries.get(entryId))) {
       throw new Error("Lembrança não encontrada.");
     }
@@ -57,10 +57,27 @@ export async function importAssets(
       }
     }
     await db.assets.bulkAdd(assets);
+    await db.intents.bulkPut(
+      assets.map((asset) => ({
+        collection: "life_assets" as const,
+        id: asset.id,
+        token: crypto.randomUUID(),
+        deleted: false,
+      })),
+    );
   });
   return assets.map((asset) => asset.id);
 }
 
 export async function removeAsset(id: string) {
-  await lifeDB().assets.delete(id);
+  const db = lifeDB();
+  await db.transaction("rw", db.assets, db.intents, async () => {
+    await db.intents.put({
+      collection: "life_assets",
+      id,
+      token: crypto.randomUUID(),
+      deleted: true,
+    });
+    await db.assets.delete(id);
+  });
 }
