@@ -12,7 +12,7 @@ import {
   Backup,
 } from "@rodkisten/jardim-contracts";
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
-async function detachedBlob(blob: Blob): Promise<Blob> {
+export async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
   if (bytes.byteLength !== blob.size)
     throw new Error("Arquivo incompleto: selecione o original novamente.");

@@ -7,6 +7,8 @@ export interface LifeAsset {
   name: string;
   mime: string;
   blob: Blob;
+  original?: Blob;
+  originalName?: string;
   size: number;
   modifiedAt: number;
   createdAt: number;

@@ -1,4 +1,7 @@
 import { useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { MediaContext } from "../media/lib/media-context";
+import { lifeDB } from "./store";
 import { DiaryEditor } from "../diary/components/DiaryEditor";
 import { type Draft } from "../../utils/draft";
 import { Button, Input } from "@rodkisten/girassol/react";
@@ -20,6 +23,17 @@ export function EventEditor({
   entry: LifeEntry;
   onClose: () => void;
 }) {
+  const attachments = useLiveQuery(async () => {
+    const assets = await lifeDB().assets.where("entryId").equals(entry.id).toArray();
+    return assets.map((asset) => ({
+      id: asset.id,
+      blob: asset.blob,
+      name: asset.name,
+      lastModified: asset.modifiedAt,
+      original: asset.original,
+      originalName: asset.originalName,
+    }));
+  }, [entry.id]);
   const [title, setTitle] = useState(entry.title);
   const snapshot = useRef<() => Pick<Draft, "body" | "document">>(null);
   const [contextIds, setContextIds] = useState(entry.contextIds ?? []);
@@ -70,6 +84,7 @@ export function EventEditor({
       </p>
       <section aria-label="História" className="space-y-2">
         <h3 className="text-sm font-medium">História</h3>
+        <MediaContext.Provider value={attachments ?? []}>
         <DiaryEditor
           draft={{
             title: entry.title,
@@ -80,6 +95,7 @@ export function EventEditor({
           onChange={() => undefined}
           snapshotRef={snapshot}
         />
+        </MediaContext.Provider>
       </section>
       <label className="block space-y-1">
         Precisão

@@ -20,7 +20,6 @@ export function AssetImport({ entryId }: { entryId: string }) {
 
   return (
     <div className="space-y-2">
-      {!busy && (
         <ComposerMedia
           localScope={entryId}
           attachments={[]}
@@ -28,7 +27,6 @@ export function AssetImport({ entryId }: { entryId: string }) {
           onRemove={() => undefined}
           onError={setMessage}
         />
-      )}
       <label className="block space-y-2 text-sm">
         Adicionar documentos
         <input

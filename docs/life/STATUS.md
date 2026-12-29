@@ -33,3 +33,7 @@ Reused DiaryEditor and ImageViewer; existing GardenTweetVideo retained. RichDocu
 ## Reuse R02 candidate
 
 Shared ComposerMedia and VoiceRecorder integrated with scoped local recovery and Studio catalog bypass. VoicePlayer reused with remote transcript disabled for local assets. Original blobs retained; recovery drafts intentionally retained until durable acknowledgement is implemented. R03 shared DB migration and inline media context pending. No runtime validation yet.
+
+## R03 partial candidate
+
+Reuses image optimization and detached blob helper, retains originals, provides existing MediaContext for editor attachments, and keeps recorder mounted during persistence. Shared database migration and durable recovery acknowledgement remain pending. No upload or deletion introduced.
