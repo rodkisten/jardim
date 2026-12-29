@@ -79,7 +79,13 @@ export function journalRoutes<T extends AnyRootRoute>(
       q?: string;
       tag?: string;
       view?: "constellation";
-      kind?: "publication" | "image" | "audio" | "library" | "alexandria" | "bible";
+      kind?:
+        | "publication"
+        | "image"
+        | "audio"
+        | "library"
+        | "alexandria"
+        | "bible";
     } => ({
       kind:
         search.kind === "publication" ||
