@@ -41,17 +41,21 @@ then
   echo "::error::Neon administrative preflight failed"
   exit 1
 fi
-# 005 and 006 only expand the collection constraint; 007 supersedes both.
-# Reconcile foundational objects and final allowlist without downgrading it.
-for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
-  if ! psql -X -q -v ON_ERROR_STOP=1 -f "infra/neon/$migration.sql" >"$log" 2>&1; then
-    echo "::error::Migration reconciliation failed: $migration"
-    exit 1
-  fi
-  echo "PASS: $migration"
-done
-if ! psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 <<'SQL'
-BEGIN;
+# Reconcile the final schema in one transaction, with a transaction lock.
+export PGDATABASE="$NEON_DATABASE_URL"
+rotate=1
+if psql -X -q -v ON_ERROR_STOP=1 -c 'SELECT 1' >"$log" 2>&1; then
+  rotate=0
+fi
+export PGDATABASE="$NEON_ADMIN_DATABASE_URL"
+export JARDIM_ROTATE_PASSWORD="$rotate"
+{
+  printf '%s\n' 'BEGIN;' "SELECT pg_advisory_xact_lock(hashtext('jardim-neon-provision'));"
+  for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
+    sed -E '/^[[:space:]]*(BEGIN|COMMIT);[[:space:]]*$/d' "infra/neon/$migration.sql"
+    printf '\n'
+  done
+  cat <<'SQL'
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jardim_sync_app') THEN
@@ -63,14 +67,32 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'unsafe existing role';
   END IF;
-END $$;
+  IF EXISTS (
+    SELECT 1 FROM pg_roles r
+    WHERE r.rolname NOT IN ('jardim_sync_app','jardim_sync_runtime')
+      AND (pg_has_role('jardim_sync_app',r.oid,'MEMBER')
+        OR pg_has_role('jardim_sync_runtime',r.oid,'MEMBER'))
+  ) THEN
+    RAISE EXCEPTION 'unexpected inherited role';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE (rolname='jardim_sync_app' AND (NOT rolcanlogin OR NOT rolinherit))
+       OR (rolname='jardim_sync_runtime' AND rolcanlogin)
+  ) THEN
+    RAISE EXCEPTION 'unexpected role login attributes';
+  END IF;
+END $;
+\getenv rotate_password JARDIM_ROTATE_PASSWORD
+\if :rotate_password
 \getenv runtime_password JARDIM_RUNTIME_PASSWORD
 SELECT format('ALTER ROLE jardim_sync_app PASSWORD %L', :'runtime_password') \gexec
+\endif
 GRANT jardim_sync_runtime TO jardim_sync_app;
 COMMIT;
 SQL
-then
-  echo "::error::Restricted role reconciliation failed"
+} | psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 || {
+  echo "::error::Atomic Neon reconciliation failed"
   exit 1
-fi
+}
 echo "PASS: restricted login reconciled"

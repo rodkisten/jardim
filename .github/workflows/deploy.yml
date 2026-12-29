@@ -164,12 +164,6 @@ jobs:
             echo "Newer main commit exists; skipping obsolete deployment." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Validate Neon runtime before hydration
-        if: steps.freshness.outputs.skip != 'true'
-        env:
-          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-        run: node tooling/neon-foundation.mjs
-
       - name: Deploy Cloudflare Worker
         if: steps.freshness.outputs.skip != 'true'
         env:
@@ -182,13 +176,18 @@ jobs:
           set -euo pipefail
           test -n "$RUSTRAK_DSN"
           (cd dist/worker-release && sha256sum -c SHA256SUMS)
-          test -n "$NEON_DATABASE_URL"
-          umask 077
-          secret_file="$(mktemp)"
-          trap 'rm -f "$secret_file"' EXIT
-          node -e 'process.stdout.write(JSON.stringify({NEON_DATABASE_URL:process.env.NEON_DATABASE_URL}))' > "$secret_file"
-          pnpm exec wrangler deploy --help | grep -q -- '--secrets-file'
-          pnpm exec wrangler deploy --secrets-file "$secret_file" "$PWD/dist/worker-release/worker.js" --config "$PWD/wrangler.jsonc" --no-bundle --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
+          secret_args=()
+          if node tooling/neon-foundation.mjs; then
+            umask 077
+            secret_file="$(mktemp)"
+            trap 'rm -f "$secret_file"' EXIT
+            node -e 'process.stdout.write(JSON.stringify({NEON_DATABASE_URL:process.env.NEON_DATABASE_URL}))' > "$secret_file"
+            pnpm exec wrangler deploy --help | grep -q -- '--secrets-file'
+            secret_args=(--secrets-file "$secret_file")
+          else
+            echo "::warning::Neon not ready; preserving existing runtime secrets"
+          fi
+          pnpm exec wrangler deploy "${secret_args[@]}" "$PWD/dist/worker-release/worker.js" --config "$PWD/wrangler.jsonc" --no-bundle --var "RUSTRAK_DSN:$RUSTRAK_DSN" --var "APP_RELEASE:$GITHUB_SHA"
 
       - name: Prepare production RSC frontend
         if: steps.freshness.outputs.skip != 'true'
