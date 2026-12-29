@@ -49,6 +49,22 @@ async function stage(
   });
 }
 
+async function acknowledgeIntents() {
+  const db = lifeDB();
+  for (const intent of await db.intents.toArray()) {
+    if (!intent.deleted) continue;
+    const key = [intent.collection, intent.id] as const;
+    const remote = await syncDB.remote.get([...key]);
+    if (!remote?.deleted) continue;
+    await db.transaction("rw", db.intents, async () => {
+      const current = await db.intents.get([...key]);
+      if (current?.token === intent.token) {
+        await db.intents.delete([...key]);
+      }
+    });
+  }
+}
+
 async function stageDeletions() {
   const db = lifeDB();
   for (const intent of await db.intents.toArray()) {
@@ -106,6 +122,7 @@ export async function syncLife() {
       await stageLife();
     });
     const result = await flushSync(() => true, "life");
+    await acknowledgeIntents();
     const pending = await syncDB.outbox
       .filter((item) => item.collection.startsWith("life_"))
       .count();

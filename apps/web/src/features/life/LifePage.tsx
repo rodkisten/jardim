@@ -18,7 +18,7 @@ async function readSession() {
 }
 
 export function LifePage() {
-  const enabled = import.meta.env.VITE_LIFE_ALPHA === "true";
+  const enabled = import.meta.env.VITE_LIFE_ALPHA !== "false";
   const session = useQuery({
     queryKey: ["life", "session"],
     queryFn: readSession,
