@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
-import { loadLink } from "../../utils/link-cache";
 
 const identity = z.string().regex(/^[A-Za-z0-9]{22}$/);
 const artist = z.object({ id: identity, name: z.string() });
@@ -36,7 +35,7 @@ const artistDetailSchema = artist.extend({
 
 export type SpotifyArtist = z.infer<typeof artistDetailSchema>;
 
-async function fetchSpotifyArtist(id: string, signal: AbortSignal) {
+export async function fetchSpotifyArtist(id: string, signal: AbortSignal) {
   identity.parse(id);
   const response = await fetchProtocol("/v2/spotify/artist?id=" + id, { signal });
   if (!response.ok) throw Error("Artista indisponível");
@@ -64,15 +63,6 @@ export async function loadSpotifyMedia(
   if (!/^(album|playlist|episode|show|artist)$/.test(kind) || !identity.safeParse(id).success)
     throw new Error("Mídia inválida");
   const href = `https://open.spotify.com/${kind}/${id}`;
-  const [metadata, album, artistDetail] = await Promise.all([
-    loadLink(href, signal).catch(() => undefined),
-    kind === "album"
-      ? fetchSpotifyAlbum(id, signal).catch(() => undefined)
-      : undefined,
-    kind === "artist"
-      ? fetchSpotifyArtist(id, signal).catch(() => undefined)
-      : undefined,
-  ]);
   signal.throwIfAborted();
-  return { kind, href, metadata, album, artistDetail };
+  return { kind, href };
 }

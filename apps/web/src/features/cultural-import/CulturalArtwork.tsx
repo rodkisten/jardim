@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Music, Film } from "lucide-react";
-import { loadLink } from "../../utils/link-cache";
+import { getCachedLinkSync, loadLink } from "../../utils/link-cache";
 import type { CulturalPlay } from "./parsers";
 
 export function CulturalArtwork({ play }: { play: CulturalPlay }) {
@@ -17,16 +17,28 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
     if (!href || !root.current) return;
     const controller = new AbortController();
     let objectUrl = "";
-    const load = async () => {
-      const metadata = await loadLink(href, controller.signal);
+    const accept = (metadata: Awaited<ReturnType<typeof loadLink>>) => {
       if (controller.signal.aborted || !metadata) return;
-      if (metadata.imageAsset && navigator.onLine)
+      if (metadata.imageAsset && navigator.onLine) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = "";
         setSource(metadata.imageAsset + "?preset=preview");
+      }
       else if (metadata.image) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(metadata.image);
         setSource(objectUrl);
       }
     };
+    accept(getCachedLinkSync(href));
+    const load = async () => accept(await loadLink(href, controller.signal, false, accept));
+    if (typeof IntersectionObserver === "undefined") {
+      void load().catch(() => undefined);
+      return () => {
+        controller.abort();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      };
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -34,7 +46,7 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
           void load().catch(() => undefined);
         }
       },
-      { rootMargin: "100px" },
+      { rootMargin: "240px" },
     );
     observer.observe(root.current);
     return () => {

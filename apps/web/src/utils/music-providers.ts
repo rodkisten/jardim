@@ -27,7 +27,7 @@ export async function fetchSpotifyTrack(id: string, signal: AbortSignal) {
     signal,
   });
   if (response.status === 429 || response.status === 503)
-    throw new ProviderRetry(60_000);
+    throw new ProviderRetry(Math.max(1, Math.min(86400, Number(response.headers.get("Retry-After")) || 60)) * 1000);
   if (!response.ok) throw Error("Spotify metadata unavailable");
   const track = trackSchema.parse(await response.json());
   if (track.id !== id) throw Error("Spotify identity mismatch");

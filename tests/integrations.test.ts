@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { createTestDatabase } from "./helpers/d1";
 import {
   spotifyStart,
+  spotifyPlaylistItems,
   spotifyCallback,
   integrationStatus,
   syncSpotify,
@@ -52,7 +53,7 @@ test("Spotify PKCE consumes state once, encrypts credentials, imports idempotent
       auth = new URL(((await start.json()) as { url: string }).url);
     expect(auth.origin).toBe("https://accounts.spotify.com");
     expect(auth.searchParams.get("code_challenge_method")).toBe("S256");
-    expect(auth.searchParams.get("scope")).toBe("user-read-recently-played");
+    expect(auth.searchParams.get("scope")?.split(" ")).toEqual(["user-read-recently-played", "playlist-read-private", "playlist-read-collaborative"]);
     const callback = new URL(
       env.APP_ORIGIN +
         "/v2/spotify/callback?code=CODE&state=" +
@@ -74,7 +75,22 @@ test("Spotify PKCE consumes state once, encrypts credentials, imports idempotent
     const status = JSON.stringify(await (await integrationStatus(env)).json());
     expect(status).toContain('"connected":true');
     expect(status).not.toContain("PRIVATE");
+    const playlistUrl = new URL(env.APP_ORIGIN + "/v2/spotify/playlist/items?id=" + "2".repeat(22));
+    const page = await spotifyPlaylistItems(env, playlistUrl, async (input) => {
+      expect(String(input)).toBe("https://api.spotify.com/v1/playlists/" + "2".repeat(22) + "/items?limit=20&offset=0");
+      return Response.json({
+        items: [{ item: { id: "1".repeat(22), name: "Primeira", type: "track" } }, { track: { id: "3".repeat(22), name: "Legado" } }, { item: null }],
+        total: 4, next: "https://api.spotify.com/next",
+      });
+    });
+    expect(page.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await page.json()).toMatchObject({ total: 4, nextOffset: 3, items: [{ name: "Primeira" }, { name: "Legado" }, null] });
+    const throttled = await spotifyPlaylistItems(env, playlistUrl, async () => new Response(null, { status: 429, headers: { "Retry-After": "42" } }));
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get("Retry-After")).toBe("42");
+    expect((await spotifyPlaylistItems(env, playlistUrl, async () => new Response(null, { status: 403 }))).status).toBe(403);
     await disconnectSpotify(env);
+    expect((await spotifyPlaylistItems(env, playlistUrl, fetcher)).status).toBe(401);
     expect(
       JSON.stringify(await (await integrationStatus(env)).json()),
     ).toContain('"connected":false');

@@ -46,6 +46,10 @@ function setMemoryCache(url: string, entry: LinkMetadata) {
   memoryCache.set(url, entry);
 }
 
+function isAllowedPreview(entry: LinkMetadata): boolean {
+  return entry.host !== "open.spotify.com" || isFresh(entry.updatedAt, 86_400_000);
+}
+
 function isEntryFresh(entry: LinkMetadata): boolean {
   const ttl = entry.image || entry.imageAsset ? 86_400_000 : 300_000;
   return entry.version === CURRENT_VERSION && isFresh(entry.updatedAt, ttl);
@@ -58,7 +62,8 @@ export function getCachedLinkSync(url: string): LinkMetadata | undefined {
   try {
     const parsed = new URL(url);
     parsed.hash = "";
-    return memoryCache.get(parsed.href);
+    const entry = memoryCache.get(parsed.href);
+    return entry && isAllowedPreview(entry) ? entry : undefined;
   } catch {
     return undefined;
   }
@@ -96,6 +101,11 @@ async function refreshLink(
   if (!cached) {
     cached = await linkCache.entries.get(url).catch(() => undefined);
     if (cached) setMemoryCache(url, cached);
+  }
+
+  if (cached && !isAllowedPreview(cached)) {
+    memoryCache.delete(url);
+    cached = undefined;
   }
 
   if (cached && ((!force && isEntryFresh(cached)) || !navigator.onLine)) {
@@ -205,7 +215,8 @@ async function fetchLink(
     const iconAsset = parseAsset(data.iconAsset);
 
     // Dispara o download das imagens antes mesmo de terminar de processar o resto
-    warmAssetCache(imageAsset);
+    // Spotify views request only the variant actually displayed.
+    if (new URL(url).hostname !== "open.spotify.com") warmAssetCache(imageAsset);
     if (iconAsset && typeof Image !== "undefined") {
       // Warm the exact derivatives consumed by activity cards.
       for (const preset of ["favicon", "ambient"]) {

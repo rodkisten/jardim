@@ -36,7 +36,7 @@ export function MediaArtworkCard({
   const router = useRouter();
   const media = spotifyMediaRoute(href);
   const trackId = media?.kind === "track" ? media.id : undefined;
-  const { ref, ready } = useNearViewport<HTMLAnchorElement>("900px");
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>("240px");
   const [metadata, setMetadata] = useState<LinkMetadata>();
   const [metadataSettled, setMetadataSettled] = useState(false);
   const [listening, setListening] = useState<{
@@ -123,7 +123,7 @@ export function MediaArtworkCard({
       data-artwork-ready={ready}
       href={media?.path ?? href}
       onPointerEnter={() => {
-        if (trackId) void router.preloadRoute({ to: "/media/track/$id", params: { id: trackId } });
+        if (trackId && window.matchMedia("(hover: hover) and (pointer: fine)").matches) void router.preloadRoute({ to: "/media/track/$id", params: { id: trackId } });
       }}
       onClick={(event) => {
         if (!media || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -151,7 +151,7 @@ export function MediaArtworkCard({
           onLoad={() => setBackdropReady(true)}
           onError={() => setBackdropFailed(true)}
           alt=""
-          loading="eager"
+          loading="lazy"
           decoding="async"
           data-loaded={backdropReady}
           className={`jardim-artwork-ambient pointer-events-none absolute inset-0 -z-10 size-full object-cover transition-opacity duration-300 ${
@@ -179,7 +179,7 @@ export function MediaArtworkCard({
             src={image}
             alt=""
             loading="eager"
-            fetchPriority="high"
+            fetchPriority="auto"
             decoding="async"
             className="absolute inset-0 size-full object-cover"
             onError={() => {

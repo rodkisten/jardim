@@ -35,6 +35,7 @@ import {
   spotifyCulturalMetadata,
   spotifyEditorialMetadata,
   spotifyAlbumMetadata,
+  spotifyPlaylistItems,
   spotifyArtistMetadata,
   spotifyTrackMetadata,
   spotifyRecentHistory,
@@ -821,6 +822,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return spotifyCulturalMetadata(env, url);
   if (path === "/v2/spotify/editorial" && request.method === "GET")
     return spotifyEditorialMetadata(env, url);
+  if (path === "/v2/spotify/playlist/items" && request.method === "GET")
+    return spotifyPlaylistItems(env, url);
   if (path === "/v2/spotify/album" && request.method === "GET")
     return spotifyAlbumMetadata(env, url);
   if (path === "/v2/spotify/artist" && request.method === "GET")

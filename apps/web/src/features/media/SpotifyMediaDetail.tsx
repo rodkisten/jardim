@@ -5,7 +5,9 @@ import { z } from "zod";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
-import type { loadSpotifyMedia, SpotifyAlbum, SpotifyArtist } from "./spotify-media-data";
+import { fetchSpotifyAlbum, fetchSpotifyArtist, type loadSpotifyMedia, type SpotifyAlbum, type SpotifyArtist } from "./spotify-media-data";
+import { useSpotifyPreview } from "./use-spotify-preview";
+import { PlaylistTracks } from "./PlaylistTracks";
 
 const labels: Record<string, string> = {
   album: "Álbum",
@@ -198,7 +200,13 @@ function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
 }
 
 export function SpotifyMediaDetail() {
-  const { kind, href, metadata, album, artistDetail } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
+  const { kind, href } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
+  const id = href.split("/").pop()!;
+  const metadata = useSpotifyPreview(href);
+  const albumQuery = useQuery({ queryKey: ["spotify", "album", id], queryFn: ({ signal }) => fetchSpotifyAlbum(id, signal), enabled: kind === "album", staleTime: 300_000, gcTime: 300_000, retry: false });
+  const artistQuery = useQuery({ queryKey: ["spotify", "artist", id], queryFn: ({ signal }) => fetchSpotifyArtist(id, signal), enabled: kind === "artist", staleTime: 300_000, gcTime: 300_000, retry: false });
+  const album = albumQuery.data;
+  const artistDetail = artistQuery.data;
   const [blob, setBlob] = useState<string>();
   useEffect(() => {
     setBlob(undefined);
@@ -242,11 +250,12 @@ export function SpotifyMediaDetail() {
       {(kind === "album" || kind === "artist") && <Editorial kind={kind} id={href.split("/").pop()!} />}
       {(kind === "album" || kind === "artist") && <CulturalIdentity kind={kind} id={href.split("/").pop()!} />}
       {kind === "album" && <MusicVideos key={href} kind="album" id={href.split("/").pop()!} title={album?.name ?? metadata?.title ?? ""} artist={album?.artists.map((artist) => artist.name).join(" ") ?? ""} />}
+      {kind === "playlist" && <PlaylistTracks key={id} id={id} />}
       {artistDetail && <ArtistDiscography artist={artistDetail} />}
-      {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">Discografia indisponível.</p>}
+      {kind === "artist" && !artistDetail && <p role="status" className="text-sm text-muted-foreground">{artistQuery.isPending ? "Carregando discografia…" : "Discografia indisponível."}</p>}
       {album ? <AlbumTracks album={album} /> : kind === "album" && (
         <p role="status" className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">
-          Metadados completos indisponíveis. A prévia do álbum continua acessível.
+          {albumQuery.isPending ? "Carregando faixas…" : "Metadados completos indisponíveis. A prévia do álbum continua acessível."}
         </p>
       )}
     </main>

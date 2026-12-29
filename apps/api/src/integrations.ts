@@ -142,7 +142,7 @@ export async function spotifyStart(env: IntegrationEnv) {
     client_id: env.SPOTIFY_CLIENT_ID,
     response_type: "code",
     redirect_uri: env.APP_ORIGIN + "/v2/spotify/callback",
-    scope: "user-read-recently-played",
+    scope: "user-read-recently-played playlist-read-private playlist-read-collaborative",
     state,
     code_challenge_method: "S256",
     code_challenge: challenge,
@@ -228,6 +228,8 @@ export async function disconnectSpotify(env: IntegrationEnv) {
   ]);
   return Response.json({ ok: true });
 }
+class SpotifyConnectionRequired extends Error {}
+
 async function spotifyAccess(env: IntegrationEnv, fetcher: typeof fetch) {
   env = await configuredEnv(env);
   const row = await env.DB.prepare(
@@ -235,7 +237,7 @@ async function spotifyAccess(env: IntegrationEnv, fetcher: typeof fetch) {
   )
     .bind("spotify")
     .first<{ encrypted: string }>();
-  if (!row || !env.SPOTIFY_CLIENT_ID) throw Error("Conecte o Spotify.");
+  if (!row || !env.SPOTIFY_CLIENT_ID) throw new SpotifyConnectionRequired("Conecte o Spotify.");
   let token = await decode(env, row.encrypted);
   if (token.expires_at < Date.now() + 60000) {
     const next = TokenResponse.parse(
@@ -565,10 +567,14 @@ async function cachedSpotifyMetadata(
   try {
     payload = await load();
   } catch (error) {
-    if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE)
+    if (error instanceof SpotifyConnectionRequired)
+      return Response.json({ error: "Conecte o Spotify." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+    if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE && !(error instanceof ExternalServiceError && [401, 403, 404].includes(error.status ?? 0)))
       return respond(previous, "STALE");
     if (error instanceof ExternalServiceError) {
       const status =
+        error.status === 401 ? 401 :
+        error.status === 403 ? 403 :
         error.status === 404 ? 404 :
         error.status === 429 ? 429 :
         error.category === "timeout" ? 504 : 502;
@@ -629,6 +635,63 @@ export async function spotifyTrackMetadata(
   if (track.id !== id) throw Error("Spotify identity mismatch");
   return track;
   });
+}
+
+
+const playlistItemSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9]{22}$/).nullish(),
+  name: z.string(),
+  type: z.enum(["track", "episode"]).optional(),
+  duration_ms: z.number().nonnegative().optional(),
+  artists: z.array(z.object({ name: z.string() })).optional(),
+});
+
+const playlistPageSchema = z.object({
+  items: z.array(z.object({
+    item: z.unknown().optional(),
+    track: z.unknown().optional(),
+    is_local: z.boolean().optional(),
+  })).max(20),
+  total: z.number().int().nonnegative(),
+  next: z.string().nullable(),
+});
+
+export async function spotifyPlaylistItems(
+  env: IntegrationEnv,
+  url: URL,
+  fetcher: typeof fetch = fetch,
+) {
+  const id = url.searchParams.get("id") ?? "";
+  const offset = Number(url.searchParams.get("offset") ?? "0");
+  const headers = new Headers({ "Cache-Control": "private, no-store" });
+  if (!/^[A-Za-z0-9]{22}$/.test(id) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100_000)
+    return Response.json({ error: "Playlist inválida" }, { status: 400, headers });
+  const started = Date.now();
+  try {
+    const token = await spotifyAccess(env, fetcher);
+    const page = playlistPageSchema.parse(await externalJson(
+      "https://api.spotify.com/v1/playlists/" + id + "/items?limit=20&offset=" + offset,
+      { headers: { Authorization: "Bearer " + token } },
+      fetcher,
+    ));
+    const items = page.items.map((entry) => {
+      const parsed = playlistItemSchema.safeParse(entry.item ?? entry.track);
+      if (!parsed.success) return null;
+      return { ...parsed.data, id: entry.is_local ? null : parsed.data.id ?? null };
+    });
+    const nextOffset = page.next && items.length ? offset + items.length : null;
+    console.info("spotify.playlist.page", { status: 200, durationMs: Date.now() - started });
+    return Response.json({ items, total: page.total, offset, nextOffset }, { headers });
+  } catch (error) {
+    const upstream = error instanceof ExternalServiceError ? error.status : undefined;
+    const status = error instanceof SpotifyConnectionRequired || upstream === 400 ? 401 :
+      upstream && [401, 403, 404, 429].includes(upstream) ? upstream :
+      error instanceof ExternalServiceError && error.category === "timeout" ? 504 : 502;
+    if (status === 429 && error instanceof ExternalServiceError && error.retryAfter && /^\d{1,9}$/.test(error.retryAfter))
+      headers.set("Retry-After", error.retryAfter);
+    console.warn("spotify.playlist.page", { status, durationMs: Date.now() - started });
+    return Response.json({ error: "Itens da playlist indisponíveis." }, { status, headers });
+  }
 }
 
 const spotifyArtistSchema = z.object({

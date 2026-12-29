@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CulturalArtwork } from "./CulturalArtwork";
 import { culturalLibrary } from "./library";
+import { measureAsync } from "../../app/observability/performance";
 import { Button } from "../../components/ui/button";
 
 const pageSize = 50;
 export function CulturalHistory() {
   const [page, setPage] = useState(0);
-  const result = useLiveQuery(async () => {
+  const result = useLiveQuery(() => measureAsync("spotify.history.local", async () => {
     const [items, total] = await Promise.all([
       culturalLibrary.plays
         .orderBy("timestamp")
@@ -20,7 +21,7 @@ export function CulturalHistory() {
       culturalLibrary.plays.count(),
     ]);
     return { items, total };
-  }, [page]);
+  }), [page]);
   if (!result)
     return (
       <p className="text-sm text-muted-foreground">

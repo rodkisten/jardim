@@ -8,6 +8,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { readTrackHistory, refreshTrackHistory } from "./track-history";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import type { loadTrack } from "./track-data";
+import { useSpotifyPreview } from "./use-spotify-preview";
+import { fetchSpotifyTrack } from "../../utils/music-providers";
+import { measureAsync } from "../../app/observability/performance";
+import { ambientSeed } from "../../utils/ambient-seed";
 import { MusicVideos } from "./MusicVideos";
 import { spotifyPreviewAlbum } from "../../utils/spotify-preview-album";
 
@@ -68,10 +72,20 @@ function AcousticProfile({ id }: { id: string }) {
 }
 
 export function TrackDetail() {
-  const { href, track: initialTrack, history: initialHistory, artwork, ambient, metadata, spotify } = useLoaderData({
+  const { href, track: initialTrack, history: initialHistory } = useLoaderData({
     strict: false,
   }) as Awaited<ReturnType<typeof loadTrack>>;
   const id = href.split("/").pop()!;
+  const metadata = useSpotifyPreview(href);
+  const spotify = useQuery({
+    queryKey: ["spotify", "track", id],
+    queryFn: ({ signal }) => measureAsync("spotify.track.remote", () => fetchSpotifyTrack(id, signal)),
+    staleTime: 300_000,
+    gcTime: 300_000,
+    retry: false,
+  }).data;
+  const artwork = metadata?.imageAsset;
+  const ambient = artwork ? `${artwork}?preset=ambient&seed=${ambientSeed(href)}` : undefined;
   const liveHistory = useLiveQuery(() => readTrackHistory(id), [id]);
   const history = liveHistory ?? initialHistory;
   const track = buildHarmoniaCatalog(history, initialTrack?.features ?? [])[0];
@@ -86,6 +100,7 @@ export function TrackDetail() {
   }, [id]);
   const [blobUrl, setBlobUrl] = useState<string>();
   useEffect(() => {
+    setBlobUrl(undefined);
     if (!metadata?.image || artwork) return;
     const url = URL.createObjectURL(metadata.image);
     setBlobUrl(url);
