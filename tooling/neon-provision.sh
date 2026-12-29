@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Never pass connection strings or passwords as command arguments.
+export PGDATABASE="$NEON_ADMIN_DATABASE_URL"
+export PGSSLMODE=require
+export PGCONNECT_TIMEOUT=15
+export JARDIM_RUNTIME_PASSWORD
+JARDIM_RUNTIME_PASSWORD="$(node --input-type=module - <<'JS'
+const admin = new URL(process.env.NEON_ADMIN_DATABASE_URL);
+const runtime = new URL(process.env.NEON_DATABASE_URL);
+for (const url of [admin, runtime]) {
+  if (!["postgres:", "postgresql:"].includes(url.protocol) ||
+      !url.hostname.endsWith(".neon.tech") ||
+      url.pathname !== "/jardim_insights" || !url.password) {
+    process.exit(1);
+  }
+}
+if (admin.hostname.replace("-pooler.", ".") !==
+    runtime.hostname.replace("-pooler.", ".") ||
+    decodeURIComponent(admin.username) !== "jardim_insights_owner" ||
+    decodeURIComponent(runtime.username) !== "jardim_sync_app") {
+  process.exit(1);
+}
+process.stdout.write(decodeURIComponent(runtime.password));
+JS
+)"
+test -n "$JARDIM_RUNTIME_PASSWORD"
+printf '::add-mask::%s\n' "$JARDIM_RUNTIME_PASSWORD"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+if ! psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 <<'SQL'
+DO $$
+BEGIN
+  IF current_database() <> 'jardim_insights'
+     OR current_user <> 'jardim_insights_owner' THEN
+    RAISE EXCEPTION 'unexpected administrative identity';
+  END IF;
+END $$;
+SQL
+then
+  echo "::error::Neon administrative preflight failed"
+  exit 1
+fi
+# 005 and 006 only expand the collection constraint; 007 supersedes both.
+# Reconcile foundational objects and final allowlist without downgrading it.
+for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
+  if ! psql -X -q -v ON_ERROR_STOP=1 -f "infra/neon/$migration.sql" >"$log" 2>&1; then
+    echo "::error::Migration reconciliation failed: $migration"
+    exit 1
+  fi
+  echo "PASS: $migration"
+done
+if ! psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 <<'SQL'
+BEGIN;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jardim_sync_app') THEN
+    CREATE ROLE jardim_sync_app LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOREPLICATION;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_roles WHERE rolname IN ('jardim_sync_app','jardim_sync_runtime')
+    AND (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication)
+  ) THEN
+    RAISE EXCEPTION 'unsafe existing role';
+  END IF;
+END $$;
+\getenv runtime_password JARDIM_RUNTIME_PASSWORD
+SELECT format('ALTER ROLE jardim_sync_app PASSWORD %L', :'runtime_password') \gexec
+GRANT jardim_sync_runtime TO jardim_sync_app;
+COMMIT;
+SQL
+then
+  echo "::error::Restricted role reconciliation failed"
+  exit 1
+fi
+echo "PASS: restricted login reconciled"

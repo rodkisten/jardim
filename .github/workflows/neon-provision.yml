@@ -1,0 +1,33 @@
+name: Jardim Neon Provision
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type jardim_insights to authorize reconciliation"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: jardim-production-deploy
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'jardim_insights'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Reconcile Neon schema and restricted login
+        env:
+          NEON_ADMIN_DATABASE_URL: ${{ secrets.NEON_ADMIN_DATABASE_URL }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: bash tooling/neon-provision.sh
+      - name: Validate runtime transaction
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: node tooling/neon-foundation.mjs
