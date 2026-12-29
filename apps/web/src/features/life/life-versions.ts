@@ -1,4 +1,5 @@
 import { contextSchema, entrySchema, lifeAssetMetadata } from "@rodkisten/jardim-contracts/life";
+import type { LifeAsset } from "./asset-domain";
 import { lifeDB, type LifeVersion } from "./store";
 import { withLifeRecords } from "./life-records";
 import { hashLifeBlob, verifyLifeBlob } from "./life-integrity";
@@ -11,7 +12,7 @@ export async function restoreLifeVersion(version: LifeVersion) {
   const source = stored.snapshot;
   const id = crypto.randomUUID();
   const now = Date.now();
-  let asset: Awaited<ReturnType<typeof db.assets.get>>;
+  let asset: LifeAsset | undefined;
   if (stored.collection === "life_assets") {
     if (stored.remoteOnly || !("blob" in source) || !(source.blob instanceof Blob))
       throw new Error("Binário não disponível nesta versão.");
