@@ -82,7 +82,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'unexpected role login attributes';
   END IF;
-END $;
+END $$;
 \getenv rotate_password JARDIM_ROTATE_PASSWORD
 \if :rotate_password
 \getenv runtime_password JARDIM_RUNTIME_PASSWORD
