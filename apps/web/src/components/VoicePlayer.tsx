@@ -29,7 +29,9 @@ export function VoicePlayer({
       id={id}
       url={url}
       variant={variant}
-      localOnly={localOnly}
+      renderTranscript={(props) =>
+        localOnly ? null : <VoiceTranscript {...props} />
+      }
     />
   )
 }
@@ -39,12 +41,12 @@ function VoicePlayback({
   url,
   variant,
   startMs,
-  localOnly,
+  renderTranscript,
 }: {
   id: string
   url: string
   variant: "compact" | "standard" | "immersive"
-  localOnly: boolean
+  renderTranscript: (props: import("react").ComponentProps<typeof VoiceTranscript>) => import("react").ReactNode
   startMs?: number
 }) {
   const [scrubbing, setScrubbing] = useState(false)
@@ -318,9 +320,13 @@ function VoicePlayback({
           {playbackRates[rateIndex]}×
         </Button>
       </div>
-      {!localOnly && (
-        <VoiceTranscript id={id} time={time} canSeek={total > 0} onSeek={seek} initiallyExpanded={startMs !== undefined} />
-      )}
+      {renderTranscript({
+        id,
+        time,
+        canSeek: total > 0,
+        onSeek: seek,
+        initiallyExpanded: startMs !== undefined,
+      })}
       {error && (
         <p role="alert" className="mt-2 text-xs">
           {error}

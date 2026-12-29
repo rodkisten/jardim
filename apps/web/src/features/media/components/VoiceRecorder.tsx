@@ -8,6 +8,7 @@ import { createNativeVoiceSession } from "./voiceNativeSession"
 import { cacheCapturedWaveform } from "./voiceCapturedWaveform"
 import { enhanceRecordedVoice } from "./voiceNeuralFinalize"
 import { createVoiceStudio } from "./voiceStudio"
+import { deliverVoiceRecording } from "./voiceDelivery"
 import { VoiceMasterControls } from "./VoiceMasterControls"
 import { masterDefaults } from "./voiceMasterSettings"
 import { studioDb } from "../../studio/studio-store"
@@ -420,25 +421,16 @@ export function VoiceRecorder({
               )
             }
           }
-          if (!s.cancelled && blob.size && localScope) {
-            await writes
-            if (!onPersistRecording) throw new Error("Persistência indisponível")
-            await onPersistRecording(new File([blob], "voz-" + draftId + "." + audioExtension(blob), { type: outputType }), draftId)
-            await deleteVoiceDraft(draftId)
-          } else if (!s.cancelled && blob.size)
-            callbacks.current.onFiles([
-              new File(
-                [blob],
-                "voz-" +
-                  crypto.randomUUID() +
-                  (outputType === "audio/wav"
-                    ? ".wav"
-                    : outputType === "audio/mp4"
-                      ? ".m4a"
-                      : ".webm"),
-                { type: outputType },
-              ),
-            ])
+          if (!s.cancelled && blob.size)
+            await deliverVoiceRecording({
+              blob,
+              outputType,
+              draftId,
+              localScope,
+              onPersistRecording,
+              onFiles: callbacks.current.onFiles,
+              writes,
+            })
         } catch {
           callbacks.current.onError(
             "Não foi possível finalizar o áudio. A recuperação local foi mantida.",
