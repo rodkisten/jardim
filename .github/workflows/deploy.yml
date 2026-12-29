@@ -88,6 +88,9 @@ jobs:
         with:
           command: pnpm build
 
+      - name: Typecheck release
+        run: pnpm exec wrangler types && pnpm typecheck
+
       - name: Ensure source maps are not public
         shell: bash
         run: |

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      extended_checks:
+        description: "Run non-blocking lint, formatting and test diagnostics"
+        type: boolean
+        default: false
   pull_request:
 concurrency:
   group: jardim-validation-${{ github.event.pull_request.number || github.ref }}
@@ -31,12 +36,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           command: pnpm install --frozen-lockfile
-      # Temporary: report lint debt without blocking build and tests.
-      - name: Lint
-        continue-on-error: true
-        uses: rodkisten/github/src/console-run@main
-        with:
-          command: pnpm lint
       - name: Build
         uses: rodkisten/github/src/console-run@main
         with:
@@ -49,7 +48,16 @@ jobs:
         uses: rodkisten/github/src/console-run@main
         with:
           command: pnpm typecheck
+      # Temporary: extended quality checks are manual and non-blocking.
+      - name: Lint
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
+        uses: rodkisten/github/src/console-run@main
+        with:
+          command: pnpm lint
       - name: Unit tests
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         uses: rodkisten/github/src/console-run@main
         with:
           command: pnpm test

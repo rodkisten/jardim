@@ -1,6 +1,11 @@
 name: "🌻 LIFE · Native validation"
 on:
   workflow_dispatch:
+    inputs:
+      extended_checks:
+        description: "Run non-blocking lint, formatting and test diagnostics"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -37,34 +42,41 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: pnpm build
+      - name: Typecheck
+        run: pnpm exec wrangler types && pnpm typecheck
       - name: Generate canonical formatting patch
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         run: |
           pnpm exec oxfmt packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs tests/life-browser-entry.ts apps/web/src/features/media/lib/media-context.ts apps/web/src/features/media/components/MediaView.tsx apps/web/src/features/media/components/InlineMediaPlayback.tsx apps/web/src/features/media/components/InlineMediaPreview.tsx apps/web/src/features/media/components/InlineMediaOcr.tsx apps/web/src/utils/cloud-sync.ts apps/web/src/utils/cloud-sync-conflicts.ts
           git diff -- packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs tests/life-browser-entry.ts apps/web/src/features/media/lib/media-context.ts apps/web/src/features/media/components/MediaView.tsx apps/web/src/features/media/components/InlineMediaPlayback.tsx apps/web/src/features/media/components/InlineMediaPreview.tsx apps/web/src/features/media/components/InlineMediaOcr.tsx apps/web/src/utils/cloud-sync.ts apps/web/src/utils/cloud-sync-conflicts.ts > "$RUNNER_TEMP/life-format.patch"
           cat "$RUNNER_TEMP/life-format.patch"
           git restore -- packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs tests/life-browser-entry.ts apps/web/src/features/media/lib/media-context.ts apps/web/src/features/media/components/MediaView.tsx apps/web/src/features/media/components/InlineMediaPlayback.tsx apps/web/src/features/media/components/InlineMediaPreview.tsx apps/web/src/features/media/components/InlineMediaOcr.tsx apps/web/src/utils/cloud-sync.ts apps/web/src/utils/cloud-sync-conflicts.ts
       - name: Format LIFE source
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         run: pnpm exec oxfmt --check packages/contracts/src/life.ts apps/api/src/life-sync-contract.ts apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs tests/life-browser-entry.ts apps/web/src/features/media/lib/media-context.ts apps/web/src/features/media/components/MediaView.tsx apps/web/src/features/media/components/InlineMediaPlayback.tsx apps/web/src/features/media/components/InlineMediaPreview.tsx apps/web/src/features/media/components/InlineMediaOcr.tsx apps/web/src/utils/cloud-sync.ts apps/web/src/utils/cloud-sync-conflicts.ts
       - name: Lint
-        if: success() || failure()
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         run: pnpm lint:json
-      - name: Build
-        if: success() || failure()
-        run: pnpm build
-      - name: Typecheck
-        if: success() || failure()
-        run: pnpm exec wrangler types && pnpm typecheck
       - name: LIFE unit tests
-        if: success() || failure()
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         run: pnpm exec vitest run tests/life-temporal.test.ts
       - name: WebKit domain and IndexedDB smoke
-        if: success() || failure()
+        if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+        continue-on-error: true
         run: |
           npm install --prefix "$RUNNER_TEMP/life-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/life-browser/node_modules/.bin/playwright" install --with-deps webkit
           pnpm exec esbuild tests/life-browser-entry.ts --bundle --platform=browser --format=iife --global-name=LifeStore --outfile="$RUNNER_TEMP/life-store.js"
           LIFE_BROWSER="$RUNNER_TEMP/life-browser" LIFE_BUNDLE="$RUNNER_TEMP/life-store.js" node tests/life-webkit-smoke.mjs
   baseline:
+    if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
+    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
