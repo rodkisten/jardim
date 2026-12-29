@@ -1,0 +1,28 @@
+name: Jardim Neon Foundation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tooling/neon-foundation.mjs
+      - .github/workflows/neon-foundation.yml
+permissions:
+  contents: read
+concurrency:
+  group: jardim-neon-foundation
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Restricted runtime diagnostic
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: node tooling/neon-foundation.mjs
