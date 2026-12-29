@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LifeSyncControl } from "./LifeSyncControl";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import { type LifeTemporal } from "./temporal";
@@ -62,6 +63,7 @@ export function LifeWorkspace() {
           Alpha local: use dados fictícios até a proteção ser validada.
         </p>
       </header>
+      <LifeSyncControl />
       <MemoryNavigation
         view={view}
         onChange={setView}

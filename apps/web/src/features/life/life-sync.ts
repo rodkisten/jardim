@@ -1,0 +1,77 @@
+import {
+  entrySchema,
+  contextSchema,
+  lifeAssetMetadata,
+} from "@rodkisten/jardim-contracts/life";
+import {
+  enqueueSync,
+  flushSync,
+  syncDB,
+  type Collection,
+} from "../../utils/cloud-sync";
+import { canonical } from "../../utils/cloud-sync-equality";
+import { reconcilePageSet } from "../../utils/cloud-sync-orchestrator";
+import { lifeDB } from "./store";
+import { uploadLifeAsset } from "./life-upload";
+
+type LifeCollection = Extract<
+  Collection,
+  "life_entries" | "life_contexts" | "life_assets"
+>;
+
+async function stage(
+  collection: LifeCollection,
+  payload: Record<string, unknown> & { id: string },
+) {
+  const id = payload.id;
+  const pending = await syncDB.outbox
+    .where("[collection+id]")
+    .equals([collection, id])
+    .count();
+  if (pending) return;
+  const remote = await syncDB.remote.get([collection, id]);
+  if (remote && canonical(remote.payload) === canonical(payload)) return;
+  const baseline = await syncDB.baseline.get([collection, id]);
+  if (remote && (!baseline || canonical(remote) !== canonical(baseline)))
+    throw new Error("Conflito remoto. Dados locais preservados.");
+  await enqueueSync({
+    collection,
+    id,
+    expectedRevision: Number(remote?.revision ?? 0),
+    deleted: false,
+    payload,
+  });
+}
+
+async function stageLife() {
+  const db = lifeDB();
+  for (const entry of await db.entries.toArray())
+    await stage("life_entries", entrySchema.parse(entry));
+  for (const context of await db.contexts.toArray())
+    await stage("life_contexts", contextSchema.parse(context));
+  for (const asset of await db.assets.toArray()) {
+    const metadata = lifeAssetMetadata.parse(asset);
+    await uploadLifeAsset(asset);
+    await stage("life_assets", metadata);
+  }
+}
+
+export async function syncLife() {
+  if (!navigator.locks) throw new Error("Sincronização indisponível.");
+  return navigator.locks.request("jardim-life-sync", async () => {
+    for (const collection of [
+      "life_entries",
+      "life_contexts",
+      "life_assets",
+    ] as const) {
+      if (!(await reconcilePageSet(collection)))
+        throw new Error("Leitura remota incompleta.");
+    }
+    await navigator.locks.request("jardim-cloud-sync", stageLife);
+    const result = await flushSync();
+    const pending = await syncDB.outbox
+      .filter((item) => item.collection.startsWith("life_"))
+      .count();
+    return { ...result, pending };
+  });
+}

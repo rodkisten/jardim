@@ -10,6 +10,9 @@ export const collections = [
   "music_checkpoints",
   "composer_drafts",
   "garden_interactions",
+  "life_entries",
+  "life_contexts",
+  "life_assets",
 ] as const;
 export type Collection = (typeof collections)[number];
 export type Mutation = {
