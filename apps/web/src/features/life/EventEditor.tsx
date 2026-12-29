@@ -17,7 +17,8 @@ export function EventEditor({
   entry: LifeEntry;
   onClose: () => void;
 }) {
-  const [title, setTitle] = useState(entry.title || "Viagem fictícia");
+  const [title, setTitle] = useState(entry.title);
+  const [narrative, setNarrative] = useState(entry.narrative);
   const [date, setDate] = useState(entry.temporal);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ export function EventEditor({
       await saveEntry({
         ...entry,
         title,
+        narrative,
         kind: "event",
         temporal: date,
         updatedAt: Date.now(),
@@ -52,13 +54,25 @@ export function EventEditor({
         void submit();
       }}
     >
-      <h2 className="font-semibold">Editar evento fictício</h2>
+      <h2 className="font-semibold">Organizar lembrança</h2>
       <label className="block space-y-1">
         Título
         <Input
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
+        />
+      </label>
+      <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+        {entry.original}
+      </p>
+      <label className="block space-y-1">
+        História
+        <textarea
+          className="min-h-32 w-full rounded-md border border-border bg-background p-3 text-base"
+          value={narrative}
+          maxLength={20000}
+          onChange={(event) => setNarrative(event.target.value)}
         />
       </label>
       <label className="block space-y-1">
