@@ -36,6 +36,7 @@ export async function importAssets(entryId: string, files: File[]) {
     }
     await db.assets.bulkAdd(assets);
   });
+  return assets.map((asset) => asset.id);
 }
 
 export async function removeAsset(id: string) {

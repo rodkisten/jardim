@@ -37,3 +37,7 @@ Shared ComposerMedia and VoiceRecorder integrated with scoped local recovery and
 ## R03 partial candidate
 
 Reuses image optimization and detached blob helper, retains originals, provides existing MediaContext for editor attachments, and keeps recorder mounted during persistence. Shared database migration and durable recovery acknowledgement remain pending. No upload or deletion introduced.
+
+## R03.1 candidate
+
+GardenDB v8 dedicated private LIFE tables; legacy copy transaction with receipt, no deletion, no publication queue. Editor import dispatches existing insertion event after durable commit. Recovery acknowledgement still pending. CI not yet verified.

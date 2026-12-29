@@ -93,6 +93,11 @@ export class GardenDB extends Dexie {
       annotationCache: "key,[owner+edition],owner",
       annotationOutbox: "operationId,[owner+edition],owner,createdAt",
     });
+    this.version(8).stores({
+      lifeEntries: "id,kind,createdAt",
+      lifeContexts: "id,kind,name,personId",
+      lifeAssets: "id,entryId,kind,createdAt",
+    });
   }
   /** Persist the annotation and its delivery intent in the same transaction. */
   async createAnnotation(input: Omit<LocalAnnotation, "key" | "id">) {

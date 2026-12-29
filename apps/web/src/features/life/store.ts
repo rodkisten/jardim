@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import { GardenDB } from "@rodkisten/jardim-local-db";
 import { z } from "zod";
 import { RichDocument } from "@rodkisten/jardim-contracts";
 import { temporalSchema } from "./temporal";
@@ -32,10 +33,57 @@ class LifeDemoDB extends Dexie {
   }
 }
 
-let instance: LifeDemoDB | undefined;
+let instance: GardenDB | undefined;
+
 export function lifeDB() {
-  instance ??= new LifeDemoDB();
-  return instance;
+  const db = (instance ??= new GardenDB());
+  return {
+    entries: db.table<LifeEntry, string>("lifeEntries"),
+    contexts: db.table<LifeContext, string>("lifeContexts"),
+    assets: db.table<LifeAsset, string>("lifeAssets"),
+    transaction: db.transaction.bind(db),
+  };
+}
+
+export async function migrateLife() {
+  const legacy = new LifeDemoDB();
+  try {
+    const [entries, contexts, assets] = await legacy.transaction(
+      "r",
+      legacy.entries,
+      legacy.contexts,
+      legacy.assets,
+      () => Promise.all([
+        legacy.entries.toArray(),
+        legacy.contexts.toArray(),
+        legacy.assets.toArray(),
+      ]),
+    );
+    const db = lifeDB();
+    const garden = instance!;
+    await garden.transaction(
+      "rw",
+      db.entries,
+      db.contexts,
+      db.assets,
+      garden.meta,
+      async () => {
+        if (await garden.meta.get("life-migration-v1")) return;
+        for (const entry of entries) {
+          if (!(await db.entries.get(entry.id))) await db.entries.add(entry);
+        }
+        for (const context of contexts) {
+          if (!(await db.contexts.get(context.id))) await db.contexts.add(context);
+        }
+        for (const asset of assets) {
+          if (!(await db.assets.get(asset.id))) await db.assets.add(asset);
+        }
+        await garden.meta.add({ key: "life-migration-v1", value: 1 });
+      },
+    );
+  } finally {
+    legacy.close();
+  }
 }
 
 export async function saveEntry(entry: LifeEntry) {

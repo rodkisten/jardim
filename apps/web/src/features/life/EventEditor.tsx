@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { MediaContext } from "../media/lib/media-context";
 import { lifeDB } from "./store";
+import { importAssets } from "./asset-storage";
 import { DiaryEditor } from "../diary/components/DiaryEditor";
 import { type Draft } from "../../utils/draft";
 import { Button, Input } from "@rodkisten/girassol/react";
@@ -93,6 +94,14 @@ export function EventEditor({
             document: entry.document ?? null,
           }}
           onChange={() => undefined}
+          noteId={entry.id}
+          onFiles={(files) => {
+            void importAssets(entry.id, files).then((ids) => {
+              window.dispatchEvent(new CustomEvent("jardim:insert-attachments", {
+                detail: { noteId: entry.id, ids },
+              }));
+            }).catch(() => setError("Não foi possível guardar os anexos."));
+          }}
           snapshotRef={snapshot}
         />
         </MediaContext.Provider>

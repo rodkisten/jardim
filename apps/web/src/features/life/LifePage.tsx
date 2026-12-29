@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { migrateLife } from "./store";
 import { LifeWorkspace } from "./LifeWorkspace";
 
 async function readSession() {
@@ -24,6 +25,13 @@ export function LifePage() {
     enabled: enabled && typeof window !== "undefined",
     retry: false,
   });
+  const migration = useQuery({
+    queryKey: ["life", "migration"],
+    queryFn: async () => { await migrateLife(); return true; },
+    enabled: enabled && session.data === true,
+    retry: false,
+    staleTime: Infinity,
+  });
   if (!enabled) {
     return <p className="p-4">LIFE ainda não está habilitado.</p>;
   }
@@ -32,5 +40,7 @@ export function LifePage() {
       <p className="p-4">Entre no Jardim para acessar o LIFE experimental.</p>
     );
   }
+  if (migration.isError) return <p role="alert">Não foi possível migrar as lembranças. Os dados antigos foram mantidos.</p>;
+  if (!migration.data) return <p role="status">Preparando lembranças…</p>;
   return <LifeWorkspace />;
 }
