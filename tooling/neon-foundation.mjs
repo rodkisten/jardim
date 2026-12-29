@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { diagnosticSqlState, neonSqlRequest } from "./neon-http.mjs";
 
 const connection = process.env.NEON_DATABASE_URL;
 if (!connection) {
@@ -69,25 +70,18 @@ END $$`,
       params: [],
     },
   ];
-  async function request(batch) {
-    return fetch("https://" + url.hostname + "/sql", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Neon-Connection-String": connection,
-        "Neon-Raw-Text-Output": "false",
-        "Neon-Array-Mode": "false",
-      },
-      body: JSON.stringify({ queries: batch }),
-      signal: AbortSignal.timeout(30000),
-    });
+  function request(query) {
+    return neonSqlRequest(connection, url.hostname, query);
   }
   stage = "Neon HTTP authentication";
-  const response = await request(queries.slice(0, 2));
+  const response = await request(queries[0]);
   console.log("Neon HTTP status:", response.status);
-  assert.ok(response.ok);
+  if (!response.ok) {
+    console.log("SQLSTATE:", await diagnosticSqlState(response));
+    throw new Error("neon_http_failed");
+  }
   const result = await response.json();
-  const identity = result.results[0].rows[0];
+  const identity = result.rows[0];
   stage = "verify database runtime identity";
   assert.equal(identity.identity, "jardim_sync_app");
   assert.equal(identity.db, "jardim_insights");
@@ -96,9 +90,9 @@ END $$`,
   stage = "transactional LIFE assertions";
   const rollback = await request(queries);
   assert.ok(!rollback.ok);
-  const failure = await rollback.json();
-  console.log("SQLSTATE:", /^[A-Z0-9]{5}$/.test(failure.code ?? "") ? failure.code : "unavailable");
-  assert.equal(failure.code, "P7001");
+  const sqlState = await diagnosticSqlState(rollback);
+  console.log("SQLSTATE:", sqlState);
+  assert.equal(sqlState, "P7001");
   console.log("PASS: LIFE write, replay, mismatch and owner isolation assertions");
   stage = "verify rollback";
   const check = await request([
@@ -108,7 +102,11 @@ END $$`,
       params: [id],
     },
   ]);
-  assert.ok(check.ok);
+  if (!check.ok) {
+    console.log("Neon HTTP status:", check.status);
+    console.log("SQLSTATE:", await diagnosticSqlState(check));
+    throw new Error("neon_rollback_check_failed");
+  }
   const verified = await check.json();
   assert.equal(verified.results[1].rows[0].visible, 0);
   console.log("PASS: synthetic record absent after rollback");

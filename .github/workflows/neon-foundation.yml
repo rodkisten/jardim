@@ -2,16 +2,41 @@ name: Jardim Neon Foundation
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/life-neon-http-diagnostic]
     paths:
       - tooling/neon-foundation.mjs
+      - tooling/neon-http.mjs
+      - tooling/neon-http.test.mjs
       - .github/workflows/neon-foundation.yml
 permissions:
   contents: read
+  packages: read
 concurrency:
   group: jardim-neon-foundation
   cancel-in-progress: false
 jobs:
+  contract:
+    if: github.ref == 'refs/heads/fix/life-neon-http-diagnostic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Test synthetic HTTP contract
+        run: node --test tooling/neon-http.test.mjs
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Canonical formatting
+        run: pnpm exec oxfmt --check tooling/neon-foundation.mjs tooling/neon-http.mjs tooling/neon-http.test.mjs
+      - name: Canonical lint
+        if: success() || failure()
+        run: pnpm lint:json
   diagnose:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
