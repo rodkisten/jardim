@@ -10,21 +10,8 @@ if (!connection) {
 
 let stage = "parse connection URL";
 
-async function probe() {
-  const url = new URL(connection);
-  stage = "validate protocol";
-  assert.ok(["postgres:", "postgresql:"].includes(url.protocol));
-  stage = "validate Neon hostname";
-  assert.ok(url.hostname.endsWith(".neon.tech"));
-  stage = "validate restricted login name";
-  assert.equal(decodeURIComponent(url.username), "jardim_sync_app");
-  stage = "validate database name";
-  assert.equal(url.pathname, "/jardim_insights");
-  console.log("PASS: connection URL shape");
-  const owner = "diagnostic-" + randomUUID();
-  const id = randomUUID();
-  const mutation = randomUUID();
-  const queries = [
+function diagnosticQueries(owner, id, mutation) {
+  return [
     {
       query: "select current_user as identity, current_database() as db, rolbypassrls as bypass from pg_roles where rolname=current_user",
       params: [],
@@ -38,7 +25,7 @@ async function probe() {
       params: [id, mutation],
     },
     {
-      query: `DO $$
+      query: `DO $
 DECLARE
   v_id text := current_setting('jardim.diagnostic_id');
   v_mutation uuid := current_setting('jardim.diagnostic_mutation')::uuid;
@@ -66,10 +53,27 @@ BEGIN
   SELECT count(*) INTO v_count FROM jardim.sync_records WHERE record_id=v_id AND revision=1;
   IF v_count <> 1 THEN RAISE EXCEPTION 'owner visibility assertion failed'; END IF;
   RAISE EXCEPTION USING ERRCODE='P7001', MESSAGE='synthetic assertions passed; rollback';
-END $$`,
+END $`,
       params: [],
     },
   ];
+}
+
+async function probe() {
+  const url = new URL(connection);
+  stage = "validate protocol";
+  assert.ok(["postgres:", "postgresql:"].includes(url.protocol));
+  stage = "validate Neon hostname";
+  assert.ok(url.hostname.endsWith(".neon.tech"));
+  stage = "validate restricted login name";
+  assert.equal(decodeURIComponent(url.username), "jardim_sync_app");
+  stage = "validate database name";
+  assert.equal(url.pathname, "/jardim_insights");
+  console.log("PASS: connection URL shape");
+  const owner = "diagnostic-" + randomUUID();
+  const id = randomUUID();
+  const mutation = randomUUID();
+  const queries = diagnosticQueries(owner, id, mutation);
   function request(query) {
     return neonSqlRequest(connection, url.hostname, query);
   }
@@ -93,7 +97,9 @@ END $$`,
   const sqlState = await diagnosticSqlState(rollback);
   console.log("SQLSTATE:", sqlState);
   assert.equal(sqlState, "P7001");
-  console.log("PASS: LIFE write, replay, mismatch and owner isolation assertions");
+  console.log(
+    "PASS: LIFE write, replay, mismatch and owner isolation assertions",
+  );
   stage = "verify rollback";
   const check = await request([
     queries[1],
