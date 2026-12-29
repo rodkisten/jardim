@@ -4,6 +4,7 @@ import { Button } from "@rodkisten/girassol/react"
 import { mediaTime } from "../utils/waveform"
 import { useVoiceWaveform } from "../hooks/useVoiceWaveform"
 import { VoiceTranscript } from "./VoiceTranscript"
+import { HiddenTranscript } from "./HiddenTranscript"
 import { AudioTargetContext } from "./audio-target-context"
 
 const playbackRates = [1, 1.25, 1.5, 2] as const
@@ -29,9 +30,7 @@ export function VoicePlayer({
       id={id}
       url={url}
       variant={variant}
-      renderTranscript={(props) =>
-        localOnly ? null : <VoiceTranscript {...props} />
-      }
+      Transcript={localOnly ? HiddenTranscript : VoiceTranscript}
     />
   )
 }
@@ -41,12 +40,12 @@ function VoicePlayback({
   url,
   variant,
   startMs,
-  renderTranscript,
+  Transcript,
 }: {
   id: string
   url: string
   variant: "compact" | "standard" | "immersive"
-  renderTranscript: (props: import("react").ComponentProps<typeof VoiceTranscript>) => import("react").ReactNode
+  Transcript: typeof VoiceTranscript
   startMs?: number
 }) {
   const [scrubbing, setScrubbing] = useState(false)
@@ -320,13 +319,13 @@ function VoicePlayback({
           {playbackRates[rateIndex]}×
         </Button>
       </div>
-      {renderTranscript({
-        id,
-        time,
-        canSeek: total > 0,
-        onSeek: seek,
-        initiallyExpanded: startMs !== undefined,
-      })}
+      <Transcript
+        id={id}
+        time={time}
+        canSeek={total > 0}
+        onSeek={seek}
+        initiallyExpanded={startMs !== undefined}
+      />
       {error && (
         <p role="alert" className="mt-2 text-xs">
           {error}
