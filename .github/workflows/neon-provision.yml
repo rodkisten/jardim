@@ -6,6 +6,11 @@ on:
         description: "Type jardim_insights to authorize reconciliation"
         required: true
         type: string
+      rotate_password:
+        description: "Explicitly rotate an existing runtime password"
+        required: true
+        default: false
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -26,6 +31,7 @@ jobs:
         env:
           NEON_ADMIN_DATABASE_URL: ${{ secrets.NEON_ADMIN_DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          JARDIM_ROTATE_PASSWORD: ${{ inputs.rotate_password }}
         run: bash tooling/neon-provision.sh
       - name: Validate runtime transaction
         env:

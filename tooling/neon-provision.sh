@@ -42,13 +42,11 @@ then
   exit 1
 fi
 # Reconcile the final schema in one transaction, with a transaction lock.
-export PGDATABASE="$NEON_DATABASE_URL"
-rotate=1
-if psql -X -q -v ON_ERROR_STOP=1 -c 'SELECT 1' >"$log" 2>&1; then
-  rotate=0
-fi
-export PGDATABASE="$NEON_ADMIN_DATABASE_URL"
-export JARDIM_ROTATE_PASSWORD="$rotate"
+export JARDIM_ROTATE_PASSWORD="${JARDIM_ROTATE_PASSWORD:-false}"
+case "$JARDIM_ROTATE_PASSWORD" in
+  true|false) ;;
+  *) exit 1 ;;
+esac
 {
   printf '%s\n' 'BEGIN;' "SELECT pg_advisory_xact_lock(hashtext('jardim-neon-provision'));"
   for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
@@ -56,6 +54,7 @@ export JARDIM_ROTATE_PASSWORD="$rotate"
     printf '\n'
   done
   cat <<'SQL'
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jardim_sync_app') AS new_login \gset
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jardim_sync_app') THEN
@@ -84,7 +83,8 @@ BEGIN
   END IF;
 END $$;
 \getenv rotate_password JARDIM_ROTATE_PASSWORD
-\if :rotate_password
+SELECT :'rotate_password'::boolean OR :'new_login'::boolean AS set_password \gset
+\if :set_password
 \getenv runtime_password JARDIM_RUNTIME_PASSWORD
 SELECT format('ALTER ROLE jardim_sync_app PASSWORD %L', :'runtime_password') \gexec
 \endif
