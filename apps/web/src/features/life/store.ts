@@ -94,7 +94,8 @@ export async function saveEntry(entry: LifeEntry, expected?: LifeEntry) {
       const current = await db.entries.get(parsed.id);
       if (
         !current ||
-        canonical(entrySchema.parse(current)) !== canonical(entrySchema.parse(expected))
+        canonical(entrySchema.parse(current)) !==
+          canonical(entrySchema.parse(expected))
       )
         throw new Error("Lembrança alterada em outra sessão.");
     }

@@ -5,6 +5,22 @@ import {
   gardenMutation,
 } from "./garden-sync";
 import { syncDB } from "./cloud-sync";
+async function readResolvableConflict(key: string, revision: string) {
+  const item = await syncDB.outbox.get(key);
+  if (!item || (item.state !== "conflict" && item.state !== "paused"))
+    throw new Error("Conflict changed");
+  // LIFE conflict resolution must coordinate with its private local journal.
+  if (item.collection.startsWith("life_"))
+    throw new Error("LIFE conflict requires private reconciliation");
+  const remote = await syncDB.remote.get([item.collection, item.id]);
+  if (!remote || remote.revision !== revision)
+    throw new Error("Remote changed");
+  const next = Number(revision);
+  if (!Number.isSafeInteger(next) || next < 1)
+    throw new Error("Invalid revision");
+  return { item, remote, next };
+}
+
 export async function resolveCloudConflict(
   key: string,
   revision: string,
@@ -20,18 +36,10 @@ export async function resolveCloudConflict(
       syncDB.garden,
       syncDB.baseline,
       async () => {
-        const item = await syncDB.outbox.get(key);
-        if (!item || (item.state !== "conflict" && item.state !== "paused"))
-          throw new Error("Conflict changed");
-        // LIFE conflict resolution must coordinate with its private local journal.
-        if (item.collection.startsWith("life_"))
-          throw new Error("LIFE conflict requires private reconciliation");
-        const remote = await syncDB.remote.get([item.collection, item.id]);
-        if (!remote || remote.revision !== revision)
-          throw new Error("Remote changed");
-        const next = Number(revision);
-        if (!Number.isSafeInteger(next) || next < 1)
-          throw new Error("Invalid revision");
+        const { item, remote, next } = await readResolvableConflict(
+          key,
+          revision,
+        );
         if (item.collection === gardenCollection) {
           const local = await syncDB.garden.get(item.id);
           const parsed = gardenPayload.safeParse(remote.payload);

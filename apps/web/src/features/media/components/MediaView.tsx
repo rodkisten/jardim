@@ -1,4 +1,3 @@
-import { ImageOcrPanel } from "../../../components/ImageOcrPanel";
 import { moveBlockTo } from "../../../utils/block-operations";
 import { DropdownMenu } from "radix-ui";
 import {
@@ -17,7 +16,8 @@ import {
   MediaReplaceContext,
   PrivateMediaContext,
 } from "../lib/media-context";
-import { InlineMediaPlayback } from "./InlineMediaPlayback";
+import { InlineMediaPreview } from "./InlineMediaPreview";
+import { InlineMediaOcr } from "./InlineMediaOcr";
 export function MediaView({
   node,
   deleteNode,
@@ -297,32 +297,16 @@ export function MediaView({
             </button>
           </div>
         )}
-        {url &&
-          attachment &&
-          (attachment.blob.type.startsWith("image/") ? (
-            broken ? (
-              <p role="status" className="p-3 text-xs text-muted-foreground">
-                Prévia indisponível. O arquivo foi preservado.
-              </p>
-            ) : (
-              <img
-                src={url}
-                alt={attachment.name}
-                onError={() => {
-                  if (!original && attachment.original) setOriginal(true);
-                  else setBroken(true);
-                }}
-                className="w-full rounded-lg object-contain"
-              />
-            )
-          ) : (
-            <InlineMediaPlayback
-              id={attachment.id ?? node.attrs.id}
-              url={url}
-              mime={attachment.blob.type}
-              privateMedia={privateMedia}
-            />
-          ))}
+        <InlineMediaPreview
+          attachment={attachment}
+          fallbackId={node.attrs.id}
+          url={url}
+          original={original}
+          broken={broken}
+          privateMedia={privateMedia}
+          onOriginal={() => setOriginal(true)}
+          onBroken={() => setBroken(true)}
+        />
         {selected && attachment?.blob.type.startsWith("image/") && (
           <button
             type="button"
@@ -435,11 +419,7 @@ export function MediaView({
             </span>
           </div>
         )}
-        {!privateMedia && attachment?.id && attachment.blob.type.startsWith("image/") && (
-          <div className="mt-2 font-sans">
-            <ImageOcrPanel id={attachment.id} />
-          </div>
-        )}
+        <InlineMediaOcr attachment={attachment} privateMedia={privateMedia} />
         <input
           ref={captionInput}
           hidden={!selected && !editingCaption && !node.attrs.caption}

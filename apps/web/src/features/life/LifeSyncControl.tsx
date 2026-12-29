@@ -17,8 +17,8 @@ export function LifeSyncControl() {
       {sync.data && (
         <p role="status" className="text-sm">
           {sync.data.pending} operações LIFE ainda na fila.{" "}
-          {sync.data.conflicts} conflitos preservados.{" "}
-          {sync.data.incomplete} operações incompletas.
+          {sync.data.conflicts} conflitos preservados. {sync.data.incomplete}{" "}
+          operações incompletas.
         </p>
       )}
     </div>

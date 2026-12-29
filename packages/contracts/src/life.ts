@@ -88,9 +88,20 @@ export const lifeAssetMetadata = z.object({
   modifiedAt: z.number().int().nonnegative(),
   createdAt: z.number().int().nonnegative(),
   originalName: z.string().max(1024).optional(),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
-  originalSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
-  originalSize: z.number().int().positive().max(50 * 1024 * 1024).optional(),
+  sha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  originalSha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  originalSize: z
+    .number()
+    .int()
+    .positive()
+    .max(50 * 1024 * 1024)
+    .optional(),
   originalMime: z.string().min(1).max(255).optional(),
 });
 

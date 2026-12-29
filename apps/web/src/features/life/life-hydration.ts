@@ -95,8 +95,7 @@ function parseRemotePayload(row: Remote, collection: LifeCollection) {
 async function hydrateRow(row: Remote, collection: LifeCollection) {
   const db = lifeDB();
   const key: [LifeCollection, string] = [collection, row.id];
-  if (await syncDB.outbox.where("[collection+id]").equals(key).count())
-    return;
+  if (await syncDB.outbox.where("[collection+id]").equals(key).count()) return;
   // Read cloud baseline outside the GardenDB transaction (separate IndexedDB).
   const baseline = await syncDB.baseline.get(key);
   if (!(await canHydrate(row, collection))) return;

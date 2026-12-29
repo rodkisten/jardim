@@ -2,6 +2,7 @@ import {
   enqueueSync,
   flushSync,
   syncDB,
+  type Remote,
 } from "../../utils/cloud-sync";
 import { canonical } from "../../utils/cloud-sync-equality";
 import {
@@ -23,7 +24,10 @@ import {
 
 async function hasPending(intent: LifeIntent) {
   return Boolean(
-    await syncDB.outbox.where("[collection+id]").equals(intentKey(intent)).count(),
+    await syncDB.outbox
+      .where("[collection+id]")
+      .equals(intentKey(intent))
+      .count(),
   );
 }
 
@@ -69,33 +73,40 @@ async function settleIntent(intent: LifeIntent) {
   return retireIntent(intent);
 }
 
+/** Unknown or advanced remote revisions require explicit conflict resolution. */
+function needsResolution(remote?: Remote, baseline?: Remote) {
+  if (remote?.deleted) return true;
+  if (!remote) return Boolean(baseline);
+  return !baseline || canonical(remote) !== canonical(baseline);
+}
+
+async function deliveryPayload(intent: LifeIntent, conflict: boolean) {
+  if (intent.deleted) return null;
+  const payload = await readLifePayload(intent.collection, intent.id);
+  if (!payload) return undefined;
+  if (intent.collection !== "life_assets" || conflict) return payload;
+  const asset = await lifeDB().assets.get(intent.id);
+  return asset ? uploadLifeAsset(asset, intent) : undefined;
+}
+
+function expectedRevision(remote?: Remote, baseline?: Remote) {
+  return Number(baseline?.revision ?? remote?.revision ?? 0);
+}
+
 async function stageIntent(intent: LifeIntent) {
-  const db = lifeDB();
-  if (await hasPending(intent) || await settleIntent(intent)) return;
+  if ((await hasPending(intent)) || (await settleIntent(intent))) return;
   const key = intentKey(intent);
   const remote = await syncDB.remote.get(key);
   const baseline = await syncDB.baseline.get(key);
-  let payload = intent.deleted
-    ? null
-    : await readLifePayload(intent.collection, intent.id);
-  if (!intent.deleted && !payload) return;
-  // Unknown or advanced remote revisions require explicit conflict resolution.
-  const conflict = Boolean(
-    remote?.deleted ||
-    (remote && (!baseline || canonical(remote) !== canonical(baseline))) ||
-    (!remote && baseline),
-  );
-  if (intent.collection === "life_assets" && !intent.deleted && !conflict) {
-    const asset = await db.assets.get(intent.id);
-    if (!asset) return;
-    payload = await uploadLifeAsset(asset, intent);
-  }
-  if ((await db.intents.get(key))?.token !== intent.token) return;
+  const conflict = needsResolution(remote, baseline);
+  const payload = await deliveryPayload(intent, conflict);
+  if (payload === undefined) return;
+  if ((await lifeDB().intents.get(key))?.token !== intent.token) return;
   await enqueueSync(
     {
       collection: intent.collection,
       id: intent.id,
-      expectedRevision: Number(baseline?.revision ?? remote?.revision ?? 0),
+      expectedRevision: expectedRevision(remote, baseline),
       deleted: intent.deleted,
       payload,
     },
@@ -146,10 +157,13 @@ export async function syncLife() {
       }
     });
     const pending = await lifeDB().intents.count();
-    const conflicts = await syncDB.outbox.filter(
-      (item) => item.collection.startsWith("life_") &&
-        (item.state === "conflict" || item.state === "paused"),
-    ).count();
+    const conflicts = await syncDB.outbox
+      .filter(
+        (item) =>
+          item.collection.startsWith("life_") &&
+          (item.state === "conflict" || item.state === "paused"),
+      )
+      .count();
     return { ...result, conflicts, pending, incomplete };
   });
 }

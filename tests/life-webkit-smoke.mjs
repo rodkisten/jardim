@@ -5,6 +5,74 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 
+function installSyntheticMock() {
+  const records = new Map();
+  const files = new Map();
+  let requests = 0;
+  let uploads = 0;
+  const nativeFetch = window.fetch;
+  window.fetch = async (input, init = {}) => {
+    requests++;
+    const url = new URL(String(input), location.origin);
+    if (url.origin !== location.origin) throw Error("External network");
+    if (url.pathname === "/v2/cloud-sync/status")
+      return Response.json({ configured: true, ready: true, protocol: 1 });
+    if (url.pathname === "/v2/cloud-sync/pull") {
+      const collection = url.searchParams.get("collection");
+      return Response.json({
+        records: [...records.values()].filter(
+          (row) => row.collection === collection,
+        ),
+        nextAfterId: null,
+      });
+    }
+    if (url.pathname === "/v2/cloud-sync/push") {
+      const mutation = JSON.parse(init.body);
+      const key = mutation.collection + ":" + mutation.id;
+      const previous = records.get(key);
+      if (Number(previous?.revision ?? 0) !== mutation.expectedRevision)
+        return Response.json({}, { status: 409 });
+      const record = {
+        collection: mutation.collection,
+        id: mutation.id,
+        revision: String(mutation.expectedRevision + 1),
+        payload: mutation.payload,
+        deleted: mutation.deleted,
+        updated_at: new Date().toISOString(),
+      };
+      records.set(key, record);
+      return Response.json({ record });
+    }
+    if (url.pathname.startsWith("/v2/life/media/")) {
+      if (init.method === "PUT") {
+        uploads++;
+        files.set(url.pathname, init.body);
+        return Response.json({
+          id: url.pathname.split("/")[4],
+          size: init.body.size,
+          type: init.headers.get("Content-Type"),
+        });
+      }
+      const blob = files.get(url.pathname);
+      return blob
+        ? new Response(blob, {
+            headers: { "Content-Type": blob.type },
+          })
+        : new Response(null, { status: 404 });
+    }
+    throw Error("Unexpected network path");
+  };
+  window.lifeSyntheticMock = {
+    records,
+    requests: () => requests,
+    uploads: () => uploads,
+    restore: () => {
+      window.fetch = nativeFetch;
+      delete window.lifeSyntheticMock;
+    },
+  };
+}
+
 const require = createRequire(import.meta.url);
 const { webkit } = require(
   process.env.LIFE_BROWSER + "/node_modules/playwright",
@@ -112,6 +180,7 @@ try {
   });
   assert.deepEqual(retry, { count: 2, content: "first" });
   console.log("PASS: recording retry preserves first durable asset");
+  await page.evaluate(installSyntheticMock);
   const persistence = await page.evaluate(async () => {
     const db = LifeStore.lifeDB();
     // Only synthetic IndexedDB in the isolated temporary browser profile.
@@ -136,67 +205,15 @@ try {
       createdAt: now,
       updatedAt: now,
     };
-    const records = new Map();
-    const files = new Map();
-    let requests = 0;
-    let uploads = 0;
-    const nativeFetch = window.fetch;
-    window.fetch = async (input, init = {}) => {
-      requests++;
-      const url = new URL(String(input), location.origin);
-      if (url.origin !== location.origin) throw Error("External network");
-      if (url.pathname === "/v2/cloud-sync/status")
-        return Response.json({ configured: true, ready: true, protocol: 1 });
-      if (url.pathname === "/v2/cloud-sync/pull") {
-        const collection = url.searchParams.get("collection");
-        return Response.json({
-          records: [...records.values()]
-            .filter((row) => row.collection === collection),
-          nextAfterId: null,
-        });
-      }
-      if (url.pathname === "/v2/cloud-sync/push") {
-        const mutation = JSON.parse(init.body);
-        const key = mutation.collection + ":" + mutation.id;
-        const previous = records.get(key);
-        if (Number(previous?.revision ?? 0) !== mutation.expectedRevision)
-          return Response.json({}, { status: 409 });
-        const record = {
-          collection: mutation.collection,
-          id: mutation.id,
-          revision: String(mutation.expectedRevision + 1),
-          payload: mutation.payload,
-          deleted: mutation.deleted,
-          updated_at: new Date().toISOString(),
-        };
-        records.set(key, record);
-        return Response.json({ record });
-      }
-      if (url.pathname.startsWith("/v2/life/media/")) {
-        if (init.method === "PUT") {
-          uploads++;
-          files.set(url.pathname, init.body);
-          return Response.json({
-            id: url.pathname.split("/")[4],
-            size: init.body.size,
-            type: init.headers.get("Content-Type"),
-          });
-        }
-        const blob = files.get(url.pathname);
-        return blob ? new Response(blob, {
-          headers: { "Content-Type": blob.type },
-        }) : new Response(null, { status: 404 });
-      }
-      throw Error("Unexpected network path");
-    };
+    const { records, requests, uploads, restore } = window.lifeSyntheticMock;
     try {
       await LifeStore.saveEntry(entry);
       const [assetId] = await LifeStore.importAssets(id, [
         new File(["fake image"], "synthetic.png", { type: "image/png" }),
       ]);
-      const offline = requests === 0 && await db.intents.count() === 2;
+      const offline = requests() === 0 && (await db.intents.count()) === 2;
       const first = await LifeStore.syncLife();
-      const delivered = first.pending === 0 && uploads === 1;
+      const delivered = first.pending === 0 && uploads() === 1;
       const key = "life_entries:" + id;
       const record = records.get(key);
       records.set(key, {
@@ -219,14 +236,17 @@ try {
         payload: { ...record.payload, title: "Concurrent update" },
       });
       const conflict = await LifeStore.syncLife();
-      const preserved = conflict.conflicts === 1 &&
+      const preserved =
+        conflict.conflicts === 1 &&
         (await db.entries.get(id)).title === "Local edit";
       await LifeStore.removeAsset(assetId);
       await LifeStore.syncLife();
-      const tombstone = records.get("life_assets:" + assetId)?.deleted === true &&
+      const tombstone =
+        records.get("life_assets:" + assetId)?.deleted === true &&
         !(await db.assets.get(assetId));
       await LifeStore.syncLife();
-      const didNotResurrect = !(await db.assets.get(assetId)) && uploads === 1;
+      const didNotResurrect =
+        !(await db.assets.get(assetId)) && uploads() === 1;
       let tamperRejected = false;
       const source = new Blob(["original"], { type: "text/plain" });
       try {
@@ -241,10 +261,18 @@ try {
       } catch {
         tamperRejected = true;
       }
-      return { offline, delivered, hydrated, preserved, tombstone,
-        didNotResurrect, tamperRejected, staleEditorRejected };
+      return {
+        offline,
+        delivered,
+        hydrated,
+        preserved,
+        tombstone,
+        didNotResurrect,
+        tamperRejected,
+        staleEditorRejected,
+      };
     } finally {
-      window.fetch = nativeFetch;
+      restore();
     }
   });
   assert.deepEqual(persistence, {
