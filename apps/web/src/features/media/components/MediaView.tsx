@@ -12,7 +12,12 @@ import {
 import { mediaWidth, resizeMediaWidth } from "../../../utils/markdown-media";
 import { useContext, useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { MediaContext, MediaReplaceContext } from "../lib/media-context";
+import {
+  MediaContext,
+  MediaReplaceContext,
+  PrivateMediaContext,
+} from "../lib/media-context";
+import { InlineMediaPlayback } from "./InlineMediaPlayback";
 export function MediaView({
   node,
   deleteNode,
@@ -24,6 +29,7 @@ export function MediaView({
   const attachments = useContext(MediaContext),
     attachment = attachments.find((a) => a.id === node.attrs.id);
   const replaceMedia = useContext(MediaReplaceContext);
+  const privateMedia = useContext(PrivateMediaContext);
   const replaceInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [original, setOriginal] = useState(false);
@@ -309,10 +315,13 @@ export function MediaView({
                 className="w-full rounded-lg object-contain"
               />
             )
-          ) : attachment.blob.type.startsWith("video/") ? (
-            <video src={url} controls playsInline className="w-full" />
           ) : (
-            <audio src={url} controls className="w-full" />
+            <InlineMediaPlayback
+              id={attachment.id ?? node.attrs.id}
+              url={url}
+              mime={attachment.blob.type}
+              privateMedia={privateMedia}
+            />
           ))}
         {selected && attachment?.blob.type.startsWith("image/") && (
           <button
@@ -426,7 +435,7 @@ export function MediaView({
             </span>
           </div>
         )}
-        {attachment?.id && attachment.blob.type.startsWith("image/") && (
+        {!privateMedia && attachment?.id && attachment.blob.type.startsWith("image/") && (
           <div className="mt-2 font-sans">
             <ImageOcrPanel id={attachment.id} />
           </div>

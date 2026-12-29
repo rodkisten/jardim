@@ -38,6 +38,7 @@ export function ContextEditor({
         kind === "relationship"
           ? { ...base, kind, personId }
           : { ...base, kind },
+        entry ?? undefined,
       );
       onClose();
     } catch {

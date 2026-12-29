@@ -23,6 +23,9 @@ export async function resolveCloudConflict(
         const item = await syncDB.outbox.get(key);
         if (!item || (item.state !== "conflict" && item.state !== "paused"))
           throw new Error("Conflict changed");
+        // LIFE conflict resolution must coordinate with its private local journal.
+        if (item.collection.startsWith("life_"))
+          throw new Error("LIFE conflict requires private reconciliation");
         const remote = await syncDB.remote.get([item.collection, item.id]);
         if (!remote || remote.revision !== revision)
           throw new Error("Remote changed");

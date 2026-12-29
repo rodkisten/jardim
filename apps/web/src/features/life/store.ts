@@ -4,6 +4,7 @@ import { entrySchema, type LifeEntry } from "@rodkisten/jardim-contracts/life";
 export { entrySchema, type LifeEntry } from "@rodkisten/jardim-contracts/life";
 import { type LifeAsset } from "./asset-domain";
 import { type LifeContext, contextSchema } from "./context-domain";
+import { canonical } from "../../utils/cloud-sync-equality";
 
 export class LifeDemoDB extends Dexie {
   entries!: EntityTable<LifeEntry, "id">;
@@ -23,6 +24,7 @@ export type LifeIntent = {
   id: string;
   token: string;
   deleted: boolean;
+  verified?: { primary?: string; original?: string };
 };
 
 let instance: GardenDB | undefined;
@@ -84,10 +86,18 @@ export async function migrateLife() {
   }
 }
 
-export async function saveEntry(entry: LifeEntry) {
+export async function saveEntry(entry: LifeEntry, expected?: LifeEntry) {
   const parsed = entrySchema.parse(entry);
   const db = lifeDB();
   await db.transaction("rw", db.entries, db.intents, async () => {
+    if (expected) {
+      const current = await db.entries.get(parsed.id);
+      if (
+        !current ||
+        canonical(entrySchema.parse(current)) !== canonical(entrySchema.parse(expected))
+      )
+        throw new Error("Lembrança alterada em outra sessão.");
+    }
     await db.entries.put(parsed);
     await db.intents.put({
       collection: "life_entries",
@@ -98,7 +108,10 @@ export async function saveEntry(entry: LifeEntry) {
   });
 }
 
-export async function saveContext(context: LifeContext) {
+export async function saveContext(
+  context: LifeContext,
+  expected?: LifeContext,
+) {
   const parsed = contextSchema.parse(context);
   const db = lifeDB();
   await db.transaction("rw", db.contexts, db.intents, async () => {
@@ -106,6 +119,11 @@ export async function saveContext(context: LifeContext) {
       const person = await db.contexts.get(parsed.personId);
       if (person?.kind !== "person") throw new Error("Pessoa inválida.");
     }
+    if (
+      expected &&
+      canonical(await db.contexts.get(parsed.id)) !== canonical(expected)
+    )
+      throw new Error("Contexto alterado em outra sessão.");
     await db.contexts.put(parsed);
     await db.intents.put({
       collection: "life_contexts",

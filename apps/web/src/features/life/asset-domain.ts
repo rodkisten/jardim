@@ -9,6 +9,10 @@ export interface LifeAsset {
   blob: Blob;
   original?: Blob;
   originalName?: string;
+  sha256?: string;
+  originalSha256?: string;
+  originalSize?: number;
+  originalMime?: string;
   size: number;
   modifiedAt: number;
   createdAt: number;

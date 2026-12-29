@@ -1,106 +1,126 @@
 import {
-  entrySchema,
-  contextSchema,
-  lifeAssetMetadata,
-} from "@rodkisten/jardim-contracts/life";
-import {
   enqueueSync,
   flushSync,
   syncDB,
-  type Collection,
 } from "../../utils/cloud-sync";
 import { canonical } from "../../utils/cloud-sync-equality";
 import {
   reconcilePageSet,
   syncStatus,
 } from "../../utils/cloud-sync-orchestrator";
-import { lifeDB } from "./store";
+import { lifeDB, type LifeIntent } from "./store";
 import { uploadLifeAsset } from "./life-upload";
 import { hydrateLife } from "./life-hydration";
+import {
+  intentKey,
+  lifeCollections,
+  readLifePayload,
+  retireIntent,
+  sameLifePayload,
+  withLifeRecords,
+  type LifeCollection,
+} from "./life-records";
 
-type LifeCollection = Extract<
-  Collection,
-  "life_entries" | "life_contexts" | "life_assets"
->;
+async function hasPending(intent: LifeIntent) {
+  return Boolean(
+    await syncDB.outbox.where("[collection+id]").equals(intentKey(intent)).count(),
+  );
+}
 
-async function stage(
-  collection: LifeCollection,
-  payload: Record<string, unknown> & { id: string },
-) {
-  const id = payload.id;
-  const pending = await syncDB.outbox
-    .where("[collection+id]")
-    .equals([collection, id])
-    .count();
-  if (pending) return;
-  const remote = await syncDB.remote.get([collection, id]);
-  if (remote?.deleted)
-    throw new Error("Registro excluído remotamente. Dados locais preservados.");
-  if (remote && canonical(remote.payload) === canonical(payload)) return;
+async function seedIntent(collection: LifeCollection, id: string) {
+  const db = lifeDB();
   const baseline = await syncDB.baseline.get([collection, id]);
-  if (remote && (!baseline || canonical(remote) !== canonical(baseline)))
-    throw new Error("Conflito remoto. Dados locais preservados.");
-  await enqueueSync({
-    collection,
-    id,
-    expectedRevision: Number(remote?.revision ?? 0),
-    deleted: false,
-    payload,
+  await withLifeRecords(async () => {
+    if (await db.intents.get([collection, id])) return;
+    const payload = await readLifePayload(collection, id);
+    if (!payload || (baseline && sameLifePayload(baseline, payload))) return;
+    await db.intents.add({
+      collection,
+      id,
+      token: crypto.randomUUID(),
+      deleted: false,
+    });
   });
 }
 
-async function acknowledgeIntents() {
+/** Recover records written before the durable LIFE journal existed. */
+async function seedLegacyIntents() {
   const db = lifeDB();
-  for (const intent of await db.intents.toArray()) {
-    if (!intent.deleted) continue;
-    const key = [intent.collection, intent.id] as const;
-    const remote = await syncDB.remote.get([...key]);
-    if (!remote?.deleted) continue;
-    await db.transaction("rw", db.intents, async () => {
-      const current = await db.intents.get([...key]);
-      if (current?.token === intent.token) {
-        await db.intents.delete([...key]);
-      }
-    });
-  }
+  for (const id of await db.entries.toCollection().primaryKeys())
+    await seedIntent("life_entries", id);
+  for (const id of await db.contexts.toCollection().primaryKeys())
+    await seedIntent("life_contexts", id);
+  for (const id of await db.assets.toCollection().primaryKeys())
+    await seedIntent("life_assets", id);
 }
 
-async function stageDeletions() {
+async function settleIntent(intent: LifeIntent) {
+  if (await hasPending(intent)) return false;
+  const key = intentKey(intent);
+  const remote = await syncDB.remote.get(key);
+  if (!remote) return false;
+  const payload = intent.deleted
+    ? null
+    : await readLifePayload(intent.collection, intent.id);
+  if (!intent.deleted && !payload) return false;
+  if (!sameLifePayload(remote, payload)) return false;
+  // Store the known matching revision before clearing the local delivery intent.
+  await syncDB.baseline.put(remote);
+  return retireIntent(intent);
+}
+
+async function stageIntent(intent: LifeIntent) {
   const db = lifeDB();
-  for (const intent of await db.intents.toArray()) {
-    if (!intent.deleted) continue;
-    const key = [intent.collection, intent.id] as const;
-    const pending = await syncDB.outbox
-      .where("[collection+id]")
-      .equals([...key])
-      .count();
-    if (pending) continue;
-    const remote = await syncDB.remote.get([...key]);
-    if (!remote || remote.deleted) continue;
-    const baseline = await syncDB.baseline.get([...key]);
-    if (!baseline || canonical(remote) !== canonical(baseline))
-      throw new Error("Conflito de exclusão. Intenção local preservada.");
-    await enqueueSync({
+  if (await hasPending(intent) || await settleIntent(intent)) return;
+  const key = intentKey(intent);
+  const remote = await syncDB.remote.get(key);
+  const baseline = await syncDB.baseline.get(key);
+  let payload = intent.deleted
+    ? null
+    : await readLifePayload(intent.collection, intent.id);
+  if (!intent.deleted && !payload) return;
+  // Unknown or advanced remote revisions require explicit conflict resolution.
+  const conflict = Boolean(
+    remote?.deleted ||
+    (remote && (!baseline || canonical(remote) !== canonical(baseline))) ||
+    (!remote && baseline),
+  );
+  if (intent.collection === "life_assets" && !intent.deleted && !conflict) {
+    const asset = await db.assets.get(intent.id);
+    if (!asset) return;
+    payload = await uploadLifeAsset(asset, intent);
+  }
+  if ((await db.intents.get(key))?.token !== intent.token) return;
+  await enqueueSync(
+    {
       collection: intent.collection,
       id: intent.id,
-      expectedRevision: Number(remote.revision),
-      deleted: true,
-      payload: null,
-    });
-  }
+      expectedRevision: Number(baseline?.revision ?? remote?.revision ?? 0),
+      deleted: intent.deleted,
+      payload,
+    },
+    { key: intent.token, conflict },
+  );
 }
 
 async function stageLife() {
   const db = lifeDB();
-  for (const entry of await db.entries.toArray())
-    await stage("life_entries", entrySchema.parse(entry));
-  for (const context of await db.contexts.toArray())
-    await stage("life_contexts", contextSchema.parse(context));
-  for (const asset of await db.assets.toArray()) {
-    const metadata = lifeAssetMetadata.parse(asset);
-    await uploadLifeAsset(asset);
-    await stage("life_assets", metadata);
+  await seedLegacyIntents();
+  let incomplete = 0;
+  for (const collection of lifeCollections) {
+    const intents = await db.intents
+      .where("collection")
+      .equals(collection)
+      .toArray();
+    for (const intent of intents) {
+      try {
+        await stageIntent(intent);
+      } catch {
+        incomplete++;
+      }
+    }
   }
+  return incomplete;
 }
 
 export async function syncLife() {
@@ -108,24 +128,28 @@ export async function syncLife() {
   return navigator.locks.request("jardim-life-sync", async () => {
     if (!(await syncStatus()).ready)
       throw new Error("Banco remoto indisponível.");
-    for (const collection of [
-      "life_entries",
-      "life_contexts",
-      "life_assets",
-    ] as const) {
+    for (const collection of lifeCollections) {
       if (!(await reconcilePageSet(collection)))
         throw new Error("Leitura remota incompleta.");
     }
-    await navigator.locks.request("jardim-cloud-sync", async () => {
-      await hydrateLife();
-      await stageDeletions();
-      await stageLife();
-    });
+    const incomplete = await navigator.locks.request(
+      "jardim-cloud-sync",
+      async () => {
+        const hydration = await hydrateLife();
+        return hydration + (await stageLife());
+      },
+    );
     const result = await flushSync(() => true, "life");
-    await acknowledgeIntents();
-    const pending = await syncDB.outbox
-      .filter((item) => item.collection.startsWith("life_"))
-      .count();
-    return { ...result, pending };
+    await navigator.locks.request("jardim-cloud-sync", async () => {
+      for (const intent of await lifeDB().intents.toArray()) {
+        await settleIntent(intent);
+      }
+    });
+    const pending = await lifeDB().intents.count();
+    const conflicts = await syncDB.outbox.filter(
+      (item) => item.collection.startsWith("life_") &&
+        (item.state === "conflict" || item.state === "paused"),
+    ).count();
+    return { ...result, conflicts, pending, incomplete };
   });
 }

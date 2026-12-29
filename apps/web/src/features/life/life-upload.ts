@@ -1,5 +1,9 @@
 import { z } from "zod";
+import { lifeAssetMetadata } from "@rodkisten/jardim-contracts/life";
 import { type LifeAsset } from "./asset-domain";
+import { hashLifeBlob, lifeMime, verifyLifeBlob } from "./life-integrity";
+import { lifeDB, type LifeIntent } from "./store";
+import { intentKey } from "./life-records";
 
 const receipt = z.object({
   id: z.uuid(),
@@ -7,16 +11,33 @@ const receipt = z.object({
   type: z.string(),
 });
 
+function mediaPath(id: string, original: boolean) {
+  return (
+    "/v2/life/media/" + encodeURIComponent(id) + (original ? "/original" : "")
+  );
+}
+
+export async function downloadLifeBlob(id: string, original = false) {
+  const response = await fetch(mediaPath(id, original), {
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!response.ok) throw new Error("Arquivo remoto indisponível.");
+  return response.blob();
+}
+
 async function uploadBlob(id: string, blob: Blob, originalName?: string) {
-  const type = blob.type.split(";")[0].toLowerCase();
-  const path = "/v2/life/media/" + id + (originalName ? "/original" : "");
+  const type = lifeMime(blob.type);
   const headers = new Headers({ "Content-Type": type });
   if (originalName)
     headers.set("X-Media-Original-Name", encodeURIComponent(originalName));
-  const response = await fetch(path, {
+  const response = await fetch(mediaPath(id, Boolean(originalName)), {
     method: "PUT",
     credentials: "same-origin",
     cache: "no-store",
+    redirect: "error",
     headers,
     body: blob,
     signal: AbortSignal.timeout(120000),
@@ -27,12 +48,62 @@ async function uploadBlob(id: string, blob: Blob, originalName?: string) {
     throw new Error("Confirmação de upload inválida.");
 }
 
-export async function uploadLifeAsset(asset: LifeAsset) {
-  await uploadBlob(asset.id, asset.blob);
-  if (asset.original)
-    await uploadBlob(
-      asset.id,
-      asset.original,
-      asset.originalName || asset.name,
-    );
+async function confirmPart(
+  intent: LifeIntent,
+  blob: Blob,
+  part: "primary" | "original",
+  originalName?: string,
+) {
+  const db = lifeDB();
+  const key = intentKey(intent);
+  const hash = await hashLifeBlob(blob);
+  const current = await db.intents.get(key);
+  if (current?.token !== intent.token)
+    throw new Error("Arquivo local alterado.");
+  if (current.verified?.[part] === hash) return hash;
+  await uploadBlob(intent.id, blob, originalName);
+  const downloaded = await downloadLifeBlob(intent.id, part === "original");
+  await verifyLifeBlob(downloaded, {
+    size: blob.size,
+    mime: blob.type,
+    sha256: hash,
+  });
+  await db.transaction("rw", db.intents, async () => {
+    const latest = await db.intents.get(key);
+    if (latest?.token !== intent.token)
+      throw new Error("Arquivo local alterado.");
+    await db.intents.put({
+      ...latest,
+      verified: { ...latest.verified, [part]: hash },
+    });
+  });
+  return hash;
+}
+
+export async function uploadLifeAsset(asset: LifeAsset, intent: LifeIntent) {
+  const sha256 = await confirmPart(intent, asset.blob, "primary");
+  const originalSha256 = asset.original
+    ? await confirmPart(
+        intent,
+        asset.original,
+        "original",
+        asset.originalName || asset.name,
+      )
+    : undefined;
+  const metadata = lifeAssetMetadata.parse({
+    ...asset,
+    mime: lifeMime(asset.blob.type),
+    sha256,
+    originalName: asset.original ? asset.originalName || asset.name : undefined,
+    originalSha256,
+    originalSize: asset.original?.size,
+    originalMime: asset.original && lifeMime(asset.original.type),
+  });
+  const db = lifeDB();
+  await db.transaction("rw", db.assets, db.intents, async () => {
+    if ((await db.intents.get(intentKey(intent)))?.token !== intent.token)
+      throw new Error("Arquivo local alterado.");
+    await db.assets.put({ ...asset, ...metadata });
+  });
+  return metadata;
 }

@@ -39,7 +39,7 @@ const pageSchema = z.object({
   records: z.array(remoteRecord),
   nextAfterId: z.string().nullable(),
 });
-type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
+export type Remote = z.infer<typeof remoteRecord> & { collection: Collection };
 export type GardenValues = Record<string, string | number | boolean>;
 export type GardenSaved = { key: string; values: GardenValues | null };
 class SyncDB extends Dexie {
@@ -62,7 +62,10 @@ class SyncDB extends Dexie {
   }
 }
 export const syncDB = new SyncDB();
-export async function enqueueSync(mutation: Mutation) {
+export async function enqueueSync(
+  mutation: Mutation,
+  delivery?: { key: string; conflict?: boolean },
+) {
   if (
     !Number.isSafeInteger(mutation.expectedRevision) ||
     mutation.expectedRevision < 0
@@ -72,10 +75,12 @@ export async function enqueueSync(mutation: Mutation) {
     throw new Error("Invalid payload");
   if (new TextEncoder().encode(JSON.stringify(mutation)).length > 65536)
     throw new Error("Mutation too large");
+  if (delivery && !z.uuid().safeParse(delivery.key).success)
+    throw new Error("Invalid mutation identity");
   await syncDB.outbox.add({
     ...mutation,
-    key: crypto.randomUUID(),
-    state: "pending",
+    key: delivery?.key ?? crypto.randomUUID(),
+    state: delivery?.conflict ? "conflict" : "pending",
     attempts: 0,
     nextAt: Date.now(),
   });

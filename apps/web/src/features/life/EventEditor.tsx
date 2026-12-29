@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { MediaContext } from "../media/components/MediaNode";
+import { PrivateMediaContext } from "../media/lib/media-context";
 import { importAssets } from "./asset-storage";
 import { DiaryEditor } from "../diary/components/DiaryEditor";
 import { type Draft } from "../../utils/draft";
@@ -53,16 +54,19 @@ export function EventEditor({
     try {
       const content = snapshot.current?.();
       if (!content) throw new Error("Editor indisponível.");
-      await saveEntry({
-        ...entry,
-        title,
-        narrative: content.body,
-        document: content.document,
-        contextIds,
-        kind: "event",
-        temporal: date,
-        updatedAt: Date.now(),
-      });
+      await saveEntry(
+        {
+          ...entry,
+          title,
+          narrative: content.body,
+          document: content.document,
+          contextIds,
+          kind: "event",
+          temporal: date,
+          updatedAt: Date.now(),
+        },
+        entry,
+      );
       onClose();
     } catch {
       setError("Não foi possível salvar.");
@@ -87,30 +91,32 @@ export function EventEditor({
       </p>
       <section aria-label="História" className="space-y-2">
         <h3 className="text-sm font-medium">História</h3>
-        <MediaContext.Provider value={attachments ?? []}>
-          <DiaryEditor
-            draft={{
-              title: entry.title,
-              body: entry.narrative,
-              tags: "",
-              document: entry.document ?? null,
-            }}
-            onChange={() => undefined}
-            noteId={entry.id}
-            onFiles={(files) => {
-              void importAssets(entry.id, files)
-                .then((ids) => {
-                  window.dispatchEvent(
-                    new CustomEvent("jardim:insert-attachments", {
-                      detail: { noteId: entry.id, ids },
-                    }),
-                  );
-                })
-                .catch(() => setError("Não foi possível guardar os anexos."));
-            }}
-            snapshotRef={snapshot}
-          />
-        </MediaContext.Provider>
+        <PrivateMediaContext.Provider value={true}>
+          <MediaContext.Provider value={attachments ?? []}>
+            <DiaryEditor
+              draft={{
+                title: entry.title,
+                body: entry.narrative,
+                tags: "",
+                document: entry.document ?? null,
+              }}
+              onChange={() => undefined}
+              noteId={entry.id}
+              onFiles={(files) => {
+                void importAssets(entry.id, files)
+                  .then((ids) => {
+                    window.dispatchEvent(
+                      new CustomEvent("jardim:insert-attachments", {
+                        detail: { noteId: entry.id, ids },
+                      }),
+                    );
+                  })
+                  .catch(() => setError("Não foi possível guardar os anexos."));
+              }}
+              snapshotRef={snapshot}
+            />
+          </MediaContext.Provider>
+        </PrivateMediaContext.Provider>
       </section>
       <label className="block space-y-1">
         Precisão

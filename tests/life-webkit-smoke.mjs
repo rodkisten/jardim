@@ -112,6 +112,152 @@ try {
   });
   assert.deepEqual(retry, { count: 2, content: "first" });
   console.log("PASS: recording retry preserves first durable asset");
+  const persistence = await page.evaluate(async () => {
+    const db = LifeStore.lifeDB();
+    // Only synthetic IndexedDB in the isolated temporary browser profile.
+    await db.entries.clear();
+    await db.contexts.clear();
+    await db.assets.clear();
+    await db.intents.clear();
+    const id = crypto.randomUUID();
+    const now = Date.now();
+    const entry = {
+      id,
+      kind: "seed",
+      original: "Synthetic entry",
+      title: "",
+      narrative: "",
+      temporal: {
+        precision: "unknown",
+        value: "",
+        end: "",
+        approximate: false,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+    const records = new Map();
+    const files = new Map();
+    let requests = 0;
+    let uploads = 0;
+    const nativeFetch = window.fetch;
+    window.fetch = async (input, init = {}) => {
+      requests++;
+      const url = new URL(String(input), location.origin);
+      if (url.origin !== location.origin) throw Error("External network");
+      if (url.pathname === "/v2/cloud-sync/status")
+        return Response.json({ configured: true, ready: true, protocol: 1 });
+      if (url.pathname === "/v2/cloud-sync/pull") {
+        const collection = url.searchParams.get("collection");
+        return Response.json({
+          records: [...records.values()]
+            .filter((row) => row.collection === collection),
+          nextAfterId: null,
+        });
+      }
+      if (url.pathname === "/v2/cloud-sync/push") {
+        const mutation = JSON.parse(init.body);
+        const key = mutation.collection + ":" + mutation.id;
+        const previous = records.get(key);
+        if (Number(previous?.revision ?? 0) !== mutation.expectedRevision)
+          return Response.json({}, { status: 409 });
+        const record = {
+          collection: mutation.collection,
+          id: mutation.id,
+          revision: String(mutation.expectedRevision + 1),
+          payload: mutation.payload,
+          deleted: mutation.deleted,
+          updated_at: new Date().toISOString(),
+        };
+        records.set(key, record);
+        return Response.json({ record });
+      }
+      if (url.pathname.startsWith("/v2/life/media/")) {
+        if (init.method === "PUT") {
+          uploads++;
+          files.set(url.pathname, init.body);
+          return Response.json({
+            id: url.pathname.split("/")[4],
+            size: init.body.size,
+            type: init.headers.get("Content-Type"),
+          });
+        }
+        const blob = files.get(url.pathname);
+        return blob ? new Response(blob, {
+          headers: { "Content-Type": blob.type },
+        }) : new Response(null, { status: 404 });
+      }
+      throw Error("Unexpected network path");
+    };
+    try {
+      await LifeStore.saveEntry(entry);
+      const [assetId] = await LifeStore.importAssets(id, [
+        new File(["fake image"], "synthetic.png", { type: "image/png" }),
+      ]);
+      const offline = requests === 0 && await db.intents.count() === 2;
+      const first = await LifeStore.syncLife();
+      const delivered = first.pending === 0 && uploads === 1;
+      const key = "life_entries:" + id;
+      const record = records.get(key);
+      records.set(key, {
+        ...record,
+        revision: "2",
+        payload: { ...record.payload, title: "Remote update" },
+      });
+      await LifeStore.syncLife();
+      const hydrated = (await db.entries.get(id)).title === "Remote update";
+      let staleEditorRejected = false;
+      try {
+        await LifeStore.saveEntry({ ...entry, title: "Stale edit" }, entry);
+      } catch {
+        staleEditorRejected = true;
+      }
+      await LifeStore.saveEntry({ ...entry, title: "Local edit" });
+      records.set(key, {
+        ...records.get(key),
+        revision: "3",
+        payload: { ...record.payload, title: "Concurrent update" },
+      });
+      const conflict = await LifeStore.syncLife();
+      const preserved = conflict.conflicts === 1 &&
+        (await db.entries.get(id)).title === "Local edit";
+      await LifeStore.removeAsset(assetId);
+      await LifeStore.syncLife();
+      const tombstone = records.get("life_assets:" + assetId)?.deleted === true &&
+        !(await db.assets.get(assetId));
+      await LifeStore.syncLife();
+      const didNotResurrect = !(await db.assets.get(assetId)) && uploads === 1;
+      let tamperRejected = false;
+      const source = new Blob(["original"], { type: "text/plain" });
+      try {
+        await LifeStore.verifyLifeBlob(
+          new Blob(["modified"], { type: "text/plain" }),
+          {
+            size: source.size,
+            mime: source.type,
+            sha256: await LifeStore.hashLifeBlob(source),
+          },
+        );
+      } catch {
+        tamperRejected = true;
+      }
+      return { offline, delivered, hydrated, preserved, tombstone,
+        didNotResurrect, tamperRejected, staleEditorRejected };
+    } finally {
+      window.fetch = nativeFetch;
+    }
+  });
+  assert.deepEqual(persistence, {
+    offline: true,
+    delivered: true,
+    hydrated: true,
+    preserved: true,
+    tombstone: true,
+    didNotResurrect: true,
+    tamperRejected: true,
+    staleEditorRejected: true,
+  });
+  console.log("PASS: private LIFE journal, CAS, hydration and asset integrity");
 } finally {
   await context?.close();
   await rm(profile, { recursive: true, force: true });

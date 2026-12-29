@@ -1,7 +1,7 @@
 import { assetLimit, classifyAsset, type LifeAsset } from "./asset-domain";
 import { lifeDB } from "./store";
 import { detachedBlob } from "@rodkisten/jardim-local-db";
-import { optimizeImage } from "../../utils/image-compression";
+import { hashLifeBlob, lifeMime } from "./life-integrity";
 
 export async function importAssets(
   entryId: string,
@@ -19,23 +19,16 @@ export async function importAssets(
       if (!file.size || file.size > assetLimit) {
         throw new Error("Arquivo vazio ou maior que 50 MiB.");
       }
-      const optimized = file.type.startsWith("image/")
-        ? await optimizeImage(file).catch(() => undefined)
-        : undefined;
-      const blob = await detachedBlob(optimized?.file ?? file);
-      const original =
-        optimized?.file !== file && optimized
-          ? await detachedBlob(file)
-          : undefined;
+      // LIFE imports are offline-only; never use the shared remote optimizer.
+      const blob = await detachedBlob(file);
       return {
         id: recordingId ?? crypto.randomUUID(),
         entryId,
         kind: classifyAsset(file),
-        name: optimized?.file.name ?? file.name,
-        mime: blob.type,
+        name: file.name,
+        mime: lifeMime(blob.type),
         blob,
-        original,
-        originalName: original ? file.name : undefined,
+        sha256: await hashLifeBlob(blob),
         size: blob.size,
         modifiedAt: file.lastModified,
         createdAt: Date.now(),
