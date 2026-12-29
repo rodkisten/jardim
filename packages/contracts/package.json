@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./life": "./src/life.ts",
     "./overview": "./src/overview.ts",
     "./bible-reference": "./src/bible-reference.ts"
   },
