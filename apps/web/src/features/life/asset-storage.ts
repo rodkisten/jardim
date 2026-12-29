@@ -8,7 +8,10 @@ export async function importAssets(
   files: File[],
   recordingId?: string,
 ) {
-  if (recordingId && (files.length !== 1 || !files[0]?.type.startsWith("audio/"))) {
+  if (
+    recordingId &&
+    (files.length !== 1 || !files[0]?.type.startsWith("audio/"))
+  ) {
     throw new Error("Gravação inválida.");
   }
   const assets = await Promise.all(

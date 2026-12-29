@@ -49,3 +49,7 @@ Scoped recording persistence now awaits the LIFE transaction before removing rec
 ## R03 gate candidate
 
 Corrected MediaContext import and added WebKit migration replay and legacy blob preservation assertions. Recording retry test and canonical CI results still pending.
+
+## R03 validation evidence
+
+Run 52500258256: build, typecheck, LIFE unit tests and persistent WebKit migration/replay/legacy preservation/recording retry passed. Canonical format patch applied. Global lint remains failing on baseline and candidate; final CI pending. No production deployment.
