@@ -4,6 +4,7 @@ import { Button } from "@rodkisten/girassol/react"
 import { mediaTime } from "../utils/waveform"
 import { useVoiceWaveform } from "../hooks/useVoiceWaveform"
 import { VoiceTranscript } from "./VoiceTranscript"
+import { HiddenTranscript } from "./HiddenTranscript"
 import { AudioTargetContext } from "./audio-target-context"
 
 const playbackRates = [1, 1.25, 1.5, 2] as const
@@ -13,9 +14,11 @@ export function VoicePlayer({
   id,
   url,
   variant = "compact",
+  localOnly = false,
 }: {
   id: string
   url: string
+  localOnly?: boolean
   variant?: "compact" | "standard" | "immersive"
 }) {
   const target = useContext(AudioTargetContext)
@@ -27,6 +30,7 @@ export function VoicePlayer({
       id={id}
       url={url}
       variant={variant}
+      Transcript={localOnly ? HiddenTranscript : VoiceTranscript}
     />
   )
 }
@@ -36,10 +40,14 @@ function VoicePlayback({
   url,
   variant,
   startMs,
+  Transcript,
 }: {
   id: string
   url: string
   variant: "compact" | "standard" | "immersive"
+  Transcript: import("react").ComponentType<
+    import("react").ComponentProps<typeof VoiceTranscript>
+  >
   startMs?: number
 }) {
   const [scrubbing, setScrubbing] = useState(false)
@@ -313,7 +321,13 @@ function VoicePlayback({
           {playbackRates[rateIndex]}×
         </Button>
       </div>
-      <VoiceTranscript id={id} time={time} canSeek={total > 0} onSeek={seek} initiallyExpanded={startMs !== undefined} />
+      <Transcript
+        id={id}
+        time={time}
+        canSeek={total > 0}
+        onSeek={seek}
+        initiallyExpanded={startMs !== undefined}
+      />
       {error && (
         <p role="alert" className="mt-2 text-xs">
           {error}

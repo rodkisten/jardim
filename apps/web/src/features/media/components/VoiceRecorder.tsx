@@ -8,6 +8,7 @@ import { createNativeVoiceSession } from "./voiceNativeSession"
 import { cacheCapturedWaveform } from "./voiceCapturedWaveform"
 import { enhanceRecordedVoice } from "./voiceNeuralFinalize"
 import { createVoiceStudio } from "./voiceStudio"
+import { deliverVoiceRecording } from "./voiceDelivery"
 import { VoiceMasterControls } from "./VoiceMasterControls"
 import { masterDefaults } from "./voiceMasterSettings"
 import { studioDb } from "../../studio/studio-store"
@@ -34,6 +35,8 @@ type Props = {
   onFiles: (files: File[]) => void
   onError: (message: string) => void
   onFallback: () => void
+  onPersistRecording?: (file: File, id: string) => Promise<void>
+  localScope?: string
   catalogTitle?: string
   sharedTransition?: boolean
   catalogLocation?: import("../../studio/studio-store").StudioLocation
@@ -54,6 +57,8 @@ export function VoiceRecorder({
   onFiles,
   onError,
   onFallback,
+  localScope,
+  onPersistRecording,
   catalogTitle,
   catalogLocation,
   sharedTransition,
@@ -91,20 +96,29 @@ export function VoiceRecorder({
   >([])
   useEffect(() => {
     void listVoiceDrafts()
+      .then((drafts) => drafts.filter((draft) => draft.scope === localScope))
       .then(setRecovered)
       .catch(() => undefined)
-  }, [])
-  function recover(draft: (typeof recovered)[number]) {
+  }, [localScope])
+  async function recover(draft: (typeof recovered)[number]) {
     const type = draft.mime.split(";")[0]
-    onFiles([
-      new File(
+    const file = new File(
         draft.chunks,
         "voz-" + draft.id + (type === "audio/mp4" ? ".m4a" : ".webm"),
         {
           type,
         },
-      ),
-    ])
+      )
+    if (localScope) {
+      if (!onPersistRecording) return
+      try {
+        await onPersistRecording(file, draft.id)
+        await deleteVoiceDraft(draft.id)
+      } catch {
+        onError("Não foi possível guardar a gravação recuperada.")
+        return
+      }
+    } else onFiles([file])
     setRecovered((old) => old.filter((item) => item.id !== draft.id))
   }
   function release(s: Session) {
@@ -271,6 +285,7 @@ export function VoiceRecorder({
         bytes += e.data.size
         const snapshot = {
           id: draftId,
+          scope: localScope,
           chunks: [...chunks],
           mime: recorder.mimeType || e.data.type,
           updated: Date.now(),
@@ -385,7 +400,7 @@ export function VoiceRecorder({
               },
             }
             setDiagnostics(diagnostic)
-            try {
+            if (!localScope) try {
               await studioDb.recordings.put({
                 id: draftId,
                 blob,
@@ -407,19 +422,15 @@ export function VoiceRecorder({
             }
           }
           if (!s.cancelled && blob.size)
-            callbacks.current.onFiles([
-              new File(
-                [blob],
-                "voz-" +
-                  crypto.randomUUID() +
-                  (outputType === "audio/wav"
-                    ? ".wav"
-                    : outputType === "audio/mp4"
-                      ? ".m4a"
-                      : ".webm"),
-                { type: outputType },
-              ),
-            ])
+            await deliverVoiceRecording({
+              blob,
+              outputType,
+              draftId,
+              localScope,
+              onPersistRecording,
+              onFiles: callbacks.current.onFiles,
+              writes,
+            })
         } catch {
           callbacks.current.onError(
             "Não foi possível finalizar o áudio. A recuperação local foi mantida.",

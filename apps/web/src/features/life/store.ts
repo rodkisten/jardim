@@ -1,0 +1,106 @@
+import Dexie, { type EntityTable } from "dexie";
+import { GardenDB } from "@rodkisten/jardim-local-db";
+import { z } from "zod";
+import { RichDocument } from "@rodkisten/jardim-contracts";
+import { temporalSchema } from "./temporal";
+import { type LifeAsset } from "./asset-domain";
+import { type LifeContext, contextSchema } from "./context-domain";
+
+export const entrySchema = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(["seed", "event"]),
+  original: z.string().trim().min(1).max(20000),
+  title: z.string().trim().max(200),
+  narrative: z.string().trim().max(20000),
+  document: RichDocument.nullable().optional(),
+  temporal: temporalSchema,
+  contextIds: z.array(z.string().uuid()).default([]),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type LifeEntry = z.input<typeof entrySchema>;
+
+export class LifeDemoDB extends Dexie {
+  entries!: EntityTable<LifeEntry, "id">;
+  contexts!: EntityTable<LifeContext, "id">;
+  assets!: EntityTable<LifeAsset, "id">;
+
+  constructor() {
+    super("jardim-life-synthetic-alpha");
+    this.version(1).stores({ entries: "id,kind,createdAt" });
+    this.version(2).stores({ contexts: "id,kind,name,personId" });
+    this.version(3).stores({ assets: "id,entryId,kind,createdAt" });
+  }
+}
+
+let instance: GardenDB | undefined;
+
+export function lifeDB() {
+  const db = (instance ??= new GardenDB());
+  return {
+    entries: db.table<LifeEntry, string>("lifeEntries"),
+    contexts: db.table<LifeContext, string>("lifeContexts"),
+    assets: db.table<LifeAsset, string>("lifeAssets"),
+    transaction: db.transaction.bind(db),
+  };
+}
+
+export async function migrateLife() {
+  const legacy = new LifeDemoDB();
+  try {
+    const [entries, contexts, assets] = await legacy.transaction(
+      "r",
+      legacy.entries,
+      legacy.contexts,
+      legacy.assets,
+      () =>
+        Promise.all([
+          legacy.entries.toArray(),
+          legacy.contexts.toArray(),
+          legacy.assets.toArray(),
+        ]),
+    );
+    const db = lifeDB();
+    const garden = instance;
+    if (!garden) throw new Error("GardenDB indisponível.");
+    await garden.transaction(
+      "rw",
+      db.entries,
+      db.contexts,
+      db.assets,
+      garden.meta,
+      async () => {
+        if (await garden.meta.get("life-migration-v1")) return;
+        for (const entry of entries) {
+          if (!(await db.entries.get(entry.id))) await db.entries.add(entry);
+        }
+        for (const context of contexts) {
+          if (!(await db.contexts.get(context.id)))
+            await db.contexts.add(context);
+        }
+        for (const asset of assets) {
+          if (!(await db.assets.get(asset.id))) await db.assets.add(asset);
+        }
+        await garden.meta.add({ key: "life-migration-v1", value: 1 });
+      },
+    );
+  } finally {
+    legacy.close();
+  }
+}
+
+export async function saveEntry(entry: LifeEntry) {
+  await lifeDB().entries.put(entrySchema.parse(entry));
+}
+
+export async function saveContext(context: LifeContext) {
+  const parsed = contextSchema.parse(context);
+  const db = lifeDB();
+  await db.transaction("rw", db.contexts, async () => {
+    if (parsed.kind === "relationship") {
+      const person = await db.contexts.get(parsed.personId);
+      if (person?.kind !== "person") throw new Error("Pessoa inválida.");
+    }
+    await db.contexts.put(parsed);
+  });
+}

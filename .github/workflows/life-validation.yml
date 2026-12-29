@@ -1,0 +1,82 @@
+name: "🌻 LIFE · Native validation"
+on:
+  push:
+    branches: [feat/life-first-memory]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: life-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@rodkisten"
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate canonical formatting patch
+        run: |
+          pnpm exec oxfmt apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+          git diff -- apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs > "$RUNNER_TEMP/life-format.patch"
+          cat "$RUNNER_TEMP/life-format.patch"
+          git restore -- apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+      - name: Format LIFE source
+        run: pnpm exec oxfmt --check apps/web/src/features/life apps/web/src/react/routes/journal.tsx apps/web/src/react/routes/life.ts tests/life-temporal.test.ts tests/life-webkit-smoke.mjs
+      - name: Lint
+        if: success() || failure()
+        run: pnpm lint:json
+      - name: Build
+        if: success() || failure()
+        run: pnpm build
+      - name: Typecheck
+        if: success() || failure()
+        run: pnpm exec wrangler types && pnpm typecheck
+      - name: LIFE unit tests
+        if: success() || failure()
+        run: pnpm exec vitest run tests/life-temporal.test.ts
+      - name: WebKit domain and IndexedDB smoke
+        if: success() || failure()
+        run: |
+          npm install --prefix "$RUNNER_TEMP/life-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/life-browser/node_modules/.bin/playwright" install --with-deps webkit
+          pnpm exec esbuild tests/life-browser-entry.ts --bundle --platform=browser --format=iife --global-name=LifeStore --outfile="$RUNNER_TEMP/life-store.js"
+          LIFE_BROWSER="$RUNNER_TEMP/life-browser" LIFE_BUNDLE="$RUNNER_TEMP/life-store.js" node tests/life-webkit-smoke.mjs
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37fe3da781491a8ad91bfd62674ef3e9d161c0ce
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@rodkisten"
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Baseline lint
+        run: pnpm lint:json
+      - name: Baseline build
+        if: success() || failure()
+        run: pnpm build

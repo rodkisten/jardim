@@ -5,8 +5,10 @@ import { draftMediaId } from "../../../utils/composer-cloud-media";
 import { VoicePlayer } from "../../../components/VoicePlayer";
 export function MediaPreview({
   attachment,
+  localOnly = false,
 }: {
   attachment: ComposerAttachment;
+  localOnly?: boolean;
 }) {
   const [url, setUrl] = useState("");
   const [identity, setIdentity] = useState<{ blob: Blob; id: string }>();
@@ -75,6 +77,7 @@ export function MediaPreview({
   if (type.startsWith("audio/") && identity?.blob === blob)
     return (
       <VoicePlayer
+        localOnly={localOnly}
         id={identity.id}
         url={url}
       />

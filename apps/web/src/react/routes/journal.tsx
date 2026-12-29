@@ -11,6 +11,7 @@ import {
 import { normalizeTag } from "../../utils/hashtags";
 import { parseAudioTarget } from "../../utils/audio-target";
 import { Home } from "../../features/home/pages/Home";
+import { createLifeRoute } from "./life";
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
   options: {
@@ -79,7 +80,13 @@ export function journalRoutes<T extends AnyRootRoute>(
       q?: string;
       tag?: string;
       view?: "constellation";
-      kind?: "publication" | "image" | "audio" | "library" | "alexandria" | "bible";
+      kind?:
+        | "publication"
+        | "image"
+        | "audio"
+        | "library"
+        | "alexandria"
+        | "bible";
     } => ({
       kind:
         search.kind === "publication" ||
@@ -176,6 +183,7 @@ export function journalRoutes<T extends AnyRootRoute>(
     },
   });
   return [
+    createLifeRoute(parent, options.clientOnly),
     home,
     timeline,
     diary,

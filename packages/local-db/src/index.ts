@@ -12,7 +12,7 @@ import {
   Backup,
 } from "@rodkisten/jardim-contracts";
 // Materialize browser-backed File handles before opening an IndexedDB transaction.
-async function detachedBlob(blob: Blob): Promise<Blob> {
+export async function detachedBlob(blob: Blob): Promise<Blob> {
   const bytes = await blob.arrayBuffer();
   if (bytes.byteLength !== blob.size)
     throw new Error("Arquivo incompleto: selecione o original novamente.");
@@ -92,6 +92,11 @@ export class GardenDB extends Dexie {
     this.version(7).stores({
       annotationCache: "key,[owner+edition],owner",
       annotationOutbox: "operationId,[owner+edition],owner,createdAt",
+    });
+    this.version(8).stores({
+      lifeEntries: "id,kind,createdAt",
+      lifeContexts: "id,kind,name,personId",
+      lifeAssets: "id,entryId,kind,createdAt",
     });
   }
   /** Persist the annotation and its delivery intent in the same transaction. */

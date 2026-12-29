@@ -9,7 +9,11 @@ export function ComposerMedia({
   onFiles,
   onRemove,
   onError,
+  localScope,
+  onPersistRecording,
 }: {
+  localScope?: string;
+  onPersistRecording?: (file: File, id: string) => Promise<void>;
   attachments: ComposerAttachment[];
   onFiles: (files: File[]) => void;
   onRemove: (index: number) => void;
@@ -42,6 +46,8 @@ export function ComposerMedia({
           <Video className="size-4" /> Vídeo
         </Button>
         <VoiceRecorder
+          localScope={localScope}
+          onPersistRecording={onPersistRecording}
           onFiles={onFiles}
           onError={onError}
           onFallback={() => audio.current?.click()}
@@ -86,7 +92,7 @@ export function ComposerMedia({
               key={attachment.id ?? attachment.name + attachment.lastModified}
               className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card p-2 ${attachment.blob.type.startsWith("audio/") ? "col-span-full" : ""}`}
             >
-              <MediaPreview attachment={attachment} />
+              <MediaPreview attachment={attachment} localOnly={Boolean(localScope)} />
               <div className="mt-2 flex min-w-0 items-center gap-1">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs" title={attachment.name}>
