@@ -24,18 +24,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
       - name: Test synthetic HTTP contract
         run: node --test tooling/neon-http.test.mjs
       - uses: pnpm/action-setup@v4
         with:
           version: 12.23.0
-      - run: pnpm install --frozen-lockfile
+      - name: Install canonical dependencies
+        id: deps
+        run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Canonical formatting
         run: pnpm exec oxfmt --check tooling/neon-foundation.mjs tooling/neon-http.mjs tooling/neon-http.test.mjs
       - name: Canonical lint
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm lint:json
   diagnose:
     if: github.ref == 'refs/heads/main'
