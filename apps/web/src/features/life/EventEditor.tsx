@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { Button, Input } from "@rodkisten/girassol/react";
+import { saveEntry, type LifeEntry } from "./store";
+import { precisionSchema, temporalSchema, type LifeTemporal } from "./temporal";
+
+const emptyDate: LifeTemporal = {
+  precision: "unknown",
+  value: "",
+  end: "",
+  approximate: false,
+};
+
+export function EventEditor({
+  entry,
+  onClose,
+}: {
+  entry: LifeEntry;
+  onClose: () => void;
+}) {
+  const [title, setTitle] = useState(entry.title || "Viagem fictícia");
+  const [date, setDate] = useState(entry.temporal);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    if (!title.trim() || !temporalSchema.safeParse(date).success) {
+      setError("Revise o título e a data.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await saveEntry({
+        ...entry,
+        title,
+        kind: "event",
+        temporal: date,
+        updatedAt: Date.now(),
+      });
+      onClose();
+    } catch {
+      setError("Não foi possível salvar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-border p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <h2 className="font-semibold">Editar evento fictício</h2>
+      <label className="block space-y-1">
+        Título
+        <Input
+          value={title}
+          maxLength={200}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </label>
+      <label className="block space-y-1">
+        Precisão
+        <select
+          className="block w-full rounded-md border border-border bg-background p-3 text-base"
+          value={date.precision}
+          onChange={(event) =>
+            setDate({
+              ...emptyDate,
+              precision: precisionSchema.parse(event.target.value),
+            })
+          }
+        >
+          <option value="unknown">Sem data</option>
+          <option value="day">Dia</option>
+          <option value="month">Mês</option>
+          <option value="year">Ano</option>
+          <option value="range">Intervalo</option>
+        </select>
+      </label>
+      {date.precision !== "unknown" && (
+        <label className="block space-y-1">
+          Data (AAAA, AAAA-MM ou AAAA-MM-DD)
+          <Input
+            value={date.value}
+            maxLength={10}
+            onChange={(event) =>
+              setDate({ ...date, value: event.target.value })
+            }
+          />
+        </label>
+      )}
+      {date.precision === "range" && (
+        <label className="block space-y-1">
+          Fim (AAAA-MM-DD)
+          <Input
+            value={date.end}
+            maxLength={10}
+            onChange={(event) => setDate({ ...date, end: event.target.value })}
+          />
+        </label>
+      )}
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={date.approximate}
+          onChange={(event) =>
+            setDate({ ...date, approximate: event.target.checked })
+          }
+        />
+        Aproximada
+      </label>
+      <p role="alert" className="text-sm">
+        {error}
+      </p>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy}>
+          Salvar evento
+        </Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
