@@ -37,7 +37,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Canonical formatting
-        run: pnpm exec oxfmt --check tooling/neon-foundation.mjs tooling/neon-http.mjs tooling/neon-http.test.mjs
+        run: |
+          pnpm exec oxfmt tooling/neon-foundation.mjs tooling/neon-http.mjs tooling/neon-http.test.mjs
+          git diff --exit-code -- tooling/neon-foundation.mjs tooling/neon-http.mjs tooling/neon-http.test.mjs
       - name: Canonical lint
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm lint:json
