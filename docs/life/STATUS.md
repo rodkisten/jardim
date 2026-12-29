@@ -41,3 +41,7 @@ Reuses image optimization and detached blob helper, retains originals, provides 
 ## R03.1 candidate
 
 GardenDB v8 dedicated private LIFE tables; legacy copy transaction with receipt, no deletion, no publication queue. Editor import dispatches existing insertion event after durable commit. Recovery acknowledgement still pending. CI not yet verified.
+
+## R03.2 candidate
+
+Scoped recording persistence now awaits the LIFE transaction before removing recovery. Stable recording IDs make retry idempotent. CI and migration tests remain pending.

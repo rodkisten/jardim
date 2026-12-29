@@ -34,6 +34,7 @@ type Props = {
   onFiles: (files: File[]) => void
   onError: (message: string) => void
   onFallback: () => void
+  onPersistRecording?: (file: File, id: string) => Promise<void>
   localScope?: string
   catalogTitle?: string
   sharedTransition?: boolean
@@ -56,6 +57,7 @@ export function VoiceRecorder({
   onError,
   onFallback,
   localScope,
+  onPersistRecording,
   catalogTitle,
   catalogLocation,
   sharedTransition,
@@ -97,17 +99,25 @@ export function VoiceRecorder({
       .then(setRecovered)
       .catch(() => undefined)
   }, [localScope])
-  function recover(draft: (typeof recovered)[number]) {
+  async function recover(draft: (typeof recovered)[number]) {
     const type = draft.mime.split(";")[0]
-    onFiles([
-      new File(
+    const file = new File(
         draft.chunks,
         "voz-" + draft.id + (type === "audio/mp4" ? ".m4a" : ".webm"),
         {
           type,
         },
-      ),
-    ])
+      )
+    if (localScope) {
+      if (!onPersistRecording) return
+      try {
+        await onPersistRecording(file, draft.id)
+        await deleteVoiceDraft(draft.id)
+      } catch {
+        onError("Não foi possível guardar a gravação recuperada.")
+        return
+      }
+    } else onFiles([file])
     setRecovered((old) => old.filter((item) => item.id !== draft.id))
   }
   function release(s: Session) {
@@ -410,7 +420,12 @@ export function VoiceRecorder({
               )
             }
           }
-          if (!s.cancelled && blob.size)
+          if (!s.cancelled && blob.size && localScope) {
+            await writes
+            if (!onPersistRecording) throw new Error("Persistência indisponível")
+            await onPersistRecording(new File([blob], "voz-" + draftId + "." + audioExtension(blob), { type: outputType }), draftId)
+            await deleteVoiceDraft(draftId)
+          } else if (!s.cancelled && blob.size)
             callbacks.current.onFiles([
               new File(
                 [blob],

@@ -10,8 +10,10 @@ export function ComposerMedia({
   onRemove,
   onError,
   localScope,
+  onPersistRecording,
 }: {
   localScope?: string;
+  onPersistRecording?: (file: File, id: string) => Promise<void>;
   attachments: ComposerAttachment[];
   onFiles: (files: File[]) => void;
   onRemove: (index: number) => void;
@@ -45,6 +47,7 @@ export function ComposerMedia({
         </Button>
         <VoiceRecorder
           localScope={localScope}
+          onPersistRecording={onPersistRecording}
           onFiles={onFiles}
           onError={onError}
           onFallback={() => audio.current?.click()}

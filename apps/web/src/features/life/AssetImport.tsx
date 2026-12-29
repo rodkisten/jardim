@@ -22,6 +22,10 @@ export function AssetImport({ entryId }: { entryId: string }) {
     <div className="space-y-2">
         <ComposerMedia
           localScope={entryId}
+          onPersistRecording={async (file, id) => {
+            await importAssets(entryId, [file], id);
+            setMessage("Gravação guardada neste dispositivo.");
+          }}
           attachments={[]}
           onFiles={(files) => { if (files.length) void save(files); }}
           onRemove={() => undefined}

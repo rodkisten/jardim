@@ -3,7 +3,8 @@ import { lifeDB } from "./store";
 import { detachedBlob } from "@rodkisten/jardim-local-db";
 import { optimizeImage } from "../../utils/image-compression";
 
-export async function importAssets(entryId: string, files: File[]) {
+export async function importAssets(entryId: string, files: File[], recordingId?: string) {
+  if (recordingId && files.length !== 1) throw new Error("Gravação inválida.");
   const assets = await Promise.all(files.map(async (file): Promise<LifeAsset> => {
     if (!file.size || file.size > assetLimit) {
       throw new Error("Arquivo vazio ou maior que 50 MiB.");
@@ -16,7 +17,7 @@ export async function importAssets(entryId: string, files: File[]) {
       ? await detachedBlob(file)
       : undefined;
     return {
-      id: crypto.randomUUID(),
+      id: recordingId ?? crypto.randomUUID(),
       entryId,
       kind: classifyAsset(file),
       name: file.name,
@@ -33,6 +34,15 @@ export async function importAssets(entryId: string, files: File[]) {
   await db.transaction("rw", db.entries, db.assets, async () => {
     if (!(await db.entries.get(entryId))) {
       throw new Error("Lembrança não encontrada.");
+    }
+    if (recordingId) {
+      const existing = await db.assets.get(recordingId);
+      if (existing) {
+        if (existing.entryId !== entryId || existing.kind !== "audio") {
+          throw new Error("Identificador de gravação em conflito.");
+        }
+        return;
+      }
     }
     await db.assets.bulkAdd(assets);
   });
