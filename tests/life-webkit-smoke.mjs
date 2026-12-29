@@ -24,7 +24,8 @@ try {
   await page.goto(url);
   await page.evaluate(async () => {
     const now = Date.now();
-    await LifeStore.saveEntry({
+    const legacy = new LifeStore.LifeDemoDB();
+    await legacy.entries.add({
       id: "c983bdfa-09b7-4f65-a7c8-5db5d83487ae",
       kind: "seed",
       original: "Synthetic memory",
@@ -34,10 +35,48 @@ try {
       createdAt: now,
       updatedAt: now,
     });
+    await legacy.assets.add({
+      id: "synthetic-audio",
+      entryId: "c983bdfa-09b7-4f65-a7c8-5db5d83487ae",
+      kind: "audio",
+      name: "synthetic.wav",
+      mime: "audio/wav",
+      blob: new Blob(["synthetic"], { type: "audio/wav" }),
+      size: 9,
+      modifiedAt: now,
+      createdAt: now,
+    });
+    legacy.close();
+    await LifeStore.migrateLife();
+    await LifeStore.migrateLife();
   });
   await page.reload();
   assert.equal(await page.evaluate(() => LifeStore.lifeDB().entries.count()), 1);
-  console.log("PASS: WebKit IndexedDB persistence after reload");
+  const evidence = await page.evaluate(async () => {
+    await LifeStore.migrateLife();
+    const db = LifeStore.lifeDB();
+    const asset = await db.assets.get("synthetic-audio");
+    const legacy = new LifeStore.LifeDemoDB();
+    try {
+      return {
+        entries: await db.entries.count(),
+        assets: await db.assets.count(),
+        content: await asset.blob.text(),
+        legacyEntries: await legacy.entries.count(),
+        legacyAssets: await legacy.assets.count(),
+      };
+    } finally {
+      legacy.close();
+    }
+  });
+  assert.deepEqual(evidence, {
+    entries: 1,
+    assets: 1,
+    content: "synthetic",
+    legacyEntries: 1,
+    legacyAssets: 1,
+  });
+  console.log("PASS: WebKit migration, repeated migration and legacy preservation");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

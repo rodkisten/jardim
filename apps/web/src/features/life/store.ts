@@ -20,7 +20,7 @@ export const entrySchema = z.object({
 });
 export type LifeEntry = z.input<typeof entrySchema>;
 
-class LifeDemoDB extends Dexie {
+export class LifeDemoDB extends Dexie {
   entries!: EntityTable<LifeEntry, "id">;
   contexts!: EntityTable<LifeContext, "id">;
   assets!: EntityTable<LifeAsset, "id">;
@@ -60,7 +60,8 @@ export async function migrateLife() {
       ]),
     );
     const db = lifeDB();
-    const garden = instance!;
+    const garden = instance;
+    if (!garden) throw new Error("GardenDB indisponível.");
     await garden.transaction(
       "rw",
       db.entries,

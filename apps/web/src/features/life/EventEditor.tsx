@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { MediaContext } from "../media/lib/media-context";
-import { lifeDB } from "./store";
+import { MediaContext } from "../media/components/MediaNode";
 import { importAssets } from "./asset-storage";
 import { DiaryEditor } from "../diary/components/DiaryEditor";
 import { type Draft } from "../../utils/draft";
 import { Button, Input } from "@rodkisten/girassol/react";
-import { saveEntry, type LifeEntry } from "./store";
+import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import { ContextPicker } from "./ContextPicker";
 import { precisionSchema, temporalSchema, type LifeTemporal } from "./temporal";
 

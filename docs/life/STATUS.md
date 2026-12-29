@@ -45,3 +45,7 @@ GardenDB v8 dedicated private LIFE tables; legacy copy transaction with receipt,
 ## R03.2 candidate
 
 Scoped recording persistence now awaits the LIFE transaction before removing recovery. Stable recording IDs make retry idempotent. CI and migration tests remain pending.
+
+## R03 gate candidate
+
+Corrected MediaContext import and added WebKit migration replay and legacy blob preservation assertions. Recording retry test and canonical CI results still pending.
