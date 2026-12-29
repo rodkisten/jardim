@@ -9,3 +9,7 @@ Run [52421311946](https://github.com/rodkisten/jardim/actions/runs/52421311946):
 ## R3
 
 Run 52427068097: temporal tests and WebKit reload persistence PASS; baseline build PASS, candidate build FAIL; both lint FAIL. Canonical format patch committed as f4d179ff. Split three extra React components and removed direct RSC server-function dependency from LIFE route in favor of fail-closed session HTTP check; endpoint reachability and build pending validation. No real data or release.
+
+## R5 quality recovery
+
+Run 52427469221: build, TS7, temporal tests and WebKit persistence PASS. Lint baseline 588 errors; candidate 589, with one additional journalRoutes complexity violation (16 > 15). No diagnostics in LIFE feature files. Applied exact Oxfmt patch for EventEditor and extracted LIFE route factory to restore journal complexity. Revalidation pending; global baseline remains failing. No preview or release.

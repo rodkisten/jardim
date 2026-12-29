@@ -119,7 +119,12 @@ export function EventEditor({
         <Button type="submit" disabled={busy}>
           Salvar evento
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={onClose}
+        >
           Cancelar
         </Button>
       </div>

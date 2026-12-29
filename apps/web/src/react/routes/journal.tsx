@@ -11,6 +11,7 @@ import {
 import { normalizeTag } from "../../utils/hashtags";
 import { parseAudioTarget } from "../../utils/audio-target";
 import { Home } from "../../features/home/pages/Home";
+import { createLifeRoute } from "./life";
 export function journalRoutes<T extends AnyRootRoute>(
   parent: T,
   options: {
@@ -181,17 +182,8 @@ export function journalRoutes<T extends AnyRootRoute>(
       return <LazyStudioDetail id={useParams({ from: "/studio/$id" }).id} />;
     },
   });
-  const life = createRoute({
-    getParentRoute: () => parent,
-    ...(options.clientOnly ? { ssr: false as const } : {}),
-    path: "/life",
-    component: lazyRouteComponent(
-      () => import("../../features/life/LifePage"),
-      "LifePage",
-    ),
-  });
   return [
-    life,
+    createLifeRoute(parent, options.clientOnly),
     home,
     timeline,
     diary,
