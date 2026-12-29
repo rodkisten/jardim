@@ -53,7 +53,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/life-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/life-browser/node_modules/.bin/playwright" install --with-deps webkit
-          pnpm exec esbuild apps/web/src/features/life/store.ts --bundle --platform=browser --format=iife --global-name=LifeStore --outfile="$RUNNER_TEMP/life-store.js"
+          pnpm exec esbuild tests/life-browser-entry.ts --bundle --platform=browser --format=iife --global-name=LifeStore --outfile="$RUNNER_TEMP/life-store.js"
           LIFE_BROWSER="$RUNNER_TEMP/life-browser" LIFE_BUNDLE="$RUNNER_TEMP/life-store.js" node tests/life-webkit-smoke.mjs
   baseline:
     runs-on: ubuntu-24.04

@@ -8,7 +8,9 @@ export async function importAssets(
   files: File[],
   recordingId?: string,
 ) {
-  if (recordingId && files.length !== 1) throw new Error("Gravação inválida.");
+  if (recordingId && (files.length !== 1 || !files[0]?.type.startsWith("audio/"))) {
+    throw new Error("Gravação inválida.");
+  }
   const assets = await Promise.all(
     files.map(async (file): Promise<LifeAsset> => {
       if (!file.size || file.size > assetLimit) {
@@ -26,12 +28,12 @@ export async function importAssets(
         id: recordingId ?? crypto.randomUUID(),
         entryId,
         kind: classifyAsset(file),
-        name: file.name,
-        mime: file.type,
+        name: optimized?.file.name ?? file.name,
+        mime: blob.type,
         blob,
         original,
         originalName: original ? file.name : undefined,
-        size: file.size,
+        size: blob.size,
         modifiedAt: file.lastModified,
         createdAt: Date.now(),
       };
