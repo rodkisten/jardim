@@ -45,7 +45,9 @@ function VoicePlayback({
   id: string
   url: string
   variant: "compact" | "standard" | "immersive"
-  Transcript: typeof VoiceTranscript
+  Transcript: import("react").ComponentType<
+    import("react").ComponentProps<typeof VoiceTranscript>
+  >
   startMs?: number
 }) {
   const [scrubbing, setScrubbing] = useState(false)
