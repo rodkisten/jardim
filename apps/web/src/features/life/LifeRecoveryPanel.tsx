@@ -5,6 +5,8 @@ import { listLifeConflicts, resolveLifeConflict, type LifeConflict } from "./lif
 import { listLegacyLifeAssets, recoverLegacyLifeAsset } from "./life-legacy";
 import { discardLifeVersion, restoreLifeVersion } from "./life-versions";
 import { lifeDB, type LifeVersion } from "./store";
+import { LifeBackupControl } from "./LifeBackupControl";
+import { LifeMaintenanceControl } from "./LifeMaintenanceControl";
 
 function describe(payload: Record<string, unknown> | null | undefined) {
   if (payload === undefined) return "Versão indisponível. Sincronize novamente.";
@@ -96,8 +98,10 @@ export function LifeRecoveryPanel() {
   }
   return (
     <details className="space-y-3 rounded-lg border p-3" data-ph-no-capture>
-      <summary className="cursor-pointer font-medium">Conflitos e recuperação · {conflicts?.length ?? 0} conflitos</summary>
+      <summary className="cursor-pointer font-medium">Central de recuperação · {conflicts?.length ?? 0} conflitos</summary>
       <p role="status" className="text-sm">{message}</p>
+      <LifeBackupControl />
+      <LifeMaintenanceControl />
       <h3 className="text-sm font-semibold">Conflitos</h3>
       {conflicts?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum conflito registrado.</p>}
       {conflicts?.map((conflict) => <ConflictCard key={conflict.key} conflict={conflict} busy={busy} run={run} />)}

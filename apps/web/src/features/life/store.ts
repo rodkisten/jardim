@@ -83,6 +83,7 @@ export function lifeDB() {
     ),
     versions: db.table<LifeVersion, string>("lifeVersions"),
     resolutions: db.table<LifeResolution, [LifeIntent["collection"], string]>("lifeResolutions"),
+    meta: db.table<{ key: string; value: number }, string>("meta"),
     transaction: db.transaction.bind(db),
   };
 }
