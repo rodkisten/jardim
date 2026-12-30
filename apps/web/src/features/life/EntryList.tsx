@@ -66,12 +66,14 @@ function MemoryRow({ entry, contexts, onSelect }: {
   );
 }
 
-export function EntryList({ entries, contexts, inbox, onSelect, onCapture }: {
+export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title, scoped = false }: {
   entries: LifeEntry[] | undefined;
   contexts: LifeContext[];
   inbox: boolean;
   onSelect: (entry: LifeEntry) => void;
   onCapture: () => void;
+  title?: string;
+  scoped?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("all");
@@ -85,7 +87,7 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture }: {
   return (
     <section className="min-w-0 space-y-5">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-serif text-2xl tracking-tight">{inbox ? "Sementes" : "Minha timeline"}</h2>
+        <h2 className="font-serif text-2xl tracking-tight">{title ?? (inbox ? "Sementes" : "Minha timeline")}</h2>
         {entries && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{filtered.length} {filtered.length === 1 ? "lembrança" : "lembranças"}</span>}
       </div>
       <div className="space-y-2">
@@ -96,24 +98,24 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture }: {
             onChange={(event) => { setQuery(event.target.value); setLimit(pageSize); }} />
           {query && <button type="button" aria-label="Limpar busca" onClick={() => setQuery("")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground"><X className="size-4" /></button>}
         </label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={scoped ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
           <select aria-label="Filtrar por ano" value={year} onChange={(event) => { setYear(event.target.value); setLimit(pageSize); }}
             className="min-h-11 min-w-0 rounded-xl border border-border/70 bg-card px-2 text-base">
             <option value="all">Todos os anos</option>
             {years.map((value) => <option key={value} value={value}>{value}</option>)}
             <option value="">Sem data</option>
           </select>
-          <select aria-label="Filtrar por pessoa ou capítulo" value={contextId} onChange={(event) => { setContextId(event.target.value); setLimit(pageSize); }}
+          {!scoped && <select aria-label="Filtrar por pessoa ou capítulo" value={contextId} onChange={(event) => { setContextId(event.target.value); setLimit(pageSize); }}
             className="min-h-11 min-w-0 rounded-xl border border-border/70 bg-card px-2 text-base">
             <option value="">Todos os contextos</option>
             {contexts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </select>}
         </div>
       </div>
       {!entries && <p role="status" className="py-8 text-center text-sm text-muted-foreground">Abrindo suas lembranças…</p>}
       {entries && filtered.length === 0 && <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-7 text-center">
         <CalendarDays aria-hidden="true" className="size-8 text-muted-foreground" />
-        <p className="font-serif text-xl">{activeFilter ? "Nenhuma lembrança encontrada" : inbox ? "Nenhuma semente por organizar" : "Sua história ainda está começando"}</p>
+        <p className="font-serif text-xl">{activeFilter ? "Nenhuma lembrança encontrada" : scoped ? "Nenhuma lembrança vinculada" : inbox ? "Nenhuma semente por organizar" : "Sua história ainda está começando"}</p>
         <p className="text-sm text-muted-foreground">{activeFilter ? "Experimente outra palavra ou período." : "Guarde uma lembrança, mesmo sem saber a data."}</p>
         <Button variant="outline" onClick={activeFilter ? reset : onCapture}>{activeFilter ? "Limpar filtros" : "Guardar lembrança"}</Button>
       </div>}

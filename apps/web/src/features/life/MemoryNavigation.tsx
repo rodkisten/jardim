@@ -5,7 +5,7 @@ export type MemoryView = "timeline" | "inbox" | "context" | "album";
 const tabs = [
   { id: "timeline", label: "Timeline", icon: CalendarDays },
   { id: "inbox", label: "Sementes", icon: BookOpen },
-  { id: "context", label: "Pessoas", icon: UsersRound },
+  { id: "context", label: "Contextos", icon: UsersRound },
   { id: "album", label: "Acervo", icon: ImageIcon },
 ] as const;
 

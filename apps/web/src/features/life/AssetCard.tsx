@@ -1,47 +1,28 @@
 import { useState } from "react";
-import { Button } from "@rodkisten/girassol/react";
-import { Download, FileText, Image as ImageIcon, Mic, Play, Trash2 } from "lucide-react";
+import { FileText, Image as ImageIcon, Mic, Play } from "lucide-react";
 import type { LifeAsset } from "./asset-domain";
-import { AssetPreview } from "./AssetPreview";
 import { useAssetUrl } from "./useAssetUrl";
-import { removeAsset } from "./asset-storage";
 
-const kindLabels = { image: "Foto", video: "Vídeo", audio: "Áudio", document: "Documento" };
-export function AssetCard({ asset }: { asset: LifeAsset }) {
-  const url = useAssetUrl(asset.blob);
-  const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function remove() {
-    if (!window.confirm("Remover este arquivo do acervo local?")) return;
-    setBusy(true);
-    try { await removeAsset(asset.id); }
-    catch { setError("Não foi possível remover o arquivo."); }
-    finally { setBusy(false); }
-  }
+export const kindLabels = { image: "Foto", video: "Vídeo", audio: "Áudio", document: "Documento" };
+
+export function AssetCard({ asset, onSelect }: { asset: LifeAsset; onSelect: () => void }) {
   const Icon = asset.kind === "audio" ? Mic : asset.kind === "video" ? Play : asset.kind === "image" ? ImageIcon : FileText;
   return (
-    <article className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card">
-      {asset.kind !== "document" && (
-        <button type="button" aria-expanded={open} aria-label={(open ? "Fechar " : "Visualizar ") + asset.name}
-          onClick={() => setOpen(!open)} className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-muted/60 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {asset.kind === "image" && url && !failed
-            ? <img src={url} alt={asset.name} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full object-cover" />
-            : <Icon aria-hidden="true" className="size-8 text-muted-foreground" />}
-          <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-3 py-1.5 text-xs text-foreground">{open ? "Fechar" : "Visualizar"}</span>
-        </button>
-      )}
-      {open && url && <div className="min-w-0 p-2"><AssetPreview asset={asset} url={url} /></div>}
-      <div className="space-y-2 p-3">
-        <p className="line-clamp-2 break-all text-sm font-medium">{asset.name}</p>
-        <p className="text-xs text-muted-foreground">{kindLabels[asset.kind]} · {(asset.size / 1048576).toFixed(1)} MiB</p>
-        <div className="flex items-center justify-between gap-2">
-          {url && <a className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring" href={url} download={asset.name}><Download className="size-4" /> Baixar</a>}
-          <Button size="icon" variant="ghost" className="size-11 ml-auto text-muted-foreground" aria-label={"Remover " + asset.name} disabled={busy} onClick={() => void remove()}><Trash2 className="size-4" /></Button>
-        </div>
-        {error && <p role="alert" className="text-xs">{error}</p>}
-      </div>
-    </article>
+    <button type="button" onClick={onSelect} aria-label={"Abrir " + asset.name}
+      className="group relative flex aspect-square min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {asset.kind === "image" ? <PhotoTile asset={asset} /> : <Icon aria-hidden="true" className="size-9 text-muted-foreground" />}
+      <span className="absolute inset-x-0 bottom-0 bg-black/65 px-2 py-2 text-left text-white">
+        <span className="block truncate text-xs font-medium">{asset.name}</span>
+        <span className="block text-[10px] text-white/80">{kindLabels[asset.kind]}</span>
+      </span>
+    </button>
   );
+}
+
+function PhotoTile({ asset }: { asset: LifeAsset }) {
+  const url = useAssetUrl(asset.blob);
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? <img src={url} alt="" loading="lazy" decoding="async"
+    onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" /> :
+    <ImageIcon aria-hidden="true" className="size-8 text-muted-foreground" />;
 }

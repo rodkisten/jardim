@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft, ImagePlus, Mic, PenLine } from "lucide-react";
 
-export function SeedComposer({ busy, onSave, onClose }: {
+export function SeedComposer({ busy, onSave, onClose, contextName }: {
   busy: boolean;
+  contextName?: string;
   onSave: (original: string, withMedia: boolean) => Promise<void>;
   onClose: () => void;
 }) {
@@ -21,6 +22,7 @@ export function SeedComposer({ busy, onSave, onClose }: {
       </Button>
       <header className="space-y-2">
         <h1 className="font-serif text-3xl tracking-tight">O que você lembra?</h1>
+        {contextName && <p className="break-words text-sm text-primary">Vinculada a {contextName}</p>}
         <p className="text-sm leading-relaxed text-muted-foreground">Escreva como vier à memória. Não precisa saber a data agora.</p>
         <p className="text-xs text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada.</p>
       </header>
