@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { Music, Film } from "lucide-react";
 import { getCachedLinkSync, loadLink } from "../../utils/link-cache";
+import { spotifyAlbumArtworkHref } from "../../utils/spotify-artwork";
 import type { CulturalPlay } from "./parsers";
 
-export function CulturalArtwork({ play }: { play: CulturalPlay }) {
+export function CulturalArtwork({ play, albumId, enabled = true }: { play: CulturalPlay; albumId?: string; enabled?: boolean }) {
   const root = useRef<HTMLSpanElement>(null);
   const [source, setSource] = useState("");
+  const [failedAlbum, setFailedAlbum] = useState<string>();
   const match = /^spotify:(track|episode):([A-Za-z0-9]{22})$/.exec(
     play.uri ?? "",
   );
-  const href = match
+  const trackHref = match
     ? "https://open.spotify.com/" + match[1] + "/" + match[2]
     : "";
+  const albumHref = match?.[1] === "track" ? spotifyAlbumArtworkHref(albumId) : undefined;
+  const href = albumHref && failedAlbum !== albumHref ? albumHref : trackHref;
   useEffect(() => {
     setSource("");
-    if (!href || !root.current) return;
+    if (!enabled || !href || !root.current) return;
     const controller = new AbortController();
     let objectUrl = "";
     const accept = (metadata: Awaited<ReturnType<typeof loadLink>>) => {
@@ -31,7 +35,15 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
       }
     };
     accept(getCachedLinkSync(href));
-    const load = async () => accept(await loadLink(href, controller.signal, false, accept));
+    const load = async () => {
+      const metadata = await loadLink(href, controller.signal, false, accept);
+      if (controller.signal.aborted) return;
+      if (href === albumHref && !metadata?.imageAsset && !metadata?.image) {
+        setFailedAlbum(albumHref);
+        return;
+      }
+      accept(metadata);
+    };
     if (typeof IntersectionObserver === "undefined") {
       void load().catch(() => undefined);
       return () => {
@@ -54,7 +66,7 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [href]);
+  }, [href, albumHref, enabled]);
   const Icon = play.provider === "spotify" ? Music : Film;
   return (
     <span
@@ -69,7 +81,10 @@ export function CulturalArtwork({ play }: { play: CulturalPlay }) {
           loading="lazy"
           decoding="async"
           className="absolute inset-0 size-full object-cover"
-          onError={() => setSource("")}
+          onError={() => {
+            setSource("");
+            if (href === albumHref) setFailedAlbum(albumHref);
+          }}
         />
       )}
     </span>

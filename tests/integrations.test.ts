@@ -3,6 +3,7 @@ import { createTestDatabase } from "./helpers/d1";
 import {
   spotifyStart,
   spotifyPlaylistItems,
+  spotifyRecentHistory,
   spotifyCallback,
   integrationStatus,
   syncSpotify,
@@ -85,6 +86,17 @@ test("Spotify PKCE consumes state once, encrypts credentials, imports idempotent
     });
     expect(page.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await page.json()).toMatchObject({ total: 4, nextOffset: 3, items: [{ name: "Primeira" }, { name: "Legado" }, null] });
+    const shortPage = await spotifyPlaylistItems(env, playlistUrl, async () => Response.json({
+      items: [null, { is_local: true, item: { id: "local", name: "Local" } }],
+      total: 5, next: "https://api.spotify.com/next",
+    }));
+    expect(await shortPage.json()).toMatchObject({ nextOffset: 2, items: [null, { id: null, name: "Local" }] });
+    const malformed = new URL(playlistUrl);
+    malformed.searchParams.set("offset", "1e2");
+    expect((await spotifyPlaylistItems(env, malformed, fetcher)).status).toBe(400);
+    const historyThrottle = await spotifyRecentHistory(env, new URL(env.APP_ORIGIN + "/v2/spotify/history"), async () => new Response(null, { status: 429, headers: { "Retry-After": "18" } }));
+    expect(historyThrottle.status).toBe(429);
+    expect(historyThrottle.headers.get("Retry-After")).toBe("18");
     const throttled = await spotifyPlaylistItems(env, playlistUrl, async () => new Response(null, { status: 429, headers: { "Retry-After": "42" } }));
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get("Retry-After")).toBe("42");

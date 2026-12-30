@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { spotifyJson } from "../../utils/spotify-request";
 
 const identity = z.string().regex(/^[A-Za-z0-9]{22}$/);
 const artist = z.object({ id: identity, name: z.string() });
@@ -37,9 +37,7 @@ export type SpotifyArtist = z.infer<typeof artistDetailSchema>;
 
 export async function fetchSpotifyArtist(id: string, signal: AbortSignal) {
   identity.parse(id);
-  const response = await fetchProtocol("/v2/spotify/artist?id=" + id, { signal });
-  if (!response.ok) throw Error("Artista indisponível");
-  const detail = artistDetailSchema.parse(await response.json());
+  const detail = artistDetailSchema.parse(await spotifyJson("/v2/spotify/artist?id=" + id, signal, 5));
   if (detail.id !== id) throw Error("Spotify identity mismatch");
   return detail;
 }
@@ -48,9 +46,7 @@ export type SpotifyAlbum = z.infer<typeof albumSchema>;
 
 export async function fetchSpotifyAlbum(id: string, signal: AbortSignal) {
   identity.parse(id);
-  const response = await fetchProtocol("/v2/spotify/album?id=" + id, { signal });
-  if (!response.ok) throw Error("Metadados do álbum indisponíveis");
-  const album = albumSchema.parse(await response.json());
+  const album = albumSchema.parse(await spotifyJson("/v2/spotify/album?id=" + id, signal, 5));
   if (album.id !== id) throw Error("Spotify identity mismatch");
   return album;
 }

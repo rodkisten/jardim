@@ -27,12 +27,32 @@ export async function readTrackHistory(id: string) {
 }
 
 const refreshes = new Map<string, Promise<PromiseSettledResult<unknown>[]>>();
+const completed = new Map<string, number>();
+let recentSync: ReturnType<typeof syncMusicHistory> | undefined;
+let recentCompletedAt = 0;
+
+function refreshRecentSpotify() {
+  if (recentSync) return recentSync;
+  if (Date.now() - recentCompletedAt < 60_000) return Promise.resolve(undefined);
+  recentSync = syncMusicHistory("spotify", "recent").then((result) => {
+    if (result.complete) recentCompletedAt = Date.now();
+    return result;
+  }).finally(() => { recentSync = undefined; });
+  return recentSync;
+}
+
+async function refreshImportedTrack(id: string) {
+  if (Date.now() - (completed.get(id) ?? 0) < 60_000) return;
+  await pullCulturalLibrary(() => true, id);
+  if (completed.size >= 128) completed.delete(completed.keys().next().value!);
+  completed.set(id, Date.now());
+}
 export function refreshTrackHistory(id: string) {
   const existing = refreshes.get(id);
   if (existing) return existing;
   const refresh = Promise.allSettled([
-    pullCulturalLibrary(() => true, id),
-    syncMusicHistory("spotify", "recent"),
+    refreshImportedTrack(id),
+    refreshRecentSpotify(),
   ]).finally(() => { refreshes.delete(id); });
   refreshes.set(id, refresh);
   return refresh;

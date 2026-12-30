@@ -1,6 +1,8 @@
 import { measureAsync } from "../app/observability/performance";
 import Dexie, { type Table } from "dexie";
 import { BoundedRequestPool, isFresh } from "./request-pool";
+import { culturalLink } from "./cultural-link";
+import { spotifyRetryAt } from "./spotify-request";
 import { decodePreviewImage } from "./preview-image";
 
 export type LinkMetadata = {
@@ -29,6 +31,7 @@ export const linkCache = new LinkCache();
 // HTTP/2 suporta multiplexação; 8 slots evitam fila em listas longas de cards
 const remotePool = new BoundedRequestPool<LinkMetadata | undefined>(8);
 const retryAfter = new Map<string, number>();
+let spotifyPreviewCooldown = 0;
 
 // Cache L1 em memória (LRU simples) para resposta instantânea sem I/O de IndexedDB
 const memoryCache = new Map<string, LinkMetadata>();
@@ -37,6 +40,16 @@ const MEMORY_CACHE_LIMIT = 300;
 const ASSET_PATH_RE = /^\/v2\/preview-assets\/[a-f0-9]{64}$/;
 const IMAGE_MIME_RE = /^image\/(jpeg|png|webp|avif|gif)$/;
 const CURRENT_VERSION = 10;
+const SPOTIFY_PREVIEW_TTL = 86_400_000;
+const PERSISTED_LIMIT = 300;
+
+function previewKey(url: string) {
+  const parsed = new URL(url);
+  const cultural = culturalLink(url);
+  if (cultural?.provider === "Spotify") return cultural.href;
+  parsed.hash = "";
+  return parsed.href;
+}
 
 function setMemoryCache(url: string, entry: LinkMetadata) {
   if (memoryCache.has(url)) memoryCache.delete(url);
@@ -46,8 +59,12 @@ function setMemoryCache(url: string, entry: LinkMetadata) {
   memoryCache.set(url, entry);
 }
 
+function isSpotifyPreview(entry: LinkMetadata) {
+  return entry.host === "open.spotify.com" || culturalLink(entry.url)?.provider === "Spotify";
+}
+
 function isAllowedPreview(entry: LinkMetadata): boolean {
-  return entry.host !== "open.spotify.com" || isFresh(entry.updatedAt, 86_400_000);
+  return !isSpotifyPreview(entry) || isFresh(entry.updatedAt, SPOTIFY_PREVIEW_TTL);
 }
 
 function isEntryFresh(entry: LinkMetadata): boolean {
@@ -60,10 +77,11 @@ function isEntryFresh(entry: LinkMetadata): boolean {
  */
 export function getCachedLinkSync(url: string): LinkMetadata | undefined {
   try {
-    const parsed = new URL(url);
-    parsed.hash = "";
-    const entry = memoryCache.get(parsed.href);
-    return entry && isAllowedPreview(entry) ? entry : undefined;
+    const key = previewKey(url);
+    const entry = memoryCache.get(key);
+    if (!entry || !isAllowedPreview(entry)) return undefined;
+    setMemoryCache(key, entry);
+    return entry;
   } catch {
     return undefined;
   }
@@ -79,9 +97,7 @@ export async function loadLink(
 
   let key: string;
   try {
-    const parsed = new URL(url);
-    parsed.hash = "";
-    key = parsed.href;
+    key = previewKey(url);
   } catch {
     return undefined;
   }
@@ -114,6 +130,7 @@ async function refreshLink(
 
   if (
     !navigator.onLine ||
+    (url.startsWith("https://open.spotify.com/") && spotifyPreviewCooldown > Date.now()) ||
     (!force && (retryAfter.get(url) ?? 0) > Date.now())
   ) {
     return cached;
@@ -132,7 +149,7 @@ async function refreshLink(
   if (cached && !force) {
     void fetchTask.then((fresh) => {
       if (fresh && !signal.aborted) onRevalidated?.(fresh);
-    });
+    }).catch(() => undefined);
     return cached;
   }
 
@@ -155,10 +172,12 @@ function persistEntryAsync(entry: LinkMetadata) {
   void linkCache
     .transaction("rw", linkCache.entries, async () => {
       await linkCache.entries.put(entry);
+      await linkCache.entries.where("updatedAt").belowOrEqual(Date.now() - SPOTIFY_PREVIEW_TTL)
+        .filter(isSpotifyPreview).delete();
       const count = await linkCache.entries.count();
-      if (count > 200) {
+      if (count > PERSISTED_LIMIT) {
         const oldestKeys = await linkCache.entries          .orderBy("updatedAt")
-          .limit(count - 200)
+          .limit(count - PERSISTED_LIMIT)
           .primaryKeys();
         await linkCache.entries.bulkDelete(oldestKeys);
       }
@@ -178,6 +197,8 @@ async function fetchLink(
   };
 
   try {
+    const spotify = url.startsWith("https://open.spotify.com/");
+    if (spotify && spotifyPreviewCooldown > Date.now()) return cached;
     const response = await fetch(
       "/v2/link-preview?url=" + encodeURIComponent(url),
       {
@@ -186,6 +207,8 @@ async function fetchLink(
     );
 
     if (!response.ok) {
+      if (spotify && response.status === 429)
+        spotifyPreviewCooldown = Math.max(spotifyPreviewCooldown, spotifyRetryAt(response.headers.get("Retry-After")));
       deferRetry();
       return cached;
     }
@@ -217,7 +240,7 @@ async function fetchLink(
     // Dispara o download das imagens antes mesmo de terminar de processar o resto
     // Spotify views request only the variant actually displayed.
     if (new URL(url).hostname !== "open.spotify.com") warmAssetCache(imageAsset);
-    if (iconAsset && typeof Image !== "undefined") {
+    if (iconAsset && new URL(url).hostname !== "open.spotify.com" && typeof Image !== "undefined") {
       // Warm the exact derivatives consumed by activity cards.
       for (const preset of ["favicon", "ambient"]) {
         const asset = new Image();

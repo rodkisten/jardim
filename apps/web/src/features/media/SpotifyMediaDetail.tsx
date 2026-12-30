@@ -1,6 +1,6 @@
 import { MusicVideos } from "./MusicVideos";
 import { useQuery } from "@tanstack/react-query";
-import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { spotifyJson } from "../../utils/spotify-request";
 import { z } from "zod";
 import { Link, useLoaderData } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -95,9 +95,7 @@ function Editorial({ kind, id }: { kind: string; id: string }) {
   const query = useQuery({
     queryKey: ["resonance", "editorial", kind, id],
     queryFn: async ({ signal }) => {
-      const response = await fetchProtocol("/v2/spotify/editorial?" + new URLSearchParams({ kind, id }), { signal });
-      if (!response.ok) throw Error("Contexto editorial indisponível");
-      return editorialSchema.parse(await response.json());
+      return editorialSchema.parse(await spotifyJson("/v2/spotify/editorial?" + new URLSearchParams({ kind, id }), signal, -5));
     },
     staleTime: 60 * 60 * 1000,
     retry: false,
@@ -142,9 +140,7 @@ function CulturalIdentity({ kind, id }: { kind: string; id: string }) {
   const query = useQuery({
     queryKey: ["resonance", "cultural", kind, id],
     queryFn: async ({ signal }) => {
-      const response = await fetchProtocol("/v2/spotify/cultural?" + new URLSearchParams({ kind, id }), { signal });
-      if (!response.ok) throw Error("Identidade indisponível");
-      return culturalSchema.parse(await response.json());
+      return culturalSchema.parse(await spotifyJson("/v2/spotify/cultural?" + new URLSearchParams({ kind, id }), signal, -5));
     },
     staleTime: 60 * 60 * 1000,
     retry: false,

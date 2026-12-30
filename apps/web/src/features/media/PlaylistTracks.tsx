@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { spotifyJson, SpotifyRequestError } from "../../utils/spotify-request";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { measureAsync } from "../../app/observability/performance";
@@ -18,24 +18,21 @@ const pageSchema = z.object({
   nextOffset: z.number().int().nonnegative().nullable(),
 });
 
-class PlaylistError extends Error {
-  constructor(readonly status: number, readonly retryAt: number) {
-    super("Playlist indisponível");
-  }
-}
-
 export function PlaylistTracks({ id }: { id: string }) {
-  const [offset, setOffset] = useState(0);
+  const [offsets, setOffsets] = useState([0]);
+  const offset = offsets.at(-1) ?? 0;
   const [now, setNow] = useState(Date.now);
   const query = useQuery({
     queryKey: ["spotify", "playlist-items", id, offset],
     queryFn: ({ signal }) => measureAsync("spotify.playlist.page", async () => {
-      const response = await fetchProtocol("/v2/spotify/playlist/items?" + new URLSearchParams({ id, offset: String(offset) }), { signal });
-      if (!response.ok) {
-        const seconds = Number(response.headers.get("Retry-After") ?? "60");
-        throw new PlaylistError(response.status, Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds : 60) * 1000);
-      }
-      return pageSchema.parse(await response.json());
+      const data = pageSchema.parse(await spotifyJson(
+        "/v2/spotify/playlist/items?" + new URLSearchParams({ id, offset: String(offset) }),
+        signal,
+        10,
+      ));
+      if (data.offset !== offset || (data.nextOffset !== null && data.nextOffset <= offset))
+        throw Error("Cursor inválido");
+      return data;
     }),
     retry: false,
     refetchOnWindowFocus: false,
@@ -43,7 +40,7 @@ export function PlaylistTracks({ id }: { id: string }) {
     staleTime: 0,
     gcTime: 0,
   });
-  const error = query.error instanceof PlaylistError ? query.error : null;
+  const error = query.error instanceof SpotifyRequestError ? query.error : null;
   const blocked = error?.status === 429 && now < error.retryAt;
   useEffect(() => {
     if (!blocked) return;
@@ -71,10 +68,10 @@ export function PlaylistTracks({ id }: { id: string }) {
           </div>
         ))}
       </div>}
-      {data && data.total > 0 && <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Paginação da playlist">
-        <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={offset === 0 || query.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>Anterior</button>
-        <span>{data.offset + data.items.length} / {data.total}</span>
-        <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={data.nextOffset === null || query.isFetching} onClick={() => { if (data.nextOffset !== null) setOffset(data.nextOffset); }}>Próxima</button>
+      {(offset > 0 || (data && data.total > 0)) && <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Paginação da playlist">
+        <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={offset === 0 || query.isFetching} onClick={() => setOffsets((previous) => previous.slice(0, -1))}>Anterior</button>
+        <span>{data ? (data.offset + data.items.length) + " / " + data.total : "Página " + offsets.length}</span>
+        <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={data?.nextOffset == null || query.isFetching || blocked} onClick={() => { const next = data?.nextOffset; if (next != null) setOffsets((previous) => [...previous, next]); }}>Próxima</button>
       </nav>}
       <a href={"https://open.spotify.com/playlist/" + id} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground underline">Fonte: Spotify</a>
     </section>

@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { DisplayDate } from "../../components/DisplayDate";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CulturalArtwork } from "./CulturalArtwork";
 import { culturalLibrary } from "./library";
+import { readSpotifyAlbumHints } from "../../utils/spotify-artwork";
 import { measureAsync } from "../../app/observability/performance";
 import { Button } from "../../components/ui/button";
 
@@ -22,6 +23,8 @@ export function CulturalHistory() {
     ]);
     return { items, total };
   }), [page]);
+  const uris = useMemo(() => result?.items.map((item) => item.uri) ?? [], [result]);
+  const albumHints = useLiveQuery(() => readSpotifyAlbumHints(uris), [uris]);
   if (!result)
     return (
       <p className="text-sm text-muted-foreground">
@@ -41,7 +44,7 @@ export function CulturalHistory() {
         {result.items.map((play) => {
           return (
             <article key={play.id} className="flex items-center gap-3 p-3">
-              <CulturalArtwork play={play} />
+              <CulturalArtwork play={play} albumId={albumHints?.get(play.uri ?? "")} enabled={albumHints !== undefined} />
               <div className="min-w-0 flex-1">
                 {play.provider === "spotify" && /^spotify:track:[A-Za-z0-9]{22}$/.test(play.uri ?? "") ? <Link to="/media/track/$id" params={{ id: play.uri!.split(":")[2] }} className="block truncate text-sm font-medium hover:underline">{play.title}</Link> : <p className="truncate text-sm font-medium">{play.title}</p>}
                 <p className="truncate text-xs text-muted-foreground">

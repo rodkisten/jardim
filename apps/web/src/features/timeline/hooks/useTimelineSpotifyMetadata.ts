@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Memory } from "@rodkisten/jardim-contracts";
 import { fetchSpotifyTrack } from "../../../utils/music-providers";
-import { loadLink } from "../../../utils/link-cache";
+import { getCachedLinkSync, loadLink } from "../../../utils/link-cache";
 import { spotifyPreviewAlbum } from "../../../utils/spotify-preview-album";
 import {
   musicDB,
@@ -34,6 +34,8 @@ async function readListening(urls: string[]) {
 }
 
 async function readAlbum(href: string, signal: AbortSignal) {
+  const cached = spotifyPreviewAlbum(getCachedLinkSync(href)?.description);
+  if (cached) return cached;
   try {
     const track = await fetchSpotifyTrack(href.split("/").pop()!, signal);
     return {
@@ -67,13 +69,24 @@ function nearestListening(memory: Memory, rows: LocalListening[] | undefined) {
 
 export function useTimelineSpotifyMetadata(memories: Memory[]) {
   const signature = JSON.stringify(
-    [...new Set(memories.flatMap(spotifyTracks))].sort(),
+    [...new Set(memories.flatMap(spotifyTracks))],
   );
   const urls = useMemo(() => JSON.parse(signature) as string[], [signature]);
   const listening = useLiveQuery(() => readListening(urls), [signature]);
+  const localAlbums = useMemo(() => {
+    const albums = new Map<string, Album>();
+    for (const href of urls) {
+      const rows = listening?.get("spotify:track:" + href.split("/").pop());
+      const row = rows?.find((item) => item.artist && item.album);
+      if (row?.album) albums.set(href, { artist: row.artist, album: row.album });
+    }
+    return albums;
+  }, [urls, listening]);
+  const unresolvedSignature = JSON.stringify(urls.filter((href) => !localAlbums.has(href)).slice(0, 12));
+  const unresolved = useMemo(() => JSON.parse(unresolvedSignature) as string[], [unresolvedSignature]);
   const [result, setResult] = useState<AlbumResult>();
   useEffect(() => {
-    if (!urls.length) return;
+    if (!listening || !unresolved.length) return;
     const controller = new AbortController();
     const found = new Map<string, Album>();
     const finish = () => {
@@ -83,9 +96,9 @@ export function useTimelineSpotifyMetadata(memories: Memory[]) {
     };
     const timer = setTimeout(finish, metadataBudgetMs);
     void (async () => {
-      for (let i = 0; i < urls.length && !controller.signal.aborted; i += 6) {
+      for (let i = 0; i < unresolved.length && !controller.signal.aborted; i += 3) {
         await Promise.all(
-          urls.slice(i, i + 6).map(async (href) => {
+          unresolved.slice(i, i + 3).map(async (href) => {
             const album = await readAlbum(href, controller.signal);
             if (album && !controller.signal.aborted) found.set(href, album);
           }),
@@ -99,9 +112,9 @@ export function useTimelineSpotifyMetadata(memories: Memory[]) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [urls, signature]);
+  }, [unresolved, signature, listening !== undefined]);
   return {
-    albums: result?.signature === signature ? result.albums : emptyAlbums,
+    albums: new Map([...(result?.signature === signature ? result.albums : emptyAlbums), ...localAlbums]),
     resolveListening(memory: Memory) {
       const href = spotifyTracks(memory)[0];
       const id = href?.split("/").pop();

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { spotifyJson } from "../../utils/spotify-request";
 import { z } from "zod";
 import { useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
@@ -21,11 +21,10 @@ export function MusicVideos({ title, artist, kind, id }: { title: string; artist
   const discovery = useQuery({
     queryKey: ["resonance", "videos", kind, id],
     queryFn: async ({ signal }) => {
-      const response = await fetchProtocol("/v2/spotify/videos?" + new URLSearchParams({ kind, id }), { signal });
-      if (!response.ok) throw Error("Descoberta indisponível");
+      const raw = await spotifyJson("/v2/spotify/videos?" + new URLSearchParams({ kind, id }), signal, -5);
       return z.object({ videos: z.array(z.object({
         id: z.string().regex(/^[A-Za-z0-9_-]{11}$/), title: z.string(), channel: z.string(),
-      })) }).parse(await response.json());
+      })) }).parse(raw);
     },
     staleTime: 3600000,
     retry: false,

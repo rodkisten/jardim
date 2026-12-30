@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
+import { spotifyJson, SpotifyRequestError } from "./spotify-request";
+import { isFresh } from "./request-pool";
 import { ProviderRetry, type CulturalProvider } from "./cultural-enrichment";
 import {
   normalizeISRC,
@@ -21,16 +22,31 @@ const trackSchema = z.object({
   external_ids: z.object({ isrc: z.string().optional() }).optional(),
 });
 
-export async function fetchSpotifyTrack(id: string, signal: AbortSignal) {
+type SpotifyTrack = z.infer<typeof trackSchema>;
+const trackCache = new Map<string, { track: SpotifyTrack; at: number }>();
+
+export async function fetchSpotifyTrack(id: string, signal: AbortSignal, priority = 0) {
   if (!/^[A-Za-z0-9]{22}$/.test(id)) throw Error("Invalid Spotify ID");
-  const response = await fetchProtocol("/v2/spotify/track?id=" + id, {
-    signal,
-  });
-  if (response.status === 429 || response.status === 503)
-    throw new ProviderRetry(Math.max(1, Math.min(86400, Number(response.headers.get("Retry-After")) || 60)) * 1000);
-  if (!response.ok) throw Error("Spotify metadata unavailable");
-  const track = trackSchema.parse(await response.json());
+  signal.throwIfAborted();
+  const cached = trackCache.get(id);
+  if (cached && isFresh(cached.at, 300_000)) {
+    trackCache.delete(id);
+    trackCache.set(id, cached);
+    return cached.track;
+  }
+  trackCache.delete(id);
+  let raw: unknown;
+  try {
+    raw = await spotifyJson("/v2/spotify/track?id=" + id, signal, priority);
+  } catch (error) {
+    if (error instanceof SpotifyRequestError && [429, 503].includes(error.status))
+      throw new ProviderRetry(Math.max(1000, error.retryAt - Date.now()));
+    throw error;
+  }
+  const track = trackSchema.parse(raw);
   if (track.id !== id) throw Error("Spotify identity mismatch");
+  if (trackCache.size >= 256) trackCache.delete(trackCache.keys().next().value!);
+  trackCache.set(id, { track, at: Date.now() });
   return track;
 }
 

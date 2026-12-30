@@ -79,7 +79,7 @@ export function TrackDetail() {
   const metadata = useSpotifyPreview(href);
   const spotify = useQuery({
     queryKey: ["spotify", "track", id],
-    queryFn: ({ signal }) => measureAsync("spotify.track.remote", () => fetchSpotifyTrack(id, signal)),
+    queryFn: ({ signal }) => measureAsync("spotify.track.remote", () => fetchSpotifyTrack(id, signal, 10)),
     staleTime: 300_000,
     gcTime: 300_000,
     retry: false,

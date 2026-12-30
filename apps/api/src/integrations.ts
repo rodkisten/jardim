@@ -230,6 +230,25 @@ export async function disconnectSpotify(env: IntegrationEnv) {
 }
 class SpotifyConnectionRequired extends Error {}
 
+function spotifyFailureStatus(error: unknown) {
+  if (error instanceof SpotifyConnectionRequired) return 401;
+  if (!(error instanceof ExternalServiceError)) return 502;
+  if (error.status && [401, 403, 404, 429].includes(error.status)) return error.status;
+  return error.category === "timeout" ? 504 : 502;
+}
+
+function spotifyRetryHeader(error: unknown) {
+  if (!(error instanceof ExternalServiceError) || error.status !== 429) return undefined;
+  return error.retryAfter && /^\d{1,9}$/.test(error.retryAfter) ? error.retryAfter : "60";
+}
+
+function spotifyFailure(error: unknown, message: string) {
+  const headers = new Headers({ "Cache-Control": "private, no-store" });
+  const retry = spotifyRetryHeader(error);
+  if (retry) headers.set("Retry-After", retry);
+  return Response.json({ error: message }, { status: spotifyFailureStatus(error), headers });
+}
+
 async function spotifyAccess(env: IntegrationEnv, fetcher: typeof fetch) {
   env = await configuredEnv(env);
   const row = await env.DB.prepare(
@@ -253,7 +272,11 @@ async function spotifyAccess(env: IntegrationEnv, fetcher: typeof fetch) {
           }),
         },
         fetcher,
-      ),
+      ).catch((error: unknown) => {
+        if (error instanceof ExternalServiceError && [400, 401].includes(error.status ?? 0))
+          throw new SpotifyConnectionRequired("Reconecte o Spotify.");
+        throw error;
+      }),
     );
     token = {
       access_token: next.access_token,
@@ -338,6 +361,7 @@ export async function spotifyRecentHistory(
   const before = url.searchParams.get("before");
   if (before !== null && !/^\d{1,15}$/.test(before))
     return Response.json({ error: "Cursor inválido" }, { status: 400 });
+  try {
   const token = await spotifyAccess(env, fetcher);
   const upstream = new URL(
     "https://api.spotify.com/v1/me/player/recently-played",
@@ -384,6 +408,9 @@ export async function spotifyRecentHistory(
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );
+  } catch (error) {
+    return spotifyFailure(error, "Histórico do Spotify indisponível.");
+  }
 }
 
 export async function syncSpotify(
@@ -550,10 +577,11 @@ async function cachedSpotifyMetadata(
   } catch {
     console.warn("spotify.cache_read_failed");
   }
-  const respond = (payload: object, state: string) =>
-    Response.json(payload, {
-      headers: { "Cache-Control": "private, no-store", "X-Spotify-Cache": state },
-    });
+  const respond = (payload: object, state: string, retry?: string) => {
+    const headers = new Headers({ "Cache-Control": "private, no-store", "X-Spotify-Cache": state });
+    if (retry) headers.set("Retry-After", retry);
+    return Response.json(payload, { headers });
+  };
   let previous: object | undefined;
   if (cached) {
     try {
@@ -570,7 +598,7 @@ async function cachedSpotifyMetadata(
     if (error instanceof SpotifyConnectionRequired)
       return Response.json({ error: "Conecte o Spotify." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
     if (previous && cached && now - cached.fetched_at <= SPOTIFY_CACHE_MAX_AGE && !(error instanceof ExternalServiceError && [401, 403, 404].includes(error.status ?? 0)))
-      return respond(previous, "STALE");
+      return respond(previous, "STALE", spotifyRetryHeader(error));
     if (error instanceof ExternalServiceError) {
       const status =
         error.status === 401 ? 401 :
@@ -610,7 +638,7 @@ export async function spotifyTrackMetadata(
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Faixa inválida" }, { status: 400 });
   return cachedSpotifyMetadata(env, "track:" + id, async () => {
-  const token = await spotifyAccess(await configuredEnv(env), fetcher);
+  const token = await spotifyAccess(env, fetcher);
   const track = z
     .object({
       id: z.string().regex(/^[A-Za-z0-9]{22}$/),
@@ -639,7 +667,7 @@ export async function spotifyTrackMetadata(
 
 
 const playlistItemSchema = z.object({
-  id: z.string().regex(/^[A-Za-z0-9]{22}$/).nullish(),
+  id: z.string().nullish(),
   name: z.string(),
   type: z.enum(["track", "episode"]).optional(),
   duration_ms: z.number().nonnegative().optional(),
@@ -651,7 +679,7 @@ const playlistPageSchema = z.object({
     item: z.unknown().optional(),
     track: z.unknown().optional(),
     is_local: z.boolean().optional(),
-  })).max(20),
+  }).nullable()).max(20),
   total: z.number().int().nonnegative(),
   next: z.string().nullable(),
 });
@@ -662,9 +690,10 @@ export async function spotifyPlaylistItems(
   fetcher: typeof fetch = fetch,
 ) {
   const id = url.searchParams.get("id") ?? "";
-  const offset = Number(url.searchParams.get("offset") ?? "0");
+  const rawOffset = url.searchParams.get("offset") ?? "0";
+  const offset = Number(rawOffset);
   const headers = new Headers({ "Cache-Control": "private, no-store" });
-  if (!/^[A-Za-z0-9]{22}$/.test(id) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100_000)
+  if (!/^[A-Za-z0-9]{22}$/.test(id) || !/^\d{1,6}$/.test(rawOffset) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100_000)
     return Response.json({ error: "Playlist inválida" }, { status: 400, headers });
   const started = Date.now();
   try {
@@ -675,22 +704,21 @@ export async function spotifyPlaylistItems(
       fetcher,
     ));
     const items = page.items.map((entry) => {
+      if (!entry) return null;
       const parsed = playlistItemSchema.safeParse(entry.item ?? entry.track);
       if (!parsed.success) return null;
-      return { ...parsed.data, id: entry.is_local ? null : parsed.data.id ?? null };
+      const itemId = parsed.data.id;
+      return { ...parsed.data, id: !entry.is_local && itemId && /^[A-Za-z0-9]{22}$/.test(itemId) ? itemId : null };
     });
-    const nextOffset = page.next && items.length ? offset + items.length : null;
+    if (page.next && (!items.length || offset + items.length > 100_000))
+      throw Error("Invalid playlist cursor");
+    const nextOffset = page.next ? offset + items.length : null;
     console.info("spotify.playlist.page", { status: 200, durationMs: Date.now() - started });
     return Response.json({ items, total: page.total, offset, nextOffset }, { headers });
   } catch (error) {
-    const upstream = error instanceof ExternalServiceError ? error.status : undefined;
-    const status = error instanceof SpotifyConnectionRequired || upstream === 400 ? 401 :
-      upstream && [401, 403, 404, 429].includes(upstream) ? upstream :
-      error instanceof ExternalServiceError && error.category === "timeout" ? 504 : 502;
-    if (status === 429 && error instanceof ExternalServiceError && error.retryAfter && /^\d{1,9}$/.test(error.retryAfter))
-      headers.set("Retry-After", error.retryAfter);
+    const status = spotifyFailureStatus(error);
     console.warn("spotify.playlist.page", { status, durationMs: Date.now() - started });
-    return Response.json({ error: "Itens da playlist indisponíveis." }, { status, headers });
+    return spotifyFailure(error, "Itens da playlist indisponíveis.");
   }
 }
 
@@ -717,7 +745,7 @@ export async function spotifyAlbumMetadata(
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Álbum inválido" }, { status: 400 });
   return cachedSpotifyMetadata(env, "album:" + id, async () => {
-  const token = await spotifyAccess(await configuredEnv(env), fetcher);
+  const token = await spotifyAccess(env, fetcher);
   const headers = { Authorization: "Bearer " + token };
   const base = "https://api.spotify.com/v1/albums/" + id;
   const album = z.object({
@@ -760,7 +788,7 @@ export async function spotifyArtistMetadata(
   if (!/^[A-Za-z0-9]{22}$/.test(id))
     return Response.json({ error: "Artista inválido" }, { status: 400 });
   return cachedSpotifyMetadata(env, "artist:v2:" + id, async () => {
-    const token = await spotifyAccess(await configuredEnv(env), fetcher);
+    const token = await spotifyAccess(env, fetcher);
     const headers = { Authorization: "Bearer " + token };
     const artist = z.object({
       id: z.string(),

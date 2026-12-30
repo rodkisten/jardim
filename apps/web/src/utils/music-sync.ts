@@ -1,3 +1,4 @@
+import { spotifyJson } from "./spotify-request";
 import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { ingestProviderHistory } from "./music-providers";
 import { musicDB } from "./music-insights-local";
@@ -45,9 +46,12 @@ export async function syncMusicHistory(
           );
       }
       const path = "/v2/" + provider + "/history?" + params.toString();
-      const response = await fetchProtocol(path, { signal });
-      if (!response.ok) throw Error("Provider indisponível");
-      const raw: unknown = await response.json();
+      const raw: unknown = provider === "spotify"
+        ? await spotifyJson(path, signal, -1)
+        : await fetchProtocol(path, { signal }).then((response) => {
+          if (!response.ok) throw Error("Provider indisponível");
+          return response.json();
+        });
       const next = z
         .object({
           before: z.string().optional(),
