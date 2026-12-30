@@ -10,9 +10,11 @@ export function ComposerMedia({
   onRemove,
   onError,
   localScope,
+  compact = false,
   onPersistRecording,
 }: {
   localScope?: string;
+  compact?: boolean;
   onPersistRecording?: (file: File, id: string) => Promise<void>;
   attachments: ComposerAttachment[];
   onFiles: (files: File[]) => void;
@@ -33,6 +35,7 @@ export function ComposerMedia({
           type="button"
           variant="outline"
           size="sm"
+          className={compact ? "min-h-11" : undefined}
           onClick={() => photo.current?.click()}
         >
           <ImagePlus className="size-4" /> Foto
@@ -41,11 +44,13 @@ export function ComposerMedia({
           type="button"
           variant="outline"
           size="sm"
+          className={compact ? "min-h-11" : undefined}
           onClick={() => video.current?.click()}
         >
           <Video className="size-4" /> Vídeo
         </Button>
         <VoiceRecorder
+          compact={compact}
           localScope={localScope}
           onPersistRecording={onPersistRecording}
           onFiles={onFiles}
@@ -56,6 +61,7 @@ export function ComposerMedia({
           type="button"
           variant="ghost"
           size="sm"
+          className={compact ? "min-h-11" : undefined}
           onClick={() => audio.current?.click()}
         >
           <Paperclip className="size-4" /> Áudio

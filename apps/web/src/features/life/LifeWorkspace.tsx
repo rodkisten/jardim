@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Plus, Settings2 } from "lucide-react";
+import { ArrowLeft, Plus, Search, Settings2 } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
@@ -14,15 +14,23 @@ import { MemoryAlbum } from "./MemoryAlbum";
 import { MemoryNavigation, type MemoryView } from "./MemoryNavigation";
 import { MemoryDetail } from "./MemoryDetail";
 import { LifeRecoveryPanel } from "./LifeRecoveryPanel";
+import { hasUpdateBlockers } from "../../utils/update-guard";
 import { LifeSyncControl } from "./LifeSyncControl";
 
-const emptyDate: LifeTemporal = { precision: "unknown", value: "", end: "", approximate: false };
-type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string } | { kind: "context"; id: string } |
-  { kind: "edit"; entry: LifeEntry } | { kind: "settings" };
+type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string; autoOpenCapture?: boolean } | { kind: "context"; id: string } |
+  { kind: "edit"; entry: LifeEntry } | { kind: "settings" } | { kind: "search" };
 
 export function LifeWorkspace() {
-  const entries = useLiveQuery(() => lifeDB().entries.toArray());
-  const contexts = useLiveQuery(() => lifeDB().contexts.toArray());
+  const [readAttempt, setReadAttempt] = useState(0);
+  const records = useLiveQuery(async () => {
+    try {
+      const db = lifeDB();
+      const [entries, contexts] = await Promise.all([db.entries.toArray(), db.contexts.toArray()]);
+      return { ok: true as const, entries, contexts };
+    } catch { return { ok: false as const }; }
+  }, [readAttempt]);
+  const entries = records?.ok ? records.entries : undefined;
+  const contexts = records?.ok ? records.contexts : undefined;
   const [screens, setScreens] = useState<Screen[]>([{ kind: "home" }]);
   const screen = screens[screens.length - 1]!;
   const root = useRef<HTMLElement>(null);
@@ -35,14 +43,19 @@ export function LifeWorkspace() {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<MemoryView>("timeline");
   const reduced = useReducedMotion();
-  const push = (next: Screen) => { setMessage(""); setScreens((previous) => [...previous, next]); };
-  const back = () => { setMessage(""); setScreens((previous) => previous.length > 1 ? previous.slice(0, -1) : previous); };
+  function navigationBlocked() {
+    if (screen.kind !== "detail" || !hasUpdateBlockers()) return false;
+    setMessage("Finalize a gravação ou captura antes de sair.");
+    return true;
+  }
+  const push = (next: Screen) => { if (navigationBlocked()) return; setMessage(""); setScreens((previous) => [...previous, next]); };
+  const back = () => { if (navigationBlocked()) return; setMessage(""); setScreens((previous) => previous.length > 1 ? previous.slice(0, -1) : previous); };
   const replace = (next: Screen) => setScreens((previous) => [...previous.slice(0, -1), next]);
-  const capture = () => push({ kind: "capture" });
+  const capture = () => { if (records?.ok === true) push({ kind: "capture" }); };
   const openMemory = (id: string) => push({ kind: "detail", id });
   const openContext = (id: string) => push({ kind: "context", id });
 
-  async function addSeed(original: string, withMedia: boolean) {
+  async function addSeed(original: string, withMedia: boolean, temporal: LifeTemporal) {
     if (busy) return;
     setBusy(true);
     setMessage("");
@@ -50,13 +63,13 @@ export function LifeWorkspace() {
       const now = Date.now();
       const entry: LifeEntry = {
         id: crypto.randomUUID(), kind: "seed", original, title: "", narrative: "",
-        temporal: emptyDate, createdAt: now, updatedAt: now,
+        temporal, createdAt: now, updatedAt: now,
         contextIds: screen.kind === "capture" && screen.contextId ? [screen.contextId] : [],
       };
       await saveEntry(entry);
       setMessage("Lembrança guardada neste dispositivo.");
       if (screen.kind === "capture" && !screen.contextId) setView("inbox");
-      if (withMedia) replace({ kind: "detail", id: entry.id });
+      if (withMedia) replace({ kind: "detail", id: entry.id, autoOpenCapture: true });
       else setScreens((previous) => previous.slice(0, -1));
     } catch {
       setMessage("Não foi possível guardar. Seu texto continua aqui.");
@@ -68,24 +81,26 @@ export function LifeWorkspace() {
   const events = entries?.filter((entry) => entry.kind === "event");
   const seeds = entries?.filter((entry) => entry.kind === "seed");
   return (
-    <section ref={root} className="mx-auto min-w-0 max-w-2xl scroll-mt-4 space-y-5 pb-5 pt-3" data-ph-no-capture>
+    <section ref={root} className="mx-auto min-w-0 max-w-2xl scroll-mt-4 space-y-4 pb-4 pt-2" data-ph-no-capture>
+      {records?.ok === false && <div role="alert" className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm"><p>O armazenamento local não pôde ser lido. Não apague os dados do Safari.</p><Button variant="outline" className="min-h-11" onClick={() => setReadAttempt((value) => value + 1)}>Tentar leitura novamente</Button></div>}
       {message && <p role="status" className="rounded-xl border border-border/70 bg-card p-3 text-sm">{message}</p>}
       {screen.kind === "home" && <>
-        <header className="space-y-4">
+        <header className="space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
-              <h1 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">Minha história</h1>
-              <p className="text-sm leading-relaxed text-muted-foreground">Guarde o que você viveu, do jeito que lembra.</p>
+              <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Minha história</h1>
+              
             </div>
+            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Buscar em toda a história" onClick={() => push({ kind: "search" })}><Search className="size-5" /></Button>
             <Button variant="ghost" size="icon" aria-label="Privacidade e recuperação" title="Privacidade e recuperação"
               className="size-11 shrink-0 rounded-full border border-border/70 bg-card/70 backdrop-blur-md"
-              onClick={() => push({ kind: "settings" })}><Settings2 className="size-5" /></Button>
+              onClick={() => push({ kind: "settings" })}><Settings2 className="size-5" /></Button></div>
           </div>
-          <Button className="min-h-12 w-full rounded-2xl justify-center gap-2" onClick={capture}>
+          <Button className="min-h-11 w-full rounded-xl justify-center gap-2" disabled={records?.ok !== true} onClick={capture}>
             <Plus className="size-5" /> Nova lembrança
           </Button>
           <MemoryNavigation view={view} onChange={setView} />
-          <p className="text-xs text-muted-foreground">Alpha local · use dados fictícios até a proteção ser validada.</p>
+          <p className="text-xs text-muted-foreground">Experimental · use dados fictícios até validar a proteção</p>
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 }} className="min-w-0">
@@ -96,7 +111,7 @@ export function LifeWorkspace() {
         </motion.div>
       </>}
       {screen.kind === "capture" && <SeedComposer busy={busy} onSave={addSeed} onClose={back} contextName={contexts?.find((item) => item.id === screen.contextId)?.name} />}
-      {screen.kind === "detail" && (selected ? <MemoryDetail entry={selected} onBack={back}
+      {screen.kind === "detail" && (selected ? <MemoryDetail key={selected.id} entry={selected} entries={entries ?? []} contexts={contexts ?? []} autoOpenCapture={screen.autoOpenCapture} onMemory={openMemory} onBack={back}
         onContext={(item) => openContext(item.id)} onEdit={() => push({ kind: "edit", entry: selected })} />
         : <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Lembrança ainda não disponível. Aguarde a leitura local.</p></div>)}
       {screen.kind === "edit" && <EventEditor key={screen.entry.id} entry={screen.entry}
@@ -104,6 +119,7 @@ export function LifeWorkspace() {
       {screen.kind === "context" && (selectedContext ? <ContextDetail key={selectedContext.id} context={selectedContext} contexts={contexts ?? []} entries={entries} onBack={back}
         onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
         <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Contexto indisponível.</p></div>)}
+      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} /></section>}
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>

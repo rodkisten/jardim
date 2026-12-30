@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, RefreshCw } from "lucide-react";
 import { Button, cn } from "@rodkisten/girassol/react";
 import { useSync } from "../hooks/useSync";
-export function SyncStatus() {
+export function SyncStatus({ compact = false }: { compact?: boolean } = {}) {
   const { status, pending, conflicts, busy, syncNow, queues } = useSync();
   if (isPreview)
     return (
@@ -27,7 +27,7 @@ export function SyncStatus() {
         </button>
       </div>
     );
-  return (
+  const content = (
     <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <span role="status">
         {status}
@@ -75,4 +75,5 @@ export function SyncStatus() {
       </Button>
     </div>
   );
+  return compact ? <details className="text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">Sincronização do Jardim{busy ? " · em andamento" : status.startsWith("Não foi possível") || status.includes("sem espaço") ? " · atenção" : ""}</summary>{content}</details> : content;
 }

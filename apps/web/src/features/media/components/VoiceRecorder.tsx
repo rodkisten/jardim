@@ -37,6 +37,7 @@ type Props = {
   onFallback: () => void
   onPersistRecording?: (file: File, id: string) => Promise<void>
   localScope?: string
+  compact?: boolean
   catalogTitle?: string
   sharedTransition?: boolean
   catalogLocation?: import("../../studio/studio-store").StudioLocation
@@ -58,6 +59,7 @@ export function VoiceRecorder({
   onError,
   onFallback,
   localScope,
+  compact = false,
   onPersistRecording,
   catalogTitle,
   catalogLocation,
@@ -597,11 +599,9 @@ export function VoiceRecorder({
   if (state === "idle")
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <div className="order-first flex basis-full flex-col items-center gap-4 py-5">
-          <span className="text-4xl font-light tabular-nums tracking-tight">
-            00:00
-          </span>
-          <div
+        <div className={compact ? "flex items-center gap-2" : "order-first flex basis-full flex-col items-center gap-4 py-5"}>
+          {!compact && <span className="text-4xl font-light tabular-nums tracking-tight">00:00</span>}
+          {!compact && <div
             aria-hidden="true"
             className="flex h-12 w-full items-center justify-center gap-[3px]"
           >
@@ -611,18 +611,18 @@ export function VoiceRecorder({
                 className="h-[2px] w-[2px] rounded-full bg-muted-foreground/40"
               />
             ))}
-          </div>
+          </div>}
           <button
             type="button"
             aria-label="Gravar áudio"
             onClick={() => void start()}
-            className="flex size-16 items-center justify-center rounded-full bg-red-500 text-white ring-4 ring-red-500/15"
+            className={compact ? "flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium" : "flex size-16 items-center justify-center rounded-full bg-red-500 text-white ring-4 ring-red-500/15"}
           >
-            <Mic className="size-7" />
+            <Mic className={compact ? "size-4 text-red-500" : "size-7"} />{compact && "Gravar voz"}
           </button>
-          <span className="text-xs text-muted-foreground">
+          {!compact && <span className="text-xs text-muted-foreground">
             {voiceProfiles[profile].label} · {quality / 1000} kbps
-          </span>
+          </span>}
         </div>
         {diagnostics && (
           <details className="order-last basis-full rounded-xl bg-muted/20 p-3 text-sm">
@@ -733,11 +733,9 @@ export function VoiceRecorder({
           </details>
         )}
 
-        <div
-          className="grid basis-full grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1"
-          role="group"
-          aria-label="Perfil de áudio"
-        >
+        <details open={compact ? undefined : true} className={compact ? "basis-full rounded-xl bg-muted/20 px-3 py-2 text-sm" : "basis-full"}>
+          <summary className={compact ? "cursor-pointer text-muted-foreground" : "hidden"}>Perfil de áudio · {voiceProfiles[profile].label}</summary>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1" role="group" aria-label="Perfil de áudio">
           {(Object.keys(voiceProfiles) as VoiceProfile[]).map((mode) => (
             <Button
               key={mode}
@@ -754,7 +752,8 @@ export function VoiceRecorder({
               {voiceProfiles[mode].label}
             </Button>
           ))}
-        </div>
+          </div>
+        </details>
         <details className="basis-full rounded-xl bg-muted/20 px-3 py-2 text-sm">
           <summary className="cursor-pointer text-muted-foreground">
             Configurações de captura

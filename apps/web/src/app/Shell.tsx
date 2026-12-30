@@ -177,6 +177,7 @@ export function Shell({
     !presentation.readingNote &&
     !editing &&
     pathname !== "/diary" &&
+    !pathname.startsWith("/life/") &&
     pathname !== "/life" &&
     preferences.modules.diary;
 
@@ -233,7 +234,7 @@ export function Shell({
         {presentation.showNavigation && (
           <footer className="mt-5 border-t border-border/50 pt-2">
             <BrowserIsland>
-              <SyncStatus />
+              <SyncStatus compact={pathname === "/life"} />
             </BrowserIsland>
           </footer>
         )}

@@ -5,6 +5,15 @@ import { synchronizeDiary } from "@rodkisten/jardim-local-db/revisions";
 import { fetchProtocol } from "@rodkisten/jardim-local-db/transport";
 import { RetryBackoff } from "@rodkisten/jardim-local-db/retry";
 import { db } from "../utils/db";
+export function syncFailureMessage(error: unknown) {
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : "";
+  if (name === "QuotaExceededError") return "Armazenamento local sem espaço disponível.";
+  if (["UnknownError", "DatabaseClosedError", "InvalidStateError", "OpenFailedError"].includes(name) || /indexeddb|database file on disk/i.test(message))
+    return "Não foi possível acessar o armazenamento local. Tente novamente sem apagar os dados.";
+  return "Não foi possível sincronizar. Tente novamente.";
+}
+
 export function useSync() {
   const [status, setStatus] = useState("Preparando sincronização…"),
     [pending, setPending] = useState(0),
@@ -63,7 +72,10 @@ export function useSync() {
         await synchronizeDiary(db, fetchProtocol);
         retry.success();
         const result = await count();
-        if (!disposed)
+        if (!disposed) {
+          setPending(result.pending);
+          setQueues(result.queues);
+          setConflicts(result.conflicts);
           setStatus(
             result.conflicts
               ? "Conflitos para revisar"
@@ -71,11 +83,12 @@ export function useSync() {
                 ? "Alterações aguardando envio"
                 : "Tudo sincronizado",
           );
+        }
       } catch (error) {
         retry.fail();
         if (!disposed)
           setStatus(
-            error instanceof Error ? error.message : "Falha na sincronização",
+            syncFailureMessage(error),
           );
       } finally {
         running = false;

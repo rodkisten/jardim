@@ -1,58 +1,67 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Button } from "@rodkisten/girassol/react";
+import { ChevronDown, FilePlus, Plus } from "lucide-react";
 import { ComposerMedia } from "../media/components/ComposerMedia";
+import { hasUpdateBlockers } from "../../utils/update-guard";
 import { importAssets } from "./asset-storage";
 
-export function AssetImport({ entryId }: { entryId: string }) {
-  const [busy, setBusy] = useState(false);
+export function AssetImport({ entryId, autoOpen = false }: { entryId: string; autoOpen?: boolean }) {
+  const [open, setOpen] = useState(autoOpen);
+  const [pending, setPending] = useState(0);
+  const busy = pending > 0;
   const [message, setMessage] = useState("");
+  const documents = useRef<HTMLInputElement>(null);
 
   async function save(files: File[]) {
-    setBusy(true);
+    if (!files.length) return;
+    setPending((value) => value + 1);
     try {
       await importAssets(entryId, files);
       setMessage("Arquivos guardados neste dispositivo.");
     } catch {
-      setMessage("Não foi possível guardar. Limite de 50 MiB por arquivo.");
+      setMessage("Não foi possível guardar. Verifique o armazenamento e o limite de 50 MiB por arquivo.");
     } finally {
-      setBusy(false);
+      setPending((value) => value - 1);
     }
   }
 
+  function toggle() {
+    if (open && (busy || hasUpdateBlockers())) {
+      setMessage("Finalize a captura antes de fechar.");
+      return;
+    }
+    setOpen(!open);
+  }
+
   return (
-    <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-3">
-      <p className="text-sm font-medium">Adicionar à lembrança</p>
-      <p className="text-xs text-muted-foreground">Fotos, vídeos e voz ficam neste dispositivo até você sincronizar. Finalize a gravação antes de sair.</p>
-      <ComposerMedia
-        localScope={entryId}
-        onPersistRecording={async (file, id) => {
-          await importAssets(entryId, [file], id);
-          setMessage("Gravação guardada neste dispositivo.");
-        }}
-        attachments={[]}
-        onFiles={(files) => {
-          if (files.length) void save(files);
-        }}
-        onRemove={() => undefined}
-        onError={setMessage}
-      />
-      <label className="block space-y-2 text-sm">
-        Adicionar documentos
-        <input
-          type="file"
-          multiple
-          disabled={busy}
-          accept="application/pdf,text/plain"
-          className="block min-h-11 w-full min-w-0 text-base file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-foreground"
+    <div className="min-w-0 space-y-2">
+      <Button variant="outline" className="min-h-11 w-full justify-between rounded-xl" onClick={toggle} aria-expanded={open}>
+        <span className="flex items-center gap-2"><Plus className="size-4" /> Adicionar mídia</span>
+        <ChevronDown className={open ? "size-4 rotate-180" : "size-4"} />
+      </Button>
+      {open && <div className="space-y-3 rounded-xl border border-border/70 bg-card p-3">
+        <ComposerMedia
+          compact
+          localScope={entryId}
+          onPersistRecording={async (file, id) => {
+            await importAssets(entryId, [file], id);
+            setMessage("Gravação guardada neste dispositivo.");
+          }}
+          attachments={[]}
+          onFiles={(files) => { void save(files); }}
+          onRemove={() => undefined}
+          onError={setMessage}
+        />
+        <input ref={documents} hidden type="file" multiple disabled={busy} accept="application/pdf,text/plain"
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
-            if (files.length) void save(files);
-          }}
-        />
-      </label>
-      <p role="status" className="text-xs text-muted-foreground">
-        {message}
-      </p>
+            void save(files);
+          }} />
+        <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => documents.current?.click()}><FilePlus className="size-4" /> Documento</Button>
+        <p className="text-xs text-muted-foreground">Finalize a gravação antes de sair. As mídias permanecem locais até a sincronização.</p>
+      </div>}
+      {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
     </div>
   );
 }

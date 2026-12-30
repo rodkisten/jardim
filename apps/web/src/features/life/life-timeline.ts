@@ -1,6 +1,7 @@
 import type { LifeEntry } from "./store";
 import type { LifeContext } from "./context-domain";
 import type { LifeTemporal } from "./temporal";
+import { contextMembers } from "./life-context-view";
 
 const month = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 const day = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -31,13 +32,15 @@ export function foldMemoryText(value: string) {
 
 export function filterMemories(entries: LifeEntry[], contexts: LifeContext[], query: string, year: string, contextId: string, inbox: boolean) {
   const names = new Map(contexts.map((item) => [item.id, item.name]));
+  const selectedContext = contexts.find((item) => item.id === contextId);
+  const linked = selectedContext ? contextMembers(selectedContext, contexts) : new Set([contextId]);
   const terms = foldMemoryText(query.trim()).split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
     if (year !== "all" && memoryYear(entry) !== year) return false;
-    if (contextId && !(entry.contextIds ?? []).includes(contextId)) return false;
+    if (contextId && !(entry.contextIds ?? []).some((id) => linked.has(id))) return false;
     if (!terms.length) return true;
     const content = foldMemoryText([
-      entry.title, entry.original, entry.narrative, entry.temporal.value, entry.temporal.end,
+      entry.title, entry.original, entry.narrative, entry.temporal.value, entry.temporal.end, memoryDate(entry.temporal),
       ...(entry.contextIds ?? []).map((id) => names.get(id) ?? ""),
     ].join(" "));
     return terms.every((term) => content.includes(term));

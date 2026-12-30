@@ -9,6 +9,7 @@ import { memorySyncStatus } from "./life-status";
 import { memoryDate } from "./life-timeline";
 import { ContextLabels } from "./ContextLabels";
 import { MemoryAlbum } from "./MemoryAlbum";
+import { RelatedMemories } from "./RelatedMemories";
 import { mediaMarkerId, mediaMarkerPlacement } from "../../utils/markdown-media";
 
 function narrativeText(value: string) {
@@ -17,24 +18,25 @@ function narrativeText(value: string) {
   ).join("\n").trim();
 }
 
-export function MemoryDetail({ entry, onBack, onEdit, onContext }: {
-  entry: LifeEntry; onBack: () => void; onEdit: () => void;
+export function MemoryDetail({ entry, entries, contexts, onBack, onEdit, onContext, onMemory, autoOpenCapture = false }: {
+  entry: LifeEntry; entries: LifeEntry[]; contexts: LifeContext[];
+  onBack: () => void; onEdit: () => void; onMemory: (id: string) => void; autoOpenCapture?: boolean;
   onContext: (context: LifeContext) => void;
 }) {
-  const status = useLiveQuery(() => memorySyncStatus(entry), [entry]);
+  const status = useLiveQuery(() => memorySyncStatus(entry).catch(() => "Estado de sincronização indisponível"), [entry]);
   const narrative = narrativeText(entry.narrative);
   const distinct = Boolean(narrative && narrative !== entry.original.trim());
   const reduced = useReducedMotion();
   return (
     <motion.article initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}
-      transition={{ duration: reduced ? 0 : 0.2 }} className="min-w-0 space-y-7">
+      transition={{ duration: reduced ? 0 : 0.2 }} className="min-w-0 space-y-5">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={onBack}><ArrowLeft className="size-4" /> Voltar</Button>
         <Button variant="outline" className="min-h-11" onClick={onEdit}><Pencil className="size-4" /> {entry.kind === "seed" ? "Organizar" : "Editar"}</Button>
       </div>
-      <header className="space-y-4 border-b border-border/60 pb-6 pt-3">
+      <header className="space-y-2 border-b border-border/60 pb-4">
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays aria-hidden="true" className="size-4" />{memoryDate(entry.temporal)}</p>
-        <h1 className="break-words font-serif text-4xl leading-tight tracking-tight sm:text-5xl">{entry.title || "Lembrança"}</h1>
+        <h1 className="break-words font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{entry.title || (entry.kind === "seed" ? "Semente" : "Lembrança")}</h1>
         <ContextLabels ids={entry.contextIds ?? []} onSelect={onContext} />
       </header>
       {distinct ? <section className="space-y-5">
@@ -49,8 +51,9 @@ export function MemoryDetail({ entry, onBack, onEdit, onContext }: {
           <summary className="cursor-pointer text-sm font-medium">Recordação original</summary>
           <p className="mt-3 whitespace-pre-wrap break-words font-serif text-lg leading-relaxed">{entry.original}</p>
         </details>
-      </section> : <p className="whitespace-pre-wrap break-words font-serif text-xl leading-relaxed">{entry.original}</p>}
-      <MemoryAlbum key={entry.id} entryId={entry.id} />
+      </section> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{entry.original}</p>}
+      <MemoryAlbum key={entry.id} entryId={entry.id} autoOpenCapture={autoOpenCapture} />
+      <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} />
       <p role="status" className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>
     </motion.article>
   );
