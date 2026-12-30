@@ -38,6 +38,7 @@ export function LifePage() {
   if (!enabled) {
     return <p className="p-4">LIFE ainda não está habilitado.</p>;
   }
+  if (session.isPending) return <p role="status" className="p-4 text-sm text-muted-foreground">Abrindo sua história…</p>;
   if (session.isError || session.data !== true) {
     return (
       <p className="p-4">Entre no Jardim para acessar o LIFE experimental.</p>

@@ -177,6 +177,7 @@ export function Shell({
     !presentation.readingNote &&
     !editing &&
     pathname !== "/diary" &&
+    pathname !== "/life" &&
     preferences.modules.diary;
 
   return (

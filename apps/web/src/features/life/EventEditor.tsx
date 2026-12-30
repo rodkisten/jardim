@@ -8,21 +8,16 @@ import { type Draft } from "../../utils/draft";
 import { Button, Input } from "@rodkisten/girassol/react";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import { ContextPicker } from "./ContextPicker";
-import { precisionSchema, temporalSchema, type LifeTemporal } from "./temporal";
-
-const emptyDate: LifeTemporal = {
-  precision: "unknown",
-  value: "",
-  end: "",
-  approximate: false,
-};
+import { temporalSchema } from "./temporal";
+import { ContextDate } from "./ContextDate";
+import { ArrowLeft } from "lucide-react";
 
 export function EventEditor({
   entry,
   onClose,
 }: {
   entry: LifeEntry;
-  onClose: () => void;
+  onClose: (saved?: boolean) => void;
 }) {
   const attachments = useLiveQuery(async () => {
     const assets = await lifeDB()
@@ -67,7 +62,7 @@ export function EventEditor({
         },
         entry,
       );
-      onClose();
+      onClose(true);
     } catch {
       setError("Não foi possível salvar.");
     } finally {
@@ -75,20 +70,31 @@ export function EventEditor({
     }
   }
 
+  function cancel() {
+    if (window.confirm("Voltar sem salvar as alterações de texto e data? Mídias já guardadas serão mantidas.")) onClose(false);
+  }
+
   return (
-    <section className="space-y-3 rounded-xl border border-border p-4">
-      <h2 className="font-semibold">Organizar lembrança</h2>
-      <label className="block space-y-1">
+    <section className="min-w-0 space-y-5">
+      <Button variant="ghost" className="min-h-11 -ml-2" onClick={cancel} disabled={busy}><ArrowLeft className="size-4" /> Voltar</Button>
+      <header className="space-y-2">
+        <h1 className="font-serif text-3xl tracking-tight">Organizar lembrança</h1>
+        <p className="text-sm text-muted-foreground">Dê um título, situe a lembrança no tempo e acrescente os detalhes.</p>
+      </header>
+      <label className="block space-y-1 text-sm font-medium">
         Título
         <Input
+          className="min-h-12 text-base"
+          placeholder="Como você chamaria esse momento?"
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
         />
       </label>
-      <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
-        {entry.original}
-      </p>
+      <details className="rounded-xl border border-border/70 bg-card p-3">
+        <summary className="cursor-pointer text-sm font-medium">Recordação original</summary>
+        <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{entry.original}</p>
+      </details>
       <section aria-label="História" className="space-y-2">
         <h3 className="text-sm font-medium">História</h3>
         <PrivateMediaContext.Provider value={true}>
@@ -96,7 +102,7 @@ export function EventEditor({
             <DiaryEditor
               draft={{
                 title: entry.title,
-                body: entry.narrative,
+                body: entry.narrative || (entry.kind === "seed" ? entry.original : ""),
                 tags: "",
                 document: entry.document ?? null,
               }}
@@ -118,70 +124,21 @@ export function EventEditor({
           </MediaContext.Provider>
         </PrivateMediaContext.Provider>
       </section>
-      <label className="block space-y-1">
-        Precisão
-        <select
-          className="block w-full rounded-md border border-border bg-background p-3 text-base"
-          value={date.precision}
-          onChange={(event) =>
-            setDate({
-              ...emptyDate,
-              precision: precisionSchema.parse(event.target.value),
-            })
-          }
-        >
-          <option value="unknown">Sem data</option>
-          <option value="day">Dia</option>
-          <option value="month">Mês</option>
-          <option value="year">Ano</option>
-          <option value="range">Intervalo</option>
-        </select>
-      </label>
-      {date.precision !== "unknown" && (
-        <label className="block space-y-1">
-          Data (AAAA, AAAA-MM ou AAAA-MM-DD)
-          <Input
-            value={date.value}
-            maxLength={10}
-            onChange={(event) =>
-              setDate({ ...date, value: event.target.value })
-            }
-          />
-        </label>
-      )}
-      {date.precision === "range" && (
-        <label className="block space-y-1">
-          Fim (AAAA-MM-DD)
-          <Input
-            value={date.end}
-            maxLength={10}
-            onChange={(event) => setDate({ ...date, end: event.target.value })}
-          />
-        </label>
-      )}
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={date.approximate}
-          onChange={(event) =>
-            setDate({ ...date, approximate: event.target.checked })
-          }
-        />
-        Aproximada
-      </label>
-      <ContextPicker selected={contextIds} onChange={setContextIds} />
+      <ContextDate value={date} onChange={setDate} />
+      <div className="rounded-xl border border-border/70 p-3"><ContextPicker selected={contextIds} onChange={setContextIds} /></div>
       <p role="alert" className="text-sm">
         {error}
       </p>
-      <div className="flex gap-2">
-        <Button type="button" disabled={busy} onClick={() => void submit()}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" className="min-h-12" disabled={busy} onClick={() => void submit()}>
           Salvar evento
         </Button>
         <Button
           type="button"
           variant="outline"
           disabled={busy}
-          onClick={onClose}
+          className="min-h-12"
+          onClick={cancel}
         >
           Cancelar
         </Button>

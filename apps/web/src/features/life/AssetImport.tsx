@@ -19,7 +19,9 @@ export function AssetImport({ entryId }: { entryId: string }) {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-3">
+      <p className="text-sm font-medium">Adicionar à lembrança</p>
+      <p className="text-xs text-muted-foreground">Fotos, vídeos e voz ficam neste dispositivo até você sincronizar. Finalize a gravação antes de sair.</p>
       <ComposerMedia
         localScope={entryId}
         onPersistRecording={async (file, id) => {
@@ -40,7 +42,7 @@ export function AssetImport({ entryId }: { entryId: string }) {
           multiple
           disabled={busy}
           accept="application/pdf,text/plain"
-          className="block w-full min-w-0 text-base"
+          className="block min-h-11 w-full min-w-0 text-base file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-foreground"
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
