@@ -14,6 +14,7 @@ import type { LifeEntry } from "./store";
 import type { LifeContext } from "./context-domain";
 import { filterMemories, memoryDate, memoryTitle } from "./life-timeline";
 import { memoryConnections } from "./life-retrospective";
+import { useOfflineSearch } from "./intelligence/use-offline-search";
 import { useLifeViewState } from "./life-view-state";
 import { EvidenceRecord, InvestigationConnections } from "./InvestigationEvidence";
 import { ContextLinkReview } from "./ContextLinkReview";
@@ -179,16 +180,26 @@ function InvestigationWorkbench({ entries, contexts, initialAnchorId, initialCan
   const suggestions = useMemo(() => anchor ? memoryConnections(anchor, entries, validContextIds) : [], [anchor, entries, validContextIds]);
   const clues = useMemo(() => new Map(suggestions.map((item) => [item.entry.id, item])), [suggestions]);
 
+  const searchResult = useOfflineSearch(entries, contexts, deferred, anchor?.id);
+  const hits = searchResult?.hits;
+  const evidence = useMemo(() => new Map(hits?.map((hit) => [hit.entryId, hit.evidence[0]])), [hits]);
   const results = useMemo(() => {
     if (activeView !== "clues") return [];
     // No relationship filter is applied before a reference is selected.
     const current: Filters = anchor ? filters : { ...filters, relation: "all" };
     const matching = filterMemories(entries.filter((entry) => entry.id !== anchor?.id &&
-      matchesInvestigationFilters(entry, current, clues.get(entry.id))), contexts, deferred, "all", "", false);
-    if (!anchor || deferred.trim()) return matching;
+      matchesInvestigationFilters(entry, current, clues.get(entry.id))), contexts, "", "all", "", false);
+    if (deferred.trim()) {
+      const eligible = new Map(matching.map((item) => [item.id, item]));
+      return (hits ?? []).flatMap((hit) => {
+        const entry = eligible.get(hit.entryId);
+        return entry ? [entry] : [];
+      });
+    }
+    if (!anchor) return matching;
     const order = new Map(suggestions.map((item, index) => [item.entry.id, index]));
     return matching.sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
-  }, [activeView, anchor, entries, contexts, deferred, filters, clues, suggestions]);
+  }, [activeView, anchor, entries, contexts, deferred, filters, clues, suggestions, hits]);
 
   function activate(id: string) {
     setCandidateId(id);
@@ -267,15 +278,17 @@ function InvestigationWorkbench({ entries, contexts, initialAnchorId, initialCan
           <input value={query} type="search" maxLength={300} disabled={saving} aria-label="Buscar pistas nos registros locais" placeholder="Buscar texto, data ou contexto" onChange={(event) => { setQuery(event.target.value); setLimit(12); }} className="min-w-0 flex-1 bg-transparent text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </label>
         <InvestigationFilters value={filters} contexts={contexts} hasAnchor={Boolean(anchor)} onChange={(next) => { setFilters(next); setLimit(12); }} />
-        {!invalid && <p role="status" className="text-xs text-muted-foreground">{results.length} {results.length === 1 ? "registro encontrado" : "registros encontrados"}{anchor && !query.trim() && suggestions.length > 0 ? " · pistas locais primeiro" : ""}</p>}
-        <div className="space-y-2" aria-busy={query !== deferred}>
+        {!invalid && <p role="status" className="text-xs text-muted-foreground">{hits?.length === 10000 ? "Até " : ""}{results.length} {results.length === 1 ? "registro encontrado" : "registros encontrados"}{anchor && !query.trim() && suggestions.length > 0 ? " · pistas locais primeiro" : ""}</p>}
+        <div className="space-y-2" aria-busy={query !== deferred || Boolean(deferred.trim() && !hits)}>
           {results.slice(0, limit).map((entry) => {
             const clue = clues.get(entry.id);
             const selected = sourceIds.includes(entry.id);
             const reason = clue?.shared && clue.period ? "Contexto compartilhado e período sobreposto" : clue?.shared ? "Contexto compartilhado" : clue?.period ? "Período sobreposto" : anchor ? "Sem pista por estes critérios" : undefined;
-            return <MemoryChoice key={entry.id} entry={entry} reason={reason} selected={selected} disabled={saving || (storedIds.length >= maxComparisonSources && !selected)} validContextIds={validContextIds} onSelect={() => choose(entry.id)} />;
+            return <MemoryChoice key={entry.id} entry={entry} reason={evidence.get(entry.id) ? "Trecho local: " + evidence.get(entry.id)?.text : reason} selected={selected} disabled={saving || (storedIds.length >= maxComparisonSources && !selected)} validContextIds={validContextIds} onSelect={() => choose(entry.id)} />;
           })}
-          {!invalid && !results.length && <p role="status" className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{entries.length ? "Nenhum registro encontrado com esta seleção. Altere a busca ou os filtros." : "Ainda não há lembranças guardadas."}</p>}
+          {searchResult?.failed && <p role="alert" className="text-sm text-muted-foreground">Não foi possível atualizar o índice local. Limpe a busca e tente novamente.</p>}
+          {!invalid && deferred.trim() && !hits && <p role="status" className="text-sm text-muted-foreground">Atualizando busca local…</p>}
+          {!invalid && (!deferred.trim() || hits) && !searchResult?.failed && !results.length && <p role="status" className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{entries.length ? "Nenhum registro encontrado com esta seleção. Altere a busca ou os filtros." : "Ainda não há lembranças guardadas."}</p>}
           {results.length > limit && <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setLimit((value) => value + 12)}>Mostrar mais lembranças</Button>}
         </div>
       </section>}
