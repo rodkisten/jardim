@@ -21,9 +21,10 @@ function narrativeText(value: string) {
   ).join("\n").trim();
 }
 
-export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Voltar", onEdit, onContext, onMemory, autoOpenCapture = false }: {
+export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Voltar", onEdit, onContext, onMemory, onInvestigate, autoOpenCapture = false }: {
   entry: LifeEntry; entries: LifeEntry[]; contexts: LifeContext[];
   onBack: () => void; backLabel?: string; onEdit: () => void; onMemory: (id: string) => void; autoOpenCapture?: boolean;
+  onInvestigate: (candidateId?: string) => void;
   onContext: (context: LifeContext) => void;
 }) {
   const status = useLiveQuery(() => memorySyncStatus(entry).catch(() => "Estado de sincronização indisponível"), [entry]);
@@ -59,8 +60,8 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
         </details>
       </section> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{entry.original}</p>}
       {!autoOpenCapture && album}
-      <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} />
-      <MemoryIntelligence entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} />
+      <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} onInvestigate={onInvestigate} />
+      <MemoryIntelligence entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onCompare={onInvestigate} />
       <p role="status" className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>
     </motion.article>
   );

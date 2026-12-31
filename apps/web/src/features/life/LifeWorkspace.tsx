@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Plus, Search, Settings2, ImagePlus } from "lucide-react";
+import { ArrowLeft, Plus, Search, Settings2, ImagePlus, Network } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
@@ -19,11 +19,12 @@ import { StorageDiagnostic } from "./StorageDiagnostic";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeViewState } from "./life-view-state";
 import { LifeReadError } from "./LifeReadState";
+import { LifeInvestigation } from "./LifeInvestigation";
 import { LifeRetrospective } from "./LifeRetrospective";
 import { liquidGlassSurface } from "../../app/liquid-glass";
 
 type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string; autoOpenCapture?: boolean } | { kind: "context"; id: string } |
-  { kind: "edit"; entry: LifeEntry } | { kind: "settings" } | { kind: "search" };
+  { kind: "edit"; entry: LifeEntry } | { kind: "settings" } | { kind: "search" } | { kind: "investigate"; anchorId?: string; candidateId?: string };
 
 export function LifeWorkspace() {
   const [readAttempt, setReadAttempt] = useState(0);
@@ -52,7 +53,8 @@ export function LifeWorkspace() {
   const [view, setView] = useState<MemoryView>("timeline");
   const reduced = useReducedMotion();
   const scope = screen.kind === "home" ? "home:" + view :
-    screen.kind === "context" || screen.kind === "detail" ? screen.kind + ":" + screen.id : screen.kind;
+    screen.kind === "context" || screen.kind === "detail" ? screen.kind + ":" + screen.id :
+    screen.kind === "investigate" ? "investigate:" + (screen.anchorId ?? "") + ":" + (screen.candidateId ?? "") : screen.kind;
   const viewScope = useMemo(() => ({ key: scope, cache: cache.current }), [scope]);
   const savedView = screen.kind === "home" ? view : undefined;
 
@@ -109,6 +111,7 @@ export function LifeWorkspace() {
   const parent = screens[screens.length - 2];
   const backLabel = parent?.kind === "context" ? "Contexto" :
     parent?.kind === "search" ? "Busca" :
+    parent?.kind === "investigate" ? "Pistas" :
     parent?.kind === "detail" ? "Lembrança" :
     parent?.kind === "home" ? ({ timeline: "Timeline", inbox: "Sementes", context: "Contextos", album: "Acervo", epochs: "Épocas" })[view] : "Voltar";
   function navigationBlocked() {
@@ -121,6 +124,7 @@ export function LifeWorkspace() {
   const replace = (next: Screen) => setScreens((previous) => [...previous.slice(0, -1), next]);
   const capture = () => { if (records?.ok === true) push({ kind: "capture" }); };
   const openMemory = (id: string) => push({ kind: "detail", id });
+  const openInvestigation = (anchorId?: string, candidateId?: string) => push({ kind: "investigate", anchorId, candidateId });
   const openContext = (id: string) => push({ kind: "context", id });
 
   async function addSeed(original: string, withMedia: boolean, temporal: LifeTemporal) {
@@ -174,7 +178,7 @@ export function LifeWorkspace() {
             <Button variant="outline" className="min-h-12 rounded-xl" disabled={busy || records?.ok !== true} onClick={() => void addSeed("Lembrança multimídia", true, { precision: "unknown", value: "", end: "", approximate: false })}><ImagePlus className="size-5" /> Mídia</Button>
           </div>
           <MemoryNavigation view={view} onChange={setView} pending={seeds?.length} />
-          <p className="text-xs text-muted-foreground">Experimental · use dados fictícios até validar a proteção</p>
+          <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Experimental · use dados fictícios até validar a proteção</p><Button variant="outline" className="min-h-11 shrink-0" onClick={() => openInvestigation()}><Network aria-hidden="true" className="size-4" /> Pistas</Button></div>
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 }} className="min-w-0">
@@ -187,7 +191,7 @@ export function LifeWorkspace() {
       </>}
       {screen.kind === "capture" && <SeedComposer busy={busy} onSave={addSeed} onClose={back} contextName={contexts?.find((item) => item.id === screen.contextId)?.name} />}
       {screen.kind === "detail" && (selected ? <MemoryDetail key={selected.id} entry={selected} entries={entries ?? []} contexts={contexts ?? []} autoOpenCapture={screen.autoOpenCapture} onMemory={openMemory} onBack={back} backLabel={backLabel}
-        onContext={(item) => openContext(item.id)} onEdit={() => push({ kind: "edit", entry: selected })} />
+        onInvestigate={(id) => openInvestigation(selected.id, id)} onContext={(item) => openContext(item.id)} onEdit={() => push({ kind: "edit", entry: selected })} />
         : <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Lembrança ainda não disponível. Aguarde a leitura local.</p></div>)}
       {screen.kind === "edit" && <EventEditor key={screen.entry.id} entry={screen.entry}
         onClose={() => back()} />}
@@ -195,6 +199,7 @@ export function LifeWorkspace() {
         onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
         <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Contexto indisponível.</p></div>)}
       {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok !== false && <EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}</section>}
+      {screen.kind === "investigate" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> {backLabel}</Button>{records?.ok === true ? <LifeInvestigation key={scope} entries={records.entries} contexts={records.contexts} initialAnchorId={screen.anchorId} initialCandidateId={screen.candidateId} onOpen={openMemory} onContext={openContext} /> : records === undefined ? <p role="status" className="text-sm text-muted-foreground">Consultando registros locais…</p> : null}</section>}
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>
