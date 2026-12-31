@@ -2,31 +2,36 @@ import { useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { ChevronDown, FilePlus, Plus } from "lucide-react";
 import { ComposerMedia } from "../media/components/ComposerMedia";
-import { hasUpdateBlockers } from "../../utils/update-guard";
+import { hasUpdateBlockers, setUpdateBlocker } from "../../utils/update-guard";
 import { importAssets } from "./asset-storage";
 
 export function AssetImport({ entryId, autoOpen = false }: { entryId: string; autoOpen?: boolean }) {
   const [open, setOpen] = useState(autoOpen);
   const [pending, setPending] = useState(0);
+  const pendingRef = useRef(0);
   const busy = pending > 0;
   const [message, setMessage] = useState("");
   const documents = useRef<HTMLInputElement>(null);
 
   async function save(files: File[]) {
     if (!files.length) return;
-    setPending((value) => value + 1);
+    pendingRef.current++;
+    setPending(pendingRef.current);
+    setUpdateBlocker("life-assets:" + entryId, true);
     try {
       await importAssets(entryId, files);
       setMessage("Arquivos guardados neste dispositivo.");
     } catch {
       setMessage("Não foi possível guardar. Verifique o armazenamento e o limite de 50 MiB por arquivo.");
     } finally {
-      setPending((value) => value - 1);
+      pendingRef.current--;
+      setPending(pendingRef.current);
+      if (!pendingRef.current) setUpdateBlocker("life-assets:" + entryId, false);
     }
   }
 
   function toggle() {
-    if (open && (busy || hasUpdateBlockers())) {
+    if (open && (pendingRef.current || hasUpdateBlockers())) {
       setMessage("Finalize a captura antes de fechar.");
       return;
     }

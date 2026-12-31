@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Plus, Search, Settings2 } from "lucide-react";
+import { ArrowLeft, Plus, Search, Settings2, ImagePlus } from "lucide-react";
 import { Button } from "@rodkisten/girassol/react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
@@ -15,6 +15,7 @@ import { MemoryNavigation, type MemoryView } from "./MemoryNavigation";
 import { MemoryDetail } from "./MemoryDetail";
 import { LifeRecoveryPanel } from "./LifeRecoveryPanel";
 import { hasUpdateBlockers } from "../../utils/update-guard";
+import { StorageDiagnostic } from "./StorageDiagnostic";
 import { LifeSyncControl } from "./LifeSyncControl";
 
 type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string; autoOpenCapture?: boolean } | { kind: "context"; id: string } |
@@ -41,6 +42,7 @@ export function LifeWorkspace() {
   }, [screens]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const creating = useRef(false);
   const [view, setView] = useState<MemoryView>("timeline");
   const reduced = useReducedMotion();
   function navigationBlocked() {
@@ -48,15 +50,16 @@ export function LifeWorkspace() {
     setMessage("Finalize a gravação ou captura antes de sair.");
     return true;
   }
-  const push = (next: Screen) => { if (navigationBlocked()) return; setMessage(""); setScreens((previous) => [...previous, next]); };
-  const back = () => { if (navigationBlocked()) return; setMessage(""); setScreens((previous) => previous.length > 1 ? previous.slice(0, -1) : previous); };
+  const push = (next: Screen) => { if (creating.current || navigationBlocked()) return; setMessage(""); setScreens((previous) => [...previous, next]); };
+  const back = () => { if (creating.current || navigationBlocked()) return; setMessage(""); setScreens((previous) => previous.length > 1 ? previous.slice(0, -1) : previous); };
   const replace = (next: Screen) => setScreens((previous) => [...previous.slice(0, -1), next]);
   const capture = () => { if (records?.ok === true) push({ kind: "capture" }); };
   const openMemory = (id: string) => push({ kind: "detail", id });
   const openContext = (id: string) => push({ kind: "context", id });
 
   async function addSeed(original: string, withMedia: boolean, temporal: LifeTemporal) {
-    if (busy) return;
+    if (creating.current || records?.ok !== true) return;
+    creating.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -68,12 +71,15 @@ export function LifeWorkspace() {
       };
       await saveEntry(entry);
       setMessage("Lembrança guardada neste dispositivo.");
-      if (screen.kind === "capture" && !screen.contextId) setView("inbox");
-      if (withMedia) replace({ kind: "detail", id: entry.id, autoOpenCapture: true });
-      else setScreens((previous) => previous.slice(0, -1));
+      if (screen.kind === "home" || (screen.kind === "capture" && !screen.contextId)) setView("inbox");
+      if (withMedia) {
+        const next = { kind: "detail", id: entry.id, autoOpenCapture: true } as const;
+        if (screen.kind === "capture") replace(next);
+        else setScreens((previous) => [...previous, next]);
+      } else setScreens((previous) => previous.slice(0, -1));
     } catch {
-      setMessage("Não foi possível guardar. Seu texto continua aqui.");
-    } finally { setBusy(false); }
+      setMessage(screen.kind === "capture" ? "Não foi possível guardar. Seu texto continua aqui." : "Não foi possível criar a lembrança multimídia.");
+    } finally { creating.current = false; setBusy(false); }
   }
 
   const selected = screen.kind === "detail" ? entries?.find((entry) => entry.id === screen.id) : undefined;
@@ -96,9 +102,10 @@ export function LifeWorkspace() {
               className="size-11 shrink-0 rounded-full border border-border/70 bg-card/70 backdrop-blur-md"
               onClick={() => push({ kind: "settings" })}><Settings2 className="size-5" /></Button></div>
           </div>
-          <Button className="min-h-11 w-full rounded-xl justify-center gap-2" disabled={records?.ok !== true} onClick={capture}>
-            <Plus className="size-5" /> Nova lembrança
-          </Button>
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Button className="min-h-12 rounded-xl justify-center gap-2" disabled={busy || records?.ok !== true} onClick={capture}><Plus className="size-5" /> Nova lembrança</Button>
+            <Button variant="outline" className="min-h-12 rounded-xl" disabled={busy || records?.ok !== true} onClick={() => void addSeed("Lembrança multimídia", true, { precision: "unknown", value: "", end: "", approximate: false })}><ImagePlus className="size-5" /> Mídia</Button>
+          </div>
           <MemoryNavigation view={view} onChange={setView} />
           <p className="text-xs text-muted-foreground">Experimental · use dados fictícios até validar a proteção</p>
         </header>
@@ -124,8 +131,9 @@ export function LifeWorkspace() {
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>
         <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada. A sincronização para a nuvem continua manual.</p>
+        <StorageDiagnostic />
         <LifeSyncControl />
-        <LifeRecoveryPanel />
+        {records?.ok === true && <LifeRecoveryPanel />}
       </section>}
     </section>
   );

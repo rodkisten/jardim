@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
 
-export function useAssetUrl(blob: Blob) {
-  const [resource, setResource] = useState<{ blob: Blob; url: string }>();
-
+export function useAssetResource(blob: Blob) {
+  const [resource, setResource] = useState<{ blob: Blob; url: string; failed: boolean }>();
   useEffect(() => {
-    const url = URL.createObjectURL(blob);
-    const frame = requestAnimationFrame(() => setResource({ blob, url }));
+    let url = "";
+    let failed = false;
+    try { url = URL.createObjectURL(blob); }
+    catch { failed = true; }
+    const frame = requestAnimationFrame(() => setResource({ blob, url, failed }));
     return () => {
       cancelAnimationFrame(frame);
-      URL.revokeObjectURL(url);
+      if (url) URL.revokeObjectURL(url);
     };
   }, [blob]);
+  return resource?.blob === blob ? resource : { url: "", failed: false };
+}
 
-  return resource?.blob === blob ? resource.url : "";
+export function useAssetUrl(blob: Blob) {
+  return useAssetResource(blob).url;
 }

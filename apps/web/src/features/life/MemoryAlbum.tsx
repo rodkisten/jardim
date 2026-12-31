@@ -35,7 +35,7 @@ export function MemoryAlbum({ entryId, onMemory, autoOpenCapture = false }: { en
   const result = read?.ok ? read : undefined;
   const index = result?.assets.findIndex((asset) => asset.id === selectedId) ?? -1;
   const selected = index >= 0 ? result?.assets[index] : undefined;
-  function close() { setSelectedId(undefined); grid.current?.focus(); }
+  function close() { setSelectedId(undefined); requestAnimationFrame(() => grid.current?.focus()); }
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex items-baseline justify-between gap-2">
@@ -54,7 +54,7 @@ export function MemoryAlbum({ entryId, onMemory, autoOpenCapture = false }: { en
         <p className="font-medium">Nenhuma mídia {kind === "all" ? "guardada" : "deste tipo"}</p>
         <p className="text-xs text-muted-foreground">{entryId ? "Adicione fotos, vídeos ou uma gravação." : "As mídias das suas lembranças aparecem aqui."}</p>
       </div>}
-      {selected && result && <AssetViewer key={selected.id} asset={selected} position={index + 1} total={result.count}
+      {selected && result && <AssetViewer asset={selected} position={index + 1} total={result.count}
         hasPrevious={index > 0} hasNext={index + 1 < result.assets.length}
         onPrevious={() => setSelectedId(result.assets[index - 1]?.id)} onNext={() => { if (index + 1 >= limit) setLimit((value) => value + pageSize); setSelectedId(result.assets[index + 1]?.id); }}
         onClose={close} onMemory={!entryId && onMemory ? () => onMemory(selected.entryId) : undefined} />}

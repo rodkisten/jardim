@@ -9,8 +9,10 @@ export function ImageViewer({
   fullUrl,
   dimensions,
   onDimensions,
+  immersive = false,
 }: {
   url: string;
+  immersive?: boolean;
   name: string;
   fallbackUrl?: string;
   fullUrl?: string;
@@ -47,6 +49,11 @@ export function ImageViewer({
       </div>
     );
   }
+  if (immersive) return (
+    <img key={attempt} src={source} alt={name} decoding="async"
+      className="mx-auto max-h-[calc(100dvh-15rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full select-none object-contain"
+      onError={() => { if (!fallback && fallbackUrl && fallbackUrl !== url) setFallback(true); else setFailed(true); }} />
+  );
   return (
     <>
       <button

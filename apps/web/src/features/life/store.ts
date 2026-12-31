@@ -89,6 +89,10 @@ export function lifeDB() {
 }
 
 export async function migrateLife() {
+  const db = lifeDB();
+  // Do not reopen the legacy database after a committed migration. Safari may
+  // fail to open an obsolete disk store even while the current database works.
+  if (await db.meta.get("life-migration-v1")) return;
   const legacy = new LifeDemoDB();
   try {
     const [entries, contexts, assets] = await legacy.transaction(
@@ -103,7 +107,6 @@ export async function migrateLife() {
           legacy.assets.toArray(),
         ]),
     );
-    const db = lifeDB();
     const garden = instance;
     if (!garden) throw new Error("GardenDB indisponível.");
     await garden.transaction(

@@ -7,6 +7,11 @@
 > [!IMPORTANT]
 > Este README é a **fonte de verdade do escopo e do progresso**. Checkboxes representam trabalho efetivamente concluído e validado, não apenas discutido. Atualizar este documento em toda PR que adicionar, alterar ou remover uma funcionalidade.
 
+### LIFE · experiência privada
+- [x] UI 01–18: captura multimídia, timeline, acervo, perfis, capítulos, filtros temporais, busca local e controles administrativos separados. Build, typecheck e deploy do commit `d9ab7c50` confirmados ([CI](https://github.com/rodkisten/jardim/actions/runs/52801378338), [LIFE Native](https://github.com/rodkisten/jardim/actions/runs/52801378278), [deploy](https://github.com/rodkisten/jardim/actions/runs/52801378245)).
+- [ ] UI 19–24: editor e galeria imersivos, captura rápida e diagnóstico não destrutivo do IndexedDB; gates da nova entrega e smoke no Safari real pendentes.
+- [ ] Confirmação da integridade do armazenamento e da recuperação remota com dados sintéticos em dispositivos reais. Mantenha a indicação experimental.
+
 ### Pesquisa global · Alexandria e Bíblia (19/12/2026)
 
 - [x] Pesquisa unificada de publicações, OCR, Alexandria e Bíblia na página `/search` e Jardim Command; texto, títulos, edições e referências bíblicas, com preservação do destino de leitura.

@@ -14,6 +14,7 @@ import { TableTools } from "../../editor/components/TableTools";
 type Props = {
   editor: Editor;
   attachments: ContextType<typeof MediaContext>;
+  containedImmersive?: boolean;
   preferences: ReturnType<typeof useWritingPreferences>;
   markdownState: ReturnType<typeof useDiaryMarkdownState>;
   setInsert: Dispatch<
@@ -28,6 +29,7 @@ export function DiaryEditorToolbar({
   editor,
   attachments,
   preferences,
+  containedImmersive = false,
   markdownState,
   setInsert,
   language,
@@ -54,7 +56,7 @@ export function DiaryEditorToolbar({
   return (
     <div
       className={
-        immersive
+        immersive || containedImmersive
           ? "sticky top-0 z-10 border-b border-border/50 bg-background p-2"
           : "border-b border-border/50 p-1"
       }
@@ -215,7 +217,7 @@ export function DiaryEditorToolbar({
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
-        <button
+        {!containedImmersive && <button
           ref={immersiveButton}
           type="button"
           className="ml-auto shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"
@@ -228,7 +230,7 @@ export function DiaryEditorToolbar({
           ) : (
             <Maximize2 className="size-4" />
           )}
-        </button>
+        </button>}
       </div>
     </div>
   );

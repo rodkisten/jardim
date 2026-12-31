@@ -1,3 +1,5 @@
+import { Button } from "@rodkisten/girassol/react";
+import { StorageDiagnostic } from "./StorageDiagnostic";
 import { useQuery } from "@tanstack/react-query";
 import { migrateLife } from "./store";
 import { LifeWorkspace } from "./LifeWorkspace";
@@ -46,9 +48,10 @@ export function LifePage() {
   }
   if (migration.isError)
     return (
-      <p role="alert">
-        Não foi possível migrar as lembranças. Os dados antigos foram mantidos.
-      </p>
+      <section data-ph-no-capture className="space-y-3 p-4"><p role="alert">Não foi possível preparar o armazenamento local. Os dados antigos não foram apagados.</p>
+        <Button variant="outline" disabled={migration.isFetching} onClick={() => void migration.refetch()}>{migration.isFetching ? "Tentando…" : "Tentar novamente"}</Button>
+        <StorageDiagnostic />
+      </section>
     );
   if (!migration.data) return <p role="status">Preparando lembranças…</p>;
   return <LifeWorkspace />;

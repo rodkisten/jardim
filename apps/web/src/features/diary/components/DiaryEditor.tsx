@@ -31,11 +31,13 @@ export function DiaryEditor({
   noteId,
   onFiles,
   snapshotRef,
+  containedImmersive = false,
 }: {
   draft: Draft;
   onChange: (body: string, document: RichDocument | null) => void;
   noteId?: string;
   onFiles?: (files: File[]) => void;
+  containedImmersive?: boolean;
   snapshotRef?: React.Ref<() => Pick<Draft, "body" | "document">>;
 }) {
   const attachments = useContext(MediaContext);
@@ -207,7 +209,9 @@ export function DiaryEditor({
         } as import("react").CSSProperties
       }
       className={
-        immersive
+        containedImmersive
+          ? "min-w-0 max-w-full bg-background"
+          : immersive
           ? "fixed inset-0 z-[45] flex min-w-0 flex-col overflow-y-auto overscroll-contain bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           : "min-w-0 max-w-full rounded-xl border border-border/60 bg-background"
       }
@@ -228,6 +232,7 @@ export function DiaryEditor({
         editor={editor}
         attachments={attachments}
         preferences={preferences}
+        containedImmersive={containedImmersive}
         markdownState={markdownState}
         setInsert={setInsert}
         language={language}
@@ -236,7 +241,7 @@ export function DiaryEditor({
       />
       <DiaryEditorPanels
         editor={editor}
-        immersive={immersive}
+        immersive={immersive || containedImmersive}
         markdownState={markdownState}
         insert={insert}
         onFiles={onFiles}
