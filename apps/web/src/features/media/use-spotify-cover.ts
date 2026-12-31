@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recoverSpotifyArtwork, type LinkMetadata } from "../../utils/link-cache";
 import { spotifyAlbumArtworkHref } from "../../utils/spotify-artwork";
 import { useLinkPreviewState } from "./use-spotify-preview";
+import { spotifyCount, spotifyTiming } from "../../utils/spotify-performance";
 
 function useBlobUrl(blob?: Blob) {
   const [entry, setEntry] = useState<{ blob: Blob; url: string }>();
@@ -53,8 +54,19 @@ export function useSpotifyCover(
   ];
   const selected = enabled ? candidates.find(({ source }) => source && !failures.includes(source)) : undefined;
   const source = selected?.source;
+  const timing = useRef({ start: performance.now(), reported: false });
+  useEffect(() => {
+    timing.current = { start: performance.now(), reported: false };
+  }, [href, enabled]);
+  const onLoad = () => {
+    if (!enabled || timing.current.reported) return;
+    timing.current.reported = true;
+    spotifyTiming("artwork.ready", timing.current.start);
+    if (failures.length) spotifyCount("artwork.fallback");
+  };
   const onError = () => {
     if (!source) return;
+    spotifyCount("artwork.error");
     setFailed((previous) => ({
       href,
       sources: [...(previous?.href === href ? previous.sources : []), source],
@@ -65,5 +77,5 @@ export function useSpotifyCover(
       }).catch(() => undefined);
     }
   };
-  return { source, asset: selected?.key ? source : undefined, onError, albumSettled: album.settled };
+  return { source, asset: selected?.key ? source : undefined, onError, onLoad, albumSettled: album.settled };
 }

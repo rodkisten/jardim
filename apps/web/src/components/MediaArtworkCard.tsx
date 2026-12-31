@@ -8,6 +8,7 @@ import { ambientSeed } from "../utils/ambient-seed";
 import { getCachedLinkSync, loadLink, type LinkMetadata } from "../utils/link-cache";
 import { readSpotifyAlbumHints } from "../utils/spotify-artwork";
 import { canPrefetchSpotify, spotifyPrefetchMargin } from "../utils/spotify-prefetch";
+import { startSpotifyNavigation } from "../utils/spotify-performance";
 import { useSpotifyCover } from "../features/media/use-spotify-cover";
 import { musicDB } from "../utils/music-insights-local";
 import { spotifyMediaRoute } from "../utils/cultural-link";
@@ -146,6 +147,7 @@ export function MediaArtworkCard({
       onClick={(event) => {
         if (!media || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
+        startSpotifyNavigation(media.path);
         if (media.kind === "track") void router.navigate({ to: "/media/track/$id", params: { id: media.id } });
         else void router.navigate({ to: "/media/$kind/$id", params: { kind: media.kind, id: media.id } });
       }}
@@ -200,6 +202,7 @@ export function MediaArtworkCard({
             fetchPriority="auto"
             decoding="async"
             className="absolute inset-0 size-full object-cover"
+            onLoad={media ? spotifyCover.onLoad : undefined}
             onError={() => {
               if (media) { spotifyCover.onError(); return; }
               if (!assetFailed && metadata?.imageAsset) {

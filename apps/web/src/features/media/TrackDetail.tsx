@@ -9,6 +9,7 @@ import { readTrackHistory, refreshTrackHistory } from "./track-history";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import type { loadTrack } from "./track-data";
 import { useSpotifyPreview } from "./use-spotify-preview";
+import { finishSpotifyNavigation } from "../../utils/spotify-performance";
 import { useSpotifyCover } from "./use-spotify-cover";
 import { readSpotifyAlbumHints } from "../../utils/spotify-artwork";
 import { fetchSpotifyTrack } from "../../utils/music-providers";
@@ -79,6 +80,7 @@ export function TrackDetail() {
   }) as Awaited<ReturnType<typeof loadTrack>>;
   const id = href.split("/").pop()!;
   const metadata = useSpotifyPreview(href);
+  useEffect(() => finishSpotifyNavigation("/media/track/" + id), [id]);
   const spotify = useQuery({
     queryKey: ["spotify", "track", id],
     queryFn: ({ signal }) => measureAsync("spotify.track.remote", () => fetchSpotifyTrack(id, signal, 10)),
@@ -87,7 +89,7 @@ export function TrackDetail() {
     retry: false,
   }).data;
   const hints = useLiveQuery(() => readSpotifyAlbumHints([`spotify:track:${id}`]), [id]);
-  const { source: cover, asset: artwork, onError: onCoverError } = useSpotifyCover(href, metadata, spotify?.album.id ?? hints?.get(`spotify:track:${id}`));
+  const { source: cover, asset: artwork, onError: onCoverError, onLoad: onCoverLoad } = useSpotifyCover(href, metadata, spotify?.album.id ?? hints?.get(`spotify:track:${id}`));
   const ambient = artwork ? `${artwork}?preset=ambient&seed=${ambientSeed(href)}` : undefined;
   const liveHistory = useLiveQuery(() => readTrackHistory(id), [id]);
   const history = liveHistory ?? initialHistory;
@@ -119,7 +121,7 @@ export function TrackDetail() {
         <p className="mb-6 text-xs font-medium tracking-widest text-white/70">JARDIM · RESONANCE</p>
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
           <div className="relative grid aspect-square w-48 max-w-full shrink-0 place-items-center self-center overflow-hidden rounded-full border-8 border-neutral-950 bg-neutral-950 shadow-2xl sm:self-auto">
-            {cover ? <img src={cover} alt={title} onError={onCoverError} className="size-[64%] rounded-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
+            {cover ? <img src={cover} alt={title} onError={onCoverError} onLoad={onCoverLoad} className="size-[64%] rounded-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
             <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-white/15" />
             <span aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-full border border-white/10" />
             <span aria-hidden="true" className="pointer-events-none absolute size-3 rounded-full border border-white/20 bg-neutral-950" />

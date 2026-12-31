@@ -1,3 +1,4 @@
+import { spotifyCount } from "./spotify-performance";
 import { z } from "zod";
 import { spotifyJson, SpotifyRequestError } from "./spotify-request";
 import { isFresh } from "./request-pool";
@@ -30,10 +31,12 @@ export async function fetchSpotifyTrack(id: string, signal: AbortSignal, priorit
   signal.throwIfAborted();
   const cached = trackCache.get(id);
   if (cached && isFresh(cached.at, 300_000)) {
+    spotifyCount("track.hit");
     trackCache.delete(id);
     trackCache.set(id, cached);
     return cached.track;
   }
+  spotifyCount("track.miss");
   trackCache.delete(id);
   let raw: unknown;
   try {

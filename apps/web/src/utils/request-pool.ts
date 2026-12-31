@@ -29,6 +29,10 @@ export class BoundedRequestPool<T> {
 
   constructor(private readonly concurrency = 4) {}
 
+  hasPending(key: string) {
+    return this.requests.has(key);
+  }
+
   private drain() {
     while (this.active < this.concurrency && this.queue.length) {
       this.queue.sort((a, b) => b.priority - a.priority);

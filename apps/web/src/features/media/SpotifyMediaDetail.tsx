@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { spotifyJson } from "../../utils/spotify-request";
 import { z } from "zod";
 import { Link, useLoaderData } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { finishSpotifyNavigation } from "../../utils/spotify-performance";
 import { ArrowUpRight, Music2 } from "lucide-react";
 import { fetchSpotifyAlbum, fetchSpotifyArtist, type loadSpotifyMedia, type SpotifyAlbum, type SpotifyArtist } from "./spotify-media-data";
 import { useSpotifyPreview } from "./use-spotify-preview";
@@ -200,18 +201,19 @@ export function SpotifyMediaDetail() {
   const { kind, href } = useLoaderData({ strict: false }) as Awaited<ReturnType<typeof loadSpotifyMedia>>;
   const id = href.split("/").pop()!;
   const metadata = useSpotifyPreview(href);
+  useEffect(() => finishSpotifyNavigation(`/media/${kind}/${id}`), [kind, id]);
   const albumQuery = useQuery({ queryKey: ["spotify", "album", id], queryFn: ({ signal }) => fetchSpotifyAlbum(id, signal), enabled: kind === "album", staleTime: 300_000, gcTime: 300_000, retry: false });
   const artistQuery = useQuery({ queryKey: ["spotify", "artist", id], queryFn: ({ signal }) => fetchSpotifyArtist(id, signal), enabled: kind === "artist", staleTime: 300_000, gcTime: 300_000, retry: false });
   const album = albumQuery.data;
   const artistDetail = artistQuery.data;
-  const { source: cover, onError: onCoverError } = useSpotifyCover(href, metadata, undefined, true, album?.images[0]?.url ?? artistDetail?.images[0]?.url);
+  const { source: cover, onError: onCoverError, onLoad: onCoverLoad } = useSpotifyCover(href, metadata, undefined, true, album?.images[0]?.url ?? artistDetail?.images[0]?.url);
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-4">
       <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white">
         {cover && <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-30 blur-3xl" />}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
           <div className="grid aspect-square w-40 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/10 shadow-xl sm:w-48">
-            {cover ? <img src={cover} alt="" onError={onCoverError} className="size-full object-cover" /> : <Music2 className="size-12" />}
+            {cover ? <img src={cover} alt="" onError={onCoverError} onLoad={onCoverLoad} className="size-full object-cover" /> : <Music2 className="size-12" />}
           </div>
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Resonance · {labels[kind]}</p>

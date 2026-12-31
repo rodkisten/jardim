@@ -4,6 +4,7 @@ import { BoundedRequestPool, isFresh } from "./request-pool";
 import { culturalLink } from "./cultural-link";
 import { spotifyRetryAt } from "./spotify-request";
 import { decodePreviewImage } from "./preview-image";
+import { measureSpotify, spotifyCount, spotifyTiming } from "./spotify-performance";
 
 export type LinkMetadata = {
   url: string;
@@ -113,8 +114,11 @@ async function refreshLink(
   onRevalidated?: (fresh: LinkMetadata) => void,
 ): Promise<LinkMetadata | undefined> {
   // 1. Tenta L1 (memória) antes de bater no IndexedDB
+  const spotify = url.startsWith("https://open.spotify.com/");
   let cached = memoryCache.get(url);
+  let tier: "preview.memory" | "preview.disk" = "preview.memory";
   if (!cached) {
+    tier = "preview.disk";
     cached = await linkCache.entries.get(url).catch(() => undefined);
     if (cached) setMemoryCache(url, cached);
   }
@@ -123,6 +127,8 @@ async function refreshLink(
     memoryCache.delete(url);
     cached = undefined;
   }
+
+  if (spotify) spotifyCount(cached ? tier : "preview.miss");
 
   if (cached && ((!force && isEntryFresh(cached)) || !navigator.onLine)) {
     return cached;
@@ -133,13 +139,21 @@ async function refreshLink(
     (url.startsWith("https://open.spotify.com/") && spotifyPreviewCooldown > Date.now()) ||
     (!force && (retryAfter.get(url) ?? 0) > Date.now())
   ) {
+    if (spotify) spotifyCount("preview.blocked");
     return cached;
   }
 
+  const queuedAt = performance.now();
+  if (spotify) spotifyCount(remotePool.hasPending(url) ? "preview.join" : "preview.new");
   const fetchTask = remotePool.run(
     url,
-    (sharedSignal) =>
-      measureAsync("preview.fetch", () => fetchLink(url, cached, sharedSignal)),
+    (sharedSignal) => {
+      if (spotify) {
+        spotifyTiming("preview.queue", queuedAt);
+        return measureSpotify("preview.network", () => fetchLink(url, cached, sharedSignal));
+      }
+      return measureAsync("preview.fetch", () => fetchLink(url, cached, sharedSignal));
+    },
     signal,
     force ? 10 : 0,
   );
@@ -147,6 +161,7 @@ async function refreshLink(
   // 2. Stale-While-Revalidate: se já temos dados antigos, entrega na hora
   // e atualiza silenciosamente quando a rede terminar
   if (cached && !force) {
+    if (spotify) spotifyCount("preview.stale");
     void fetchTask.then((fresh) => {
       if (fresh && !signal.aborted) onRevalidated?.(fresh);
     }).catch(() => undefined);
@@ -207,6 +222,7 @@ async function fetchLink(
     );
 
     if (!response.ok) {
+      if (spotify) spotifyCount(response.status === 429 ? "preview.rate_limit" : "preview.error");
       if (spotify && response.status === 429)
         spotifyPreviewCooldown = Math.max(spotifyPreviewCooldown, spotifyRetryAt(response.headers.get("Retry-After")));
       deferRetry();
@@ -295,6 +311,7 @@ async function fetchLink(
     return entry;
   } catch {
     if (signal.aborted) return cached;
+    if (url.startsWith("https://open.spotify.com/")) spotifyCount("preview.error");
     deferRetry();
     return cached;
   }
@@ -310,6 +327,7 @@ export async function recoverSpotifyArtwork(href: string) {
       (artworkRecovery.get(key) ?? 0) > now) return undefined;
   if (artworkRecovery.size >= 200) artworkRecovery.delete(artworkRecovery.keys().next().value!);
   artworkRecovery.set(key, now + 60_000);
+  spotifyCount("artwork.recovery");
   return measureAsync("spotify.artwork.recovery", () =>
     loadLink(key, AbortSignal.timeout(15_000), true),
   );

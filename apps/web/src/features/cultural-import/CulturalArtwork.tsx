@@ -25,7 +25,7 @@ export function CulturalArtwork({ play, albumId, enabled = true }: { play: Cultu
       <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
       {selected.source && (
         <img src={selected.source} alt="" loading="lazy" decoding="async"
-          className="absolute inset-0 size-full object-cover" onError={selected.onError} />
+          className="absolute inset-0 size-full object-cover" onLoad={selected.onLoad} onError={selected.onError} />
       )}
     </span>
   );
