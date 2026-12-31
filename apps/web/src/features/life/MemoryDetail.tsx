@@ -10,6 +10,7 @@ import { memoryDate } from "./life-timeline";
 import { ContextLabels } from "./ContextLabels";
 import { MemoryAlbum } from "./MemoryAlbum";
 import { RelatedMemories } from "./RelatedMemories";
+import { MemoryIntelligence } from "./MemoryIntelligence";
 import { mediaMarkerId, mediaMarkerPlacement } from "../../utils/markdown-media";
 
 function narrativeText(value: string) {
@@ -54,6 +55,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, onEdit, onConte
       </section> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{entry.original}</p>}
       <MemoryAlbum key={entry.id} entryId={entry.id} autoOpenCapture={autoOpenCapture} />
       <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} />
+      <MemoryIntelligence entry={entry} entries={entries} onOpen={onMemory} />
       <p role="status" className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>
     </motion.article>
   );
