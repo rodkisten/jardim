@@ -1,0 +1,27 @@
+name: LIFE · Cloud diagnostic (synthetic)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tooling/life-cloud-diagnostic.mjs
+      - .github/workflows/life-cloud-diagnostic.yml
+permissions:
+  contents: read
+concurrency:
+  group: jardim-life-cloud-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Synthetic rollback diagnostic
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: node tooling/life-cloud-diagnostic.mjs

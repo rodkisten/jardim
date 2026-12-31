@@ -81,27 +81,28 @@ function needsResolution(remote?: Remote, baseline?: Remote) {
   return !baseline || canonical(remote) !== canonical(baseline);
 }
 
-async function deliveryPayload(intent: LifeIntent, conflict: boolean) {
+async function deliveryPayload(intent: LifeIntent, conflict: boolean, allowed: () => boolean) {
   if (intent.deleted) return null;
   const payload = await readLifePayload(intent.collection, intent.id);
   if (!payload) return undefined;
   if (intent.collection !== "life_assets" || conflict) return payload;
   const asset = await lifeDB().assets.get(intent.id);
-  return asset ? uploadLifeAsset(asset, intent) : undefined;
+  return asset && allowed() ? uploadLifeAsset(asset, intent, allowed) : undefined;
 }
 
 function expectedRevision(remote?: Remote, baseline?: Remote) {
   return Number(baseline?.revision ?? remote?.revision ?? 0);
 }
 
-async function stageIntent(intent: LifeIntent) {
+async function stageIntent(intent: LifeIntent, allowed: () => boolean) {
+  if (!allowed()) return;
   if ((await hasPending(intent)) || (await settleIntent(intent))) return;
   const key = intentKey(intent);
   const remote = await syncDB.remote.get(key);
   const baseline = await syncDB.baseline.get(key);
   const conflict = needsResolution(remote, baseline);
-  const payload = await deliveryPayload(intent, conflict);
-  if (payload === undefined) return;
+  const payload = await deliveryPayload(intent, conflict, allowed);
+  if (payload === undefined || !allowed()) return;
   if ((await lifeDB().intents.get(key))?.token !== intent.token) return;
   await enqueueSync(
     {
@@ -115,8 +116,9 @@ async function stageIntent(intent: LifeIntent) {
   );
 }
 
-async function stageLife() {
+async function stageLife(allowed: () => boolean) {
   const db = lifeDB();
+  if (!allowed()) return 1;
   await seedLegacyIntents();
   let incomplete = 0;
   for (const collection of lifeCollections) {
@@ -125,8 +127,9 @@ async function stageLife() {
       .equals(collection)
       .toArray();
     for (const intent of intents) {
+      if (!allowed()) return incomplete + 1;
       try {
-        await stageIntent(intent);
+        await stageIntent(intent, allowed);
       } catch {
         incomplete++;
       }
@@ -135,24 +138,25 @@ async function stageLife() {
   return incomplete;
 }
 
-export async function syncLife() {
+export async function syncLife(allowed: () => boolean = () => true) {
   if (!navigator.locks) throw new Error("Sincronização indisponível.");
   return navigator.locks.request("jardim-life-sync", async () => {
-    if (!(await syncStatus()).ready)
+    if (!allowed() || !(await syncStatus()).ready || !allowed())
       throw new Error("Banco remoto indisponível.");
     for (const collection of lifeCollections) {
-      if (!(await reconcilePageSet(collection)))
+      if (!(await reconcilePageSet(collection, allowed)))
         throw new Error("Leitura remota incompleta.");
     }
     const incomplete = await navigator.locks.request(
       "jardim-cloud-sync",
       async () => {
+        if (!allowed()) return 1;
         await recoverLifeResolutions();
-        const hydration = await hydrateLife();
-        return hydration + (await stageLife());
+        const hydration = await hydrateLife(allowed);
+        return hydration + (await stageLife(allowed));
       },
     );
-    const result = await flushSync(() => true, "life");
+    const result = await flushSync(allowed, "life");
     await navigator.locks.request("jardim-cloud-sync", async () => {
       for (const intent of await lifeDB().intents.toArray()) {
         await settleIntent(intent);

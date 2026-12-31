@@ -16,6 +16,7 @@ import { MemoryDetail } from "./MemoryDetail";
 import { LifeRecoveryPanel } from "./LifeRecoveryPanel";
 import { hasUpdateBlockers } from "../../utils/update-guard";
 import { StorageDiagnostic } from "./StorageDiagnostic";
+import { useLifeAutoSync } from "./life-auto-sync";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeViewState } from "./life-view-state";
 import { LifeReadError } from "./LifeReadState";
@@ -27,6 +28,7 @@ type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kin
   { kind: "edit"; entry: LifeEntry } | { kind: "settings" } | { kind: "search" } | { kind: "investigate"; anchorId?: string; candidateId?: string };
 
 export function LifeWorkspace() {
+  useLifeAutoSync();
   const [readAttempt, setReadAttempt] = useState(0);
   const records = useLiveQuery(async () => {
     try {
@@ -178,6 +180,7 @@ export function LifeWorkspace() {
             <Button variant="outline" className="min-h-12 rounded-xl" disabled={busy || records?.ok !== true} onClick={() => void addSeed("Lembrança multimídia", true, { precision: "unknown", value: "", end: "", approximate: false })}><ImagePlus className="size-5" /> Mídia</Button>
           </div>
           <MemoryNavigation view={view} onChange={setView} pending={seeds?.length} />
+          <LifeSyncControl compact />
           <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Experimental · use dados fictícios até validar a proteção</p><Button variant="outline" className="min-h-11 shrink-0" onClick={() => openInvestigation()}><Network aria-hidden="true" className="size-4" /> Pistas</Button></div>
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
@@ -203,7 +206,7 @@ export function LifeWorkspace() {
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>
-        <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada. A sincronização para a nuvem continua manual.</p>
+        <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada. Ative a sincronização automática somente se autorizar o envio e a recuperação de todos os registros LIFE deste dispositivo.</p>
         <StorageDiagnostic />
         <LifeSyncControl />
         {records?.ok === true && <LifeRecoveryPanel />}

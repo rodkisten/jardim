@@ -58,6 +58,34 @@ export const contextSchema = z.discriminatedUnion("kind", [
 export type LifeContext = z.infer<typeof contextSchema>;
 export type ContextKind = LifeContext["kind"];
 
+// The investigation belongs to its reference entry. Optional for older records;
+// Neon stores the existing life_entries JSON payload without a new collection.
+export const investigationFiltersSchema = z.object({
+  kind: z.enum(["all", "seed", "event"]),
+  quality: z.enum(["all", "day", "period", "approximate", "unknown"]),
+  contextId: z.union([z.literal(""), z.uuid()]),
+  relation: z.enum(["all", "shared", "overlap", "unrelated"]),
+  from: z.union([z.literal(""), z.iso.date()]),
+  to: z.union([z.literal(""), z.iso.date()]),
+});
+
+export const investigationSchema = z.object({
+  sourceIds: z.array(z.uuid()).max(7).refine((ids) => new Set(ids).size === ids.length),
+  candidateId: z.union([z.literal(""), z.uuid()]),
+  view: z.enum(["clues", "compare", "chronology", "notebook"]),
+  query: z.string().max(300),
+  filters: investigationFiltersSchema,
+  question: z.string().max(500),
+  notes: z.string().max(3000),
+  hypothesis: z.string().max(1500),
+  review: z.enum(["open", "needs-evidence", "dismissed", "plausible"]),
+  reviewedAt: z.number().int().nonnegative().nullable(),
+  updatedAt: z.number().int().nonnegative(),
+}).refine((record) => !record.candidateId || record.sourceIds.includes(record.candidateId))
+  .refine((record) => record.review === "open" ? record.reviewedAt === null : Boolean(record.hypothesis.trim()) && record.reviewedAt !== null);
+
+export type LifeInvestigationRecord = z.infer<typeof investigationSchema>;
+
 export const entrySchema = z.object({
   id: z.string().uuid(),
   kind: z.enum(["seed", "event"]),
@@ -67,9 +95,10 @@ export const entrySchema = z.object({
   document: RichDocument.nullable().optional(),
   temporal: temporalSchema,
   contextIds: z.array(z.string().uuid()).default([]),
+  investigation: investigationSchema.optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
-});
+}).refine((entry) => !entry.investigation?.sourceIds.includes(entry.id), "A referência não pode ser uma fonte comparada");
 export type LifeEntry = z.input<typeof entrySchema>;
 
 export const lifeAssetKind = z.enum(["image", "video", "audio", "document"]);

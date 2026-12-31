@@ -53,6 +53,7 @@ async function confirmPart(
   blob: Blob,
   part: "primary" | "original",
   originalName?: string,
+  allowed: () => boolean = () => true,
 ) {
   const db = lifeDB();
   const key = intentKey(intent);
@@ -61,7 +62,9 @@ async function confirmPart(
   if (current?.token !== intent.token)
     throw new Error("Arquivo local alterado.");
   if (current.verified?.[part] === hash) return hash;
+  if (!allowed()) throw new Error("Sincronização interrompida.");
   await uploadBlob(intent.id, blob, originalName);
+  if (!allowed()) throw new Error("Sincronização interrompida.");
   const downloaded = await downloadLifeBlob(intent.id, part === "original");
   await verifyLifeBlob(downloaded, {
     size: blob.size,
@@ -80,14 +83,15 @@ async function confirmPart(
   return hash;
 }
 
-export async function uploadLifeAsset(asset: LifeAsset, intent: LifeIntent) {
-  const sha256 = await confirmPart(intent, asset.blob, "primary");
+export async function uploadLifeAsset(asset: LifeAsset, intent: LifeIntent, allowed: () => boolean = () => true) {
+  const sha256 = await confirmPart(intent, asset.blob, "primary", undefined, allowed);
   const originalSha256 = asset.original
     ? await confirmPart(
         intent,
         asset.original,
         "original",
         asset.originalName || asset.name,
+        allowed,
       )
     : undefined;
   const metadata = lifeAssetMetadata.parse({

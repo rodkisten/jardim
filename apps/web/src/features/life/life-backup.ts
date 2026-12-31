@@ -97,6 +97,12 @@ function remapEntry(source: unknown, entryId: Remap, contextId: Remap, assetId: 
   return entrySchema.parse({
     ...entry, id: entryId(entry.id), contextIds: entry.contextIds.map(contextId),
     narrative, document: entry.document ? remapMediaNode(entry.document, assetId) : entry.document,
+    investigation: entry.investigation ? {
+      ...entry.investigation,
+      sourceIds: entry.investigation.sourceIds.map(entryId),
+      candidateId: entry.investigation.candidateId ? entryId(entry.investigation.candidateId) : "",
+      filters: { ...entry.investigation.filters, contextId: entry.investigation.filters.contextId ? contextId(entry.investigation.filters.contextId) : "" },
+    } : undefined,
   });
 }
 function remapContext(source: unknown, contextId: Remap) {

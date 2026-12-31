@@ -27,7 +27,8 @@ async function canHydrate(row: Remote, collection: LifeCollection) {
   return Boolean(baseline && sameLifePayload(baseline, local));
 }
 
-export async function hydrateAsset(payload: LifePayload) {
+export async function hydrateAsset(payload: LifePayload, allowed: () => boolean = () => true) {
+  if (!allowed()) throw new Error("Sincronização interrompida.");
   const asset = lifeAssetMetadata.parse(payload);
   const blob = await downloadLifeBlob(asset.id);
   await verifyLifeBlob(blob, asset);
@@ -35,6 +36,7 @@ export async function hydrateAsset(payload: LifePayload) {
   if (asset.originalName) {
     if (!asset.originalSize || !asset.originalMime)
       throw new Error("Metadados do original incompletos.");
+    if (!allowed()) throw new Error("Sincronização interrompida.");
     original = await downloadLifeBlob(asset.id, true);
     await verifyLifeBlob(original, {
       size: asset.originalSize,
@@ -93,7 +95,8 @@ export function parseRemotePayload(row: Remote, collection: LifeCollection) {
   }
 }
 
-async function hydrateRow(row: Remote, collection: LifeCollection) {
+async function hydrateRow(row: Remote, collection: LifeCollection, allowed: () => boolean) {
+  if (!allowed()) return false;
   const db = lifeDB();
   const key: [LifeCollection, string] = [collection, row.id];
   if (await syncDB.outbox.where("[collection+id]").equals(key).count()) return;
@@ -106,8 +109,9 @@ async function hydrateRow(row: Remote, collection: LifeCollection) {
   const equal = sameLifePayload(row, local);
   const asset =
     collection === "life_assets" && payload && !equal
-      ? await hydrateAsset(payload)
+      ? await hydrateAsset(payload, allowed)
       : undefined;
+  if (!allowed()) return false;
   const applied = await withLifeRecords(async () => {
     if (await db.intents.get(key)) return false;
     const latest = await readLifePayload(collection, row.id);
@@ -125,7 +129,7 @@ async function hydrateRow(row: Remote, collection: LifeCollection) {
   return applied;
 }
 
-export async function hydrateLife() {
+export async function hydrateLife(allowed: () => boolean = () => true) {
   let incomplete = 0;
   for (const collection of lifeCollections) {
     const rows = await syncDB.remote
@@ -133,8 +137,9 @@ export async function hydrateLife() {
       .equals(collection)
       .toArray();
     for (const row of rows) {
+      if (!allowed()) return incomplete + 1;
       try {
-        if (!row.deleted && (await hydrateRow(row, collection)) === false)
+        if (!row.deleted && (await hydrateRow(row, collection, allowed)) === false)
           incomplete++;
       } catch {
         incomplete++;
