@@ -46,6 +46,27 @@ jobs:
         run: pnpm build
       - name: Typecheck
         run: pnpm exec wrangler types && pnpm typecheck
+      - name: LIFE INTEL directed tests and benchmark
+        run: pnpm exec vitest run tests/life-intel.test.ts tests/life-intel-worker.test.ts tests/life-intel-benchmark.test.ts
+      - name: LIFE INTEL canonical format diagnostic
+        continue-on-error: true
+        run: |
+          pnpm exec oxfmt apps/web/src/features/life/intelligence tests/life-intel*.ts tests/life-intel-webkit.mjs
+          git diff -- apps/web/src/features/life/intelligence tests/life-intel*.ts tests/life-intel-webkit.mjs
+          status=0
+          git diff --exit-code -- apps/web/src/features/life/intelligence tests/life-intel*.ts tests/life-intel-webkit.mjs || status=$?
+          git restore -- apps/web/src/features/life/intelligence tests/life-intel*.ts tests/life-intel-webkit.mjs
+          exit "$status"
+      - name: LIFE INTEL lint diagnostic
+        continue-on-error: true
+        run: pnpm lint:json
+      - name: LIFE INTEL WebKit worker smoke
+        run: |
+          npm install --prefix "$RUNNER_TEMP/life-intel-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/life-intel-browser/node_modules/.bin/playwright" install --with-deps webkit
+          pnpm exec esbuild tests/life-intel-browser-entry.ts --bundle --platform=browser --format=iife --global-name=LifeIntel --outfile="$RUNNER_TEMP/life-intel-entry.js"
+          pnpm exec esbuild apps/web/src/features/life/intelligence/search.worker.ts --bundle --platform=browser --format=esm --outfile="$RUNNER_TEMP/life-intel-worker.js"
+          LIFE_BROWSER="$RUNNER_TEMP/life-intel-browser" LIFE_INTEL_ENTRY="$RUNNER_TEMP/life-intel-entry.js" LIFE_INTEL_WORKER="$RUNNER_TEMP/life-intel-worker.js" node tests/life-intel-webkit.mjs
       - name: Generate canonical formatting patch
         if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
         continue-on-error: true

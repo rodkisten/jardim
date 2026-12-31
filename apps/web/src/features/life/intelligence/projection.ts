@@ -1,5 +1,5 @@
 import type { RichDocument } from "@rodkisten/jardim-contracts";
-import type { LifeContext, LifeEntry } from "@rodkisten/jardim-contracts/life";
+import type { SearchContext, SearchEntry } from "./search-snapshot";
 import { canonical } from "../../../utils/cloud-sync-equality";
 import { temporalBounds } from "../life-intelligence";
 import { memoryDate } from "../life-timeline";
@@ -79,8 +79,8 @@ function inlineText(children: unknown[]) {
 }
 
 export function projectEntry(
-  entry: LifeEntry,
-  contexts: ReadonlyMap<string, LifeContext>,
+  entry: SearchEntry,
+  contexts: ReadonlyMap<string, SearchContext>,
 ) {
   const document = documentFragments(entry.document);
   const context = [...new Set(entry.contextIds ?? [])].sort().flatMap((id) => {

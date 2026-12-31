@@ -1,5 +1,5 @@
 import MiniSearch from "minisearch";
-import type { LifeContext, LifeEntry } from "@rodkisten/jardim-contracts/life";
+import type { SearchContext, SearchEntry } from "./search-snapshot";
 import { foldMemoryText } from "../life-timeline";
 import { evidenceSchema, searchQuerySchema, type Evidence } from "./foundation";
 import { projectEntry, type Projection } from "./projection";
@@ -87,7 +87,7 @@ export class OfflineLifeSearch {
   });
 
   // The caller supplies the current active snapshot, never history or outbox.
-  reconcile(entries: readonly LifeEntry[], contexts: readonly LifeContext[]) {
+  reconcile(entries: readonly SearchEntry[], contexts: readonly SearchContext[]) {
     const active = new Set(entries.map((entry) => entry.id));
     const names = new Map(contexts.map((context) => [context.id, context]));
     for (const id of this.projections.keys()) {
