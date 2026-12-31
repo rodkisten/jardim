@@ -9,11 +9,13 @@ import { connectionEvidence, type ContextLinkReviewSnapshot } from "./life-inves
 import { memoryDate, memoryTitle } from "./life-timeline";
 import { mediaMarkerId, mediaMarkerPlacement } from "../../utils/markdown-media";
 import { MemoryCover } from "./MemoryCover";
+import { EvidenceQuality } from "./InvestigationSources";
 import { ContextIdentity } from "./ContextIdentity";
 
-export function EvidenceRecord({ entry, label, onOpen }: {
+export function EvidenceRecord({ entry, label, validContextIds, onOpen }: {
   entry: LifeEntry;
   label: string;
+  validContextIds: ReadonlySet<string>;
   onOpen: (id: string) => void;
 }) {
   const coverIds = useMemo(() => [entry.id], [entry.id]);
@@ -30,6 +32,7 @@ export function EvidenceRecord({ entry, label, onOpen }: {
       <p className="text-xs font-medium text-primary">{label} · {entry.kind === "seed" ? "Semente" : "Acontecimento"}</p>
       <h3 className="break-words font-serif text-xl leading-tight">{memoryTitle(entry)}</h3>
       <p className="flex items-start gap-2 text-sm text-muted-foreground"><CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{memoryDate(entry.temporal)}</p>
+      <EvidenceQuality entry={entry} validContextIds={validContextIds} />
       <MemoryCover entryIds={coverIds} />
       <details className="rounded-xl border border-border/60 p-3">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Recordação original</summary>
@@ -41,7 +44,7 @@ export function EvidenceRecord({ entry, label, onOpen }: {
       </details>}
       {media === undefined ? <p role="status" className="text-xs text-muted-foreground">Consultando mídias locais…</p> :
         media === null ? <div className="space-y-1"><p className="text-xs text-muted-foreground">Mídias indisponíveis.</p><Button type="button" variant="outline" className="min-h-11" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</Button></div> :
-        <p className="text-xs tabular-nums text-muted-foreground">{media} {media === 1 ? "registro de mídia" : "registros de mídia"}</p>}
+        <p className="text-xs tabular-nums text-muted-foreground">{media === 0 ? "Nenhum registro de mídia associado" : media + (media === 1 ? " registro de mídia associado" : " registros de mídia associados")}</p>}
       <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => onOpen(entry.id)}>Abrir fonte <ArrowUpRight aria-hidden="true" className="size-4" /></Button>
     </article>
   );
