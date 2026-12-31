@@ -205,9 +205,6 @@ export function SpotifyMediaDetail() {
   const album = albumQuery.data;
   const artistDetail = artistQuery.data;
   const { source: cover, onError: onCoverError } = useSpotifyCover(href, metadata, undefined, true, album?.images[0]?.url ?? artistDetail?.images[0]?.url);
-  return () => URL.revokeObjectURL(url);
-  }, [metadata]);
-  const cover = metadata?.imageAsset ?? album?.images[0]?.url ?? artistDetail?.images[0]?.url ?? blob;
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-4">
       <header className="relative isolate overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white">
