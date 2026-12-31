@@ -139,9 +139,8 @@ function InvestigationWorkbench({ entries, contexts, initialAnchorId, initialCan
     setSaving(true);
     setSaveMessage("");
     try {
-      let record = base;
-      if (dirty || !record) {
-        record = await saveInvestigationRecord(anchor.id, base, { ...draft, candidateId: draft.sourceIds.includes(draft.candidateId) ? draft.candidateId : "" });
+      if (dirty || !base) {
+        const record = await saveInvestigationRecord(anchor.id, base, { ...draft, candidateId: draft.sourceIds.includes(draft.candidateId) ? draft.candidateId : "" });
         setEditor((latest) => ({ base: record, draft: canonical(latest.draft) === draftSignature ? record : { ...latest.draft, updatedAt: record.updatedAt } }));
       }
       try {
