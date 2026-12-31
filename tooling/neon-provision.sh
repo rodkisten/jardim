@@ -64,6 +64,22 @@ const runtime = readUrl(
   "jardim_sync_app",
 );
 if (admin.endpoint !== runtime.endpoint) fail("ENDPOINT_MISMATCH");
+if (process.env.JARDIM_ROTATE_PASSWORD === "true") {
+  // Neon expects plaintext, and may reject insecure values at COMMIT.
+  if (/^SCRAM-SHA-256\$|^md5[0-9a-f]{32}$/i.test(runtime.password)) {
+    fail("RUNTIME_PASSWORD_HASH_UNSUPPORTED");
+  }
+  if (
+    runtime.password.length < 16 ||
+    !/[a-z]/.test(runtime.password) ||
+    !/[A-Z]/.test(runtime.password) ||
+    !/[0-9]/.test(runtime.password) ||
+    !/[^a-zA-Z0-9]/.test(runtime.password)
+  ) {
+    fail("RUNTIME_PASSWORD_POLICY");
+  }
+  console.error("PASS: rotation password policy");
+}
 console.error("PASS: Neon provisioning URL preflight");
 process.stdout.write([
   admin.host,
@@ -110,11 +126,21 @@ export LC_ALL=C
 
 report_psql_failure() {
   local stage="$1"
-  local code category
+  local code category phase
   code="$(awk 'match($0, /(ERROR|FATAL):[[:space:]]+[A-Z0-9]{5}:/) {value=substr($0,RSTART,RLENGTH); sub(/^(ERROR|FATAL):[[:space:]]+/, "", value); print substr(value,1,5); exit}' "$log")"
   code="${code:-unavailable}"
   category="unclassified"
-  if grep -Eqi 'password authentication failed|invalid password|password does not match' "$log"; then
+  phase="$(awk '/^NEON_PHASE_(MIGRATIONS|ROLE_CHECK|PASSWORD|GRANT|COMMIT)$/ {value=$0} END {print value}' "$log")"
+  phase="${phase:-unavailable}"
+  if grep -Eqi 'insecure password|password (is )?too weak|password complexity|password policy' "$log"; then
+    category="password_policy_rejected"
+  elif grep -Eqi 'only supports being given plaintext passwords|pre-hashed|hashed passwords? (are|is) not supported' "$log"; then
+    category="password_hash_unsupported"
+  elif grep -Eqi 'has an expired password|password has expired' "$log"; then
+    category="password_expired"
+  elif grep -Eqi 'SendDeltasToControlPlane|Received HTTP code [0-9]+ from control plane' "$log"; then
+    category="neon_control_plane_rejected"
+  elif grep -Eqi 'password authentication failed|invalid password|password does not match' "$log"; then
     category="password_rejected"
   elif grep -Eqi 'no password supplied|password is required|missing password' "$log"; then
     category="password_missing"
@@ -135,7 +161,7 @@ report_psql_failure() {
   elif grep -Eqi 'psql: command not found|psql: not found' "$log"; then
     category="tool_unavailable"
   fi
-  printf '::error::NEON_PROVISION_%s SQLSTATE=%s category=%s\n' "$stage" "$code" "$category"
+  printf '::error::NEON_PROVISION_%s SQLSTATE=%s category=%s phase=%s\n' "$stage" "$code" "$category" "$phase"
 }
 
 if ! psql -X -w -q -v ON_ERROR_STOP=1 -v VERBOSITY=verbose >"$log" 2>&1 <<'SQL'
@@ -160,11 +186,13 @@ case "$JARDIM_ROTATE_PASSWORD" in
 esac
 {
   printf '%s\n' 'BEGIN;' "SELECT pg_advisory_xact_lock(hashtext('jardim-neon-provision'));"
+  printf '%s\n' '\echo NEON_PHASE_MIGRATIONS'
   for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
     sed -E '/^[[:space:]]*(BEGIN|COMMIT);[[:space:]]*$/d' "infra/neon/$migration.sql"
     printf '\n'
   done
   cat <<'SQL'
+\echo NEON_PHASE_ROLE_CHECK
 SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jardim_sync_app') AS new_login \gset
 DO $$
 BEGIN
@@ -196,10 +224,13 @@ END $$;
 \getenv rotate_password JARDIM_ROTATE_PASSWORD
 SELECT :'rotate_password'::boolean OR :'new_login'::boolean AS set_password \gset
 \if :set_password
+\echo NEON_PHASE_PASSWORD
 \getenv runtime_password JARDIM_RUNTIME_PASSWORD
 SELECT format('ALTER ROLE jardim_sync_app PASSWORD %L', :'runtime_password') \gexec
 \endif
+\echo NEON_PHASE_GRANT
 GRANT jardim_sync_runtime TO jardim_sync_app;
+\echo NEON_PHASE_COMMIT
 COMMIT;
 SQL
 } | psql -X -w -q -v ON_ERROR_STOP=1 -v VERBOSITY=verbose >"$log" 2>&1 || {
