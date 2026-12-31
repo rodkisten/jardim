@@ -11,7 +11,7 @@ export function AssetCard({ asset, onSelect }: { asset: LifeAsset; onSelect: () 
   return (
     <button type="button" onClick={onSelect} aria-label={"Abrir " + asset.name}
       className="group relative flex aspect-square min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {asset.kind === "image" ? <PhotoTile asset={asset} /> : <Icon aria-hidden="true" className="size-9 text-muted-foreground" />}
+      {asset.kind === "image" ? <LocalPhotoTile asset={asset} /> : <Icon aria-hidden="true" className="size-9 text-muted-foreground" />}
       {asset.kind !== "image" && <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1.5 py-1 text-left text-white">
         <span className="block truncate text-xs font-medium">{asset.name}</span>
         <span className="block text-[10px] text-white/90">{kindLabels[asset.kind]}</span>
@@ -20,7 +20,7 @@ export function AssetCard({ asset, onSelect }: { asset: LifeAsset; onSelect: () 
   );
 }
 
-function PhotoTile({ asset }: { asset: LifeAsset }) {
+export function LocalPhotoTile({ asset }: { asset: LifeAsset }) {
   const { ref, near } = useNearViewport();
   return <div ref={ref} className="absolute inset-0 grid place-items-center">{near ? <LoadedPhoto asset={asset} /> : <ImageIcon aria-hidden="true" className="size-8 text-muted-foreground" />}</div>;
 }

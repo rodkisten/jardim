@@ -18,6 +18,7 @@ import { hasUpdateBlockers } from "../../utils/update-guard";
 import { StorageDiagnostic } from "./StorageDiagnostic";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeViewState } from "./life-view-state";
+import { LifeReadError } from "./LifeReadState";
 import { liquidGlassSurface } from "../../app/liquid-glass";
 
 type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string; autoOpenCapture?: boolean } | { kind: "context"; id: string } |
@@ -149,7 +150,7 @@ export function LifeWorkspace() {
   return (
     <LifeViewState.Provider value={viewScope}>
     <section ref={root} className="mx-auto min-w-0 max-w-2xl scroll-mt-4 space-y-4 pb-4 pt-2" data-ph-no-capture>
-      {records?.ok === false && <div role="alert" className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm"><p>O armazenamento local não pôde ser lido. Não apague os dados do Safari.</p><Button variant="outline" className="min-h-11" onClick={() => setReadAttempt((value) => value + 1)}>Tentar leitura novamente</Button></div>}
+      {records?.ok === false && <LifeReadError label="O armazenamento local não pôde ser lido." onRetry={() => setReadAttempt((value) => value + 1)} />}
       {message && <p role="status" className="rounded-xl border border-border/70 bg-card p-3 text-sm">{message}</p>}
       {screen.kind === "home" && <>
         <header className="space-y-3">
@@ -172,9 +173,9 @@ export function LifeWorkspace() {
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 }} className="min-w-0">
-          {view === "album" && <MemoryAlbum onMemory={openMemory} />}
-          {view === "context" && <ContextLibrary contexts={contexts} entries={entries} onSelect={(item) => openContext(item.id)} />}
-          {(view === "timeline" || view === "inbox") && <EntryList entries={view === "timeline" ? events : seeds} contexts={contexts ?? []}
+          {records?.ok !== false && view === "album" && <MemoryAlbum onMemory={openMemory} />}
+          {records?.ok !== false && view === "context" && <ContextLibrary contexts={contexts} entries={entries} onSelect={(item) => openContext(item.id)} />}
+          {records?.ok !== false && (view === "timeline" || view === "inbox") && <EntryList entries={view === "timeline" ? events : seeds} contexts={contexts ?? []}
             inbox={view === "inbox"} onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}
         </motion.div>
       </>}
@@ -187,7 +188,7 @@ export function LifeWorkspace() {
       {screen.kind === "context" && (selectedContext ? <ContextDetail key={selectedContext.id} context={selectedContext} contexts={contexts ?? []} entries={entries} onBack={back} backLabel={backLabel}
         onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
         <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Contexto indisponível.</p></div>)}
-      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} /></section>}
+      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok !== false && <EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}</section>}
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>

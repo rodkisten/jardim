@@ -8,6 +8,9 @@ import { ContextIdentity } from "./ContextIdentity";
 import { contextCounts } from "./life-context-view";
 import { foldMemoryText, memoryDate } from "./life-timeline";
 import { useLifeViewState } from "./life-view-state";
+import { chapterCoverEntries } from "./life-covers";
+import { MemoryCover } from "./MemoryCover";
+import { LifeLoading } from "./LifeReadState";
 
 const groups: { kind: ContextKind; label: string }[] = [
   { kind: "person", label: "Pessoas" },
@@ -23,6 +26,7 @@ export function ContextLibrary({ contexts, entries, onSelect }: {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useLifeViewState("context:query", "");
   const [kind, setKind] = useLifeViewState<ContextKind | "all">("context:kind", "all");
+  const covers = useMemo(() => chapterCoverEntries(entries ?? []), [entries]);
   const counts = useMemo(() => contextCounts(contexts ?? [], entries ?? []), [contexts, entries]);
   const visible = (contexts ?? []).filter((item) =>
     (kind === "all" || item.kind === kind) &&
@@ -48,7 +52,7 @@ export function ContextLibrary({ contexts, entries, onSelect }: {
         {groups.map((group) => <Button key={group.kind} variant={kind === group.kind ? "default" : "outline"}
           className="min-h-11 shrink-0 rounded-full" aria-pressed={kind === group.kind} onClick={() => setKind(group.kind)}>{contextLabels[group.kind]}</Button>)}
       </div>
-      {!contexts && <p role="status" className="text-sm text-muted-foreground">Abrindo contextos…</p>}
+      {!contexts && <LifeLoading label="Abrindo contextos…" />}
       {contexts && visible.length === 0 && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         {contexts.length ? "Nenhum contexto encontrado." : "Adicione as pessoas e os capítulos que fazem parte da sua história."}
       </p>}
@@ -59,7 +63,9 @@ export function ContextLibrary({ contexts, entries, onSelect }: {
           <h3 className="font-serif text-xl">{group.label}</h3>
           <div className="grid gap-2 sm:grid-cols-2">
             {items.map((item) => <button key={item.id} type="button" onClick={() => onSelect(item)}
-              className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent">
+              className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent">
+              {item.kind === "chapter" && <div className="mb-3"><MemoryCover entryIds={covers.get(item.id) ?? []} placeholder /></div>}
+              <div className="flex min-w-0 items-center gap-3">
               <ContextIdentity context={item} />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="block break-words font-medium">{item.name}</span>
@@ -68,6 +74,7 @@ export function ContextLibrary({ contexts, entries, onSelect }: {
                 {entries && <span className="block text-xs text-muted-foreground">{counts.get(item.id) ?? 0} lembranças</span>}
               </span>
               <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              </div>
             </button>)}
           </div>
         </section>;

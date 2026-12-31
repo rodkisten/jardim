@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft, Pencil, CalendarDays } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -9,6 +10,7 @@ import { memorySyncStatus } from "./life-status";
 import { memoryDate } from "./life-timeline";
 import { ContextLabels } from "./ContextLabels";
 import { MemoryAlbum } from "./MemoryAlbum";
+import { MemoryCover } from "./MemoryCover";
 import { RelatedMemories } from "./RelatedMemories";
 import { MemoryIntelligence } from "./MemoryIntelligence";
 import { mediaMarkerId, mediaMarkerPlacement } from "../../utils/markdown-media";
@@ -28,6 +30,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
   const narrative = narrativeText(entry.narrative);
   const distinct = Boolean(narrative && narrative !== entry.original.trim());
   const reduced = useReducedMotion();
+  const coverIds = useMemo(() => [entry.id], [entry.id]);
   return (
     <motion.article initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}
       transition={{ duration: reduced ? 0 : 0.2 }} className="min-w-0 space-y-5">
@@ -40,6 +43,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
         <h1 className="break-words font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{entry.title || (entry.kind === "seed" ? "Semente" : "Lembrança")}</h1>
         <ContextLabels ids={entry.contextIds ?? []} onSelect={onContext} />
       </header>
+      {!autoOpenCapture && <MemoryCover entryIds={coverIds} />}
       {distinct ? <section className="space-y-5">
         {/* Private reading is deliberately inert: no remote images, clickable links, HTML or enriched previews. */}
         <div className="prose prose-invert max-w-none break-words font-serif text-lg leading-relaxed text-foreground prose-headings:text-foreground prose-strong:text-foreground">

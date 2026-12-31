@@ -1,11 +1,12 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
-import { CalendarDays, ChevronRight, FileText, Image as ImageIcon, Mic, Search, Video, X } from "lucide-react";
+import { CalendarDays, ChevronRight, FileText, Mic, Pencil, Search, Video, X } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, type LifeEntry } from "./store";
 import type { LifeContext } from "./context-domain";
-import type { LifeAsset } from "./asset-domain";
-import { useAssetUrl } from "./useAssetUrl";
+import { LocalPhotoTile } from "./AssetCard";
+import { SeedOrganizer } from "./SeedOrganizer";
+import { LifeLoading } from "./LifeReadState";
 import { useNearViewport } from "./useNearViewport";
 import { useLifeViewState } from "./life-view-state";
 import { liquidGlassInteractive } from "../../app/liquid-glass";
@@ -16,28 +17,35 @@ import { allPeriods, matchesPeriod, periodGroups, type PeriodGranularity } from 
 
 const pageSize = 24;
 
-function ImageThumbnail({ asset }: { asset: LifeAsset }) {
-  const url = useAssetUrl(asset.blob);
-  const [failedUrl, setFailedUrl] = useState("");
-  return url && failedUrl !== url
-    ? <img src={url} alt={asset.name} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} className="h-full w-full object-cover" />
-    : <ImageIcon aria-hidden="true" className="size-5 text-muted-foreground" />;
-}
-
-function LoadedMediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
+function LoadedMediaStrip({ entryId, mosaic, editorial }: { entryId: string; mosaic: boolean; editorial: boolean }) {
   const media = useLiveQuery(async () => {
     try {
-    const query = lifeDB().assets.where("entryId").equals(entryId);
-    const [count, previews] = await Promise.all([query.clone().count(), query.clone().limit(mosaic ? 1 : 3).toArray()]);
-    return { count, previews };
+      const query = lifeDB().assets.where("entryId").equals(entryId);
+      const [count, photos] = await Promise.all([
+        query.clone().count(),
+        query.clone().filter((asset) => asset.kind === "image").limit(mosaic || editorial ? 1 : 3).toArray(),
+      ]);
+      const previews = photos.length ? photos : await query.clone().limit(mosaic ? 1 : 3).toArray();
+      return { count, previews };
     } catch { return null; }
-  }, [entryId, mosaic]);
+  }, [entryId, mosaic, editorial]);
   if (!media?.count) return null;
+  const first = media.previews[0];
+  if (first?.kind === "image" && (editorial || mosaic)) {
+    return (
+      <div className="mt-3 space-y-1.5">
+        <div className={"relative overflow-hidden rounded-xl bg-muted/50 " + (mosaic ? "aspect-square" : "aspect-[16/10]")}>
+          <LocalPhotoTile asset={first} />
+        </div>
+        <p className="text-xs text-muted-foreground">{media.count} {media.count === 1 ? "arquivo" : "arquivos"}</p>
+      </div>
+    );
+  }
   return (
-    <div className={mosaic ? "mt-2 grid gap-1" : "mt-2 flex min-w-0 items-center gap-2"}>
+    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
       {media.previews.map((asset) => (
-        <div key={asset.id} className={mosaic ? "flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-muted/60" : "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/60"}>
-          {asset.kind === "image" ? <ImageThumbnail asset={asset} /> :
+        <div key={asset.id} className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/60">
+          {asset.kind === "image" ? <LocalPhotoTile asset={asset} /> :
             asset.kind === "audio" ? <Mic aria-hidden="true" className="size-5 text-muted-foreground" /> :
             asset.kind === "video" ? <Video aria-hidden="true" className="size-5 text-muted-foreground" /> :
             <FileText aria-hidden="true" className="size-5 text-muted-foreground" />}
@@ -48,9 +56,9 @@ function LoadedMediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolea
   );
 }
 
-function MediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
+function MediaStrip({ entryId, mosaic, editorial }: { entryId: string; mosaic: boolean; editorial: boolean }) {
   const { ref, near } = useNearViewport(true);
-  return <div ref={ref} className="min-h-px min-w-0">{near && <LoadedMediaStrip entryId={entryId} mosaic={mosaic} />}</div>;
+  return <div ref={ref} className="min-h-px min-w-0">{near && <LoadedMediaStrip entryId={entryId} mosaic={mosaic} editorial={editorial} />}</div>;
 }
 
 function MemoryRow({ entry, contexts, onSelect, mosaic, mixed }: {
@@ -65,7 +73,7 @@ function MemoryRow({ entry, contexts, onSelect, mosaic, mixed }: {
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">{entry.temporal.precision === "unknown" ? "Sem data" : memoryDate(entry.temporal)}{mixed ? entry.kind === "seed" ? " · Semente" : " · Evento" : ""}</p>
-          <h3 className={mosaic ? "mt-1 line-clamp-3 break-words font-medium leading-snug" : "mt-1 line-clamp-3 break-words text-base font-semibold leading-snug"}>{title}</h3>
+          <h3 className={mosaic ? "mt-1 line-clamp-3 break-words font-medium leading-snug" : entry.kind === "event" ? "mt-1 line-clamp-3 break-words font-serif text-xl leading-tight tracking-tight" : "mt-1 line-clamp-3 break-words text-base font-semibold leading-snug"}>{title}</h3>
         </div>
         <ChevronRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
       </div>
@@ -74,7 +82,7 @@ function MemoryRow({ entry, contexts, onSelect, mosaic, mixed }: {
         {labels.slice(0, 3).map((item) => <span key={item.id} className="max-w-full truncate rounded-full bg-muted px-2.5 py-1 text-xs">{item.name}</span>)}
         {labels.length > 3 && <span className="self-center text-xs text-muted-foreground">+{labels.length - 3}</span>}
       </div>}
-      <MediaStrip entryId={entry.id} mosaic={mosaic} />
+      <MediaStrip entryId={entry.id} mosaic={mosaic} editorial={entry.kind === "event" && !mixed} />
     </button>
   );
 }
@@ -89,6 +97,7 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
   scoped?: boolean;
   mixed?: boolean;
 }) {
+  const [organizing, setOrganizing] = useState<LifeEntry>();
   const scope = inbox ? "seeds" : mixed ? "search" : "events";
   const [query, setQuery] = useLifeViewState(scope + ":query", "");
   const [period, setPeriod] = useLifeViewState(scope + ":period", allPeriods);
@@ -141,7 +150,8 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
       {inbox && entries?.some((entry) => entry.temporal.precision !== "unknown") && <details className="rounded-xl border border-border/60 p-2"><summary className="min-h-10 cursor-pointer py-2 text-sm">Filtrar por período</summary><PeriodNavigator entries={entries} filter={period} onFilter={(value) => { setPeriod(value); setLimit(pageSize); }} granularity={granularity} onGranularity={setGranularity} mosaic={mosaic} onMosaic={setMosaic} /></details>}
       {!inbox && entries && entries.length > 0 && <PeriodNavigator entries={entries} filter={period} onFilter={(value) => { setPeriod(value); setLimit(pageSize); }} granularity={granularity}
         onGranularity={setGranularity} mosaic={mosaic} onMosaic={setMosaic} />}
-      {!entries && <p role="status" className="py-8 text-center text-sm text-muted-foreground">Abrindo suas lembranças…</p>}
+      {!entries && <LifeLoading label="Abrindo suas lembranças…" />}
+      {organizing && <SeedOrganizer key={organizing.id} entry={organizing} onClose={() => setOrganizing(undefined)} />}
       {entries && filtered.length === 0 && <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-7 text-center">
         <CalendarDays aria-hidden="true" className="size-8 text-muted-foreground" />
         <p className="font-serif text-xl">{activeFilter ? "Nenhuma lembrança encontrada" : scoped ? "Nenhuma lembrança vinculada" : inbox ? "Nenhuma semente por organizar" : "Sua história ainda está começando"}</p>
@@ -150,11 +160,12 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
       </div>}
       {groups.map(({ label: group, entries: records }) => (
         <section key={group} className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2"><h3 className="font-serif text-xl font-medium text-muted-foreground">{group}</h3>{!inbox && <span className="text-xs tabular-nums text-muted-foreground">{totals.get(group) ?? records.length}</span>}</div>
-          <div className={mosaic ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : inbox ? "space-y-2" : "space-y-2 border-l border-border/70 pl-3 sm:pl-5"}>
+          <div className="flex items-baseline justify-between gap-2"><h3 className="font-serif text-2xl tracking-tight">{group}</h3>{!inbox && <span className="text-xs tabular-nums text-muted-foreground">{totals.get(group) ?? records.length}</span>}</div>
+          <div className={mosaic ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : inbox ? "space-y-2" : "space-y-4 border-l border-border/70 pl-3 sm:pl-5"}>
             {records.map((entry) => <div key={entry.id} className="relative">
               {!mosaic && !inbox && <span aria-hidden="true" className="absolute -left-[17px] top-6 size-2 rounded-full bg-primary ring-4 ring-background sm:-left-[25px]" />}
               <MemoryRow entry={entry} contexts={contexts} onSelect={onSelect} mosaic={mosaic} mixed={mixed} />
+              {entry.kind === "seed" && <Button variant="ghost" className="mt-1 min-h-11 w-full justify-start text-sm text-primary" onClick={() => setOrganizing(entry)}><Pencil aria-hidden="true" className="size-4" /> Organizar</Button>}
             </div>)}
           </div>
         </section>

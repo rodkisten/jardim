@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft, Pencil, ChevronRight, Plus } from "lucide-react";
 import type { LifeContext } from "./context-domain";
@@ -10,6 +10,10 @@ import { contextMemories } from "./life-context-view";
 import { memoryDate } from "./life-timeline";
 import { EntryList } from "./EntryList";
 import { useLifeViewState } from "./life-view-state";
+import { MemoryAlbum } from "./MemoryAlbum";
+import { MemoryCover } from "./MemoryCover";
+import { chapterCoverEntries } from "./life-covers";
+import { LifeLoading } from "./LifeReadState";
 
 export function ContextDetail({ context, contexts, entries, onBack, backLabel = "Voltar", onContext, onMemory, onCapture }: {
   context: LifeContext;
@@ -21,8 +25,11 @@ export function ContextDetail({ context, contexts, entries, onBack, backLabel = 
   onCapture: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [inbox, setInbox] = useLifeViewState("context:inbox", false);
-  const memories = entries && contextMemories(context, contexts, entries);
+  const [view, setView] = useLifeViewState<"events" | "seeds" | "album">("context:view", "events");
+  const inbox = view === "seeds";
+  const memories = useMemo(() => entries && contextMemories(context, contexts, entries), [context, contexts, entries]);
+  const memoryIds = useMemo(() => memories?.map((entry) => entry.id) ?? [], [memories]);
+  const covers = useMemo(() => chapterCoverEntries(memories ?? []), [memories]);
   const related = contexts.filter((item) =>
     context.kind === "person" ? item.kind === "relationship" && item.personId === context.id :
       context.kind === "relationship" && item.id === context.personId && item.kind === "person",
@@ -36,6 +43,7 @@ export function ContextDetail({ context, contexts, entries, onBack, backLabel = 
         <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>
       </div>
       <header className="flex flex-col items-center gap-3 rounded-3xl border border-border/60 bg-card px-4 py-8 text-center">
+        {context.kind === "chapter" && <div className="w-full"><MemoryCover entryIds={covers.get(context.id) ?? []} placeholder /></div>}
         <ContextIdentity context={context} large />
         <p className="text-xs text-muted-foreground">{contextLabels[context.kind]}</p>
         <h1 className="max-w-full break-words font-serif text-4xl leading-tight tracking-tight">{context.name}</h1>
@@ -51,12 +59,17 @@ export function ContextDetail({ context, contexts, entries, onBack, backLabel = 
         </button>)}
       </section>}
       <Button className="min-h-12 w-full rounded-xl" onClick={onCapture}><Plus className="size-5" /> Nova lembrança neste contexto</Button>
-      <div className="grid grid-cols-2 gap-2" aria-label="Lembranças do contexto">
-        <Button className="min-h-11" variant={!inbox ? "default" : "outline"} aria-pressed={!inbox} onClick={() => setInbox(false)}>Eventos{events ? " · " + events.length : ""}</Button>
-        <Button className="min-h-11" variant={inbox ? "default" : "outline"} aria-pressed={inbox} onClick={() => setInbox(true)}>Sementes{seeds ? " · " + seeds.length : ""}</Button>
+      <div className="grid grid-cols-3 gap-1.5" aria-label="Lembranças do contexto">
+        <Button className="min-h-11 min-w-0 px-1 text-xs" variant={view === "events" ? "default" : "outline"} aria-pressed={view === "events"} onClick={() => setView("events")}>Eventos{events ? " · " + events.length : ""}</Button>
+        <Button className="min-h-11 min-w-0 px-1 text-xs" variant={inbox ? "default" : "outline"} aria-pressed={inbox} onClick={() => setView("seeds")}>Sementes{seeds ? " · " + seeds.length : ""}</Button>
+        <Button className="min-h-11 min-w-0 px-1 text-xs" variant={view === "album" ? "default" : "outline"} aria-pressed={view === "album"} onClick={() => setView("album")}>Acervo</Button>
       </div>
-      <EntryList key={context.id + String(inbox)} entries={inbox ? seeds : events} contexts={contexts}
-        inbox={inbox} title={inbox ? "Sementes vinculadas" : "Timeline"} scoped onSelect={onMemory} onCapture={onCapture} />
+      {view === "album" ? memories ? <MemoryAlbum entryIds={memoryIds} onMemory={(id) => {
+        const entry = memories.find((item) => item.id === id);
+        if (entry) onMemory(entry);
+      }} /> : <LifeLoading label="Abrindo lembranças vinculadas…" /> :
+        <EntryList key={context.id + String(inbox)} entries={inbox ? seeds : events} contexts={contexts}
+          inbox={inbox} title={inbox ? "Sementes vinculadas" : "Timeline"} scoped onSelect={onMemory} onCapture={onCapture} />}
     </article>
   );
 }
