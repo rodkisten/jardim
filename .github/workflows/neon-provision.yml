@@ -3,7 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Type jardim_insights to authorize reconciliation"
+        description: >-
+          Type jardim_insights:rotate to authorize rotation without the checkbox,
+          or jardim_insights to use the existing checkbox.
         required: true
         type: string
       rotate_password:
@@ -18,7 +20,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   provision:
-    if: github.ref == 'refs/heads/main' && inputs.confirm == 'jardim_insights'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (inputs.confirm == 'jardim_insights' ||
+      inputs.confirm == 'jardim_insights:rotate')
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10
@@ -31,7 +36,9 @@ jobs:
         env:
           NEON_ADMIN_DATABASE_URL: ${{ secrets.NEON_ADMIN_DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          JARDIM_ROTATE_PASSWORD: ${{ inputs.rotate_password }}
+          JARDIM_ROTATE_PASSWORD: >-
+            ${{ inputs.rotate_password ||
+            inputs.confirm == 'jardim_insights:rotate' }}
         run: bash tooling/neon-provision.sh
       - name: Validate runtime transaction
         env:
