@@ -1,75 +1,36 @@
-import { useLiveQuery } from "dexie-react-hooks";
+import { useMemo } from "react";
 import { Button } from "@rodkisten/girassol/react";
-import { musicDB } from "../../utils/music-insights-local";
 import type { LifeEntry } from "./store";
+import type { LifeContext } from "./context-domain";
 import { memoryDate, memoryTitle } from "./life-timeline";
-import { overlaps, temporalBounds } from "./life-intelligence";
+import { temporalBounds } from "./life-intelligence";
+import { memoryConnections } from "./life-retrospective";
+import { LifeSoundtrack } from "./LifeSoundtrack";
 
-async function soundtrack(entry: LifeEntry) {
-  const bounds = temporalBounds(entry.temporal);
-  if (!bounds) return [];
-  return musicDB.listening
-    .where("localDate")
-    .between(bounds.start, bounds.end, true, true)
-    .filter((row) => row.provider === "spotify" && row.source === "playback")
-    .reverse()
-    .limit(12)
-    .toArray();
-}
-
-export function MemoryIntelligence({
-  entry,
-  entries,
-  onOpen,
-}: {
+export function MemoryIntelligence({ entry, entries, contexts, onOpen }: {
   entry: LifeEntry;
   entries: LifeEntry[];
+  contexts: LifeContext[];
   onOpen: (id: string) => void;
 }) {
-  const music = useLiveQuery(
-    () => soundtrack(entry).catch(() => null),
-    [entry],
-  );
-  const nearby = entries
-    .filter((item) => item.id !== entry.id && overlaps(entry.temporal, item.temporal))
-    .slice(0, 5);
-  if (!temporalBounds(entry.temporal)) return null;
+  const bounds = temporalBounds(entry.temporal);
+  const nearby = useMemo(() => memoryConnections(entry, entries, new Set(contexts.map((context) => context.id))).slice(0, 5), [entry, entries, contexts]);
+  if (!bounds && !nearby.length) return null;
   return (
-    <section className="min-w-0 space-y-3 rounded-2xl border border-border p-4">
-      <h2 className="font-serif text-xl">Redescobertas</h2>
-      <p className="text-xs text-muted-foreground">
-        Sugestões por período registrado, não vínculos confirmados.
-      </p>
-      {nearby.map((item) => (
-        <Button
-          key={item.id}
-          variant="outline"
-          className="h-auto min-h-11 w-full justify-start whitespace-normal text-left"
-          onClick={() => onOpen(item.id)}
-        >
-          <span className="min-w-0 break-words">
-            {memoryTitle(item)} · {memoryDate(item.temporal)}
+    <section className="min-w-0 space-y-4">
+      <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4">
+        <h2 className="font-serif text-xl">Redescobertas</h2>
+        <p className="text-xs text-muted-foreground">Sugestões locais por contexto explicitamente vinculado ou sobreposição de períodos. Não confirmam que os acontecimentos estiveram juntos.</p>
+        {nearby.map((item) => <Button key={item.entry.id} variant="outline"
+          className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left" onClick={() => onOpen(item.entry.id)}>
+          <span className="min-w-0 space-y-1 break-words">
+            <span className="block">{memoryTitle(item.entry)}</span>
+            <span className="block text-xs font-normal text-muted-foreground">{memoryDate(item.entry.temporal)} · {item.shared && item.period ? "Contexto compartilhado e período sobreposto" : item.shared ? "Contexto compartilhado" : "Período sobreposto"}</span>
           </span>
-        </Button>
-      ))}
-      {!nearby.length && (
-        <p className="text-sm text-muted-foreground">
-          Nenhuma outra lembrança com período sobreposto.
-        </p>
-      )}
-      <h3 className="font-medium">Spotify no período</h3>
-      <p className="text-xs text-muted-foreground">
-        Histórico local, até 12 reproduções. Datas conforme a fonte.
-      </p>
-      {music === undefined && <p>Consultando histórico…</p>}
-      {music === null && <p>Histórico indisponível.</p>}
-      {music?.length === 0 && <p>Nenhuma reprodução registrada.</p>}
-      {music?.map((row) => (
-        <div key={row.id} className="min-w-0 border-t border-border/60 py-2">
-          <p className="break-words text-sm">{row.title} · {row.artist}</p>
-          <p className="text-xs text-muted-foreground">{row.localDate}</p>
-        </div>
-      ))}
+        </Button>)}
+        {!nearby.length && <p className="text-sm text-muted-foreground">Nenhuma outra lembrança relacionada pelos registros atuais.</p>}
+      </div>
+      {bounds && <LifeSoundtrack {...bounds} />}
     </section>
   );
 }

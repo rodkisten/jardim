@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ContextDate } from "./ContextDate";
 import { temporalSchema, type LifeTemporal } from "./temporal";
+import { localCalendarDate } from "./life-retrospective";
+import { memoryDate } from "./life-timeline";
 import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft, ImagePlus, Mic, PenLine } from "lucide-react";
 
@@ -37,7 +39,13 @@ export function SeedComposer({ busy, onSave, onClose, contextName }: {
           placeholder="Lembro de uma viagem, uma conversa, um dia especial…" />
         <p className="text-right text-xs tabular-nums text-muted-foreground">{original.length.toLocaleString("pt-BR")} / 20.000</p>
       </div>
-      <details className="rounded-xl border border-border/70 bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Quando aconteceu? (opcional)</summary><div className="mt-3"><ContextDate value={temporal} onChange={setTemporal} /></div></details>
+      <details className="rounded-xl border border-border/70 bg-card p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Quando aconteceu? · {memoryDate(temporal)}</summary>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => setTemporal({ precision: "day", value: localCalendarDate(), end: "", approximate: false })}>Hoje</Button>
+          <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => setTemporal({ precision: "unknown", value: "", end: "", approximate: false })}>Não lembro</Button>
+        </div>
+        <fieldset disabled={busy}><ContextDate value={temporal} onChange={setTemporal} /></fieldset>
+      </details>
       {!validDate && <p role="alert" className="text-sm text-muted-foreground">Revise a data ou escolha “Não lembro a data”.</p>}
       <Button type="submit" className="min-h-12 w-full rounded-xl" disabled={busy || !original.trim() || !validDate}>{busy ? "Guardando…" : "Guardar lembrança"}</Button>
       <button type="button" disabled={busy || !validDate} onClick={() => void onSave(original.trim() || "Lembrança multimídia", true, temporal)}

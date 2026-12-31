@@ -31,6 +31,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
   const distinct = Boolean(narrative && narrative !== entry.original.trim());
   const reduced = useReducedMotion();
   const coverIds = useMemo(() => [entry.id], [entry.id]);
+  const album = <MemoryAlbum key={entry.id} entryId={entry.id} autoOpenCapture={autoOpenCapture} />;
   return (
     <motion.article initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}
       transition={{ duration: reduced ? 0 : 0.2 }} className="min-w-0 space-y-5">
@@ -43,7 +44,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
         <h1 className="break-words font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{entry.title || (entry.kind === "seed" ? "Semente" : "Lembrança")}</h1>
         <ContextLabels ids={entry.contextIds ?? []} onSelect={onContext} />
       </header>
-      {!autoOpenCapture && <MemoryCover entryIds={coverIds} />}
+      {autoOpenCapture ? album : <MemoryCover entryIds={coverIds} />}
       {distinct ? <section className="space-y-5">
         {/* Private reading is deliberately inert: no remote images, clickable links, HTML or enriched previews. */}
         <div className="prose prose-invert max-w-none break-words font-serif text-lg leading-relaxed text-foreground prose-headings:text-foreground prose-strong:text-foreground">
@@ -57,9 +58,9 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
           <p className="mt-3 whitespace-pre-wrap break-words font-serif text-lg leading-relaxed">{entry.original}</p>
         </details>
       </section> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{entry.original}</p>}
-      <MemoryAlbum key={entry.id} entryId={entry.id} autoOpenCapture={autoOpenCapture} />
+      {!autoOpenCapture && album}
       <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} />
-      <MemoryIntelligence entry={entry} entries={entries} onOpen={onMemory} />
+      <MemoryIntelligence entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} />
       <p role="status" className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>
     </motion.article>
   );

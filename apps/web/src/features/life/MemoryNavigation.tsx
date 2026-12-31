@@ -1,14 +1,15 @@
 import { useId } from "react";
-import { BookOpen, CalendarDays, Image as ImageIcon, UsersRound } from "lucide-react";
+import { BookOpen, CalendarDays, History, Image as ImageIcon, UsersRound } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { liquidGlassSurface } from "../../app/liquid-glass";
 
-export type MemoryView = "timeline" | "inbox" | "context" | "album";
+export type MemoryView = "timeline" | "inbox" | "context" | "album" | "epochs";
 const tabs = [
   { id: "timeline", label: "Timeline", icon: CalendarDays },
   { id: "inbox", label: "Sementes", icon: BookOpen },
   { id: "context", label: "Contextos", icon: UsersRound },
   { id: "album", label: "Acervo", icon: ImageIcon },
+  { id: "epochs", label: "Épocas", icon: History },
 ] as const;
 
 export function MemoryNavigation({ view, onChange, pending }: {
@@ -20,13 +21,13 @@ export function MemoryNavigation({ view, onChange, pending }: {
   const groupId = useId();
   return (
     <LayoutGroup id={groupId}>
-      <nav aria-label="Minha história" className={liquidGlassSurface + " grid grid-cols-4 gap-1 p-1.5"}>
+      <nav aria-label="Minha história" className={liquidGlassSurface + " grid grid-cols-5 gap-0.5 p-1 sm:gap-1 sm:p-1.5"}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <motion.button key={id} type="button" aria-pressed={view === id}
             aria-label={id === "inbox" && pending ? label + ", " + pending + " lembranças por organizar" : label}
             onClick={() => onChange(id)}
             whileTap={reduced ? undefined : { scale: 0.96 }}
-            className="relative isolate flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-full px-0.5 text-[11px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-primary sm:text-xs">
+            className="relative isolate flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-full px-0.5 text-[10px] sm:text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-primary">
             {view === id && (
               <motion.span aria-hidden="true" layoutId="life-navigation-selection"
                 initial={false}

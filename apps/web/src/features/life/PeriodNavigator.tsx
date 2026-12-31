@@ -1,7 +1,7 @@
 import { Button } from "@rodkisten/girassol/react";
-import { CalendarDays, Grid2X2, List } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Grid2X2, List } from "lucide-react";
 import type { LifeEntry } from "./store";
-import { allPeriods, entryPeriod, monthLabel, periodOptions, type PeriodFilter, type PeriodGranularity } from "./life-periods";
+import { adjacentPeriods, allPeriods, entryPeriod, monthLabel, periodOptions, type PeriodFilter, type PeriodGranularity } from "./life-periods";
 
 export function PeriodNavigator({ entries, filter, onFilter, granularity, onGranularity, mosaic, onMosaic }: {
   entries: LifeEntry[];
@@ -13,6 +13,7 @@ export function PeriodNavigator({ entries, filter, onFilter, granularity, onGran
   onMosaic: (value: boolean) => void;
 }) {
   const options = periodOptions(entries, filter);
+  const adjacent = adjacentPeriods(entries, filter);
   const dated = entries.filter((entry) => entryPeriod(entry).year).length;
   return (
     <section className="space-y-3 rounded-2xl border border-border/60 bg-card/60 p-3">
@@ -39,6 +40,11 @@ export function PeriodNavigator({ entries, filter, onFilter, granularity, onGran
           <option value="all">Mês</option>{options.months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}<option value="">Sem mês</option>
         </select>
       </div>
+      {filter.year !== "all" && filter.year && <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        <Button type="button" variant="outline" size="icon" className="size-11" aria-label="Período registrado anterior" disabled={!adjacent.older} onClick={() => { if (adjacent.older) onFilter(adjacent.older); }}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
+        <p aria-live="polite" className="text-center text-sm font-medium capitalize">{filter.month && filter.month !== "all" ? monthLabel(filter.month) + " de " : ""}{filter.year}{filter.month === "" ? " · sem mês" : ""}</p>
+        <Button type="button" variant="outline" size="icon" className="size-11" aria-label="Período registrado seguinte" disabled={!adjacent.newer} onClick={() => { if (adjacent.newer) onFilter(adjacent.newer); }}><ChevronRight aria-hidden="true" className="size-4" /></Button>
+      </div>}
       <p className="text-xs tabular-nums text-muted-foreground">{dated} com data · {entries.length - dated} sem data</p>
     </section>
   );

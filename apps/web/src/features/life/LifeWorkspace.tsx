@@ -19,6 +19,7 @@ import { StorageDiagnostic } from "./StorageDiagnostic";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeViewState } from "./life-view-state";
 import { LifeReadError } from "./LifeReadState";
+import { LifeRetrospective } from "./LifeRetrospective";
 import { liquidGlassSurface } from "../../app/liquid-glass";
 
 type Screen = { kind: "home" } | { kind: "capture"; contextId?: string } | { kind: "detail"; id: string; autoOpenCapture?: boolean } | { kind: "context"; id: string } |
@@ -39,6 +40,7 @@ export function LifeWorkspace() {
   const screen = screens[screens.length - 1]!;
   const root = useRef<HTMLElement>(null);
   const navigated = useRef(false);
+  const lastScreen = useRef(screen);
   const cache = useRef(new Map<string, unknown>());
   const positions = useRef(new WeakMap<Screen, { y: number; view: MemoryView }>());
 
@@ -61,6 +63,9 @@ export function LifeWorkspace() {
     }
     const node = root.current;
     if (!node) return;
+    const changedScreen = lastScreen.current !== screen;
+    lastScreen.current = screen;
+    if (changedScreen && screen.kind !== "edit") node.focus({ preventScroll: true });
     const position = positions.current.get(screen);
     if (!position || (savedView && position.view !== savedView)) {
       node.scrollIntoView({ block: "start", behavior: "auto" });
@@ -105,7 +110,7 @@ export function LifeWorkspace() {
   const backLabel = parent?.kind === "context" ? "Contexto" :
     parent?.kind === "search" ? "Busca" :
     parent?.kind === "detail" ? "Lembrança" :
-    parent?.kind === "home" ? ({ timeline: "Timeline", inbox: "Sementes", context: "Contextos", album: "Acervo" })[view] : "Voltar";
+    parent?.kind === "home" ? ({ timeline: "Timeline", inbox: "Sementes", context: "Contextos", album: "Acervo", epochs: "Épocas" })[view] : "Voltar";
   function navigationBlocked() {
     if (screen.kind !== "detail" || !hasUpdateBlockers()) return false;
     setMessage("Finalize a gravação ou captura antes de sair.");
@@ -149,7 +154,7 @@ export function LifeWorkspace() {
   const seeds = useMemo(() => entries?.filter((entry) => entry.kind === "seed"), [entries]);
   return (
     <LifeViewState.Provider value={viewScope}>
-    <section ref={root} className="mx-auto min-w-0 max-w-2xl scroll-mt-4 space-y-4 pb-4 pt-2" data-ph-no-capture>
+    <section ref={root} tabIndex={-1} aria-label="Minha história" className="outline-none mx-auto min-w-0 max-w-2xl scroll-mt-4 space-y-4 pb-4 pt-2" data-ph-no-capture>
       {records?.ok === false && <LifeReadError label="O armazenamento local não pôde ser lido." onRetry={() => setReadAttempt((value) => value + 1)} />}
       {message && <p role="status" className="rounded-xl border border-border/70 bg-card p-3 text-sm">{message}</p>}
       {screen.kind === "home" && <>
@@ -173,6 +178,7 @@ export function LifeWorkspace() {
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 }} className="min-w-0">
+          {records?.ok !== false && view === "epochs" && <LifeRetrospective entries={entries} onOpen={openMemory} onCapture={capture} />}
           {records?.ok !== false && view === "album" && <MemoryAlbum onMemory={openMemory} />}
           {records?.ok !== false && view === "context" && <ContextLibrary contexts={contexts} entries={entries} onSelect={(item) => openContext(item.id)} />}
           {records?.ok !== false && (view === "timeline" || view === "inbox") && <EntryList entries={view === "timeline" ? events : seeds} contexts={contexts ?? []}

@@ -47,3 +47,23 @@ export function periodGroups(entries: LifeEntry[], granularity: PeriodGranularit
   }
   return [...groups.values()];
 }
+
+export function adjacentPeriods(entries: LifeEntry[], filter: PeriodFilter) {
+  const periods = entries.map(entryPeriod).filter((item) =>
+    item.year && (filter.decade === "all" || item.decade === filter.decade),
+  );
+  const byMonth = filter.year !== "all" && Boolean(filter.year) && /^\d{2}$/.test(filter.month);
+  const keys = [...new Set(periods.flatMap((item) =>
+    byMonth ? item.month ? [item.year + "-" + item.month] : [] : [item.year],
+  ))].sort();
+  const current = byMonth ? filter.year + "-" + filter.month : filter.year;
+  const before = keys.filter((key) => key < current).pop();
+  const after = keys.find((key) => key > current);
+  const toFilter = (key: string | undefined): PeriodFilter | undefined => key ? {
+    decade: filter.decade,
+    year: key.slice(0, 4),
+    month: byMonth ? key.slice(5) : "all",
+  } : undefined;
+  if (filter.year === "all" || !filter.year) return { older: undefined, newer: undefined };
+  return { older: toFilter(before), newer: toFilter(after) };
+}
