@@ -7,13 +7,19 @@ import { fingerprint, type Evidence } from "./foundation";
 
 type Fragment = Pick<Evidence, "source" | "path" | "offset" | "text">;
 const blockTypes = new Set([
-  "paragraph", "heading", "codeBlock", "listItem", "taskItem",
-  "blockquote", "tableCell", "tableHeader",
+  "paragraph",
+  "heading",
+  "codeBlock",
+  "listItem",
+  "taskItem",
+  "blockquote",
+  "tableCell",
+  "tableHeader",
 ]);
 
 function nodeRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : undefined;
 }
 
@@ -71,11 +77,13 @@ function isInline(value: unknown) {
 }
 
 function inlineText(children: unknown[]) {
-  return children.map((value) => {
-    const node = nodeRecord(value);
-    if (node?.type === "hardBreak") return "\n";
-    return typeof node?.text === "string" ? node.text : "";
-  }).join("");
+  return children
+    .map((value) => {
+      const node = nodeRecord(value);
+      if (node?.type === "hardBreak") return "\n";
+      return typeof node?.text === "string" ? node.text : "";
+    })
+    .join("");
 }
 
 export function projectEntry(

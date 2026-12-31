@@ -1,18 +1,33 @@
 import type { LifeEntry } from "@rodkisten/jardim-contracts/life";
-import { OfflineSearchClient, openSearchTransport } from "../apps/web/src/features/life/intelligence/worker-client";
+import {
+  OfflineSearchClient,
+  openSearchTransport,
+} from "../apps/web/src/features/life/intelligence/worker-client";
 
 export async function run() {
-  const open = () => new OfflineSearchClient(
-    openSearchTransport(new Worker("/search-worker.js", { type: "module" })),
-  );
+  const open = () =>
+    new OfflineSearchClient(
+      openSearchTransport(new Worker("/search-worker.js", { type: "module" })),
+    );
   const first = open();
   const second = open();
-  const entries: LifeEntry[] = [{
-    id: "00000000-0000-4000-8000-000000000001",
-    kind: "event", title: "São Paulo", original: "Viagem", narrative: "",
-    temporal: { precision: "unknown", value: "", end: "", approximate: false },
-    createdAt: 0, updatedAt: 0,
-  }];
+  const entries: LifeEntry[] = [
+    {
+      id: "00000000-0000-4000-8000-000000000001",
+      kind: "event",
+      title: "São Paulo",
+      original: "Viagem",
+      narrative: "",
+      temporal: {
+        precision: "unknown",
+        value: "",
+        end: "",
+        approximate: false,
+      },
+      createdAt: 0,
+      updatedAt: 0,
+    },
+  ];
   const query = { text: "sao paulo", limit: 10 };
   try {
     const initial = await first.search(entries, [], query);

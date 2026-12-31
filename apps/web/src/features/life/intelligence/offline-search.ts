@@ -25,8 +25,12 @@ function terms(value: string) {
 function indexDocument(item: Projection): IndexedMemory {
   const fields = { id: item.id, title: "", body: "", context: "", date: "" };
   for (const part of item.parts) {
-    const field = part.source === "title" || part.source === "context" ||
-      part.source === "date" ? part.source : "body";
+    const field =
+      part.source === "title" ||
+      part.source === "context" ||
+      part.source === "date"
+        ? part.source
+        : "body";
     fields[field] += " " + part.text;
   }
   return fields;
@@ -46,13 +50,21 @@ export function reciprocalRankFusion(
 }
 
 function temporalRank(items: Projection[], anchor?: Projection) {
-  const dated = items.filter((item) => item.bounds &&
-    (!anchor || (anchor.bounds &&
-      item.bounds.start <= anchor.bounds.end &&
-      anchor.bounds.start <= item.bounds.end)));
-  return dated.sort((a, b) =>
-    (b.bounds?.end ?? "").localeCompare(a.bounds?.end ?? "") ||
-    a.id.localeCompare(b.id)).map((item) => item.id);
+  const dated = items.filter(
+    (item) =>
+      item.bounds &&
+      (!anchor ||
+        (anchor.bounds &&
+          item.bounds.start <= anchor.bounds.end &&
+          anchor.bounds.start <= item.bounds.end)),
+  );
+  return dated
+    .sort(
+      (a, b) =>
+        (b.bounds?.end ?? "").localeCompare(a.bounds?.end ?? "") ||
+        a.id.localeCompare(b.id),
+    )
+    .map((item) => item.id);
 }
 
 function matchesTerm(word: string, query: string) {
@@ -60,18 +72,23 @@ function matchesTerm(word: string, query: string) {
 }
 
 function collectEvidence(item: Projection, queryTerms: string[]): Evidence[] {
-  return item.parts.flatMap((part) => {
-    const words = terms(part.text);
-    const coverage = queryTerms.filter((query) =>
-      words.some((word) => matchesTerm(word, query))).length;
-    return coverage ? [{ part, coverage }] : [];
-  }).sort((a, b) => b.coverage - a.coverage)
+  return item.parts
+    .flatMap((part) => {
+      const words = terms(part.text);
+      const coverage = queryTerms.filter((query) =>
+        words.some((word) => matchesTerm(word, query)),
+      ).length;
+      return coverage ? [{ part, coverage }] : [];
+    })
+    .sort((a, b) => b.coverage - a.coverage)
     .slice(0, 5)
-    .map(({ part }) => evidenceSchema.parse({
-      ...part,
-      entryId: item.id,
-      fingerprint: item.fingerprint,
-    }));
+    .map(({ part }) =>
+      evidenceSchema.parse({
+        ...part,
+        entryId: item.id,
+        fingerprint: item.fingerprint,
+      }),
+    );
 }
 
 export class OfflineLifeSearch {
@@ -87,7 +104,10 @@ export class OfflineLifeSearch {
   });
 
   // The caller supplies the current active snapshot, never history or outbox.
-  reconcile(entries: readonly SearchEntry[], contexts: readonly SearchContext[]) {
+  reconcile(
+    entries: readonly SearchEntry[],
+    contexts: readonly SearchContext[],
+  ) {
     const active = new Set(entries.map((entry) => entry.id));
     const names = new Map(contexts.map((context) => [context.id, context]));
     for (const id of this.projections.keys()) {
@@ -95,7 +115,8 @@ export class OfflineLifeSearch {
     }
     for (const entry of entries) {
       const next = projectEntry(entry, names);
-      if (this.projections.get(entry.id)?.signature === next.signature) continue;
+      if (this.projections.get(entry.id)?.signature === next.signature)
+        continue;
       this.remove(entry.id);
       this.index.add(indexDocument(next));
       this.projections.set(entry.id, next);
@@ -120,22 +141,30 @@ export class OfflineLifeSearch {
     const { text, limit, anchorId } = parsed.data;
     const queryTerms = terms(text);
     if (!queryTerms.length) return [];
-    const lexical = this.index.search(queryTerms.join(" "))
+    const lexical = this.index
+      .search(queryTerms.join(" "))
       .filter((hit) => hit.id !== anchorId)
-      .sort((a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id)))
+      .sort(
+        (a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id)),
+      )
       .map((hit) => String(hit.id));
     const candidates = lexical.flatMap((id) => {
       const item = this.projections.get(id);
       return item ? [item] : [];
     });
     const anchor = anchorId ? this.projections.get(anchorId) : undefined;
-    const temporal = anchorId && !anchor ? [] : temporalRank(candidates, anchor);
+    const temporal =
+      anchorId && !anchor ? [] : temporalRank(candidates, anchor);
     return reciprocalRankFusion([
       { ids: lexical, weight: 1 },
       { ids: temporal, weight: 0.2 },
-    ]).slice(0, limit).flatMap(([entryId, score]) => {
-      const item = this.projections.get(entryId);
-      return item ? [{ entryId, score, evidence: collectEvidence(item, queryTerms) }] : [];
-    });
+    ])
+      .slice(0, limit)
+      .flatMap(([entryId, score]) => {
+        const item = this.projections.get(entryId);
+        return item
+          ? [{ entryId, score, evidence: collectEvidence(item, queryTerms) }]
+          : [];
+      });
   }
 }

@@ -4,7 +4,11 @@ import { OfflineLifeSearch } from "../apps/web/src/features/life/intelligence/of
 
 const examples = [
   { title: "Férias em São Paulo", query: "ferias sao paulo", lang: "pt" },
-  { title: "Mountain trail in Scotland", query: "mountain scotland", lang: "en" },
+  {
+    title: "Mountain trail in Scotland",
+    query: "mountain scotland",
+    lang: "en",
+  },
   { title: "Viaje a Córdoba", query: "viaje cordoba", lang: "es" },
   { title: "Café à Paris", query: "cafe paris", lang: "fr" },
   { title: "Viagem hiking na serra", query: "viagem hiking", lang: "mixed" },
@@ -52,18 +56,35 @@ describe("LIFE synthetic retrieval benchmark", () => {
         return rank;
       });
       const recall = ranks.filter(Boolean).length / ranks.length;
-      const mrr = ranks.reduce((sum, rank) => sum + (rank ? 1 / rank : 0), 0) / ranks.length;
-      const ndcg = ranks.reduce((sum, rank) => sum + (rank ? 1 / Math.log2(rank + 1) : 0), 0) / ranks.length;
+      const mrr =
+        ranks.reduce((sum, rank) => sum + (rank ? 1 / rank : 0), 0) /
+        ranks.length;
+      const ndcg =
+        ranks.reduce(
+          (sum, rank) => sum + (rank ? 1 / Math.log2(rank + 1) : 0),
+          0,
+        ) / ranks.length;
       const updateStart = performance.now();
       engine.reconcile(entries.slice(1), []);
       const updateMs = performance.now() - updateStart;
       expect(engine.search({ text: examples[0]!.query })).toEqual([]);
-      console.info("LIFE_INTEL_BENCH " + JSON.stringify({
-        size, queries: samples.length, languages: examples.map((item) => item.lang),
-        recallAt10: recall, mrr, ndcgAt10: ndcg, indexMs, updateMs, heapDeltaBytes,
-        p50Ms: quantile(samples, 0.5), p95Ms: quantile(samples, 0.95),
-        p99Ms: quantile(samples, 0.99),
-      }));
+      console.info(
+        "LIFE_INTEL_BENCH " +
+          JSON.stringify({
+            size,
+            queries: samples.length,
+            languages: examples.map((item) => item.lang),
+            recallAt10: recall,
+            mrr,
+            ndcgAt10: ndcg,
+            indexMs,
+            updateMs,
+            heapDeltaBytes,
+            p50Ms: quantile(samples, 0.5),
+            p95Ms: quantile(samples, 0.95),
+            p99Ms: quantile(samples, 0.99),
+          }),
+      );
       expect(recall).toBe(1);
       engine.clear();
     });

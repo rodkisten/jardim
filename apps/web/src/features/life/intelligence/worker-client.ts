@@ -51,17 +51,19 @@ export function openSearchTransport(
           abort.signal.removeEventListener("abort", fail);
         };
         abort.signal.addEventListener("abort", fail, { once: true });
-        Promise.resolve().then(() => remote.search(request)).then(
-          (response) => {
-            cleanup();
-            resolve(response);
-          },
-          () => {
-            cleanup();
-            close();
-            reject(new Error("LIFE worker request failed"));
-          },
-        );
+        Promise.resolve()
+          .then(() => remote.search(request))
+          .then(
+            (response) => {
+              cleanup();
+              resolve(response);
+            },
+            () => {
+              cleanup();
+              close();
+              reject(new Error("LIFE worker request failed"));
+            },
+          );
       });
     },
     close() {
@@ -87,7 +89,8 @@ export class OfflineSearchClient {
   ) {
     if (this.closed) return undefined;
     const sequence = ++this.sequence;
-    const changed = this.snapshot?.entries !== entries ||
+    const changed =
+      this.snapshot?.entries !== entries ||
       this.snapshot?.contexts !== contexts;
     const snapshot = changed ? searchSnapshot(entries, contexts) : undefined;
     if (changed) {
@@ -96,9 +99,14 @@ export class OfflineSearchClient {
     }
     const revision = this.revision;
     try {
-      const response = await this.transport.search({ revision, snapshot, query });
+      const response = await this.transport.search({
+        revision,
+        snapshot,
+        query,
+      });
       if (this.closed || sequence !== this.sequence) return undefined;
-      if (response.revision !== revision) throw new Error("LIFE stale snapshot");
+      if (response.revision !== revision)
+        throw new Error("LIFE stale snapshot");
       return response.hits;
     } catch {
       if (this.closed || sequence !== this.sequence) return undefined;

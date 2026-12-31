@@ -23,13 +23,18 @@ export function useOfflineSearch(
   const [result, setResult] = useState<Result | undefined>();
 
   useEffect(() => {
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+    };
     if (!entries || !query.trim()) {
       client.current?.close();
       client.current = null;
-      setResult(undefined);
-      return;
+      queueMicrotask(() => {
+        if (!cancelled) setResult(undefined);
+      });
+      return cancel;
     }
-    let cancelled = false;
     const run = async () => {
       try {
         const current = (client.current ??= new OfflineSearchClient(
@@ -47,25 +52,34 @@ export function useOfflineSearch(
         if (cancelled) return;
         client.current?.close();
         client.current = null;
-        setResult({ entries, contexts, query, anchorId, hits: [], failed: true });
+        setResult({
+          entries,
+          contexts,
+          query,
+          anchorId,
+          hits: [],
+          failed: true,
+        });
       }
     };
     void run();
-    return () => {
-      cancelled = true;
-    };
+    return cancel;
   }, [entries, contexts, query, anchorId]);
 
-  useEffect(() => () => {
-    client.current?.close();
-    client.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      client.current?.close();
+      client.current = null;
+    },
+    [],
+  );
 
   if (
     result?.entries !== entries ||
     result?.contexts !== contexts ||
     result?.query !== query ||
     result?.anchorId !== anchorId
-  ) return undefined;
+  )
+    return undefined;
   return result;
 }

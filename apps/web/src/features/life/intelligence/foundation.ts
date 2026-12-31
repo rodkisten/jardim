@@ -1,32 +1,46 @@
 import { z } from "zod";
 
-export const evidenceSchema = z.object({
-  entryId: z.uuid(),
-  fingerprint: z.string().regex(/^v1:[0-9a-f]{16}$/),
-  source: z.enum([
-    "title", "original", "narrative", "document", "context", "date",
-  ]),
-  path: z.string().max(200),
-  offset: z.number().int().nonnegative(),
-  text: z.string().min(1).max(800),
-}).strict();
+export const evidenceSchema = z
+  .object({
+    entryId: z.uuid(),
+    fingerprint: z.string().regex(/^v1:[0-9a-f]{16}$/),
+    source: z.enum([
+      "title",
+      "original",
+      "narrative",
+      "document",
+      "context",
+      "date",
+    ]),
+    path: z.string().max(200),
+    offset: z.number().int().nonnegative(),
+    text: z.string().min(1).max(800),
+  })
+  .strict();
 
 export type Evidence = z.infer<typeof evidenceSchema>;
 
-export const searchQuerySchema = z.object({
-  text: z.string().trim().max(300),
-  limit: z.number().int().positive().max(10000).default(100),
-  anchorId: z.uuid().optional(),
-}).strict();
+export const searchQuerySchema = z
+  .object({
+    text: z.string().trim().max(300),
+    limit: z.number().int().positive().max(10000).default(100),
+    anchorId: z.uuid().optional(),
+  })
+  .strict();
 
-export const embeddingSchema = z.object({
-  provider: z.literal("fake"),
-  values: z.array(z.number().finite()).length(8),
-}).strict();
+export const embeddingSchema = z
+  .object({
+    provider: z.literal("fake"),
+    values: z.array(z.number().finite()).length(8),
+  })
+  .strict();
 
 export interface EmbeddingProvider {
   readonly id: string;
-  embed(text: string, signal?: AbortSignal): Promise<{
+  embed(
+    text: string,
+    signal?: AbortSignal,
+  ): Promise<{
     provider: string;
     values: number[];
   }>;
@@ -74,7 +88,10 @@ export function fingerprint(value: string): string {
     left = Math.imul(left ^ code, 16777619);
     right = Math.imul(right, 33) ^ code;
   }
-  return "v1:" + [left, right]
-    .map((part) => (part >>> 0).toString(16).padStart(8, "0"))
-    .join("");
+  return (
+    "v1:" +
+    [left, right]
+      .map((part) => (part >>> 0).toString(16).padStart(8, "0"))
+      .join("")
+  );
 }

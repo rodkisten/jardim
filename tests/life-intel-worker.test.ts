@@ -1,21 +1,36 @@
 import { describe, expect, it } from "vitest";
 import type { LifeEntry } from "@rodkisten/jardim-contracts/life";
-import { OfflineSearchClient, type SearchTransport } from "../apps/web/src/features/life/intelligence/worker-client";
-import { createWorkerEngine, type WorkerResponse } from "../apps/web/src/features/life/intelligence/worker-engine";
+import {
+  OfflineSearchClient,
+  type SearchTransport,
+} from "../apps/web/src/features/life/intelligence/worker-client";
+import {
+  createWorkerEngine,
+  type WorkerResponse,
+} from "../apps/web/src/features/life/intelligence/worker-engine";
 import { searchSnapshot } from "../apps/web/src/features/life/intelligence/search-snapshot";
 
 const id = "00000000-0000-4000-8000-000000000001";
-const entries: LifeEntry[] = [{
-  id, kind: "event", title: "Viagem", original: "São Paulo", narrative: "",
-  temporal: { precision: "unknown", value: "", end: "", approximate: false },
-  createdAt: 0, updatedAt: 0,
-}];
+const entries: LifeEntry[] = [
+  {
+    id,
+    kind: "event",
+    title: "Viagem",
+    original: "São Paulo",
+    narrative: "",
+    temporal: { precision: "unknown", value: "", end: "", approximate: false },
+    createdAt: 0,
+    updatedAt: 0,
+  },
+];
 const contexts: [] = [];
 const query = { text: "sao", limit: 10 };
 
 function deferred() {
   let resolve!: (value: WorkerResponse) => void;
-  const promise = new Promise<WorkerResponse>((done) => { resolve = done; });
+  const promise = new Promise<WorkerResponse>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -26,8 +41,9 @@ describe("LIFE worker isolation", () => {
     const snapshot = searchSnapshot(entries, []);
     expect(a.search({ revision: 1, snapshot, query }).hits).toHaveLength(1);
     expect(() => b.search({ revision: 1, query })).toThrow();
-    expect(a.search({ revision: 2, snapshot: searchSnapshot([], []), query }).hits)
-      .toEqual([]);
+    expect(
+      a.search({ revision: 2, snapshot: searchSnapshot([], []), query }).hits,
+    ).toEqual([]);
     expect(() => a.search({ revision: 1, snapshot, query })).toThrow();
   });
 
@@ -58,7 +74,9 @@ describe("LIFE worker isolation", () => {
     let closed = false;
     const client = new OfflineSearchClient({
       search: () => pending.promise,
-      close: () => { closed = true; },
+      close: () => {
+        closed = true;
+      },
     });
     const result = client.search(entries, [], query);
     client.close();
@@ -72,7 +90,9 @@ describe("LIFE worker isolation", () => {
     let closed = false;
     const client = new OfflineSearchClient({
       search: async () => ({ revision: 99, hits: [] }),
-      close: () => { closed = true; },
+      close: () => {
+        closed = true;
+      },
     });
     await expect(client.search(entries, [], query)).rejects.toThrow();
     expect(closed).toBe(true);

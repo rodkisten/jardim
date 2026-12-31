@@ -28,14 +28,25 @@ try {
   const origin = "http://127.0.0.1:" + server.address().port;
   const external = [];
   await page.route("**/*", (route) => {
-    if (route.request().url().startsWith(origin + "/")) return route.continue();
+    if (
+      route
+        .request()
+        .url()
+        .startsWith(origin + "/")
+    )
+      return route.continue();
     external.push(route.request().url());
     return route.abort();
   });
   await page.goto(origin);
   const result = await page.evaluate(() => window.LifeIntel.run());
   assert.deepEqual(result, {
-    initial: 1, isolated: 0, stale: true, removed: 0, restored: 1, closed: true,
+    initial: 1,
+    isolated: 0,
+    stale: true,
+    removed: 0,
+    restored: 1,
+    closed: true,
   });
   assert.equal(external.length, 0);
   console.log("LIFE_INTEL_WEBKIT PASS " + JSON.stringify(result));

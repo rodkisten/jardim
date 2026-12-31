@@ -2,8 +2,14 @@ import type { LifeContext, LifeEntry } from "@rodkisten/jardim-contracts/life";
 
 export type SearchEntry = Pick<
   LifeEntry,
-  "id" | "kind" | "title" | "original" | "narrative" | "document" |
-  "temporal" | "contextIds"
+  | "id"
+  | "kind"
+  | "title"
+  | "original"
+  | "narrative"
+  | "document"
+  | "temporal"
+  | "contextIds"
 >;
 export type SearchContext = Pick<LifeContext, "id" | "name">;
 
