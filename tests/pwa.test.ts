@@ -16,7 +16,27 @@ test("built PWA contains a standalone manifest and precaches lazy chunks", () =>
     name.endsWith(".js"),
   );
   expect(chunks.length).toBeGreaterThan(1);
-  for (const chunk of chunks) expect(worker).toContain(`assets/${chunk}`);
+  const lazySymbols = chunks.filter((name) =>
+    /^github-symbol\.worker-.*\.js$/.test(name),
+  );
+  expect(lazySymbols.length).toBeGreaterThan(0);
+
+  for (const chunk of chunks) {
+    if (lazySymbols.includes(chunk)) {
+      expect(worker).not.toContain(`assets/${chunk}`);
+    } else {
+      expect(worker).toContain(`assets/${chunk}`);
+    }
+  }
+
+  const parsers = readdirSync("dist/web/assets").filter((name) =>
+    /^parser\.wasm32-wasip1-.*\.wasm$/.test(name),
+  );
+  expect(parsers.length).toBeGreaterThan(0);
+
+  for (const parser of parsers) {
+    expect(worker).not.toContain(`assets/${parser}`);
+  }
   expect(worker).not.toContain("self.__WB_MANIFEST");
 });
 test("navigation respects online login and falls back only when network fails", async () => {

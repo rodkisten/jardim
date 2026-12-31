@@ -102,9 +102,35 @@ function resolveKind(node: AstNode): SymbolKind | undefined {
   return kinds.get(node.type);
 }
 
+function readModuleName(node: AstNode): string | undefined {
+  if (isNode(node.source) && typeof node.source.value === "string") {
+    return node.source.value;
+  }
+
+  return readName(node.exported) ?? readName(node.local);
+}
+
+function readModuleKind(node: AstNode): SymbolKind | undefined {
+  if (node.type === "ImportDeclaration") return "import";
+
+  if (
+    node.type === "ExportAllDeclaration" ||
+    node.type === "ExportSpecifier" ||
+    node.type === "ExportDefaultDeclaration" ||
+    (node.type === "ExportNamedDeclaration" && isNode(node.source))
+  ) {
+    return "export";
+  }
+
+  return undefined;
+}
+
 function readSymbol(node: AstNode, offsets: number[]): CodeSymbol | undefined {
-  const kind = resolveKind(node);
-  const name = readName(node.id ?? node.key);
+  const kind = readModuleKind(node) ?? resolveKind(node);
+  const name =
+    readName(node.id ?? node.key) ??
+    readModuleName(node) ??
+    (node.type === "ExportDefaultDeclaration" ? "default" : undefined);
 
   if (
     !kind ||
