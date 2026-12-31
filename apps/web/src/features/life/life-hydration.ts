@@ -153,8 +153,9 @@ export async function hydrateLife(allowed: () => boolean = () => true) {
       .equals(collection)
       .toArray();
     for (const row of rows) {
+      if (!allowed()) return incomplete + 1;
       try {
-        if (row.deleted && (await hydrateRow(row, collection)) === false)
+        if (row.deleted && (await hydrateRow(row, collection, allowed)) === false)
           incomplete++;
       } catch {
         incomplete++;

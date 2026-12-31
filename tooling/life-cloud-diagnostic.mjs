@@ -5,7 +5,12 @@ const connection = process.env.NEON_DATABASE_URL;
 const safeCode = (value) => /^[A-Z0-9]{5}$/.test(String(value ?? "")) ? value : "unavailable";
 const category = (value) => {
   const message = String(value ?? "").toLowerCase();
-  if (/password|authentication|credential|auth failed/.test(message)) return "authentication";
+  if (/password authentication failed|invalid password|password does not match/.test(message)) return "password_rejected";
+  if (/no password supplied|password is required|missing password/.test(message)) return "password_missing";
+  if (/authentication|credential|auth failed/.test(message)) return "authentication";
+  if (/could not translate|name or service not known|dns/.test(message)) return "dns";
+  if (/connection refused|timeout|timed out|network is unreachable|could not connect/.test(message)) return "network";
+  if (/ssl|tls|certificate|channel binding/.test(message)) return "tls";
   if (/endpoint|hostname|host name|connection string|connection url/.test(message)) return "endpoint_or_url";
   if (/database.*not exist|role.*not exist/.test(message)) return "database_or_role";
   if (/json|query|params|batch|header|parameter/.test(message)) return "request_contract";
@@ -137,11 +142,18 @@ DO $$ BEGIN IF EXISTS (SELECT 1 FROM jardim.sync_records WHERE record_id='${id}'
 ROLLBACK;
 SELECT 'LIFE_SQL_PASS';`;
 const pg = spawnSync("psql", ["-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"], {
-  env: { ...process.env, PGDATABASE: connection, PGCONNECT_TIMEOUT: "10", NEON_DATABASE_URL: "" },
+  env: {
+    ...process.env,
+    PGHOST: url.hostname, PGPORT: url.port || "5432",
+    PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password),
+    PGDATABASE: decodeURIComponent(url.pathname.slice(1)), PGSSLMODE: "require",
+    PGCONNECT_TIMEOUT: "10", NEON_DATABASE_URL: "",
+  },
   input: sql, encoding: "utf8", timeout: 30000,
 });
 const directOk = pg.status === 0 && pg.stdout?.split(/\r?\n/).includes("LIFE_SQL_PASS");
 console.log("PostgreSQL rollback assertions: " + (directOk ? "PASS" : "FAIL") +
   " SQLSTATE=" + safeCode(pg.stderr?.match(/(?:ERROR|FATAL):\s+([A-Z0-9]{5})\b/)?.[1]) +
-  " category=" + (directOk ? "ok" : category(pg.stderr)));
+  " category=" + (directOk ? "ok" : category(pg.stderr)) +
+  " exit=" + (pg.status ?? "unavailable") + " spawn=" + (["ENOENT", "ETIMEDOUT", "EACCES"].includes(pg.error?.code) ? pg.error.code : "none"));
 if (!verified || !directOk) process.exitCode = 1;
