@@ -58,9 +58,43 @@ JS
 )"
 test -n "$JARDIM_RUNTIME_PASSWORD"
 printf '::add-mask::%s\n' "$JARDIM_RUNTIME_PASSWORD"
+# Keep database diagnostics private; emit only fixed categories and SQLSTATE.
+umask 077
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
-if ! psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 <<'SQL'
+export LC_ALL=C
+
+report_psql_failure() {
+  local stage="$1"
+  local code category
+  code="$(awk 'match($0, /(ERROR|FATAL):[[:space:]]+[A-Z0-9]{5}:/) {value=substr($0,RSTART,RLENGTH); sub(/^(ERROR|FATAL):[[:space:]]+/, "", value); print substr(value,1,5); exit}' "$log")"
+  code="${code:-unavailable}"
+  category="unclassified"
+  if grep -Eqi 'password authentication failed|invalid password|password does not match' "$log"; then
+    category="password_rejected"
+  elif grep -Eqi 'no password supplied|password is required|missing password' "$log"; then
+    category="password_missing"
+  elif grep -Eqi 'unexpected administrative identity' "$log"; then
+    category="identity_mismatch"
+  elif grep -Eqi 'could not translate|name or service not known|name resolution' "$log"; then
+    category="dns"
+  elif grep -Eqi 'SSL|TLS|certificate|channel binding' "$log"; then
+    category="tls"
+  elif grep -Eqi 'connection refused|timed out|timeout|network is unreachable|could not connect' "$log"; then
+    category="network"
+  elif grep -Eqi 'invalid URI|invalid connection option|invalid percent|invalid connection string' "$log"; then
+    category="connection_url"
+  elif grep -Eqi '(database|role).*does not exist' "$log"; then
+    category="database_or_role"
+  elif grep -Eqi 'permission denied|must be owner|insufficient privilege' "$log"; then
+    category="authorization"
+  elif grep -Eqi 'psql: command not found|psql: not found' "$log"; then
+    category="tool_unavailable"
+  fi
+  printf '::error::NEON_PROVISION_%s SQLSTATE=%s category=%s\n' "$stage" "$code" "$category"
+}
+
+if ! psql -X -w -q -v ON_ERROR_STOP=1 -v VERBOSITY=verbose >"$log" 2>&1 <<'SQL'
 DO $$
 BEGIN
   IF current_database() <> 'jardim_insights'
@@ -70,9 +104,10 @@ BEGIN
 END $$;
 SQL
 then
-  echo "::error::Neon administrative preflight failed"
+  report_psql_failure ADMIN_CONNECTION
   exit 1
 fi
+echo "PASS: Neon administrative identity"
 # Reconcile the final schema in one transaction, with a transaction lock.
 export JARDIM_ROTATE_PASSWORD="${JARDIM_ROTATE_PASSWORD:-false}"
 case "$JARDIM_ROTATE_PASSWORD" in
@@ -123,8 +158,8 @@ SELECT format('ALTER ROLE jardim_sync_app PASSWORD %L', :'runtime_password') \ge
 GRANT jardim_sync_runtime TO jardim_sync_app;
 COMMIT;
 SQL
-} | psql -X -q -v ON_ERROR_STOP=1 >"$log" 2>&1 || {
-  echo "::error::Atomic Neon reconciliation failed"
+} | psql -X -w -q -v ON_ERROR_STOP=1 -v VERBOSITY=verbose >"$log" 2>&1 || {
+  report_psql_failure ATOMIC_RECONCILIATION
   exit 1
 }
 echo "PASS: restricted login reconciled"
