@@ -1,27 +1,59 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Never pass connection strings or passwords as command arguments.
-export PGDATABASE="$NEON_ADMIN_DATABASE_URL"
+export PGDATABASE="${NEON_ADMIN_DATABASE_URL:-}"
 export PGSSLMODE=require
 export PGCONNECT_TIMEOUT=15
 export JARDIM_RUNTIME_PASSWORD
 JARDIM_RUNTIME_PASSWORD="$(node --input-type=module - <<'JS'
-const admin = new URL(process.env.NEON_ADMIN_DATABASE_URL);
-const runtime = new URL(process.env.NEON_DATABASE_URL);
-for (const url of [admin, runtime]) {
-  if (!["postgres:", "postgresql:"].includes(url.protocol) ||
-      !url.hostname.endsWith(".neon.tech") ||
-      url.pathname !== "/jardim_insights" || !url.password) {
-    process.exit(1);
-  }
-}
-if (admin.hostname.replace("-pooler.", ".") !==
-    runtime.hostname.replace("-pooler.", ".") ||
-    decodeURIComponent(admin.username) !== "jardim_insights_owner" ||
-    decodeURIComponent(runtime.username) !== "jardim_sync_app") {
+function fail(code) {
+  console.error("::error::NEON_PROVISION_PREFLIGHT_" + code);
   process.exit(1);
 }
-process.stdout.write(decodeURIComponent(runtime.password));
+
+function readUrl(value, label, expectedRole) {
+  if (!value) fail(label + "_MISSING");
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    fail(label + "_INVALID_URL");
+  }
+  if (!["postgres:", "postgresql:"].includes(url.protocol)) {
+    fail(label + "_PROTOCOL");
+  }
+  if (!url.hostname.endsWith(".neon.tech")) fail(label + "_HOST");
+  if (url.pathname !== "/jardim_insights") fail(label + "_DATABASE");
+  if (!url.password) fail(label + "_PASSWORD_MISSING");
+
+  let role;
+  let password;
+  try {
+    role = decodeURIComponent(url.username);
+    password = decodeURIComponent(url.password);
+  } catch {
+    fail(label + "_INVALID_ENCODING");
+  }
+  if (role !== expectedRole) fail(label + "_ROLE");
+  if (!password || /[\x00-\x1f\x7f]/.test(password)) {
+    fail(label + "_PASSWORD_INVALID");
+  }
+  return { host: url.hostname.replace("-pooler.", "."), password };
+}
+
+const admin = readUrl(
+  process.env.NEON_ADMIN_DATABASE_URL,
+  "ADMIN",
+  "jardim_insights_owner",
+);
+const runtime = readUrl(
+  process.env.NEON_DATABASE_URL,
+  "RUNTIME",
+  "jardim_sync_app",
+);
+if (admin.host !== runtime.host) fail("ENDPOINT_MISMATCH");
+console.error("PASS: Neon provisioning URL preflight");
+process.stdout.write(runtime.password);
 JS
 )"
 test -n "$JARDIM_RUNTIME_PASSWORD"
