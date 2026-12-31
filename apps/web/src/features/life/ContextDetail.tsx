@@ -9,18 +9,19 @@ import { ContextIdentity } from "./ContextIdentity";
 import { contextMemories } from "./life-context-view";
 import { memoryDate } from "./life-timeline";
 import { EntryList } from "./EntryList";
+import { useLifeViewState } from "./life-view-state";
 
-export function ContextDetail({ context, contexts, entries, onBack, onContext, onMemory, onCapture }: {
+export function ContextDetail({ context, contexts, entries, onBack, backLabel = "Voltar", onContext, onMemory, onCapture }: {
   context: LifeContext;
   contexts: LifeContext[];
   entries: LifeEntry[] | undefined;
-  onBack: () => void;
+  onBack: () => void; backLabel?: string;
   onContext: (context: LifeContext) => void;
   onMemory: (entry: LifeEntry) => void;
   onCapture: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [inbox, setInbox] = useState(false);
+  const [inbox, setInbox] = useLifeViewState("context:inbox", false);
   const memories = entries && contextMemories(context, contexts, entries);
   const related = contexts.filter((item) =>
     context.kind === "person" ? item.kind === "relationship" && item.personId === context.id :
@@ -31,7 +32,7 @@ export function ContextDetail({ context, contexts, entries, onBack, onContext, o
   return (
     <article className="min-w-0 space-y-6">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" className="min-h-11 -ml-2" onClick={onBack}><ArrowLeft className="size-4" /> Voltar</Button>
+        <Button variant="ghost" className="min-h-11 -ml-2" onClick={onBack}><ArrowLeft className="size-4" /> {backLabel}</Button>
         <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>
       </div>
       <header className="flex flex-col items-center gap-3 rounded-3xl border border-border/60 bg-card px-4 py-8 text-center">

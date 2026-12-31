@@ -7,6 +7,7 @@ import { AssetImport } from "./AssetImport";
 import { AssetCard } from "./AssetCard";
 import { AssetViewer } from "./AssetViewer";
 import type { AssetKind } from "./asset-domain";
+import { useLifeViewState } from "./life-view-state";
 
 const categories = [
   { id: "all", label: "Tudo" }, { id: "image", label: "Fotos" },
@@ -16,8 +17,8 @@ const categories = [
 const pageSize = 24;
 
 export function MemoryAlbum({ entryId, onMemory, autoOpenCapture = false }: { entryId?: string; onMemory?: (id: string) => void; autoOpenCapture?: boolean }) {
-  const [kind, setKind] = useState<AssetKind | "all">("all");
-  const [limit, setLimit] = useState(pageSize);
+  const [kind, setKind] = useLifeViewState<AssetKind | "all">("album:kind", "all");
+  const [limit, setLimit] = useLifeViewState("album:limit", pageSize);
   const [selectedId, setSelectedId] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const grid = useRef<HTMLDivElement>(null);

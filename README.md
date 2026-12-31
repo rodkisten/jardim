@@ -9,7 +9,8 @@
 
 ### LIFE · experiência privada
 - [x] UI 01–18: captura multimídia, timeline, acervo, perfis, capítulos, filtros temporais, busca local e controles administrativos separados. Build, typecheck e deploy do commit `d9ab7c50` confirmados ([CI](https://github.com/rodkisten/jardim/actions/runs/52801378338), [LIFE Native](https://github.com/rodkisten/jardim/actions/runs/52801378278), [deploy](https://github.com/rodkisten/jardim/actions/runs/52801378245)).
-- [ ] UI 19–24: editor e galeria imersivos, captura rápida e diagnóstico não destrutivo do IndexedDB; gates da nova entrega e smoke no Safari real pendentes.
+- [x] UI 19–24: editor e galeria imersivos, captura rápida e diagnóstico não destrutivo do IndexedDB. Build, typecheck e deploy do commit `2c80f369` confirmados ([CI](https://github.com/rodkisten/jardim/actions/runs/52867013900), [LIFE Native](https://github.com/rodkisten/jardim/actions/runs/52867013848), [deploy](https://github.com/rodkisten/jardim/actions/runs/52867013837)). Smoke no Safari real pendente.
+- [ ] UI 25–30: Liquid Glass na navegação, retorno contextual, filtros de organização, estado efêmero da sessão e prévias por proximidade da viewport. Gates e smoke real pendentes.
 - [ ] Confirmação da integridade do armazenamento e da recuperação remota com dados sintéticos em dispositivos reais. Mantenha a indicação experimental.
 
 ### Pesquisa global · Alexandria e Bíblia (19/12/2026)

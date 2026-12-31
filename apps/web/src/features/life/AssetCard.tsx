@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileText, Image as ImageIcon, Mic, Play } from "lucide-react";
 import type { LifeAsset } from "./asset-domain";
 import { useAssetUrl } from "./useAssetUrl";
+import { useNearViewport } from "./useNearViewport";
 
 export const kindLabels = { image: "Foto", video: "Vídeo", audio: "Áudio", document: "Documento" };
 
@@ -20,6 +21,11 @@ export function AssetCard({ asset, onSelect }: { asset: LifeAsset; onSelect: () 
 }
 
 function PhotoTile({ asset }: { asset: LifeAsset }) {
+  const { ref, near } = useNearViewport();
+  return <div ref={ref} className="absolute inset-0 grid place-items-center">{near ? <LoadedPhoto asset={asset} /> : <ImageIcon aria-hidden="true" className="size-8 text-muted-foreground" />}</div>;
+}
+
+function LoadedPhoto({ asset }: { asset: LifeAsset }) {
   const url = useAssetUrl(asset.blob);
   const [failedUrl, setFailedUrl] = useState("");
   return url && failedUrl !== url ? <img src={url} alt="" loading="lazy" decoding="async"

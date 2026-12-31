@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { CalendarDays, ChevronRight, FileText, Image as ImageIcon, Mic, Search, Video, X } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -6,6 +6,9 @@ import { lifeDB, type LifeEntry } from "./store";
 import type { LifeContext } from "./context-domain";
 import type { LifeAsset } from "./asset-domain";
 import { useAssetUrl } from "./useAssetUrl";
+import { useNearViewport } from "./useNearViewport";
+import { useLifeViewState } from "./life-view-state";
+import { liquidGlassInteractive } from "../../app/liquid-glass";
 import { filterMemories, groupMemories, memoryDate, memoryTitle } from "./life-timeline";
 
 import { PeriodNavigator } from "./PeriodNavigator";
@@ -21,7 +24,7 @@ function ImageThumbnail({ asset }: { asset: LifeAsset }) {
     : <ImageIcon aria-hidden="true" className="size-5 text-muted-foreground" />;
 }
 
-function MediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
+function LoadedMediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
   const media = useLiveQuery(async () => {
     try {
     const query = lifeDB().assets.where("entryId").equals(entryId);
@@ -45,6 +48,11 @@ function MediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
   );
 }
 
+function MediaStrip({ entryId, mosaic }: { entryId: string; mosaic: boolean }) {
+  const { ref, near } = useNearViewport(true);
+  return <div ref={ref} className="min-h-px min-w-0">{near && <LoadedMediaStrip entryId={entryId} mosaic={mosaic} />}</div>;
+}
+
 function MemoryRow({ entry, contexts, onSelect, mosaic, mixed }: {
   entry: LifeEntry; contexts: LifeContext[]; onSelect: (entry: LifeEntry) => void; mosaic: boolean; mixed: boolean;
 }) {
@@ -53,7 +61,7 @@ function MemoryRow({ entry, contexts, onSelect, mosaic, mixed }: {
   const excerpt = entry.narrative || (entry.title ? entry.original : "");
   return (
     <button type="button" onClick={() => onSelect(entry)}
-      className="group relative block w-full min-w-0 rounded-2xl border border-border/70 bg-card/85 p-3 text-left outline-none transition-colors hover:border-primary/45 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent/50">
+      className={liquidGlassInteractive + " group relative block w-full min-w-0 rounded-2xl border border-border/70 bg-card/85 p-3 text-left outline-none hover:border-primary/45 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent/50"}>
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">{entry.temporal.precision === "unknown" ? "Sem data" : memoryDate(entry.temporal)}{mixed ? entry.kind === "seed" ? " · Semente" : " · Evento" : ""}</p>
@@ -81,19 +89,31 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
   scoped?: boolean;
   mixed?: boolean;
 }) {
-  const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState(allPeriods);
-  const [granularity, setGranularity] = useState<PeriodGranularity>("year");
-  const [mosaic, setMosaic] = useState(false);
-  const [contextId, setContextId] = useState("");
-  const [limit, setLimit] = useState(pageSize);
-  const filtered = useMemo(() => filterMemories(entries ?? [], contexts, query, "all", contextId, inbox).filter((entry) => matchesPeriod(entry, period)), [entries, contexts, query, period, contextId, inbox]);
-  const totals = new Map(periodGroups(filtered, granularity).map((group) => [group.label, group.entries.length]));
-  const groups = inbox ? groupMemories(filtered.slice(0, limit), true).map(([label, records]) => ({ label, entries: records })) : periodGroups(filtered.slice(0, limit), granularity);
-  const activeFilter = Boolean(query || Object.values(period).some((value) => value !== "all") || contextId);
-  function reset() { setQuery(""); setPeriod(allPeriods); setContextId(""); setLimit(pageSize); }
+  const scope = inbox ? "seeds" : mixed ? "search" : "events";
+  const [query, setQuery] = useLifeViewState(scope + ":query", "");
+  const [period, setPeriod] = useLifeViewState(scope + ":period", allPeriods);
+  const [granularity, setGranularity] = useLifeViewState<PeriodGranularity>(scope + ":granularity", "year");
+  const [mosaic, setMosaic] = useLifeViewState(scope + ":mosaic", false);
+  const [contextId, setContextId] = useLifeViewState(scope + ":context", "");
+  const [organization, setOrganization] = useLifeViewState<"all" | "undated" | "unlinked">(scope + ":organization", "all");
+  const [limit, setLimit] = useLifeViewState(scope + ":limit", pageSize);
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(() => {
+    const existing = new Set(contexts.map((context) => context.id));
+    return filterMemories(entries ?? [], contexts, deferredQuery, "all", contextId, inbox)
+      .filter((entry) => matchesPeriod(entry, period))
+      .filter((entry) => organization === "all" ||
+        (organization === "undated" ? entry.temporal.precision === "unknown" :
+          !(entry.contextIds ?? []).some((id) => existing.has(id))));
+  }, [entries, contexts, deferredQuery, period, contextId, inbox, organization]);
+  const totals = useMemo(() => new Map(periodGroups(filtered, granularity).map((group) => [group.label, group.entries.length])), [filtered, granularity]);
+  const groups = useMemo(() => inbox
+    ? groupMemories(filtered.slice(0, limit), true).map(([label, records]) => ({ label, entries: records }))
+    : periodGroups(filtered.slice(0, limit), granularity), [filtered, granularity, inbox, limit]);
+  const activeFilter = Boolean(query || Object.values(period).some((value) => value !== "all") || contextId || organization !== "all");
+  function reset() { setQuery(""); setPeriod(allPeriods); setContextId(""); setOrganization("all"); setLimit(pageSize); }
   return (
-    <section className="min-w-0 space-y-5">
+    <section className="min-w-0 space-y-4" aria-busy={query !== deferredQuery}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-serif text-2xl tracking-tight">{title ?? (inbox ? "Sementes" : "Minha timeline")}</h2>
         {entries && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{filtered.length} {filtered.length === 1 ? "lembrança" : "lembranças"}</span>}
@@ -104,7 +124,7 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
           <input aria-label="Buscar lembranças" type="search" value={query} placeholder="Buscar na sua história"
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
             onChange={(event) => { setQuery(event.target.value); setLimit(pageSize); }} />
-          {query && <button type="button" aria-label="Limpar busca" onClick={() => setQuery("")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground"><X className="size-4" /></button>}
+          {query && <button type="button" aria-label="Limpar busca" onClick={() => { setQuery(""); setLimit(pageSize); }} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground"><X className="size-4" /></button>}
         </label>
         {!scoped && contexts.length > 0 && <select aria-label="Filtrar por pessoa ou capítulo" value={contextId} onChange={(event) => { setContextId(event.target.value); setLimit(pageSize); }}
             className="min-h-11 w-full min-w-0 rounded-xl border border-border/70 bg-card px-2 text-base">
@@ -112,6 +132,12 @@ export function EntryList({ entries, contexts, inbox, onSelect, onCapture, title
             {contexts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>}
       </div>
+      {!scoped && <div className="flex flex-wrap items-center gap-1.5" aria-label="Organização das lembranças">
+        {([{ id: "all", label: "Todas" }, { id: "undated", label: "Sem data" }, { id: "unlinked", label: "Sem contexto" }] as const).map((item) =>
+          <Button key={item.id} variant={organization === item.id ? "default" : "outline"} aria-pressed={organization === item.id}
+            className="min-h-11 rounded-full px-3 text-xs" onClick={() => { setOrganization(item.id); setLimit(pageSize); }}>{item.label}</Button>)}
+        {activeFilter && <Button variant="ghost" className="ml-auto min-h-11 text-xs" onClick={reset}>Limpar filtros</Button>}
+      </div>}
       {inbox && entries?.some((entry) => entry.temporal.precision !== "unknown") && <details className="rounded-xl border border-border/60 p-2"><summary className="min-h-10 cursor-pointer py-2 text-sm">Filtrar por período</summary><PeriodNavigator entries={entries} filter={period} onFilter={(value) => { setPeriod(value); setLimit(pageSize); }} granularity={granularity} onGranularity={setGranularity} mosaic={mosaic} onMosaic={setMosaic} /></details>}
       {!inbox && entries && entries.length > 0 && <PeriodNavigator entries={entries} filter={period} onFilter={(value) => { setPeriod(value); setLimit(pageSize); }} granularity={granularity}
         onGranularity={setGranularity} mosaic={mosaic} onMosaic={setMosaic} />}

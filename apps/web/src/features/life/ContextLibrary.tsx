@@ -7,6 +7,7 @@ import { ContextEditor } from "./ContextEditor";
 import { ContextIdentity } from "./ContextIdentity";
 import { contextCounts } from "./life-context-view";
 import { foldMemoryText, memoryDate } from "./life-timeline";
+import { useLifeViewState } from "./life-view-state";
 
 const groups: { kind: ContextKind; label: string }[] = [
   { kind: "person", label: "Pessoas" },
@@ -20,8 +21,8 @@ export function ContextLibrary({ contexts, entries, onSelect }: {
   onSelect: (context: LifeContext) => void;
 }) {
   const [creating, setCreating] = useState(false);
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<ContextKind | "all">("all");
+  const [query, setQuery] = useLifeViewState("context:query", "");
+  const [kind, setKind] = useLifeViewState<ContextKind | "all">("context:kind", "all");
   const counts = useMemo(() => contextCounts(contexts ?? [], entries ?? []), [contexts, entries]);
   const visible = (contexts ?? []).filter((item) =>
     (kind === "all" || item.kind === kind) &&

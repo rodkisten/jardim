@@ -19,9 +19,9 @@ function narrativeText(value: string) {
   ).join("\n").trim();
 }
 
-export function MemoryDetail({ entry, entries, contexts, onBack, onEdit, onContext, onMemory, autoOpenCapture = false }: {
+export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Voltar", onEdit, onContext, onMemory, autoOpenCapture = false }: {
   entry: LifeEntry; entries: LifeEntry[]; contexts: LifeContext[];
-  onBack: () => void; onEdit: () => void; onMemory: (id: string) => void; autoOpenCapture?: boolean;
+  onBack: () => void; backLabel?: string; onEdit: () => void; onMemory: (id: string) => void; autoOpenCapture?: boolean;
   onContext: (context: LifeContext) => void;
 }) {
   const status = useLiveQuery(() => memorySyncStatus(entry).catch(() => "Estado de sincronização indisponível"), [entry]);
@@ -32,7 +32,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, onEdit, onConte
     <motion.article initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}
       transition={{ duration: reduced ? 0 : 0.2 }} className="min-w-0 space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" className="min-h-11 -ml-2" onClick={onBack}><ArrowLeft className="size-4" /> Voltar</Button>
+        <Button variant="ghost" className="min-h-11 -ml-2" onClick={onBack}><ArrowLeft className="size-4" /> {backLabel}</Button>
         <Button variant="outline" className="min-h-11" onClick={onEdit}><Pencil className="size-4" /> {entry.kind === "seed" ? "Organizar" : "Editar"}</Button>
       </div>
       <header className="space-y-2 border-b border-border/60 pb-4">
