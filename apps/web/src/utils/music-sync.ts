@@ -22,11 +22,12 @@ export async function syncMusicHistory(
     const windowTo =
       mode === "backfill" ? backfillTo : Math.floor(Date.now() / 1000);
     const watermark = checkpoint?.recentWatermark;
-    let newest = watermark;
+    const resumeRecent = provider === "spotify" && mode === "recent";
+    let newest = resumeRecent ? checkpoint?.recentNewest ?? watermark : watermark;
     let cursor =
       mode === "backfill" && (provider !== "lastfm" || checkpoint?.backfillTo)
         ? checkpoint?.cursor
-        : undefined;
+        : resumeRecent ? checkpoint?.recentCursor : undefined;
     let added = 0,
       duplicates = 0,
       pages = 0,
@@ -108,10 +109,22 @@ export async function syncMusicHistory(
           updatedAt: new Date().toISOString(),
         });
       }
+      if (resumeRecent) {
+        await musicDB.syncCheckpoints.put({
+          ...checkpoint,
+          provider,
+          complete: checkpoint?.complete ?? false,
+          updatedAt: checkpoint?.updatedAt ?? new Date().toISOString(),
+          lastRecentAt: new Date().toISOString(),
+          recentWatermark: complete ? newest : watermark,
+          recentCursor: complete ? undefined : cursor,
+          recentNewest: complete ? undefined : newest,
+        });
+      }
       if (complete) break;
       if (cursor) visited.add(cursor);
     }
-    if (mode === "recent") {
+    if (mode === "recent" && !resumeRecent) {
       await musicDB.syncCheckpoints.put({
         ...checkpoint,
         provider,

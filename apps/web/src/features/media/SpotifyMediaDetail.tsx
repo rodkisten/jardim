@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { spotifyJson } from "../../utils/spotify-request";
 import { z } from "zod";
 import { Link, useLoaderData } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Music2 } from "lucide-react";
 import { fetchSpotifyAlbum, fetchSpotifyArtist, type loadSpotifyMedia, type SpotifyAlbum, type SpotifyArtist } from "./spotify-media-data";
 import { useSpotifyPreview } from "./use-spotify-preview";
+import { useSpotifyCover } from "./use-spotify-cover";
 import { PlaylistTracks } from "./PlaylistTracks";
 
 const labels: Record<string, string> = {
@@ -203,13 +204,8 @@ export function SpotifyMediaDetail() {
   const artistQuery = useQuery({ queryKey: ["spotify", "artist", id], queryFn: ({ signal }) => fetchSpotifyArtist(id, signal), enabled: kind === "artist", staleTime: 300_000, gcTime: 300_000, retry: false });
   const album = albumQuery.data;
   const artistDetail = artistQuery.data;
-  const [blob, setBlob] = useState<string>();
-  useEffect(() => {
-    setBlob(undefined);
-    if (!metadata?.image || metadata.imageAsset) return;
-    const url = URL.createObjectURL(metadata.image);
-    setBlob(url);
-    return () => URL.revokeObjectURL(url);
+  const { source: cover, onError: onCoverError } = useSpotifyCover(href, metadata, undefined, true, album?.images[0]?.url ?? artistDetail?.images[0]?.url);
+  return () => URL.revokeObjectURL(url);
   }, [metadata]);
   const cover = metadata?.imageAsset ?? album?.images[0]?.url ?? artistDetail?.images[0]?.url ?? blob;
   return (
@@ -218,7 +214,7 @@ export function SpotifyMediaDetail() {
         {cover && <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-30 blur-3xl" />}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
           <div className="grid aspect-square w-40 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/10 shadow-xl sm:w-48">
-            {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <Music2 className="size-12" />}
+            {cover ? <img src={cover} alt="" onError={onCoverError} className="size-full object-cover" /> : <Music2 className="size-12" />}
           </div>
           <div className="min-w-0 space-y-3">
             <p className="text-xs text-white/70">Resonance · {labels[kind]}</p>

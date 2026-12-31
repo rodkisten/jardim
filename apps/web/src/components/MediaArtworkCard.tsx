@@ -5,18 +5,14 @@ import { useRouter } from "@tanstack/react-router";
 import { useNearViewport } from "../hooks/useNearViewport";
 import { Music2, Video } from "lucide-react";
 import { ambientSeed } from "../utils/ambient-seed";
-import { loadLink } from "../utils/link-cache";
+import { getCachedLinkSync, loadLink, type LinkMetadata } from "../utils/link-cache";
+import { readSpotifyAlbumHints } from "../utils/spotify-artwork";
+import { canPrefetchSpotify, spotifyPrefetchMargin } from "../utils/spotify-prefetch";
+import { useSpotifyCover } from "../features/media/use-spotify-cover";
 import { musicDB } from "../utils/music-insights-local";
 import { spotifyMediaRoute } from "../utils/cultural-link";
 import { spotifyPreviewAlbum } from "../utils/spotify-preview-album";
 
-
-type LinkMetadata = {
-  title: string;
-  description?: string;
-  image?: Blob;
-  imageAsset?: string;
-};
 
 export function MediaArtworkCard({
   href,
@@ -36,8 +32,9 @@ export function MediaArtworkCard({
   const router = useRouter();
   const media = spotifyMediaRoute(href);
   const trackId = media?.kind === "track" ? media.id : undefined;
-  const { ref, ready } = useNearViewport<HTMLAnchorElement>("240px");
-  const [metadata, setMetadata] = useState<LinkMetadata>();
+  const { ref, ready } = useNearViewport<HTMLAnchorElement>(media ? spotifyPrefetchMargin() : "240px");
+  const [metadata, setMetadata] = useState<LinkMetadata | undefined>(() => getCachedLinkSync(href));
+  const [albumHint, setAlbumHint] = useState<{ href: string; id?: string }>();
   const [metadataSettled, setMetadataSettled] = useState(false);
   const [listening, setListening] = useState<{
     artist: string;
@@ -55,7 +52,13 @@ export function MediaArtworkCard({
     let active = true;
     const controller = new AbortController();
 
-    setMetadata(undefined);
+    setMetadata(getCachedLinkSync(href));
+    if (trackId) {
+      const uri = `spotify:track:${trackId}`;
+      void readSpotifyAlbumHints([uri]).then((hints) => {
+        if (active) setAlbumHint({ href, id: hints.get(uri) });
+      });
+    }
     setMetadataSettled(false);
     setListening(undefined);
     setBackdropFailed(false);
@@ -63,8 +66,6 @@ export function MediaArtworkCard({
     setAssetFailed(false);
     setImageHidden(false);
 
-    const media = spotifyMediaRoute(href);
-  const trackId = media?.kind === "track" ? media.id : undefined;
     if (trackId && lookupListening && !subtitle) {
       void musicDB.listening
         .where("trackId")
@@ -76,7 +77,9 @@ export function MediaArtworkCard({
         .catch(() => {});
     }
 
-    void loadLink(href, controller.signal)
+    const load = () => void loadLink(media?.href ?? href, controller.signal, false, (value) => {
+      if (!controller.signal.aborted) setMetadata(value);
+    })
       .then((value) => {
         if (!controller.signal.aborted) setMetadata(value);
       })
@@ -85,17 +88,20 @@ export function MediaArtworkCard({
         if (!controller.signal.aborted) setMetadataSettled(true);
       });
 
+    load();
+    if (media?.href) window.addEventListener("online", load);
     return () => {
+      window.removeEventListener("online", load);
       active = false;
       controller.abort();
     };
-  }, [href, lookupListening, subtitle, ready, ambientIdentity]);
+  }, [href, trackId, media?.href, lookupListening, subtitle, ready, ambientIdentity]);
 
   // Gera a ObjectURL sem disparar re-render extra
   const blobUrl = useMemo(() => {
-    if (!metadata?.image) return "";
+    if (media || !metadata?.image) return "";
     return URL.createObjectURL(metadata.image);
-  }, [metadata?.image]);
+  }, [metadata?.image, !!media]);
 
   useEffect(() => {
     return () => {
@@ -103,28 +109,40 @@ export function MediaArtworkCard({
     };
   }, [blobUrl]);
 
-  const image = imageHidden
+  const spotifyCover = useSpotifyCover(media?.href ?? "", metadata?.url === media?.href ? metadata : undefined, albumHint?.href === href ? albumHint.id : undefined, !!media && ready);
+  const backdrop = media ? spotifyCover.asset : metadata?.imageAsset;
+  useEffect(() => {
+    setBackdropFailed(false);
+    setBackdropReady(false);
+  }, [backdrop]);
+  const image = media ? spotifyCover.source : imageHidden
     ? ""
     : (!assetFailed && metadata?.imageAsset) || blobUrl;
 
   const seed = ambientSeed(ambientIdentity ?? href);
   const isMetadataLoading = !metadataSettled && !metadata;
   const isAmbientLoading =
-    !backdropReady && !backdropFailed && (!metadataSettled || !!metadata?.imageAsset);
+    !backdropReady && !backdropFailed && (!metadataSettled || !!backdrop);
 
   const resolvedTitle = title || metadata?.title;
   const preview = trackId ? spotifyPreviewAlbum(metadata?.description) : undefined;
   const resolvedSubtitle =
     subtitle ||
     [listening?.artist || preview?.artist, listening?.album || preview?.album].filter(Boolean).join(" · ");
+  const preload = () => {
+    if (!media || !canPrefetchSpotify()) return;
+    if (media.kind === "track") void router.preloadRoute({ to: "/media/track/$id", params: { id: media.id } });
+    else void router.preloadRoute({ to: "/media/$kind/$id", params: { kind: media.kind, id: media.id } });
+  };
   return (
     <a
       ref={ref}
       data-artwork-ready={ready}
       href={media?.path ?? href}
       onPointerEnter={() => {
-        if (trackId && window.matchMedia("(hover: hover) and (pointer: fine)").matches) void router.preloadRoute({ to: "/media/track/$id", params: { id: trackId } });
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) preload();
       }}
+      onFocus={preload}
       onClick={(event) => {
         if (!media || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
@@ -145,9 +163,9 @@ export function MediaArtworkCard({
       )}
 
       {/* Imagem backdrop original (?preset=ambient) */}
-      {metadata?.imageAsset && !backdropFailed && (
+      {backdrop && !backdropFailed && (
         <img
-          src={`${metadata.imageAsset}?preset=ambient&seed=${seed}`}
+          src={`${backdrop}?preset=ambient&seed=${seed}`}
           onLoad={() => setBackdropReady(true)}
           onError={() => setBackdropFailed(true)}
           alt=""
@@ -183,6 +201,7 @@ export function MediaArtworkCard({
             decoding="async"
             className="absolute inset-0 size-full object-cover"
             onError={() => {
+              if (media) { spotifyCover.onError(); return; }
               if (!assetFailed && metadata?.imageAsset) {
                 setAssetFailed(true);
               } else {

@@ -9,6 +9,8 @@ import { readTrackHistory, refreshTrackHistory } from "./track-history";
 import { buildHarmoniaCatalog } from "../../utils/harmonia-catalog";
 import type { loadTrack } from "./track-data";
 import { useSpotifyPreview } from "./use-spotify-preview";
+import { useSpotifyCover } from "./use-spotify-cover";
+import { readSpotifyAlbumHints } from "../../utils/spotify-artwork";
 import { fetchSpotifyTrack } from "../../utils/music-providers";
 import { measureAsync } from "../../app/observability/performance";
 import { ambientSeed } from "../../utils/ambient-seed";
@@ -84,7 +86,8 @@ export function TrackDetail() {
     gcTime: 300_000,
     retry: false,
   }).data;
-  const artwork = metadata?.imageAsset;
+  const hints = useLiveQuery(() => readSpotifyAlbumHints([`spotify:track:${id}`]), [id]);
+  const { source: cover, asset: artwork, onError: onCoverError } = useSpotifyCover(href, metadata, spotify?.album.id ?? hints?.get(`spotify:track:${id}`));
   const ambient = artwork ? `${artwork}?preset=ambient&seed=${ambientSeed(href)}` : undefined;
   const liveHistory = useLiveQuery(() => readTrackHistory(id), [id]);
   const history = liveHistory ?? initialHistory;
@@ -98,16 +101,7 @@ export function TrackDetail() {
     });
     return () => { active = false; };
   }, [id]);
-  const [blobUrl, setBlobUrl] = useState<string>();
-  useEffect(() => {
-    setBlobUrl(undefined);
-    if (!metadata?.image || artwork) return;
-    const url = URL.createObjectURL(metadata.image);
-    setBlobUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [metadata?.image, artwork]);
   const title = spotify?.name ?? track?.title ?? metadata?.title ?? "Faixa do Spotify";
-  const cover = artwork ?? (metadata?.image ? blobUrl : undefined);
   const preview = spotifyPreviewAlbum(metadata?.description);
   const [ambientFailed, setAmbientFailed] = useState(false);
   useEffect(() => setAmbientFailed(false), [ambient]);
@@ -125,7 +119,7 @@ export function TrackDetail() {
         <p className="mb-6 text-xs font-medium tracking-widest text-white/70">JARDIM · RESONANCE</p>
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
           <div className="relative grid aspect-square w-48 max-w-full shrink-0 place-items-center self-center overflow-hidden rounded-full border-8 border-neutral-950 bg-neutral-950 shadow-2xl sm:self-auto">
-            {cover ? <img src={cover} alt={title} className="size-[64%] rounded-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
+            {cover ? <img src={cover} alt={title} onError={onCoverError} className="size-[64%] rounded-full object-cover" /> : <Music2 className="size-12 text-white/50" />}
             <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-white/15" />
             <span aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-full border border-white/10" />
             <span aria-hidden="true" className="pointer-events-none absolute size-3 rounded-full border border-white/20 bg-neutral-950" />

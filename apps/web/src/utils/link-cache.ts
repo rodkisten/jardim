@@ -299,3 +299,18 @@ async function fetchLink(
     return cached;
   }
 }
+
+// Broken image recovery shares the same pool and cooldown as normal previews.
+const artworkRecovery = new Map<string, number>();
+export async function recoverSpotifyArtwork(href: string) {
+  const key = previewKey(href);
+  const now = Date.now();
+  if (!key.startsWith("https://open.spotify.com/") || !navigator.onLine ||
+      spotifyPreviewCooldown > now || (retryAfter.get(key) ?? 0) > now ||
+      (artworkRecovery.get(key) ?? 0) > now) return undefined;
+  if (artworkRecovery.size >= 200) artworkRecovery.delete(artworkRecovery.keys().next().value!);
+  artworkRecovery.set(key, now + 60_000);
+  return measureAsync("spotify.artwork.recovery", () =>
+    loadLink(key, AbortSignal.timeout(15_000), true),
+  );
+}
