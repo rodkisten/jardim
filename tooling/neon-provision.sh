@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Never pass connection strings or passwords as command arguments.
-export PGDATABASE="${NEON_ADMIN_DATABASE_URL:-}"
-export PGSSLMODE=require
+# libpq does not expand a URI supplied through PGDATABASE.
+# Parse once and supply discrete connection fields through the environment.
 export PGCONNECT_TIMEOUT=15
-export JARDIM_RUNTIME_PASSWORD
-JARDIM_RUNTIME_PASSWORD="$(node --input-type=module - <<'JS'
+provision_env="$(node --input-type=module - <<'JS'
 function fail(code) {
   console.error("::error::NEON_PROVISION_PREFLIGHT_" + code);
   process.exit(1);
@@ -38,7 +37,20 @@ function readUrl(value, label, expectedRole) {
   if (!password || /[\x00-\x1f\x7f]/.test(password)) {
     fail(label + "_PASSWORD_INVALID");
   }
-  return { host: url.hostname.replace("-pooler.", "."), password };
+  const sslmode = url.searchParams.get("sslmode");
+  const channelBinding = url.searchParams.get("channel_binding");
+  return {
+    host: url.hostname,
+    endpoint: url.hostname.replace("-pooler.", "."),
+    port: url.port || "5432",
+    role,
+    password,
+    database: "jardim_insights",
+    sslmode: ["verify-ca", "verify-full"].includes(sslmode)
+      ? sslmode
+      : "require",
+    channelBinding: channelBinding === "require" ? "require" : "prefer",
+  };
 }
 
 const admin = readUrl(
@@ -51,13 +63,45 @@ const runtime = readUrl(
   "RUNTIME",
   "jardim_sync_app",
 );
-if (admin.host !== runtime.host) fail("ENDPOINT_MISMATCH");
+if (admin.endpoint !== runtime.endpoint) fail("ENDPOINT_MISMATCH");
 console.error("PASS: Neon provisioning URL preflight");
-process.stdout.write(runtime.password);
+process.stdout.write([
+  admin.host,
+  admin.port,
+  admin.role,
+  admin.password,
+  admin.database,
+  admin.sslmode,
+  admin.channelBinding,
+  runtime.password,
+].join("\n"));
 JS
 )"
-test -n "$JARDIM_RUNTIME_PASSWORD"
-printf '::add-mask::%s\n' "$JARDIM_RUNTIME_PASSWORD"
+mapfile -t connection_fields <<< "$provision_env"
+unset provision_env
+if [[ "${#connection_fields[@]}" != 8 ]]; then
+  echo "::error::NEON_PROVISION_PREFLIGHT_LIBPQ_FIELDS"
+  exit 1
+fi
+export PGHOST="${connection_fields[0]}"
+export PGPORT="${connection_fields[1]}"
+export PGUSER="${connection_fields[2]}"
+export PGPASSWORD="${connection_fields[3]}"
+export PGDATABASE="${connection_fields[4]}"
+export PGSSLMODE="${connection_fields[5]}"
+export PGCHANNELBINDING="${connection_fields[6]}"
+export JARDIM_RUNTIME_PASSWORD="${connection_fields[7]}"
+unset connection_fields
+
+mask_secret() {
+  local value="$1"
+  # Escape workflow-command percent characters before masking.
+  value="${value//%/%25}"
+  printf '::add-mask::%s\n' "$value"
+}
+mask_secret "$PGPASSWORD"
+mask_secret "$JARDIM_RUNTIME_PASSWORD"
+echo "PASS: discrete libpq connection environment"
 # Keep database diagnostics private; emit only fixed categories and SQLSTATE.
 umask 077
 log="$(mktemp)"
@@ -80,7 +124,7 @@ report_psql_failure() {
     category="dns"
   elif grep -Eqi 'SSL|TLS|certificate|channel binding' "$log"; then
     category="tls"
-  elif grep -Eqi 'connection refused|timed out|timeout|network is unreachable|could not connect' "$log"; then
+  elif grep -Eqi 'connection refused|timed out|timeout|network is unreachable|could not connect|no such file or directory|failed: connection' "$log"; then
     category="network"
   elif grep -Eqi 'invalid URI|invalid connection option|invalid percent|invalid connection string' "$log"; then
     category="connection_url"
