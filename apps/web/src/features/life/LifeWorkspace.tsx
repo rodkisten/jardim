@@ -20,6 +20,7 @@ import { hasUpdateBlockers } from "../../utils/update-guard";
 import { StorageDiagnostic } from "./StorageDiagnostic";
 import { useLifeAutoSync } from "./life-auto-sync";
 import { LifeSyncControl } from "./LifeSyncControl";
+import { LifeDemoSeedPanel } from "./LifeDemoSeedPanel";
 import { LifeViewState } from "./life-view-state";
 import { LifeReadError } from "./LifeReadState";
 import { LifeInvestigation } from "./LifeInvestigation";
@@ -213,6 +214,7 @@ export function LifeWorkspace() {
         <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada. Ative a sincronização automática somente se autorizar o envio e a recuperação de todos os registros LIFE deste dispositivo.</p>
         <StorageDiagnostic />
         <LifeSyncControl />
+        <LifeDemoSeedPanel />
         {records?.ok === true && <LifeRecoveryPanel />}
       </section>}
     </section>

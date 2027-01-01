@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - tooling/life-cloud-diagnostic.mjs
+      - apps/web/src/features/life/life-demo-seed.ts
       - .github/workflows/life-cloud-diagnostic.yml
 permissions:
   contents: read

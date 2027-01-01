@@ -3,6 +3,7 @@ import { wrap } from "comlink";
 import type { LifeContext, LifeEntry } from "@rodkisten/jardim-contracts/life";
 import type { RealSearchWorker } from "./real-search.worker";
 import type { SemanticDiscovery } from "./semantic-discovery";
+import type { OrganizationSuggestions } from "./organization-suggestions";
 import { searchSnapshot } from "./search-snapshot";
 
 type Scope = {
@@ -12,7 +13,8 @@ type Scope = {
 };
 type State = Scope & {
   phase: "loading" | "ready" | "error";
-  report?: SemanticDiscovery;
+  report?: SemanticDiscovery & { organization?: OrganizationSuggestions };
+  progress?: ReturnType<RealSearchWorker["status"]>;
 };
 
 export function useSemanticDiscovery(
@@ -20,8 +22,9 @@ export function useSemanticDiscovery(
   contexts: readonly LifeContext[],
   anchorIds: readonly string[],
   excludedIds: readonly string[],
+  mode: "connections" | "organization" = "connections",
 ) {
-  const key = JSON.stringify([anchorIds, excludedIds]);
+  const key = JSON.stringify([mode, anchorIds, excludedIds]);
   const active = useRef<(() => void) | undefined>(undefined);
   const [state, setState] = useState<State>();
   useEffect(
@@ -36,7 +39,7 @@ export function useSemanticDiscovery(
     setState(undefined);
   }
 
-  function discover() {
+  function run(refresh: boolean) {
     active.current?.();
     const scope = { entries, contexts, key };
     setState({ ...scope, phase: "loading" });
@@ -51,6 +54,7 @@ export function useSemanticDiscovery(
     }
     const stop = () => {
       clearTimeout(timer);
+      if (poll !== undefined) clearInterval(poll);
       worker.terminate();
       if (active.current === stop) active.current = undefined;
     };
@@ -59,18 +63,37 @@ export function useSemanticDiscovery(
       stop();
       setState({ ...scope, phase: "error" });
     };
-    const timer = setTimeout(fail, 120000);
+    const timer = setTimeout(fail, refresh ? 180000 : 120000);
+    let poll: ReturnType<typeof setInterval> | undefined;
     active.current = stop;
     worker.addEventListener("error", fail);
     worker.addEventListener("messageerror", fail);
-    void wrap<RealSearchWorker>(worker)
-      .discover(searchSnapshot(entries, contexts), anchorIds, excludedIds)
-      .then((report) => {
+    const remote = wrap<RealSearchWorker>(worker);
+    const snapshot = searchSnapshot(entries, contexts);
+    async function execute() {
+      if (refresh) {
+        let polling = false;
+        poll = setInterval(() => {
+          if (polling || active.current !== stop) return;
+          polling = true;
+          void remote.status().then((progress) => {
+            if (active.current === stop) setState({ ...scope, phase: "loading", progress });
+          }).catch(() => {}).finally(() => { polling = false; });
+        }, 500);
+        await remote.load();
+        clearTimeout(timer);
         if (active.current !== stop) return;
-        stop();
-        setState({ ...scope, phase: "ready", report });
-      })
-      .catch(fail);
+        await remote.index(snapshot);
+      }
+      if (active.current !== stop) return;
+      const report = mode === "organization"
+        ? await remote.organize(snapshot, anchorIds[0] ?? "")
+        : await remote.discover(snapshot, anchorIds, excludedIds);
+      if (active.current !== stop) return;
+      stop();
+      setState({ ...scope, phase: "ready", report });
+    }
+    void execute().catch(fail);
   }
 
   const current =
@@ -80,5 +103,5 @@ export function useSemanticDiscovery(
     state.key === key
       ? state
       : undefined;
-  return { state: current, discover, cancel };
+  return { state: current, discover: () => run(false), refreshAndDiscover: () => run(true), cancel };
 }

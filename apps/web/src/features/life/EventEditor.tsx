@@ -10,6 +10,7 @@ import { DiaryEditor } from "../diary/components/DiaryEditor";
 import type { Draft } from "../../utils/draft";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import { ContextPicker } from "./ContextPicker";
+import { AssistedOrganization } from "./AssistedOrganization";
 import { temporalSchema } from "./temporal";
 import { ContextDate } from "./ContextDate";
 import { memoryDate } from "./life-timeline";
@@ -113,6 +114,7 @@ export function EventEditor({ entry, onClose }: {
                   <ContextPicker selected={contextIds} onChange={setContextIds} />
                 </details>
               </div>
+              <AssistedOrganization entry={entry} selected={contextIds} onChange={setContextIds} disabled={blocked} />
               <details className="rounded-xl border border-border/70 p-3">
                 <summary className="cursor-pointer text-sm font-medium">Recordação original</summary>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{entry.original}</p>

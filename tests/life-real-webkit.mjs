@@ -27,7 +27,10 @@ try {
     const first = "00000000-0000-4000-8000-000000000001";
     const second = "00000000-0000-4000-8000-000000000002";
     const third = "00000000-0000-4000-8000-000000000003";
-    const snapshot = {entries:[entry(first,"Viagem de avião para Lisboa"),entry(second,"Cultivo de tomates no jardim"),entry(third,"Viagem de avião para Lisboa em Portugal")],contexts:[]};
+    const person = "00000000-0000-4000-8000-000000000004";
+    const chapter = "00000000-0000-4000-8000-000000000005";
+    const original = "Viagem de avião para Lisboa com Ana durante o verão";
+    const snapshot = {entries:[{...entry(first,"Viagem de avião para Lisboa"),kind:"seed",original},entry(second,"Cultivo de tomates no jardim"),{...entry(third,"Viagem de avião para Lisboa em Portugal"),original,contextIds:[person,chapter]}],contexts:[{id:person,name:"Ana"},{id:chapter,name:"Viagens"}]};
     const a = session();
     let initial, report;
     try {
@@ -38,10 +41,11 @@ try {
       report = await a.remote.search("flight to Portugal");
     } finally { a.worker.terminate(); }
     const b = session();
-    let loaded, resumed, changed, after, related, excluded, idle, afterRelated;
+    let loaded, resumed, changed, after, related, excluded, idle, afterRelated, organized;
     try {
       related = await b.remote.discover(snapshot, [first]);
       excluded = await b.remote.discover(snapshot, [first], [third]);
+      organized = await b.remote.organize(snapshot, first);
       idle = await b.remote.status();
       console.log('W8 second load');
       loaded = await b.remote.load();
@@ -52,7 +56,7 @@ try {
       afterRelated = await b.remote.discover({entries:[entry(first,"Viagem de avião para Porto")],contexts:[]}, [first]);
     } finally { b.worker.terminate(); }
     await clearSemanticCache();
-    return {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, remaining:await vectorCacheCount(), modelCached:(await modelCacheCount()) > 0};
+    return {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, organized, remaining:await vectorCacheCount(), modelCached:(await modelCacheCount()) > 0};
   };`);
   await build({ configFile: false, root: source, logLevel: "warn", worker: {format:"es"}, build:{outDir:out} });
   server = createServer(async (request, response) => {
@@ -73,7 +77,7 @@ try {
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.waitForFunction(() => typeof window.runReal === "function");
   const result = await page.evaluate(() => window.runReal());
-  const {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, remaining, modelCached} = result;
+  const {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, organized, remaining, modelCached} = result;
   assert.equal(report.indexed, 3);
   assert.ok(report.hits.some((hit) => hit.id === "00000000-0000-4000-8000-000000000001" && Number.isFinite(hit.similarity)));
   assert.equal(initial.generated, 3);
@@ -82,6 +86,11 @@ try {
   assert.equal(related.hits[0]?.id, "00000000-0000-4000-8000-000000000003");
   assert.equal(related.hits[0]?.source.entryId, "00000000-0000-4000-8000-000000000001");
   assert.ok(excluded.hits.every((hit) => hit.id !== "00000000-0000-4000-8000-000000000003"));
+  assert.ok(organized.organization.contexts.some(item => item.reason === "mention" && item.supports.length));
+  assert.ok(organized.organization.contexts.some(item => item.reason === "neighbor" && item.supports.length));
+  assert.ok(organized.organization.duplicates.some(item => item.reason === "same-original"));
+  assert.ok(organized.organization.themes.length > 0);
+  console.log("LIFE ORGANIZATION PASS", JSON.stringify({contexts:organized.organization.contexts.length,duplicates:organized.organization.duplicates.length,themes:organized.organization.themes.length}));
   assert.equal(idle.phase, "idle");
   assert.equal(idle.loadedBytes, 0);
   assert.equal(afterRelated.hits.length, 0);

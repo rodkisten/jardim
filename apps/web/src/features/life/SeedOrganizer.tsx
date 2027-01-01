@@ -4,6 +4,7 @@ import { Button, Input } from "@rodkisten/girassol/react";
 import { X } from "lucide-react";
 import { ContextDate } from "./ContextDate";
 import { ContextPicker } from "./ContextPicker";
+import { AssistedOrganization } from "./AssistedOrganization";
 import { temporalSchema } from "./temporal";
 import { saveEntry, type LifeEntry } from "./store";
 
@@ -77,6 +78,7 @@ export function SeedOrganizer({ entry, onClose }: {
                 <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Contextos · {contextIds.length}</summary>
                 <ContextPicker selected={contextIds} onChange={setContextIds} />
               </details>
+              <AssistedOrganization entry={entry} selected={contextIds} onChange={setContextIds} disabled={busy} />
             </fieldset>
             {!valid && <p role="status" className="text-sm text-muted-foreground">Revise a data ou escolha “Não lembro a data”.</p>}
             {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}

@@ -5,6 +5,7 @@ import { Button } from "@rodkisten/girassol/react";
 import { ArrowLeft, ArrowRight, Download, FileText, Trash2, X } from "lucide-react";
 import type { LifeAsset } from "./asset-domain";
 import { AssetPreview } from "./AssetPreview";
+import { LifeAssetOcr } from "./LifeAssetOcr";
 import { kindLabels } from "./AssetCard";
 import { useAssetResource } from "./useAssetUrl";
 import { removeAsset } from "./asset-storage";
@@ -94,6 +95,7 @@ export function AssetViewer({ asset, position, total, hasPrevious, hasNext, onPr
               {onMemory && <Button variant="outline" className="min-h-11" disabled={busy} onClick={onMemory}>Abrir lembrança</Button>}
               <Button variant="ghost" size="icon" className="ml-auto size-11 text-muted-foreground" aria-label={"Remover " + asset.name} disabled={busy} onClick={() => void remove()}><Trash2 className="size-4" /></Button>
             </div>
+            {asset.kind === "image" && <LifeAssetOcr key={asset.id} asset={asset} />}
             {error && <p role="alert" className="text-sm">{error}</p>}
           </footer>
         </Dialog.Content>

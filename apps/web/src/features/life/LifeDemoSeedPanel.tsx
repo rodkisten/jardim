@@ -1,0 +1,38 @@
+import { useRef, useState } from "react";
+import { Button } from "@rodkisten/girassol/react";
+import { generateLifeDemo, type DemoProgress } from "./life-demo-seed";
+
+export function LifeDemoSeedPanel() {
+  const [count, setCount] = useState<30 | 60 | 100>(60);
+  const [progress, setProgress] = useState<DemoProgress>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const running = useRef(false);
+  async function generate() {
+    if (running.current || !window.confirm("Criar um lote de demonstração no seu acervo real? Isso sincronizará também as alterações pendentes do LIFE. As lembranças não serão substituídas.")) return;
+    running.current = true;
+    setBusy(true);
+    setError("");
+    setProgress(undefined);
+    try { await generateLifeDemo(count, setProgress); }
+    catch (err) { setError(err instanceof Error ? err.message : "Banco remoto indisponível."); }
+    finally { running.current = false; setBusy(false); }
+  }
+  return <section className="space-y-3 rounded-xl border border-border p-4" data-ph-no-capture>
+    <h2 className="font-medium">Acervo de demonstração</h2>
+    <p className="text-sm text-muted-foreground">Gere lembranças, sementes, pessoas, capítulos, duplicatas e imagens com texto para testar OCR. Cada lote usa identificadores novos e a sincronização LIFE real.</p>
+    <label className="block space-y-1 text-sm">Quantidade
+      <select value={count} disabled={busy} onChange={(event) => setCount(Number(event.target.value) as 30 | 60 | 100)} className="block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base">
+        <option value={30}>30 lembranças</option><option value={60}>60 lembranças</option><option value={100}>100 lembranças</option>
+      </select>
+    </label>
+    <Button className="min-h-11 w-full" disabled={busy} onClick={() => void generate()}>{busy ? "Processando…" : "Gerar e sincronizar"}</Button>
+    {error && <p role="alert" className="text-sm">{error}</p>}
+    {progress && <div role="status" className="space-y-1 text-sm">
+      <p className="font-medium">{progress.batch} · {progress.message}</p>
+      <p>{progress.entries} lembranças · {progress.contexts} contextos · {progress.images} imagens</p>
+      <p>{progress.confirmed}/{progress.total} registros confirmados pelo servidor</p>
+    </div>}
+    <p className="text-xs text-muted-foreground">Abra as imagens na galeria para reconhecer o texto e aprovar sua inclusão na busca. Atualize o índice semântico depois de sincronizar.</p>
+  </section>;
+}

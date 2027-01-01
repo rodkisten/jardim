@@ -1,5 +1,6 @@
 import { expose } from "comlink";
 import { discoverConnections } from "./semantic-discovery";
+import { organizeMemory } from "./organization-suggestions";
 import type { SearchSnapshot } from "./search-snapshot";
 import { normalizedDot, topK } from "./vector-engine";
 import { evidenceSchema } from "./foundation";
@@ -209,6 +210,7 @@ export const realSearchWorker = {
   search,
   status,
   discover: discoverConnections,
+  organize: organizeMemory,
 };
 export type RealSearchWorker = typeof realSearchWorker;
 expose(realSearchWorker);
