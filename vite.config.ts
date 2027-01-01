@@ -36,7 +36,7 @@ export default defineConfig({
           "**/*.{js,css,html,svg,png,woff2,webmanifest,wasm}",
           "ocr/v7/*.traineddata.gz",
         ],
-        globIgnores: ["**/downloads/**"],
+        globIgnores: ["**/downloads/**", "**/ort-wasm-*.wasm"],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       },
 

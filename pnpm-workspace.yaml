@@ -6,7 +6,6 @@ allowBuilds:
   "@prisma/engines": true
   core-js: false
   core-js-pure: true
-  onnxruntime-node: false
   protobufjs: false
   esbuild: true
   prisma: true
