@@ -4,7 +4,12 @@ import type { SearchSnapshot } from "./search-snapshot";
 export interface WorkerRequest {
   revision: number;
   snapshot?: SearchSnapshot;
-  query: { text: string; limit: number; anchorId?: string };
+  query: {
+    text: string;
+    limit: number;
+    anchorId?: string;
+    mode?: "lexical" | "synthetic-hybrid";
+  };
 }
 
 export interface WorkerResponse {

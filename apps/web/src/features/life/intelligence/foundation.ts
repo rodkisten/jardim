@@ -25,6 +25,7 @@ export const searchQuerySchema = z
     text: z.string().trim().max(300),
     limit: z.number().int().positive().max(10000).default(100),
     anchorId: z.uuid().optional(),
+    mode: z.enum(["lexical", "synthetic-hybrid"]).optional(),
   })
   .strict();
 

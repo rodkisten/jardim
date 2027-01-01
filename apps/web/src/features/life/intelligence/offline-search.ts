@@ -3,6 +3,7 @@ import type { SearchContext, SearchEntry } from "./search-snapshot";
 import { foldMemoryText } from "../life-timeline";
 import { evidenceSchema, searchQuerySchema, type Evidence } from "./foundation";
 import { projectEntry, type Projection } from "./projection";
+import { SyntheticVectorSearch } from "./synthetic-search";
 
 type IndexedMemory = {
   id: string;
@@ -16,6 +17,8 @@ export type OfflineHit = {
   entryId: string;
   score: number;
   evidence: Evidence[];
+  mode?: "synthetic-hybrid";
+  syntheticVectorScore?: number;
 };
 
 function terms(value: string) {
@@ -71,6 +74,17 @@ function matchesTerm(word: string, query: string) {
   return word === query || (query.length >= 3 && word.startsWith(query));
 }
 
+function mergeEvidence(evidence: Evidence[], extra?: Evidence): Evidence[] {
+  if (!extra) return evidence;
+  const present = evidence.some(
+    (part) =>
+      part.source === extra.source &&
+      part.path === extra.path &&
+      part.offset === extra.offset,
+  );
+  return present ? evidence : [extra, ...evidence].slice(0, 5);
+}
+
 function collectEvidence(item: Projection, queryTerms: string[]): Evidence[] {
   return item.parts
     .flatMap((part) => {
@@ -92,6 +106,7 @@ function collectEvidence(item: Projection, queryTerms: string[]): Evidence[] {
 }
 
 export class OfflineLifeSearch {
+  private readonly vectors = new SyntheticVectorSearch();
   private readonly projections = new Map<string, Projection>();
   private readonly index = new MiniSearch<IndexedMemory>({
     fields: ["title", "body", "context", "date"],
@@ -128,17 +143,20 @@ export class OfflineLifeSearch {
     if (!previous) return;
     this.index.remove(indexDocument(previous));
     this.projections.delete(id);
+    this.vectors.remove(id);
   }
 
   clear() {
     this.index.removeAll();
     this.projections.clear();
+    this.vectors.clear();
   }
 
   search(input: unknown): OfflineHit[] {
     const parsed = searchQuerySchema.safeParse(input);
     if (!parsed.success) return [];
-    const { text, limit, anchorId } = parsed.data;
+    const { text, limit, anchorId, mode } = parsed.data;
+    if (mode !== "synthetic-hybrid") this.vectors.clear();
     const queryTerms = terms(text);
     if (!queryTerms.length) return [];
     const lexical = this.index
@@ -155,6 +173,9 @@ export class OfflineLifeSearch {
     const anchor = anchorId ? this.projections.get(anchorId) : undefined;
     const temporal =
       anchorId && !anchor ? [] : temporalRank(candidates, anchor);
+    if (mode === "synthetic-hybrid") {
+      return this.hybrid(text, limit, anchorId, lexical, temporal, queryTerms);
+    }
     return reciprocalRankFusion([
       { ids: lexical, weight: 1 },
       { ids: temporal, weight: 0.2 },
@@ -165,6 +186,41 @@ export class OfflineLifeSearch {
         return item
           ? [{ entryId, score, evidence: collectEvidence(item, queryTerms) }]
           : [];
+      });
+  }
+  private hybrid(
+    text: string,
+    limit: number,
+    anchorId: string | undefined,
+    lexical: string[],
+    temporal: string[],
+    queryTerms: string[],
+  ): OfflineHit[] {
+    const vector = new Map(
+      this.vectors
+        .search(this.projections.values(), text, limit, anchorId)
+        .map((hit) => [hit.id, hit]),
+    );
+    return reciprocalRankFusion([
+      { ids: lexical, weight: 1 },
+      { ids: [...vector.keys()], weight: 1 },
+      { ids: temporal, weight: 0.2 },
+    ])
+      .slice(0, limit)
+      .flatMap(([entryId, score]) => {
+        const item = this.projections.get(entryId);
+        if (!item) return [];
+        const evidence = collectEvidence(item, queryTerms);
+        const hit = vector.get(entryId);
+        return [
+          {
+            entryId,
+            score,
+            evidence: mergeEvidence(evidence, hit?.evidence),
+            mode: "synthetic-hybrid" as const,
+            syntheticVectorScore: hit?.score,
+          },
+        ];
       });
   }
 }

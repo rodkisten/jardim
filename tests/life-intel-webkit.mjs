@@ -47,6 +47,9 @@ try {
     removed: 0,
     restored: 1,
     closed: true,
+    hybrid: "synthetic-hybrid",
+    hybridEvidence: "Viagem",
+    hybridRemoved: 0,
   });
   assert.equal(external.length, 0);
   console.log("LIFE_INTEL_WEBKIT PASS " + JSON.stringify(result));

@@ -36,6 +36,16 @@ export async function run() {
     const fresh = first.search([], [], query);
     const [stale, removed] = await Promise.all([old, fresh]);
     const restored = await first.search(entries, [], query);
+    const hybrid = await first.search(entries, [], {
+      text: "voyage",
+      limit: 10,
+      mode: "synthetic-hybrid",
+    });
+    const hybridRemoved = await first.search([], [], {
+      text: "voyage",
+      limit: 10,
+      mode: "synthetic-hybrid",
+    });
     const pending = first.search(entries, [], query);
     first.close();
     return {
@@ -45,6 +55,9 @@ export async function run() {
       removed: removed?.length,
       restored: restored?.length,
       closed: (await pending) === undefined,
+      hybrid: hybrid?.[0]?.mode,
+      hybridEvidence: hybrid?.[0]?.evidence[0]?.text,
+      hybridRemoved: hybridRemoved?.length,
     };
   } finally {
     first.close();
