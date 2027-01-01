@@ -27,7 +27,23 @@ const files = new Map<string, Descriptor>([
 
 type Descriptor = { bytes: number; sha?: string; git?: string };
 
-async function readExact(response: Response, bytes: number) {
+export const modelCacheName = "jardim-life-model-" + modelRevision;
+export const modelBytes = [...files.values()].reduce((sum, file) => sum + file.bytes, 0);
+export type ArtifactProgress = (name: string, loaded: number, source: "cache" | "network") => void;
+
+async function openModelCache() {
+  try {
+    return await globalThis.caches?.open(modelCacheName);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function clearModelCache() {
+  await globalThis.caches?.delete(modelCacheName);
+}
+
+async function readExact(response: Response, bytes: number, progress: (loaded: number) => void) {
   if (!response.ok || !response.body) throw new Error("Model download failed");
   const reader = response.body.getReader();
   const output = new Uint8Array(bytes);
@@ -39,6 +55,7 @@ async function readExact(response: Response, bytes: number) {
       if (offset + value.length > bytes) throw new Error("Model size mismatch");
       output.set(value, offset);
       offset += value.length;
+      progress(offset);
     }
     if (offset !== bytes) throw new Error("Model size mismatch");
     return output;
@@ -67,18 +84,42 @@ async function verify(bytes: Uint8Array<ArrayBuffer>, file: Descriptor) {
     throw new Error("Model integrity mismatch");
 }
 
-// Only immutable, allowlisted artifacts. No query or memory data in this path.
-export async function downloadModelArtifact(name: string, signal: AbortSignal) {
+// Cache only public, pinned artifacts; verify every read before using bytes.
+export async function downloadModelArtifact(
+  name: string,
+  signal: AbortSignal,
+  progress: ArtifactProgress = () => {},
+) {
   signal.throwIfAborted();
   const file = files.get(name);
   if (!file) throw new Error("Unknown model artifact");
-  const response = await fetch(base + name, {
+  const url = base + name;
+  const cache = await openModelCache();
+  if (cache) {
+    try {
+      const cached = await cache.match(url);
+      if (cached) {
+        const data = await readExact(cached, file.bytes, (loaded) => progress(name, loaded, "cache"));
+        await verify(data, file);
+        signal.throwIfAborted();
+        return data;
+      }
+    } catch {
+      signal.throwIfAborted();
+      await cache.delete(url).catch(() => {});
+    }
+  }
+  const response = await fetch(url, {
     signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",
     cache: "no-store",
   });
-  const data = await readExact(response, file.bytes);
+  const data = await readExact(response, file.bytes, (loaded) => progress(name, loaded, "network"));
   await verify(data, file);
+  signal.throwIfAborted();
+  // Safari may evict storage or deny quota. The verified model is still usable.
+  await cache?.put(url, new Response(data)).catch(() => {});
+  signal.throwIfAborted();
   return data;
 }

@@ -8,18 +8,18 @@ import {
   tokenizedInputSchema,
   type RealEmbeddingInput,
 } from "./real-embedding-contract";
-import { downloadModelArtifact } from "./real-model-download";
+import { downloadModelArtifact, type ArtifactProgress } from "./real-model-download";
 
-export async function loadRealModel(signal: AbortSignal) {
+export async function loadRealModel(signal: AbortSignal, progress?: ArtifactProgress) {
   const decoder = new TextDecoder();
   const config = JSON.parse(
     decoder.decode(
-      await downloadModelArtifact("tokenizer_config.json", signal),
+      await downloadModelArtifact("tokenizer_config.json", signal, progress),
     ),
   );
   const tokenizer = new Tokenizer(
     JSON.parse(
-      decoder.decode(await downloadModelArtifact("tokenizer.json", signal)),
+      decoder.decode(await downloadModelArtifact("tokenizer.json", signal, progress)),
     ),
     config,
   );
@@ -27,7 +27,7 @@ export async function loadRealModel(signal: AbortSignal) {
   env.wasm.proxy = false;
   env.wasm.wasmPaths = { wasm: wasmUrl, mjs: wasmFactoryUrl };
   const model = await InferenceSession.create(
-    await downloadModelArtifact("onnx/model_int8.onnx", signal),
+    await downloadModelArtifact("onnx/model_int8.onnx", signal, progress),
     {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",

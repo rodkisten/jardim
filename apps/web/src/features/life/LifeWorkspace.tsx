@@ -7,6 +7,7 @@ import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import type { LifeTemporal } from "./temporal";
 import { EntryList } from "./EntryList";
 import { LocalSemanticSearch } from "./LocalSemanticSearch";
+import { useSemanticMaintenance } from "./intelligence/use-semantic-maintenance";
 import { EventEditor } from "./EventEditor";
 import { SeedComposer } from "./SeedComposer";
 import { ContextDetail } from "./ContextDetail";
@@ -40,6 +41,7 @@ export function LifeWorkspace() {
   }, [readAttempt]);
   const entries = records?.ok ? records.entries : undefined;
   const contexts = records?.ok ? records.contexts : undefined;
+  useSemanticMaintenance(entries, contexts);
   const [screens, setScreens] = useState<Screen[]>([{ kind: "home" }]);
   const screen = screens[screens.length - 1]!;
   const root = useRef<HTMLElement>(null);
