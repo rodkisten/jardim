@@ -73,7 +73,10 @@ export function openSearchTransport(
       return request(() => remote.search(input));
     },
     runtime(command) {
-      return request(() => remote.runtime(command), false);
+      return request<Awaited<ReturnType<WorkerEngine["runtime"]>>>(
+        () => remote.runtime(command),
+        false,
+      );
     },
     close() {
       close();
