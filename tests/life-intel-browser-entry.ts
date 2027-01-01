@@ -45,6 +45,7 @@ async function artifactSmoke() {
   );
   try {
     const initial = await remote.artifact({ action: "status" });
+    const readiness = await remote.artifact({ action: "readiness" });
     const acquired = await remote.artifact({
       action: "acquire",
       consent: "fixture-only",
@@ -54,9 +55,13 @@ async function artifactSmoke() {
       consent: "fixture-only",
     });
     const evaluation = await remote.artifact({ action: "evaluate" });
+    const expanded = await remote.artifact({ action: "evaluate-expanded" });
     const revoked = await remote.artifact({ action: "revoke" });
     return {
       initial: initial.kind === "status" && initial.ready,
+      realBlocked: readiness.kind === "readiness" && readiness.plan.activation === "blocked",
+      expandedQueries: expanded.kind === "expanded-evaluation" && expanded.queries,
+      expandedBlocked: expanded.kind === "expanded-evaluation" && expanded.activation === "blocked",
       bytes: acquired.kind === "acquisition" && acquired.bytes,
       cached: cached.kind === "acquisition" && cached.cached,
       pass: evaluation.kind === "evaluation" && evaluation.report.pass,

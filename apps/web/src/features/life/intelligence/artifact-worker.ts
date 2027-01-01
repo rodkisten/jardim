@@ -3,10 +3,14 @@ import { FixtureAcquisition } from "./artifact-acquisition";
 import { FixtureEmbeddingAdapter } from "./artifact-provider";
 import { modelCandidates } from "./model-catalog";
 import { evaluateSyntheticModel } from "./model-evaluation";
+import { realProviderReadiness } from "./real-provider-plan";
+import { evaluateExpandedBaseline } from "./expanded-model-evaluation";
 import { withDeadline } from "./runtime-provider";
 
 const artifactCommandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("catalog") }).strict(),
+  z.object({ action: z.literal("readiness") }).strict(),
+  z.object({ action: z.literal("evaluate-expanded") }).strict(),
   z.object({ action: z.literal("status") }).strict(),
   z
     .object({
@@ -52,6 +56,14 @@ export class ArtifactWorker {
   async dispatch(input: unknown) {
     const command = artifactCommandSchema.parse(input);
     switch (command.action) {
+      case "readiness":
+        return realProviderReadiness();
+      case "evaluate-expanded": {
+        const lease = this.acquisition.lease();
+        const report = evaluateExpandedBaseline();
+        this.acquisition.assertLease(lease);
+        return report;
+      }
       case "catalog":
         return { kind: "catalog" as const, candidates: modelCandidates };
       case "status":

@@ -52,6 +52,9 @@ try {
     hybridRemoved: 0,
     artifacts: {
       initial: false,
+      realBlocked: true,
+      expandedQueries: 28,
+      expandedBlocked: true,
       bytes: 10,
       cached: true,
       pass: true,
