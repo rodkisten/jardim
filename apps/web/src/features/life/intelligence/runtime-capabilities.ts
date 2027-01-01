@@ -1,7 +1,9 @@
 type NavigatorHints = { gpu?: unknown; deviceMemory?: unknown };
 
 export function detectRuntimeCapabilities(
-  hints: NavigatorHints = (typeof navigator === "undefined" ? {} : navigator) as NavigatorHints,
+  hints: NavigatorHints = (typeof navigator === "undefined"
+    ? {}
+    : navigator) as NavigatorHints,
 ) {
   const memory = hints.deviceMemory;
   const memoryGiB =
@@ -11,7 +13,8 @@ export function detectRuntimeCapabilities(
   // Presence is not proof that a WebGPU adapter is usable. No GPU allocation.
   return {
     webGpuApi: Boolean(hints.gpu),
-    wasm: typeof WebAssembly !== "undefined" &&
+    wasm:
+      typeof WebAssembly !== "undefined" &&
       WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])),
     memoryGiB,
   };

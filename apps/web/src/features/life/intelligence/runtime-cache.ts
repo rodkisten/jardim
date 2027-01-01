@@ -5,8 +5,14 @@ import type { RuntimeBudget } from "./runtime-capabilities";
 export function runtimeCacheKey(model: ModelDescriptor, evidence: Evidence) {
   // Include exact source text as a collision guard; never persist or log keys.
   return JSON.stringify([
-    model.id, model.version, model.dimensions, evidence.entryId,
-    evidence.fingerprint, evidence.source, evidence.path, evidence.offset,
+    model.id,
+    model.version,
+    model.dimensions,
+    evidence.entryId,
+    evidence.fingerprint,
+    evidence.source,
+    evidence.path,
+    evidence.offset,
     evidence.text,
   ]);
 }

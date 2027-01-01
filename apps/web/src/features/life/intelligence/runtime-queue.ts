@@ -18,11 +18,7 @@ export class RuntimeQueue {
     return this.pending.size;
   }
 
-  enqueue(
-    key: string,
-    entryId: string,
-    run: Job["run"],
-  ): Promise<number[]> {
+  enqueue(key: string, entryId: string, run: Job["run"]): Promise<number[]> {
     const previous = this.pending.get(key);
     if (previous) return previous.promise;
     if (this.size >= this.limit) {
@@ -35,7 +31,12 @@ export class RuntimeQueue {
       reject = fail;
     });
     this.pending.set(key, {
-      key, entryId, run, promise, resolve, reject,
+      key,
+      entryId,
+      run,
+      promise,
+      resolve,
+      reject,
       controller: new AbortController(),
     });
     this.pump();

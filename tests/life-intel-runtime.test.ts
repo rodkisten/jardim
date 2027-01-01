@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Evidence } from "../apps/web/src/features/life/intelligence/foundation";
-import { detectRuntimeCapabilities, runtimeBudget } from "../apps/web/src/features/life/intelligence/runtime-capabilities";
+import {
+  detectRuntimeCapabilities,
+  runtimeBudget,
+} from "../apps/web/src/features/life/intelligence/runtime-capabilities";
 import { LocalModelRuntime } from "../apps/web/src/features/life/intelligence/runtime-controller";
 import { AsyncSyntheticProvider } from "../apps/web/src/features/life/intelligence/runtime-provider";
-import { RuntimeCache, runtimeCacheKey } from "../apps/web/src/features/life/intelligence/runtime-cache";
+import {
+  RuntimeCache,
+  runtimeCacheKey,
+} from "../apps/web/src/features/life/intelligence/runtime-cache";
 import { syntheticModel } from "../apps/web/src/features/life/intelligence/model-registry";
 import { createWorkerEngine } from "../apps/web/src/features/life/intelligence/worker-engine";
 
@@ -30,19 +36,25 @@ function submit(runtime: LocalModelRuntime, item = evidence()) {
 
 function deferred() {
   let resolve!: () => void;
-  const promise = new Promise<void>((done) => { resolve = done; });
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
 describe("LIFE local runtime contracts", () => {
   it("detects capabilities without allocating a GPU adapter", () => {
     expect(detectRuntimeCapabilities({}).memoryGiB).toBeNull();
-    expect(detectRuntimeCapabilities({ gpu: {}, deviceMemory: 8 })).toMatchObject({
+    expect(
+      detectRuntimeCapabilities({ gpu: {}, deviceMemory: 8 }),
+    ).toMatchObject({
       webGpuApi: true,
       wasm: true,
       memoryGiB: 8,
     });
-    expect(runtimeBudget(8).cacheBytes).toBeGreaterThan(runtimeBudget(null).cacheBytes);
+    expect(runtimeBudget(8).cacheBytes).toBeGreaterThan(
+      runtimeBudget(null).cacheBytes,
+    );
     expect(runtimeBudget(null).queueLimit).toBe(16);
   });
 
@@ -50,25 +62,45 @@ describe("LIFE local runtime contracts", () => {
     const runtime = new LocalModelRuntime();
     expect(runtime.status().state).toBe("disabled");
     await expect(submit(runtime)).rejects.toThrow();
-    await expect(runtime.dispatch({ ...enable, consent: false })).rejects.toThrow();
-    await expect(runtime.dispatch({ ...enable, modelId: "real" })).rejects.toThrow();
+    await expect(
+      runtime.dispatch({ ...enable, consent: false }),
+    ).rejects.toThrow();
+    await expect(
+      runtime.dispatch({ ...enable, modelId: "real" }),
+    ).rejects.toThrow();
     await runtime.dispatch(enable);
     expect(runtime.status().state).toBe("ready");
-    expect(await submit(runtime)).toMatchObject({ kind: "embedding", cached: false, values: [1, 0, 0, 0, 0, 0, 0, 0] });
+    expect(await submit(runtime)).toMatchObject({
+      kind: "embedding",
+      cached: false,
+      values: [1, 0, 0, 0, 0, 0, 0, 0],
+    });
     expect(await submit(runtime)).toMatchObject({ cached: true });
-    expect(await submit(runtime, evidence(0, "Music"))).toMatchObject({ cached: false, values: [0, 1, 0, 0, 0, 0, 0, 0] });
+    expect(await submit(runtime, evidence(0, "Music"))).toMatchObject({
+      cached: false,
+      values: [0, 1, 0, 0, 0, 0, 0, 0],
+    });
     await runtime.dispatch({ action: "forget", entryId: evidence().entryId });
     expect(runtime.status().cache.entries).toBe(0);
     runtime.revoke();
-    expect(runtime.status()).toMatchObject({ state: "disabled", pending: 0, cache: { entries: 0 } });
+    expect(runtime.status()).toMatchObject({
+      state: "disabled",
+      pending: 0,
+      cache: { entries: 0 },
+    });
   });
 
   it("bounds cache and versions identity without trusting fingerprint alone", () => {
-    const cache = new RuntimeCache({ ...runtimeBudget(null), maxCacheEntries: 1 });
+    const cache = new RuntimeCache({
+      ...runtimeBudget(null),
+      maxCacheEntries: 1,
+    });
     const first = runtimeCacheKey(syntheticModel, evidence());
     const second = runtimeCacheKey(syntheticModel, evidence(0, "Music"));
     expect(first).not.toBe(second);
-    expect(runtimeCacheKey({ ...syntheticModel, version: "2" }, evidence())).not.toBe(first);
+    expect(
+      runtimeCacheKey({ ...syntheticModel, version: "2" }, evidence()),
+    ).not.toBe(first);
     cache.put(first, evidence().entryId, [1]);
     cache.put(second, evidence().entryId, [2]);
     expect(cache.get(first)).toBeUndefined();
@@ -89,7 +121,10 @@ describe("LIFE local runtime scheduling", () => {
         return super.embed(text, signal);
       }
     }
-    const runtime = new LocalModelRuntime(() => new Provider(), { ...runtimeBudget(null), queueLimit: 2 });
+    const runtime = new LocalModelRuntime(() => new Provider(), {
+      ...runtimeBudget(null),
+      queueLimit: 2,
+    });
     await runtime.dispatch(enable);
     const first = submit(runtime);
     const duplicate = submit(runtime);
@@ -112,10 +147,17 @@ describe("LIFE local runtime scheduling", () => {
         return super.embed(text, new AbortController().signal);
       }
     }
-    const runtime = new LocalModelRuntime(() => new Provider(), { ...runtimeBudget(null), timeoutMs: 20 });
+    const runtime = new LocalModelRuntime(() => new Provider(), {
+      ...runtimeBudget(null),
+      timeoutMs: 20,
+    });
     await runtime.dispatch(enable);
     await expect(submit(runtime)).rejects.toThrow();
-    expect(runtime.status()).toMatchObject({ state: "faulted", cache: { entries: 0 }, pending: 0 });
+    expect(runtime.status()).toMatchObject({
+      state: "faulted",
+      cache: { entries: 0 },
+      pending: 0,
+    });
     gate.resolve();
     await Promise.resolve();
     expect(runtime.status().cache.entries).toBe(0);
@@ -124,7 +166,9 @@ describe("LIFE local runtime scheduling", () => {
   it("revokes loading and pending work without publishing stale data", async () => {
     const gate = deferred();
     class Provider extends AsyncSyntheticProvider {
-      override async load() { await gate.promise; }
+      override async load() {
+        await gate.promise;
+      }
     }
     const runtime = new LocalModelRuntime(() => new Provider());
     const loading = runtime.dispatch(enable);
@@ -139,9 +183,18 @@ describe("LIFE local runtime scheduling", () => {
     const b = createWorkerEngine();
     await a.runtime(enable);
     await a.runtime({ action: "submit", evidence: evidence() });
-    await expect(b.runtime({ action: "submit", evidence: evidence() })).rejects.toThrow();
-    a.search({ revision: 1, snapshot: { entries: [], contexts: [] }, query: { text: "x", limit: 1 } });
-    expect(await a.runtime({ action: "status" })).toMatchObject({ state: "disabled", cache: { entries: 0 } });
+    await expect(
+      b.runtime({ action: "submit", evidence: evidence() }),
+    ).rejects.toThrow();
+    a.search({
+      revision: 1,
+      snapshot: { entries: [], contexts: [] },
+      query: { text: "x", limit: 1 },
+    });
+    expect(await a.runtime({ action: "status" })).toMatchObject({
+      state: "disabled",
+      cache: { entries: 0 },
+    });
   });
 });
 
@@ -166,7 +219,11 @@ describe("LIFE local runtime cancellation", () => {
     runtime.revoke();
     await activeRejected;
     gate.resolve();
-    expect(runtime.status()).toMatchObject({ state: "disabled", pending: 0, cache: { entries: 0 } });
+    expect(runtime.status()).toMatchObject({
+      state: "disabled",
+      pending: 0,
+      cache: { entries: 0 },
+    });
   });
 });
 
@@ -194,14 +251,22 @@ describe("LIFE async synthetic runtime benchmark", () => {
     }
     const status = runtime.status();
     expect(status.cache.entries).toBe(250);
-    expect(status.cache.estimatedBytes).toBeLessThanOrEqual(status.budget.cacheBytes);
-    console.info("LIFE_INTEL_RUNTIME_BENCH " + JSON.stringify({
-      submissions: cold.length, cacheEntries: status.cache.entries,
-      estimatedCacheBytes: status.cache.estimatedBytes,
-      heapDeltaBytes: process.memoryUsage().heapUsed - heapBefore,
-      coldP50Ms: percentile(cold, 0.5), coldP95Ms: percentile(cold, 0.95),
-      warmP50Ms: percentile(warm, 0.5), warmP95Ms: percentile(warm, 0.95),
-    }));
+    expect(status.cache.estimatedBytes).toBeLessThanOrEqual(
+      status.budget.cacheBytes,
+    );
+    console.info(
+      "LIFE_INTEL_RUNTIME_BENCH " +
+        JSON.stringify({
+          submissions: cold.length,
+          cacheEntries: status.cache.entries,
+          estimatedCacheBytes: status.cache.estimatedBytes,
+          heapDeltaBytes: process.memoryUsage().heapUsed - heapBefore,
+          coldP50Ms: percentile(cold, 0.5),
+          coldP95Ms: percentile(cold, 0.95),
+          warmP50Ms: percentile(warm, 0.5),
+          warmP95Ms: percentile(warm, 0.95),
+        }),
+    );
     runtime.revoke();
     expect(runtime.status().cache.entries).toBe(0);
   });

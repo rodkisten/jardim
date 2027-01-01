@@ -26,7 +26,8 @@ export class LocalModelRuntime {
   private generation = 0;
 
   constructor(
-    private readonly factory = () => new AsyncSyntheticProvider() as AsyncVectorProvider,
+    private readonly factory = () =>
+      new AsyncSyntheticProvider() as AsyncVectorProvider,
     budget?: RuntimeBudget,
   ) {
     this.budget = budget ?? runtimeBudget(this.capabilities.memoryGiB);
@@ -79,8 +80,13 @@ export class LocalModelRuntime {
     this.loading = controller;
     this.state = "loading";
     try {
-      await withDeadline(() => provider.load(controller.signal), controller, this.budget.timeoutMs);
-      if (generation !== this.generation) throw new Error("LIFE runtime stale load");
+      await withDeadline(
+        () => provider.load(controller.signal),
+        controller,
+        this.budget.timeoutMs,
+      );
+      if (generation !== this.generation)
+        throw new Error("LIFE runtime stale load");
       this.loading = undefined;
       this.state = "ready";
       return this.status();
@@ -102,7 +108,8 @@ export class LocalModelRuntime {
         controller,
         this.budget.timeoutMs,
       );
-      if (generation !== this.generation) throw new Error("LIFE runtime stale job");
+      if (generation !== this.generation)
+        throw new Error("LIFE runtime stale job");
       controller.signal.throwIfAborted();
       return normalizeL2(validateVector(provider.model, output));
     } catch {
@@ -120,15 +127,21 @@ export class LocalModelRuntime {
     const generation = this.generation;
     const key = runtimeCacheKey(provider.model, evidence);
     const cached = this.cache.get(key);
-    const values = cached ?? await this.queue.enqueue(
-      key, evidence.entryId, async (controller) => {
-        const vector = await this.compute(provider, evidence, generation, controller);
+    const values =
+      cached ??
+      (await this.queue.enqueue(key, evidence.entryId, async (controller) => {
+        const vector = await this.compute(
+          provider,
+          evidence,
+          generation,
+          controller,
+        );
         controller.signal.throwIfAborted();
         this.cache.put(key, evidence.entryId, vector);
         return vector;
-      },
-    );
-    if (generation !== this.generation) throw new Error("LIFE runtime stale job");
+      }));
+    if (generation !== this.generation)
+      throw new Error("LIFE runtime stale job");
     return {
       kind: "embedding" as const,
       modelId: provider.model.id,

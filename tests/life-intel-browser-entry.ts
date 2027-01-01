@@ -5,7 +5,9 @@ import {
 } from "../apps/web/src/features/life/intelligence/worker-client";
 
 async function runtimeSmoke() {
-  const remote = openSearchTransport(new Worker("/search-worker.js", { type: "module" }));
+  const remote = openSearchTransport(
+    new Worker("/search-worker.js", { type: "module" }),
+  );
   try {
     const initial = await remote.runtime({ action: "status" });
     const evidence = {
@@ -16,7 +18,11 @@ async function runtimeSmoke() {
       offset: 0,
       text: "Viagem",
     };
-    await remote.runtime({ action: "enable", consent: "synthetic-only", modelId: "life-synthetic-concepts" });
+    await remote.runtime({
+      action: "enable",
+      consent: "synthetic-only",
+      modelId: "life-synthetic-concepts",
+    });
     const first = await remote.runtime({ action: "submit", evidence });
     const second = await remote.runtime({ action: "submit", evidence });
     const revoked = await remote.runtime({ action: "revoke" });
