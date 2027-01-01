@@ -21,6 +21,7 @@ import { StorageDiagnostic } from "./StorageDiagnostic";
 import { useLifeAutoSync } from "./life-auto-sync";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeDemoSeedPanel } from "./LifeDemoSeedPanel";
+import { LifeBulkOcr } from "./LifeBulkOcr";
 import { LifeViewState } from "./life-view-state";
 import { LifeReadError } from "./LifeReadState";
 import { LifeInvestigation } from "./LifeInvestigation";
@@ -215,6 +216,7 @@ export function LifeWorkspace() {
         <StorageDiagnostic />
         <LifeSyncControl />
         <LifeDemoSeedPanel />
+        <LifeBulkOcr />
         {records?.ok === true && <LifeRecoveryPanel />}
       </section>}
     </section>

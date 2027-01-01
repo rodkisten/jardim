@@ -1,0 +1,45 @@
+name: LIFE · Real bulk OCR E2E
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/life-bulk-ocr-e2e.yml
+      - tests/life-bulk-ocr-e2e.mjs
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jardim-life-demo-e2e
+  cancel-in-progress: false
+jobs:
+  bulk-ocr:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[life-ocr-e2e]'))
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check authenticated smoke credential
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+        run: |
+          if [[ -z "$JARDIM_PASSWORD" ]]; then
+            echo "::error::LIFE_E2E_JARDIM_PASSWORD_UNAVAILABLE"
+            exit 1
+          fi
+          echo "PASS: authenticated smoke credential available"
+      - name: Install WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/life-cloud-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/life-cloud-browser/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Existing demo enrichment, bulk OCR and E5
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+          LIFE_BROWSER: ${{ runner.temp }}/life-cloud-browser
+        run: node tests/life-bulk-ocr-e2e.mjs

@@ -23,24 +23,55 @@ function random(max: number) {
   return Math.floor(Math.random() * max);
 }
 
+const demoDocuments = [
+  ["CARTAO POSTAL", "FAROL AZUL", "Caminhada perto do mar", "Recife, julho de 2019", "#e9f5fa", "#174b66"],
+  ["RECIBO DE LIVRARIA", "ASTRONOMIA", "Livro de observacao do ceu", "TOTAL: R$ 48,00", "#fff8e9", "#543b25"],
+  ["DIARIO DE VIAGEM", "MONTANHA NEVADA", "Trilha e fotografia", "Outubro de 2021", "#e9f3e5", "#244c36"],
+  ["CONVITE DE EXPOSICAO", "AQUARELA", "Galeria de arte e pintura", "Sabado, 15 horas", "#f7e7f1", "#663455"],
+  ["RECEITA DE FAMILIA", "MANJERICAO", "Tomates, azeite e ervas", "Caderno de cozinha", "#fff1de", "#6b3d21"],
+  ["BILHETE DE CONCERTO", "VIOLONCELO", "Musica de camara", "Fila B, lugar 12", "#eeeafa", "#41366f"],
+] as const;
+
+function drawDemoDocument(ctx: CanvasRenderingContext2D, index: number, batch: string) {
+  const [title, keyword, line, footer, paper, ink] = demoDocuments[index - 100]!;
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, 720, 480);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 720, 18);
+  ctx.font = "bold 32px sans-serif";
+  ctx.fillText(title, 35, 84, 650);
+  ctx.fillRect(35, 108, 650, 3);
+  ctx.font = "bold 40px sans-serif";
+  ctx.fillText(keyword, 35, 190, 650);
+  ctx.font = "30px sans-serif";
+  ctx.fillText(line, 35, 265, 650);
+  ctx.fillText(footer, 35, 330, 650);
+  ctx.font = "24px sans-serif";
+  ctx.fillText("DEMONSTRACAO · " + batch, 35, 435, 650);
+}
+
 function demoImage(index: number, batch: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 720;
   canvas.height = 480;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponível.");
-  ctx.fillStyle = "#fffaf0";
-  ctx.fillRect(0, 0, 720, 480);
-  ctx.fillStyle = "#173d43";
-  ctx.fillRect(0, 0, 720, 24);
-  ctx.font = "bold 36px sans-serif";
-  ctx.fillText("CUPOM DEMONSTRATIVO", 35, 90);
-  ctx.font = "32px sans-serif";
-  ctx.fillText("PALAVRA: " + symbols[index % symbols.length], 35, 170);
-  ctx.fillText("DOCUMENTO " + (1000 + index), 35, 235);
-  ctx.fillText("TOTAL: R$ " + (12 + index) + ",00", 35, 310);
-  ctx.font = "24px sans-serif";
-  ctx.fillText(batch, 35, 420);
+  if (index >= 100) {
+    drawDemoDocument(ctx, index, batch);
+  } else {
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(0, 0, 720, 480);
+    ctx.fillStyle = "#173d43";
+    ctx.fillRect(0, 0, 720, 24);
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText("CUPOM DEMONSTRATIVO", 35, 90);
+    ctx.font = "32px sans-serif";
+    ctx.fillText("PALAVRA: " + symbols[index % symbols.length], 35, 170);
+    ctx.fillText("DOCUMENTO " + (1000 + index), 35, 235);
+    ctx.fillText("TOTAL: R$ " + (12 + index) + ",00", 35, 310);
+    ctx.font = "24px sans-serif";
+    ctx.fillText(batch, 35, 420);
+  }
   // Small fixed raster: synchronous encoding avoids an unbounded canvas callback in WebKit.
   const encoded = canvas.toDataURL("image/png").split(",")[1];
   if (!encoded) throw new Error("Imagem indisponível.");
@@ -207,5 +238,31 @@ export async function generateLifeDemo(
       const names = Array.isArray(failures) ? [...new Set(failures.map((failure: unknown) => failure instanceof Error ? failure.name : "Unknown").filter((name) => /^[A-Za-z]+Error$/.test(name)))].join(", ") : "";
       emit("Operação interrompida em " + progress.message + " (" + safe + (names ? ": " + names : "") + "). Retome o mesmo lote.");
     }
+  });
+}
+
+export async function enrichLifeDemo(batch: string, report: (state: DemoProgress) => void) {
+  if (!navigator.locks || !/^DEMO-[a-f0-9]{8}$/.test(batch)) throw new Error("Lote inválido.");
+  return navigator.locks.request("jardim-life-demo", { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Error("Já existe um lote em andamento.");
+    if (!(await syncStatus()).ready) throw new Error("Banco remoto indisponível.");
+    const status = await syncLife();
+    if (status.incomplete || status.conflicts || status.pending) throw new Error("Hidratação incompleta.");
+    const entries = (await lifeDB().entries.toArray()).filter((row) => row.title.startsWith(batch + " · "));
+    const contexts = (await lifeDB().contexts.toArray()).filter((row) => row.name.endsWith(" " + batch));
+    if (entries.length < 6) throw new Error("Lote existente não encontrado.");
+    const keys: RecordKey[] = [];
+    const progress: DemoProgress = { batch, entries: entries.length, contexts: contexts.length, images: 0, confirmed: 0, total: 0, message: "" };
+    const emit = (message: string) => report({ ...progress, total: keys.length, message });
+    for (let slot = 0; slot < demoDocuments.length; slot++) {
+      const matches = entries.filter((row) => row.title.endsWith(" " + (slot + 1)));
+      if (matches.length !== 1) throw new Error("Lembrança de demonstração ausente ou duplicada.");
+      emit("Anexando documento demonstrativo…");
+      const id = await ensureImage(batch, 100 + slot, matches[0]!.id);
+      keys.push(["life_assets", id]);
+      progress.images++;
+    }
+    const complete = await syncDemo(keys, progress, emit);
+    emit(complete ? "Documentos confirmados pelo banco remoto." : "Sincronização incompleta. Retome o mesmo lote.");
   });
 }

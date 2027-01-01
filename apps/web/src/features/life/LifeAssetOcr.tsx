@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import type { LifeAsset } from "./asset-domain";
-import { lifeDB, saveEntry, type LifeEntry } from "./store";
+import { lifeDB, type LifeEntry } from "./store";
+import { approveLifeOcr, hasApprovedOcr } from "./life-ocr";
 
 export function LifeAssetOcr({ asset }: { asset: LifeAsset }) {
   const [text, setText] = useState("");
@@ -20,6 +21,7 @@ export function LifeAssetOcr({ asset }: { asset: LifeAsset }) {
     try {
       expected.current = await lifeDB().entries.get(asset.entryId);
       if (!expected.current) throw new Error("Lembrança indisponível.");
+      if (hasApprovedOcr(expected.current, asset)) { setSaved(true); setMessage("Texto já incluído na lembrança."); return; }
       const { recognizeImage } = await import("../../utils/image-ocr-engine");
       const result = await recognizeImage(asset.blob);
       setText(result);
@@ -33,13 +35,7 @@ export function LifeAssetOcr({ asset }: { asset: LifeAsset }) {
     running.current = true;
     setBusy(true);
     try {
-      const current = await lifeDB().assets.get(asset.id);
-      if (!current || current.sha256 !== asset.sha256 || current.entryId !== entry.id) throw new Error("Imagem alterada.");
-      const excerpt = "Texto reconhecido · " + asset.name + "\n" + text.trim();
-      const narrative = [entry.narrative, excerpt].filter(Boolean).join("\n\n");
-      if (narrative.length > 20000) throw new Error("Texto excede o limite da lembrança.");
-      const document = entry.document ? { ...entry.document, content: [...(entry.document.content ?? []), ...excerpt.split("\n").filter(Boolean).map((line) => ({ type: "paragraph", content: [{ type: "text", text: line }] }))] } : entry.document;
-      await saveEntry({ ...entry, narrative, document, updatedAt: Date.now() }, entry);
+      await approveLifeOcr(asset, text, entry);
       setSaved(true);
       setMessage("Texto incluído na lembrança e na fila LIFE. Sincronize e atualize a busca semântica.");
     } catch { setMessage("Não salvo. Revise o tamanho do texto, a imagem ou alterações concorrentes; reabra e tente novamente."); }

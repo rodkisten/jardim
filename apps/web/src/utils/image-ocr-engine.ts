@@ -35,13 +35,16 @@ async function rasterize(blob: Blob): Promise<Blob> {
   }
 }
 
-export async function recognizeImage(blob: Blob): Promise<string> {
-  const image = await rasterize(blob);
+export async function recognizeImage(blob: Blob, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expired = false;
+  let cancel: (() => void) | undefined;
   try {
     const work = async () => {
+      const image = await rasterize(blob);
+      if (expired) throw Error("OCR cancelado.");
       // Explicit same-origin assets avoid CDN requests and respect Jardim's worker CSP.
       worker = await createWorker("por+eng", OEM.LSTM_ONLY, {
         workerPath: "/ocr/v7/worker.min.js",
@@ -62,11 +65,15 @@ export async function recognizeImage(blob: Blob): Promise<string> {
       work(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(Error("OCR expirado.")), 90000);
+        cancel = () => reject(Error("OCR cancelado."));
+        signal?.addEventListener("abort", cancel, { once: true });
+        if (signal?.aborted) cancel();
       }),
     ]);
   } finally {
     expired = true;
     clearTimeout(timer);
+    if (cancel) signal?.removeEventListener("abort", cancel);
     await worker?.terminate();
   }
 }

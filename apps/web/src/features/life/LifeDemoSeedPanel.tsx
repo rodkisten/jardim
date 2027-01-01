@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
-import { generateLifeDemo, type DemoProgress } from "./life-demo-seed";
+import { enrichLifeDemo, generateLifeDemo, type DemoProgress } from "./life-demo-seed";
 
 export function LifeDemoSeedPanel() {
   const [count, setCount] = useState<30 | 60 | 100>(60);
@@ -20,6 +20,16 @@ export function LifeDemoSeedPanel() {
     catch (err) { setError(err instanceof Error ? err.message : "Banco remoto indisponível."); }
     finally { running.current = false; setBusy(false); }
   }
+  async function enrich() {
+    if (running.current || !window.confirm("Anexar seis documentos digitalizados ao lote existente e sincronizar?")) return;
+    running.current = true;
+    setBusy(true);
+    setError("");
+    setProgress(undefined);
+    try { await enrichLifeDemo(resume.trim(), setProgress); }
+    catch (err) { setError(err instanceof Error ? err.message : "Não foi possível enriquecer o lote."); }
+    finally { running.current = false; setBusy(false); }
+  }
   return <section className="space-y-3 rounded-xl border border-border p-4" data-ph-no-capture>
     <h2 className="font-medium">Acervo de demonstração</h2>
     <p className="text-sm text-muted-foreground">Gere lembranças, sementes, pessoas, capítulos, duplicatas e imagens com texto para testar OCR. Cada lote usa identificadores novos e a sincronização LIFE real.</p>
@@ -32,6 +42,7 @@ export function LifeDemoSeedPanel() {
       <input value={resume} disabled={busy} onChange={(event) => setResume(event.target.value)} placeholder="DEMO-00000000" className="block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base" />
     </label>
     <Button className="min-h-11 w-full" disabled={busy || (Boolean(resume.trim()) && !/^DEMO-[a-f0-9]{8}$/.test(resume.trim()))} onClick={() => void generate()}>{busy ? "Processando…" : resume.trim() ? "Retomar e sincronizar" : "Gerar e sincronizar"}</Button>
+    <Button variant="outline" className="min-h-11 w-full" disabled={busy || !/^DEMO-[a-f0-9]{8}$/.test(resume.trim())} onClick={() => void enrich()}>Enriquecer lote com 6 documentos</Button>
     {error && <p role="alert" className="text-sm">{error}</p>}
     {progress && <div role="status" className="space-y-1 text-sm">
       <p className="font-medium">{progress.batch} · {progress.message}</p>
