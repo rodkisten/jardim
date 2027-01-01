@@ -8,9 +8,15 @@ import {
   tokenizedInputSchema,
   type RealEmbeddingInput,
 } from "./real-embedding-contract";
-import { downloadModelArtifact, type ArtifactProgress } from "./real-model-download";
+import {
+  downloadModelArtifact,
+  type ArtifactProgress,
+} from "./real-model-download";
 
-export async function loadRealModel(signal: AbortSignal, progress?: ArtifactProgress) {
+export async function loadRealModel(
+  signal: AbortSignal,
+  progress?: ArtifactProgress,
+) {
   const decoder = new TextDecoder();
   const config = JSON.parse(
     decoder.decode(
@@ -19,7 +25,9 @@ export async function loadRealModel(signal: AbortSignal, progress?: ArtifactProg
   );
   const tokenizer = new Tokenizer(
     JSON.parse(
-      decoder.decode(await downloadModelArtifact("tokenizer.json", signal, progress)),
+      decoder.decode(
+        await downloadModelArtifact("tokenizer.json", signal, progress),
+      ),
     ),
     config,
   );

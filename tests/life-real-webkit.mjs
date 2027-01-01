@@ -17,7 +17,7 @@ try {
   await writeFile(resolve(source, "index.html"), '<script type="module" src="./entry.ts"></script>');
   await writeFile(resolve(source, "entry.ts"), `import {wrap} from "comlink";
   import {clearSemanticCache, vectorCacheCount} from "../src/features/life/intelligence/real-vector-cache";
-  import {modelCacheName} from "../src/features/life/intelligence/real-model-download";
+  import {modelCacheCount} from "../src/features/life/intelligence/real-model-download";
   function session() {
     const worker = new Worker(new URL("../src/features/life/intelligence/real-search.worker.ts", import.meta.url), {type:"module"});
     return {worker, remote:wrap(worker)};
@@ -43,7 +43,7 @@ try {
       after = await b.remote.search("flight to Portugal");
     } finally { b.worker.terminate(); }
     await clearSemanticCache();
-    return {initial, report, loaded, resumed, changed, after, remaining:await vectorCacheCount(), modelCached:await caches.has(modelCacheName)};
+    return {initial, report, loaded, resumed, changed, after, remaining:await vectorCacheCount(), modelCached:(await modelCacheCount()) > 0};
   };`);
   await build({ configFile: false, root: source, logLevel: "warn", worker: {format:"es"}, build:{outDir:out} });
   server = createServer(async (request, response) => {

@@ -6,8 +6,14 @@ import { loadRealModel } from "./real-model-runtime";
 import { modelBytes } from "./real-model-download";
 import { OfflineLifeSearch, reciprocalRankFusion } from "./offline-search";
 import {
-  assertVectorEpoch, prepareSemanticSnapshot, readVectors, reconcileVectors,
-  vectorDimensions, writeVectors, vectorCacheCount, type IndexedProjection,
+  assertVectorEpoch,
+  prepareSemanticSnapshot,
+  readVectors,
+  reconcileVectors,
+  vectorDimensions,
+  writeVectors,
+  vectorCacheCount,
+  type IndexedProjection,
 } from "./real-vector-cache";
 
 type Model = Awaited<ReturnType<typeof loadRealModel>>;
@@ -15,13 +21,25 @@ const abort = new AbortController();
 let model: Model | undefined;
 let busy = false;
 const lexical = new OfflineLifeSearch();
-let indexed: { items: IndexedProjection[]; epoch: number; total: number } | undefined;
+let indexed:
+  | { items: IndexedProjection[]; epoch: number; total: number }
+  | undefined;
 const progress = {
   phase: "idle" as "idle" | "loading" | "indexing" | "ready" | "searching",
-  indexed: false, modelBytes, loadedBytes: 0, cachedBytes: 0,
-  total: 0, processed: 0, generated: 0, reused: 0, chunks: 0,
+  indexed: false,
+  modelBytes,
+  loadedBytes: 0,
+  cachedBytes: 0,
+  total: 0,
+  processed: 0,
+  generated: 0,
+  reused: 0,
+  chunks: 0,
 };
-const artifactProgress = new Map<string, { loaded: number; source: "cache" | "network" }>();
+const artifactProgress = new Map<
+  string,
+  { loaded: number; source: "cache" | "network" }
+>();
 
 function status() {
   return { ...progress };
@@ -37,7 +55,9 @@ async function load() {
       artifactProgress.set(name, { loaded, source });
       const parts = [...artifactProgress.values()];
       progress.loadedBytes = parts.reduce((sum, part) => sum + part.loaded, 0);
-      progress.cachedBytes = parts.filter((part) => part.source === "cache").reduce((sum, part) => sum + part.loaded, 0);
+      progress.cachedBytes = parts
+        .filter((part) => part.source === "cache")
+        .reduce((sum, part) => sum + part.loaded, 0);
     });
     progress.phase = "ready";
     return status();
@@ -62,8 +82,13 @@ async function index(snapshot: SearchSnapshot) {
   busy = true;
   indexed = undefined;
   Object.assign(progress, {
-    phase: "indexing", indexed: false, total: snapshot.entries.length,
-    processed: 0, generated: 0, reused: 0, chunks: 0,
+    phase: "indexing",
+    indexed: false,
+    total: snapshot.entries.length,
+    processed: 0,
+    generated: 0,
+    reused: 0,
+    chunks: 0,
   });
   try {
     const prepared = await prepareSemanticSnapshot(snapshot, abort.signal);
@@ -83,31 +108,49 @@ async function index(snapshot: SearchSnapshot) {
     }
     await assertVectorEpoch(epoch);
     lexical.reconcile(snapshot.entries, snapshot.contexts);
-    indexed = {items: prepared.items, epoch, total: snapshot.entries.length};
+    indexed = { items: prepared.items, epoch, total: snapshot.entries.length };
     progress.phase = "ready";
     progress.indexed = true;
-    return {...status(), stored: await vectorCacheCount()};
+    return { ...status(), stored: await vectorCacheCount() };
   } finally {
     busy = false;
   }
 }
 
-type Candidate = { id: string; score: number; evidence: ReturnType<typeof evidenceSchema.parse> };
-async function bestCandidate(item: IndexedProjection, query: number[]): Promise<Candidate | undefined> {
+type Candidate = {
+  id: string;
+  score: number;
+  evidence: ReturnType<typeof evidenceSchema.parse>;
+};
+async function bestCandidate(
+  item: IndexedProjection,
+  query: number[],
+): Promise<Candidate | undefined> {
   const row = await readVectors(item);
   if (!row) return undefined;
   let score = -1;
   let best = 0;
   for (const [index, partIndex] of row.parts.entries()) {
     const start = index * vectorDimensions;
-    const similarity = normalizedDot(Array.from(row.values.subarray(start, start + vectorDimensions)), query);
+    const similarity = normalizedDot(
+      Array.from(row.values.subarray(start, start + vectorDimensions)),
+      query,
+    );
     if (similarity > score) {
       score = similarity;
       best = partIndex;
     }
   }
   if (score < 0.75) return undefined;
-  return { id: item.id, score, evidence: evidenceSchema.parse({...item.parts[best], entryId: item.id, fingerprint: item.fingerprint}) };
+  return {
+    id: item.id,
+    score,
+    evidence: evidenceSchema.parse({
+      ...item.parts[best],
+      entryId: item.id,
+      fingerprint: item.fingerprint,
+    }),
+  };
 }
 
 async function search(query: string) {
@@ -118,7 +161,7 @@ async function search(query: string) {
   busy = true;
   progress.phase = "searching";
   try {
-    const queryVector = await model.embed({purpose: "query", text});
+    const queryVector = await model.embed({ purpose: "query", text });
     const candidates: Candidate[] = [];
     await assertVectorEpoch(current.epoch);
     for (const item of current.items) {
@@ -133,7 +176,12 @@ async function search(query: string) {
   }
 }
 
-function fuse(text: string, candidates: Candidate[], count: number, total: number) {
+function fuse(
+  text: string,
+  candidates: Candidate[],
+  count: number,
+  total: number,
+) {
   const lexicalHits = lexical.search({ text, limit: 20 });
   const vector = topK(candidates, 20);
   const scores = new Map(vector.map((hit) => [hit.id, hit]));
@@ -147,7 +195,9 @@ function fuse(text: string, candidates: Candidate[], count: number, total: numbe
     hits: fused.slice(0, 10).map(([id]) => ({
       id,
       similarity: scores.get(id)?.score,
-      evidence: lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ?? scores.get(id)?.evidence,
+      evidence:
+        lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ??
+        scores.get(id)?.evidence,
     })),
   };
 }

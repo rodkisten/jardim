@@ -14,31 +14,52 @@ type Session = {
   contexts: readonly LifeContext[];
 };
 
-function pollWorkerProgress(current: Session, live: () => boolean, update: (progress: Progress) => void) {
+function pollWorkerProgress(
+  current: Session,
+  live: () => boolean,
+  update: (progress: Progress) => void,
+) {
   let pending = false;
   const timer = setInterval(() => {
     if (pending || !live()) return;
     pending = true;
-    void current.remote.status().then((value) => {
-      if (live()) update(value);
-    }).catch(() => {}).finally(() => { pending = false; });
+    void current.remote
+      .status()
+      .then((value) => {
+        if (live()) update(value);
+      })
+      .catch(() => {})
+      .finally(() => {
+        pending = false;
+      });
   }, 350);
   return () => clearInterval(timer);
 }
 
-export function useRealSearch(entries: readonly LifeEntry[], contexts: readonly LifeContext[]) {
+export function useRealSearch(
+  entries: readonly LifeEntry[],
+  contexts: readonly LifeContext[],
+) {
   const session = useRef<Session | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [progress, setProgress] = useState<Progress>();
   const [visibleSession, setVisibleSession] = useState<Session>();
-  const [report, setReport] = useState<{session: Session; value: Result}>();
+  const [report, setReport] = useState<{ session: Session; value: Result }>();
   const [message, setMessage] = useState("");
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
-    const worker = new Worker(new URL("./real-search.worker.ts", import.meta.url), {type: "module"});
-    const current = {worker, remote: wrap<RealSearchWorker>(worker), entries, contexts};
+    const worker = new Worker(
+      new URL("./real-search.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    const current = {
+      worker,
+      remote: wrap<RealSearchWorker>(worker),
+      entries,
+      contexts,
+    };
     session.current = current;
     const live = () => session.current === current;
     const fail = () => {
@@ -46,7 +67,9 @@ export function useRealSearch(entries: readonly LifeEntry[], contexts: readonly 
       worker.terminate();
       session.current = null;
       setEnabled(false);
-      setMessage("Não foi possível concluir a operação local. Retome para tentar novamente.");
+      setMessage(
+        "Não foi possível concluir a operação local. Retome para tentar novamente.",
+      );
     };
     worker.addEventListener("error", fail);
     worker.addEventListener("messageerror", fail);
@@ -63,9 +86,13 @@ export function useRealSearch(entries: readonly LifeEntry[], contexts: readonly 
         await current.remote.load();
         clearTimeout(timer);
         if (!live()) return;
-        const indexed = await current.remote.index(searchSnapshot(entries, contexts));
+        const indexed = await current.remote.index(
+          searchSnapshot(entries, contexts),
+        );
         if (live()) setProgress(indexed);
-      } catch { fail(); }
+      } catch {
+        fail();
+      }
     };
     void run();
     return () => {
@@ -105,7 +132,14 @@ export function useRealSearch(entries: readonly LifeEntry[], contexts: readonly 
 
   async function search(query: string) {
     const current = session.current;
-    if (!current || current.entries !== entries || current.contexts !== contexts || progress?.phase !== "ready" || !progress.indexed) return;
+    if (
+      !current ||
+      current.entries !== entries ||
+      current.contexts !== contexts ||
+      progress?.phase !== "ready" ||
+      !progress.indexed
+    )
+      return;
     setReport(undefined);
     setProgress({ ...progress, phase: "searching" });
     try {
@@ -118,15 +152,30 @@ export function useRealSearch(entries: readonly LifeEntry[], contexts: readonly 
     } catch {
       if (session.current !== current) return;
       pause();
-      setMessage("O índice mudou ou ficou indisponível. Retome para atualizar.");
+      setMessage(
+        "O índice mudou ou ficou indisponível. Retome para atualizar.",
+      );
     }
   }
 
-  const current = enabled && visibleSession !== undefined && visibleSession.entries === entries && visibleSession.contexts === contexts;
+  const current =
+    enabled &&
+    visibleSession !== undefined &&
+    visibleSession.entries === entries &&
+    visibleSession.contexts === contexts;
   return {
-    enabled, clearing, message, start, pause, clear, search,
+    enabled,
+    clearing,
+    message,
+    start,
+    pause,
+    clear,
+    search,
     progress: current ? progress : undefined,
-    report: current && report && report.session === visibleSession ? report.value : undefined,
+    report:
+      current && report && report.session === visibleSession
+        ? report.value
+        : undefined,
     clearReport: () => setReport(undefined),
   };
 }

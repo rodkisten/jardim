@@ -1,3 +1,5 @@
+import Dexie, { type EntityTable } from "dexie";
+
 // Immutable Hub metadata obtained by GitHub Actions; original E5 is MIT.
 // The converter identifies the original model; no separate license is declared.
 export const modelId = "Xenova/multilingual-e5-small";
@@ -28,22 +30,90 @@ const files = new Map<string, Descriptor>([
 type Descriptor = { bytes: number; sha?: string; git?: string };
 
 export const modelCacheName = "jardim-life-model-" + modelRevision;
-export const modelBytes = [...files.values()].reduce((sum, file) => sum + file.bytes, 0);
-export type ArtifactProgress = (name: string, loaded: number, source: "cache" | "network") => void;
+export const modelBytes = [...files.values()].reduce(
+  (sum, file) => sum + file.bytes,
+  0,
+);
+export type ArtifactProgress = (
+  name: string,
+  loaded: number,
+  source: "cache" | "network",
+) => void;
 
-async function openModelCache() {
-  try {
-    return await globalThis.caches?.open(modelCacheName);
-  } catch {
-    return undefined;
+const chunkBytes = 4 * 1024 * 1024;
+type ModelChunk = { id: string; data: Uint8Array };
+
+class ModelDB extends Dexie {
+  chunks!: EntityTable<ModelChunk, "id">;
+
+  constructor() {
+    super(modelCacheName);
+    this.version(1).stores({ chunks: "id" });
   }
 }
 
-export async function clearModelCache() {
-  await globalThis.caches?.delete(modelCacheName);
+let database: ModelDB | undefined;
+function modelDB() {
+  return (database ??= new ModelDB());
 }
 
-async function readExact(response: Response, bytes: number, progress: (loaded: number) => void) {
+function chunkKeys(name: string, bytes: number) {
+  return Array.from(
+    { length: Math.ceil(bytes / chunkBytes) },
+    (_, index) => name + ":" + index,
+  );
+}
+
+async function readCached(
+  name: string,
+  bytes: number,
+  progress: (loaded: number) => void,
+) {
+  const db = modelDB();
+  const output = new Uint8Array(bytes);
+  let offset = 0;
+  for (const id of chunkKeys(name, bytes)) {
+    const chunk = await db.chunks.get(id);
+    if (
+      !chunk ||
+      !(chunk.data instanceof Uint8Array) ||
+      chunk.data.length !== Math.min(chunkBytes, bytes - offset)
+    )
+      return undefined;
+    output.set(chunk.data, offset);
+    offset += chunk.data.length;
+    progress(offset);
+  }
+  return output;
+}
+
+async function storeCached(name: string, bytes: Uint8Array) {
+  const db = modelDB();
+  await db.transaction("rw", db.chunks, async () => {
+    for (const [index, id] of chunkKeys(name, bytes.length).entries()) {
+      await db.chunks.put({
+        id,
+        data: bytes.slice(index * chunkBytes, (index + 1) * chunkBytes),
+      });
+    }
+  });
+}
+
+export async function clearModelCache() {
+  await modelDB().chunks.clear();
+  // Remove any cache from the initial Cache Storage implementation.
+  await globalThis.caches?.delete(modelCacheName).catch(() => {});
+}
+
+export async function modelCacheCount() {
+  return modelDB().chunks.count();
+}
+
+async function readExact(
+  response: Response,
+  bytes: number,
+  progress: (loaded: number) => void,
+) {
   if (!response.ok || !response.body) throw new Error("Model download failed");
   const reader = response.body.getReader();
   const output = new Uint8Array(bytes);
@@ -94,32 +164,35 @@ export async function downloadModelArtifact(
   const file = files.get(name);
   if (!file) throw new Error("Unknown model artifact");
   const url = base + name;
-  const cache = await openModelCache();
-  if (cache) {
-    try {
-      const cached = await cache.match(url);
-      if (cached) {
-        const data = await readExact(cached, file.bytes, (loaded) => progress(name, loaded, "cache"));
-        await verify(data, file);
-        signal.throwIfAborted();
-        return data;
-      }
-    } catch {
+  try {
+    const data = await readCached(name, file.bytes, (loaded) =>
+      progress(name, loaded, "cache"),
+    );
+    if (data) {
+      await verify(data, file);
       signal.throwIfAborted();
-      await cache.delete(url).catch(() => {});
+      return data;
     }
+  } catch {
+    signal.throwIfAborted();
+    await modelDB().chunks
+      .bulkDelete(chunkKeys(name, file.bytes))
+      .catch(() => {});
   }
+  progress(name, 0, "network");
   const response = await fetch(url, {
     signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",
     cache: "no-store",
   });
-  const data = await readExact(response, file.bytes, (loaded) => progress(name, loaded, "network"));
+  const data = await readExact(response, file.bytes, (loaded) =>
+    progress(name, loaded, "network"),
+  );
   await verify(data, file);
   signal.throwIfAborted();
   // Safari may evict storage or deny quota. The verified model is still usable.
-  await cache?.put(url, new Response(data)).catch(() => {});
+  await storeCached(name, data).catch(() => {});
   signal.throwIfAborted();
   return data;
 }
