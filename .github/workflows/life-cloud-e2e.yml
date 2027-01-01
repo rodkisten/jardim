@@ -1,0 +1,58 @@
+name: LIFE · Real cloud demo E2E
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type life-demo:30 to create one real 30-memory demo batch"
+        required: true
+        type: string
+      batch:
+        description: "Optional existing DEMO batch to resume without creating another"
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/life-cloud-e2e.yml
+      - tests/life-cloud-e2e.mjs
+permissions:
+  contents: read
+concurrency:
+  group: jardim-life-demo-e2e
+  cancel-in-progress: false
+jobs:
+  real-demo:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      ((github.event_name == 'workflow_dispatch' &&
+        inputs.confirm == 'life-demo:30') ||
+       (github.event_name == 'push' &&
+        contains(github.event.head_commit.message, '[life-demo-e2e]')))
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check authenticated smoke credential
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+        run: |
+          if [[ -z "$JARDIM_PASSWORD" ]]; then
+            echo "::error::LIFE_E2E_JARDIM_PASSWORD_UNAVAILABLE"
+            exit 1
+          fi
+          echo "PASS: authenticated smoke credential available"
+      - name: Install WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/life-cloud-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/life-cloud-browser/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Real demo seed, hydration, OCR and E5
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+          LIFE_BROWSER: ${{ runner.temp }}/life-cloud-browser
+          LIFE_DEMO_BATCH: ${{ inputs.batch }}
+        run: node tests/life-cloud-e2e.mjs

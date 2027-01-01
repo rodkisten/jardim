@@ -1,0 +1,186 @@
+// Opt-in, non-destructive production smoke. No traces, screenshots, or personal
+// record output: only generated batch identifiers, counts, and stage results.
+import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+
+const require = createRequire(process.env.LIFE_BROWSER + "/package.json");
+const { webkit } = require("playwright");
+const origin = "https://jardim.migos.club";
+let stage = "login";
+let browser;
+let session;
+let batch = process.env.LIFE_DEMO_BATCH || "";
+const normalize = (value) =>
+  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase();
+const pass = (message) => console.log("PASS: " + message);
+
+async function ready(context) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const response = await context.request.get(origin + "/v2/cloud-sync/status");
+    if (response.ok() && (await response.json()).ready === true) return;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw new Error("runtime unavailable");
+}
+
+async function readBatch(context, collection, predicate) {
+  let cursor = "";
+  const result = [];
+  for (let page = 0; page < 40; page++) {
+    const response = await context.request.get(origin + "/v2/cloud-sync/pull", {
+      params: { collection, afterId: cursor, limit: "100" },
+    });
+    assert.ok(response.ok());
+    const data = await response.json();
+    result.push(...data.records.filter((row) => !row.deleted && predicate(row.payload)));
+    if (!data.nextAfterId) return result;
+    cursor = data.nextAfterId;
+  }
+  throw new Error("pagination limit");
+}
+
+async function openLife(context) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  await page.goto(origin + "/life", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Minha história", exact: true }).waitFor();
+  return page;
+}
+
+async function sync(page) {
+  await page.getByRole("button", { name: "Sincronizar LIFE", exact: true }).click();
+  await page.getByRole("button", { name: "Sincronizar LIFE", exact: true }).waitFor({ timeout: 180000 });
+  await page.getByText(/0 na fila · 0 conflitos · 0 incompletas\./).waitFor({
+    timeout: 180000,
+  });
+}
+
+async function seed(page) {
+  await page.getByRole("button", { name: "Privacidade e recuperação" }).click();
+  const panel = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Acervo de demonstração" }),
+  }).last();
+  await panel.getByLabel("Quantidade").selectOption("30");
+  page.once("dialog", (dialog) => dialog.accept());
+  await panel.getByRole("button", { name: "Gerar e sincronizar" }).click();
+  const label = panel.getByText(/^DEMO-[a-f0-9]{8} · /);
+  await label.waitFor();
+  batch = (await label.innerText()).match(/^DEMO-[a-f0-9]{8}/)?.[0] ?? "";
+  assert.ok(batch);
+  console.log("LIFE_DEMO_BATCH=" + batch);
+  await panel.getByText(/Lote confirmado pelo banco remoto/).waitFor({
+    timeout: 240000,
+  });
+  await panel.getByText("52/52 registros confirmados pelo servidor").waitFor();
+  pass("seed 52/52 confirmed by application");
+}
+
+async function verifyRemote(context) {
+  const entries = await readBatch(context, "life_entries", (row) =>
+    row?.title?.startsWith(batch + " · "),
+  );
+  const contexts = await readBatch(context, "life_contexts", (row) =>
+    row?.name?.endsWith(" " + batch),
+  );
+  const assets = await readBatch(context, "life_assets", (row) =>
+    row?.name?.startsWith(batch + "-"),
+  );
+  assert.equal(entries.length, 30);
+  assert.equal(contexts.length, 12);
+  assert.equal(assets.length, 10);
+  const asset = assets.find((row) => row.payload.name === batch + "-0.png");
+  assert.ok(asset);
+  assert.ok(entries.some((row) => row.id === asset.payload.entryId));
+  const response = await context.request.get(origin + "/v2/life/media/" + asset.id);
+  assert.ok(response.ok());
+  const bytes = await response.body();
+  assert.equal(bytes.length, asset.payload.size);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.payload.sha256);
+  pass("PostgreSQL 30 memories, 12 contexts, 10 assets; R2 SHA-256 verified");
+  return { asset, entry: entries.find((row) => row.id === asset.payload.entryId) };
+}
+
+async function runOcr(page, asset) {
+  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir " + asset.payload.name, exact: true }).click();
+  await page.getByText("Reconhecer texto (OCR local)", { exact: true }).click();
+  await page.getByRole("button", { name: "Ler imagem" }).click();
+  const text = page.getByLabel("Revise o texto antes de salvar");
+  await text.waitFor({ timeout: 120000 });
+  assert.ok(normalize(await text.inputValue()).includes("ORQUIDEA"));
+  await page.getByRole("button", { name: "Salvar texto na lembrança" }).click();
+  await page.getByText(/Texto incluído na lembrança e na fila LIFE/).waitFor();
+  await page.getByRole("button", { name: "Fechar galeria" }).click();
+  await sync(page);
+  pass("hydrated R2 image recognized locally and OCR approved");
+}
+
+async function semantic(page) {
+  await page.getByRole("button", { name: "Buscar em toda a história" }).click();
+  await page.getByRole("button", { name: "Ativar / retomar modelo local" }).click();
+  const query = page.getByRole("textbox", { name: "Consulta semântica" });
+  await query.waitFor({ timeout: 480000 });
+  await query.fill("cupom demonstrativo orquidea");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const result = page.getByRole("button").filter({ hasText: batch }).filter({
+    hasText: /Similaridade/,
+  }).first();
+  await result.waitFor({ timeout: 120000 });
+  pass("real E5 local semantic search returned demo evidence");
+}
+
+try {
+  assert.ok(process.env.JARDIM_PASSWORD);
+  browser = await webkit.launch();
+  session = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const login = await session.request.post(origin + "/auth/login", {
+    headers: { Origin: origin },
+    form: { password: process.env.JARDIM_PASSWORD },
+    maxRedirects: 0,
+  });
+  assert.equal(login.status(), 303);
+  const auth = await session.request.get(origin + "/v2/auth/session");
+  assert.ok(auth.ok() && (await auth.json()).authenticated);
+  pass("authenticated WebKit session");
+  stage = "runtime readiness";
+  await ready(session);
+  pass("production Worker Neon ready");
+  if (!batch) {
+    stage = "generate demo";
+    await seed(await openLife(session));
+  }
+  assert.match(batch, /^DEMO-[a-f0-9]{8}$/);
+  stage = "remote verification";
+  const { asset, entry } = await verifyRemote(session);
+  stage = "fresh context hydration";
+  const fresh = await browser.newContext({
+    storageState: { cookies: await session.cookies(), origins: [] },
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await openLife(fresh);
+  await sync(page);
+  pass("fresh browser synchronized");
+  stage = "OCR";
+  const alreadyRecognized = normalize(entry.payload.narrative).includes("ORQUIDEA");
+  if (!alreadyRecognized) await runOcr(page, asset);
+  stage = "OCR remote CAS";
+  const records = await readBatch(fresh, "life_entries", (row) => row?.id === entry.id);
+  assert.equal(records.length, 1);
+  if (!alreadyRecognized) assert.ok(BigInt(records[0].revision) > BigInt(entry.revision));
+  assert.ok(normalize(records[0].payload.narrative).includes("ORQUIDEA"));
+  pass("OCR persisted at greater PostgreSQL revision");
+  stage = "semantic search";
+  await semantic(page);
+  console.log("LIFE_CLOUD_DEMO_E2E PASS " + batch);
+} catch {
+  // Do not print Playwright call logs or raw errors: they could contain private data.
+  console.error("::error::LIFE_CLOUD_DEMO_E2E failed at " + stage);
+  if (/^DEMO-[a-f0-9]{8}$/.test(batch)) console.log("Resume batch: " + batch);
+  process.exitCode = 1;
+} finally {
+  if (session) {
+    await session.request.post(origin + "/auth/logout", { headers: { Origin: origin } }).catch(() => undefined);
+  }
+  await browser?.close();
+}
