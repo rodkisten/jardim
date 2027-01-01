@@ -4,17 +4,19 @@ import { generateLifeDemo, type DemoProgress } from "./life-demo-seed";
 
 export function LifeDemoSeedPanel() {
   const [count, setCount] = useState<30 | 60 | 100>(60);
+  const [resume, setResume] = useState("");
   const [progress, setProgress] = useState<DemoProgress>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const running = useRef(false);
   async function generate() {
-    if (running.current || !window.confirm("Criar um lote de demonstração no seu acervo real? Isso sincronizará também as alterações pendentes do LIFE. As lembranças não serão substituídas.")) return;
+    const batch = resume.trim() || undefined;
+    if (running.current || !window.confirm(batch ? "Retomar este lote sem substituir lembranças? Isso sincronizará o LIFE." : "Criar um lote de demonstração no seu acervo real? Isso sincronizará também as alterações pendentes do LIFE. As lembranças não serão substituídas.")) return;
     running.current = true;
     setBusy(true);
     setError("");
     setProgress(undefined);
-    try { await generateLifeDemo(count, setProgress); }
+    try { await generateLifeDemo(count, (next) => { setProgress(next); setResume(next.batch); }, batch); }
     catch (err) { setError(err instanceof Error ? err.message : "Banco remoto indisponível."); }
     finally { running.current = false; setBusy(false); }
   }
@@ -26,7 +28,10 @@ export function LifeDemoSeedPanel() {
         <option value={30}>30 lembranças</option><option value={60}>60 lembranças</option><option value={100}>100 lembranças</option>
       </select>
     </label>
-    <Button className="min-h-11 w-full" disabled={busy} onClick={() => void generate()}>{busy ? "Processando…" : "Gerar e sincronizar"}</Button>
+    <label className="block space-y-1 text-sm">Retomar lote existente
+      <input value={resume} disabled={busy} onChange={(event) => setResume(event.target.value)} placeholder="DEMO-00000000" className="block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base" />
+    </label>
+    <Button className="min-h-11 w-full" disabled={busy || (Boolean(resume.trim()) && !/^DEMO-[a-f0-9]{8}$/.test(resume.trim()))} onClick={() => void generate()}>{busy ? "Processando…" : resume.trim() ? "Retomar e sincronizar" : "Gerar e sincronizar"}</Button>
     {error && <p role="alert" className="text-sm">{error}</p>}
     {progress && <div role="status" className="space-y-1 text-sm">
       <p className="font-medium">{progress.batch} · {progress.message}</p>

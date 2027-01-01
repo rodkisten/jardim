@@ -7,12 +7,16 @@ export async function importAssets(
   entryId: string,
   files: File[],
   recordingId?: string,
+  demoId?: string,
 ) {
   if (
     recordingId &&
     (files.length !== 1 || !files[0]?.type.startsWith("audio/"))
   ) {
     throw new Error("Gravação inválida.");
+  }
+  if (demoId && (recordingId || files.length !== 1 || files[0]?.type !== "image/png" || !/^DEMO-[a-f0-9]{8}-\d+\.png$/.test(files[0]?.name ?? ""))) {
+    throw new Error("Identificador de demonstração inválido.");
   }
   const assets = await Promise.all(
     files.map(async (file): Promise<LifeAsset> => {
@@ -22,7 +26,7 @@ export async function importAssets(
       // LIFE imports are offline-only; never use the shared remote optimizer.
       const blob = await detachedBlob(file);
       return {
-        id: recordingId ?? crypto.randomUUID(),
+        id: recordingId ?? demoId ?? crypto.randomUUID(),
         entryId,
         kind: classifyAsset(file),
         name: file.name,
@@ -40,10 +44,10 @@ export async function importAssets(
     if (!(await db.entries.get(entryId))) {
       throw new Error("Lembrança não encontrada.");
     }
-    if (recordingId) {
-      const existing = await db.assets.get(recordingId);
+    if (recordingId || demoId) {
+      const existing = await db.assets.get((recordingId ?? demoId)!);
       if (existing) {
-        if (existing.entryId !== entryId || existing.kind !== "audio") {
+        if (existing.entryId !== entryId || existing.kind !== (demoId ? "image" : "audio") || (demoId && existing.name !== files[0]?.name)) {
           throw new Error("Identificador de gravação em conflito.");
         }
         return;

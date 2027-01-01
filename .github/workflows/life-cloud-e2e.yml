@@ -29,7 +29,8 @@ jobs:
       ((github.event_name == 'workflow_dispatch' &&
         inputs.confirm == 'life-demo:30') ||
        (github.event_name == 'push' &&
-        contains(github.event.head_commit.message, '[life-demo-e2e]')))
+        (contains(github.event.head_commit.message, '[life-demo-e2e]') ||
+         contains(github.event.head_commit.message, '[life-demo-resume]'))))
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 15
@@ -55,7 +56,7 @@ jobs:
         env:
           JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
           LIFE_BROWSER: ${{ runner.temp }}/life-cloud-browser
-          LIFE_DEMO_BATCH: ${{ inputs.batch }}
+          LIFE_DEMO_BATCH: ${{ inputs.batch || (contains(github.event.head_commit.message, '[life-demo-resume]') && 'DEMO-ad3a2335') || '' }}
         run: node tests/life-cloud-e2e.mjs
   recovery-probe:
     if: >-

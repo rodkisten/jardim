@@ -23,7 +23,7 @@ function random(max: number) {
   return Math.floor(Math.random() * max);
 }
 
-async function demoImage(index: number, batch: string) {
+function demoImage(index: number, batch: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 720;
   canvas.height = 480;
@@ -41,10 +41,11 @@ async function demoImage(index: number, batch: string) {
   ctx.fillText("TOTAL: R$ " + (12 + index) + ",00", 35, 310);
   ctx.font = "24px sans-serif";
   ctx.fillText(batch, 35, 420);
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Imagem indisponível.")), "image/png");
-  });
-  return new File([blob], batch + "-" + index + ".png", { type: "image/png" });
+  // Small fixed raster: synchronous encoding avoids an unbounded canvas callback in WebKit.
+  const encoded = canvas.toDataURL("image/png").split(",")[1];
+  if (!encoded) throw new Error("Imagem indisponível.");
+  const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
+  return new File([bytes], batch + "-" + index + ".png", { type: "image/png" });
 }
 
 async function confirmedCount(keys: RecordKey[]) {
@@ -57,64 +58,139 @@ async function confirmedCount(keys: RecordKey[]) {
   return count;
 }
 
-export async function generateLifeDemo(count: 30 | 60 | 100, report: (state: DemoProgress) => void) {
+async function demoId(batch: string, slot: string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode("jardim-life-demo:" + batch + ":" + slot),
+  )).slice(0, 16);
+  bytes[6] = (bytes[6]! & 15) | 64;
+  bytes[8] = (bytes[8]! & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
+async function ensureContext(batch: string, name: string, kind: "person" | "chapter") {
+  const db = lifeDB();
+  const matches = (await db.contexts.toArray()).filter((row) => row.name === name && row.kind === kind);
+  if (matches.length > 1) throw new Error("Contexto duplicado.");
+  if (matches[0]) return matches[0];
+  const id = await demoId(batch, kind + ":" + name);
+  if (await syncDB.remote.get(["life_contexts", id])) throw new Error("Contexto remoto não hidratado.");
+  const context: LifeContext = { id, name, kind, temporal: unknown };
+  await saveContext(context);
+  return context;
+}
+
+async function ensureEntry(batch: string, index: number, pairs: LifeContext[][]) {
+  const db = lifeDB();
+  const suffix = " " + (index + 1);
+  const matches = (await db.entries.toArray()).filter((row) => row.title.startsWith(batch + " · ") && row.title.endsWith(suffix));
+  if (matches.length > 1) throw new Error("Lembrança duplicada.");
+  if (matches[0]) return matches[0];
+  const id = await demoId(batch, "entry:" + index);
+  if (await syncDB.remote.get(["life_entries", id])) throw new Error("Lembrança remota não hidratada.");
+  const theme = index % 10 < 2 ? 0 : random(themes.length);
+  const [title, , narrative] = themes[theme]!;
+  const pair = pairs[theme]!;
+  const seed = index % 4 === 0;
+  const now = Date.now();
+  const date = new Date(Date.UTC(2012 + random(15), random(12), 1 + random(28))).toISOString().slice(0, 10);
+  const entry: LifeEntry = {
+    id, kind: seed ? "seed" : "event", title: batch + " · " + title + suffix,
+    original: narrative + " Com " + pair[1]!.name + ".",
+    narrative: seed ? "" : narrative + " Contexto: " + pair[0]!.name + ".",
+    temporal: seed ? unknown : { precision: "day", value: date, end: "", approximate: false },
+    contextIds: index % 3 === 0 ? [] : pair.map((context) => context.id),
+    createdAt: now, updatedAt: now,
+  };
+  await saveEntry(entry);
+  return entry;
+}
+
+async function ensureImage(batch: string, index: number, entryId: string) {
+  const db = lifeDB();
+  const name = batch + "-" + index + ".png";
+  const matches = (await db.assets.toArray()).filter((row) => row.name === name);
+  if (matches.length > 1 || (matches[0] && matches[0].entryId !== entryId))
+    throw new Error("Imagem em conflito.");
+  if (matches[0]) return matches[0].id;
+  const id = await demoId(batch, "image:" + index);
+  if (await syncDB.remote.get(["life_assets", id])) throw new Error("Imagem remota não hidratada.");
+  const ids = await importAssets(entryId, [demoImage(index, batch)], undefined, id);
+  if (!ids[0]) throw new Error("Imagem indisponível.");
+  return ids[0];
+}
+
+async function fillDemo(
+  batch: string,
+  count: number,
+  progress: DemoProgress,
+  keys: RecordKey[],
+  emit: (message: string) => void,
+) {
+  const pairs: LifeContext[][] = [];
+  for (const [chapter, person] of themes) {
+    emit("Criando contextos…");
+    const pair = [
+      await ensureContext(batch, chapter + " " + batch, "chapter"),
+      await ensureContext(batch, person + " " + batch, "person"),
+    ];
+    for (const context of pair) {
+      keys.push(["life_contexts", context.id]);
+      progress.contexts++;
+    }
+    pairs.push(pair);
+  }
+  for (let index = 0; index < count; index++) {
+    emit("Criando lembranças…");
+    const entry = await ensureEntry(batch, index, pairs);
+    keys.push(["life_entries", entry.id]);
+    progress.entries++;
+    if (index % 3 === 0) {
+      emit("Criando imagem…");
+      const id = await ensureImage(batch, index, entry.id);
+      keys.push(["life_assets", id]);
+      progress.images++;
+    }
+  }
+}
+
+export async function generateLifeDemo(
+  count: 30 | 60 | 100,
+  report: (state: DemoProgress) => void,
+  resume?: string,
+) {
   if (!navigator.locks) throw new Error("Sincronização indisponível neste navegador.");
+  if (resume && !/^DEMO-[a-f0-9]{8}$/.test(resume)) throw new Error("Identificador do lote inválido.");
   return navigator.locks.request("jardim-life-demo", { ifAvailable: true }, async (lock) => {
     if (!lock) throw new Error("Já existe um lote em andamento.");
     if (!(await syncStatus()).ready) throw new Error("Banco remoto indisponível. Nenhuma demonstração criada.");
-    const batch = "DEMO-" + crypto.randomUUID().slice(0, 8);
+    const batch = resume || "DEMO-" + crypto.randomUUID().slice(0, 8);
     const keys: RecordKey[] = [];
-    const progress: DemoProgress = { batch, entries: 0, images: 0, contexts: 0, confirmed: 0, total: 0, message: "Criando contextos…" };
-    const emit = (message: string) => report({ ...progress, total: keys.length, message });
+    const progress: DemoProgress = { batch, entries: 0, images: 0, contexts: 0, confirmed: 0, total: 0, message: "Verificando lote…" };
+    const emit = (message: string) => {
+      progress.message = message;
+      report({ ...progress, total: keys.length });
+    };
     emit(progress.message);
-    const contexts: LifeContext[][] = [];
     try {
-      for (const [chapter, person] of themes) {
-        const pair: LifeContext[] = [
-          { id: crypto.randomUUID(), kind: "chapter", name: chapter + " " + batch, temporal: unknown },
-          { id: crypto.randomUUID(), kind: "person", name: person + " " + batch, temporal: unknown },
-        ];
-        for (const context of pair) {
-          await saveContext(context);
-          keys.push(["life_contexts", context.id]);
-          progress.contexts++;
-        }
-        contexts.push(pair);
+      if (resume) {
+        const status = await syncLife();
+        if (status.incomplete || status.conflicts || status.pending) throw new Error("Hidratação incompleta.");
       }
-      for (let index = 0; index < count; index++) {
-        const theme = index % 10 < 2 ? 0 : random(themes.length);
-        const [title, , narrative] = themes[theme]!;
-        const pair = contexts[theme]!;
-        const seed = index % 4 === 0;
-        const now = Date.now();
-        const date = new Date(Date.UTC(2012 + random(15), random(12), 1 + random(28))).toISOString().slice(0, 10);
-        const entry: LifeEntry = {
-          id: crypto.randomUUID(), kind: seed ? "seed" : "event", title: batch + " · " + title + " " + (index + 1),
-          original: narrative + " Com " + pair[1]!.name + ".",
-          narrative: seed ? "" : narrative + " Contexto: " + pair[0]!.name + ".",
-          temporal: seed ? unknown : { precision: "day", value: date, end: "", approximate: false },
-          contextIds: index % 3 === 0 ? [] : pair.map((context) => context.id),
-          createdAt: now, updatedAt: now,
-        };
-        await saveEntry(entry);
-        keys.push(["life_entries", entry.id]);
-        progress.entries++;
-        if (index % 3 === 0) {
-          const ids = await importAssets(entry.id, [await demoImage(index, batch)]);
-          for (const id of ids) keys.push(["life_assets", id]);
-          progress.images += ids.length;
-        }
-        emit("Criando lembranças e imagens…");
-      }
+      await fillDemo(batch, count, progress, keys, emit);
       for (let round = 0; round < 4; round++) {
         emit("Sincronizando com o banco remoto…");
-        await syncLife();
+        const status = await syncLife();
         progress.confirmed = await confirmedCount(keys);
         if (progress.confirmed === keys.length) break;
+        emit("Sincronização parcial: " + status.pending + " na fila; " + status.conflicts + " conflitos; " + status.incomplete + " incompletas.");
+        await new Promise((resolve) => setTimeout(resolve, 3000));
       }
-      emit(progress.confirmed === keys.length ? "Lote confirmado pelo banco remoto." : "Sincronização incompleta. Use o controle de sincronização para retomar.");
-    } catch {
-      emit("Operação interrompida. Registros já criados permanecem no lote; verifique a sincronização.");
+      emit(progress.confirmed === keys.length ? "Lote confirmado pelo banco remoto." : "Sincronização incompleta. Retome o mesmo lote.");
+    } catch (error) {
+      const category = error instanceof Error ? error.name : "Unknown";
+      const safe = /^[A-Za-z]+Error$/.test(category) ? category : "Error";
+      emit("Operação interrompida em " + progress.message + " (" + safe + "). Retome o mesmo lote.");
     }
   });
 }

@@ -57,21 +57,33 @@ async function sync(page) {
 }
 
 async function seed(page) {
-  await page.getByRole("button", { name: "Privacidade e recuperação" }).click();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await page.getByRole("button", { name: "Privacidade e recuperação" }).click();
+    if (!batch || await page.getByLabel("Retomar lote existente").count()) break;
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+    await page.reload({ waitUntil: "domcontentloaded" });
+  }
   const panel = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Acervo de demonstração" }),
   }).last();
   await panel.getByLabel("Quantidade").selectOption("30");
+  if (batch) await panel.getByLabel("Retomar lote existente").fill(batch);
   page.once("dialog", (dialog) => dialog.accept());
-  await panel.getByRole("button", { name: "Gerar e sincronizar" }).click();
+  await panel.getByRole("button", { name: batch ? "Retomar e sincronizar" : "Gerar e sincronizar" }).click();
   const label = panel.getByText(/^DEMO-[a-f0-9]{8} · /);
   await label.waitFor();
   batch = (await label.innerText()).match(/^DEMO-[a-f0-9]{8}/)?.[0] ?? "";
   assert.ok(batch);
   console.log("LIFE_DEMO_BATCH=" + batch);
-  await panel.getByText(/Lote confirmado pelo banco remoto/).waitFor({
-    timeout: 240000,
-  });
+  try {
+    await panel.getByText(/Lote confirmado pelo banco remoto|Operação interrompida|Sincronização incompleta\. Retome/).waitFor({ timeout: 300000 });
+    console.log("DEMO_PROGRESS " + (await panel.getByRole("status").innerText()).replace(/\n/g, " | "));
+    assert.ok(await panel.getByText(/Lote confirmado pelo banco remoto/).count());
+  } catch {
+    const status = await panel.getByRole("status").innerText().catch(() => "unavailable");
+    console.log("DEMO_PROGRESS " + status.replace(/\n/g, " | ").slice(0, 350));
+    throw new Error("demo incomplete");
+  }
   await panel.getByText("52/52 registros confirmados pelo servidor").waitFor();
   pass("seed 52/52 confirmed by application");
 }
@@ -86,6 +98,7 @@ async function verifyRemote(context) {
   const assets = await readBatch(context, "life_assets", (row) =>
     row?.name?.startsWith(batch + "-"),
   );
+  console.log("LIFE_REMOTE_COUNTS " + JSON.stringify({ entries: entries.length, contexts: contexts.length, assets: assets.length }));
   assert.equal(entries.length, 30);
   assert.equal(contexts.length, 12);
   assert.equal(assets.length, 10);
@@ -146,10 +159,19 @@ try {
   stage = "runtime readiness";
   await ready(session);
   pass("production Worker Neon ready");
-  if (!batch) {
-    stage = "generate demo";
-    await seed(await openLife(session));
-  }
+  stage = "generate or resume demo";
+  const seedPage = await openLife(session);
+  const http = new Map();
+  seedPage.on("response", (response) => {
+    const url = new URL(response.url());
+    if (url.origin !== origin) return;
+    const path = url.pathname.includes("/v2/life/media/") ? "/v2/life/media" : url.pathname;
+    if (!path.startsWith("/v2/cloud-sync/") && path !== "/v2/life/media") return;
+    const key = response.request().method() + " " + path + " " + response.status();
+    http.set(key, (http.get(key) ?? 0) + 1);
+  });
+  try { await seed(seedPage); }
+  finally { console.log("LIFE_NETWORK_COUNTS " + JSON.stringify(Object.fromEntries(http))); }
   assert.match(batch, /^DEMO-[a-f0-9]{8}$/);
   stage = "remote verification";
   const { asset, entry } = await verifyRemote(session);
