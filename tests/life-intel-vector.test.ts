@@ -39,9 +39,18 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
     expect(getLocalModel(provider.model.id)).toEqual(syntheticModel);
     expect(getLocalModel("real-model")).toBeUndefined();
     expect(validateVector(syntheticModel, output)).toHaveLength(8);
-    expect(() => validateVector(syntheticModel, { ...output, version: "2" })).toThrow();
-    expect(() => validateVector(syntheticModel, { ...output, values: [1] })).toThrow();
-    expect(() => validateVector(syntheticModel, { ...output, values: Array(8).fill(Infinity) })).toThrow();
+    expect(() =>
+      validateVector(syntheticModel, { ...output, version: "2" }),
+    ).toThrow();
+    expect(() =>
+      validateVector(syntheticModel, { ...output, values: [1] }),
+    ).toThrow();
+    expect(() =>
+      validateVector(syntheticModel, {
+        ...output,
+        values: Array(8).fill(Infinity),
+      }),
+    ).toThrow();
   });
 
   it("normalizes extreme vectors, rejects nonfinite inputs and handles zero", () => {
@@ -52,7 +61,16 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
     expect(cosineSimilarity([0, 0], [1, 0])).toBe(0);
     expect(() => normalizeL2([NaN])).toThrow();
     expect(() => cosineSimilarity([1], [1, 2])).toThrow();
-    expect(topK([{ id: "b", score: 1 }, { id: "a", score: 1 }, { id: "c", score: NaN }], 1)).toEqual([{ id: "a", score: 1 }]);
+    expect(
+      topK(
+        [
+          { id: "b", score: 1 },
+          { id: "a", score: 1 },
+          { id: "c", score: NaN },
+        ],
+        1,
+      ),
+    ).toEqual([{ id: "a", score: 1 }]);
   });
 
   it("keeps lexical default and returns labeled evidence in opt-in hybrid", () => {
@@ -70,7 +88,9 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
     });
     expect(index.search({ ...query, text: "unknown" })).toEqual([]);
     expect(index.search({ ...query, anchorId: entry.id })).toEqual([]);
-    expect(index.search({ ...query, text: "viagem" })[0]?.evidence).toHaveLength(1);
+    expect(
+      index.search({ ...query, text: "viagem" })[0]?.evidence,
+    ).toHaveLength(1);
     index.reconcile([{ ...entry, title: "Música" }], []);
     expect(index.search(query)).toEqual([]);
     expect(index.search({ ...query, text: "music" })).toHaveLength(1);
@@ -86,7 +106,18 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
     expect(first.search([original], "voyage", 10)).toHaveLength(1);
     expect(first.cachedEntries).toBe(1);
     expect(second.cachedEntries).toBe(0);
-    expect(first.search([{ ...projectEntry({ ...entry, title: "Comida" }, new Map()), fingerprint: original.fingerprint }], "voyage", 10)).toEqual([]);
+    expect(
+      first.search(
+        [
+          {
+            ...projectEntry({ ...entry, title: "Comida" }, new Map()),
+            fingerprint: original.fingerprint,
+          },
+        ],
+        "voyage",
+        10,
+      ),
+    ).toEqual([]);
     first.remove(entry.id);
     expect(first.cachedEntries).toBe(0);
     first.search([original], "voyage", 10);
@@ -99,8 +130,12 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
     const b = createWorkerEngine();
     const snapshot = searchSnapshot([memory(0, "Viagem")], []);
     expect(a.search({ revision: 1, snapshot, query }).hits).toHaveLength(1);
-    expect(b.search({ revision: 1, snapshot: searchSnapshot([], []), query }).hits).toEqual([]);
-    expect(a.search({ revision: 2, snapshot: searchSnapshot([], []), query }).hits).toEqual([]);
+    expect(
+      b.search({ revision: 1, snapshot: searchSnapshot([], []), query }).hits,
+    ).toEqual([]);
+    expect(
+      a.search({ revision: 2, snapshot: searchSnapshot([], []), query }).hits,
+    ).toEqual([]);
     expect(() => a.search({ revision: 1, snapshot, query })).toThrow();
   });
 });
@@ -145,19 +180,38 @@ describe("LIFE synthetic concept benchmark (not semantic quality)", () => {
         return rank;
       });
       const recallAt10 = ranks.filter(Boolean).length / ranks.length;
-      const mrr = ranks.reduce((sum, rank) => sum + (rank ? 1 / rank : 0), 0) / ranks.length;
-      const ndcgAt10 = ranks.reduce((sum, rank) => sum + (rank ? 1 / Math.log2(rank + 1) : 0), 0) / ranks.length;
+      const mrr =
+        ranks.reduce((sum, rank) => sum + (rank ? 1 / rank : 0), 0) /
+        ranks.length;
+      const ndcgAt10 =
+        ranks.reduce(
+          (sum, rank) => sum + (rank ? 1 / Math.log2(rank + 1) : 0),
+          0,
+        ) / ranks.length;
       expect(recallAt10).toBe(1);
       expect(index.search({ ...query, text: "unrelated" })).toEqual([]);
       const updateStart = performance.now();
       index.reconcile(entries.slice(1), []);
       expect(index.search(query)).toEqual([]);
       const updateMs = performance.now() - updateStart;
-      console.info("LIFE_INTEL_VECTOR_BENCH " + JSON.stringify({
-        size, queries: samples.length, languages: fixtures.map((item) => item.lang),
-        recallAt10, mrr, ndcgAt10, lexicalIndexMs, coldHybridMs, updateMs,
-        heapDeltaBytes, p50Ms: quantile(samples, 0.5), p95Ms: quantile(samples, 0.95), p99Ms: quantile(samples, 0.99),
-      }));
+      console.info(
+        "LIFE_INTEL_VECTOR_BENCH " +
+          JSON.stringify({
+            size,
+            queries: samples.length,
+            languages: fixtures.map((item) => item.lang),
+            recallAt10,
+            mrr,
+            ndcgAt10,
+            lexicalIndexMs,
+            coldHybridMs,
+            updateMs,
+            heapDeltaBytes,
+            p50Ms: quantile(samples, 0.5),
+            p95Ms: quantile(samples, 0.95),
+            p99Ms: quantile(samples, 0.99),
+          }),
+      );
       index.clear();
     });
   }

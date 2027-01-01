@@ -68,7 +68,9 @@ const concepts = [
 ];
 
 const slots = new Map(
-  concepts.flatMap((words, index) => words.map((word) => [word, index] as const)),
+  concepts.flatMap((words, index) =>
+    words.map((word) => [word, index] as const),
+  ),
 );
 
 export class SyntheticVectorProvider implements LocalVectorProvider {

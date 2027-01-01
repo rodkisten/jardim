@@ -37,10 +37,12 @@ export class SyntheticVectorSearch {
   private rows(item: Projection) {
     const cached = this.cache.get(item.id);
     if (cached?.signature === item.signature) return cached.rows;
-    const rows = item.parts.slice(0, maxFragments).flatMap((part, partIndex) => {
-      const values = this.vector(part.text);
-      return values.some(Boolean) ? [{ partIndex, values }] : [];
-    });
+    const rows = item.parts
+      .slice(0, maxFragments)
+      .flatMap((part, partIndex) => {
+        const values = this.vector(part.text);
+        return values.some(Boolean) ? [{ partIndex, values }] : [];
+      });
     this.remove(item.id);
     if (this.cache.size >= maxEntries) {
       const oldest = this.cache.keys().next().value;
