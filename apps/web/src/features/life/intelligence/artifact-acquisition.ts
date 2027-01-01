@@ -7,11 +7,19 @@ import {
 } from "./artifact-manifest";
 import { withDeadline } from "./runtime-provider";
 
-type ArtifactReader = (descriptor: ArtifactDescriptor, signal: AbortSignal) => Promise<Uint8Array>;
+type ArtifactReader = (
+  descriptor: ArtifactDescriptor,
+  signal: AbortSignal,
+) => Promise<Uint8Array>;
 
-async function readFixture(descriptor: ArtifactDescriptor, signal: AbortSignal) {
+async function readFixture(
+  descriptor: ArtifactDescriptor,
+  signal: AbortSignal,
+) {
   signal.throwIfAborted();
-  return new TextEncoder().encode(descriptor.kind === "onnx" ? "hello" : "world");
+  return new TextEncoder().encode(
+    descriptor.kind === "onnx" ? "hello" : "world",
+  );
 }
 
 // One isolated, atomic fixture bundle; no URL, fetch, disk or persistent cache.
@@ -20,13 +28,19 @@ export class FixtureAcquisition {
   private active?: AbortController;
   private bundle?: Map<string, Uint8Array>;
 
-  constructor(private readonly reader: ArtifactReader = readFixture, private readonly budgetBytes = 64 * 1024) {}
+  constructor(
+    private readonly reader: ArtifactReader = readFixture,
+    private readonly budgetBytes = 64 * 1024,
+  ) {}
 
   status() {
     return {
       ready: this.bundle !== undefined,
       acquiring: this.active !== undefined,
-      bytes: [...(this.bundle?.values() ?? [])].reduce((sum, row) => sum + row.byteLength, 0),
+      bytes: [...(this.bundle?.values() ?? [])].reduce(
+        (sum, row) => sum + row.byteLength,
+        0,
+      ),
       budgetBytes: this.budgetBytes,
     };
   }
@@ -48,10 +62,12 @@ export class FixtureAcquisition {
   }
 
   async acquire(consent: unknown, input: unknown = fixtureManifest) {
-    if (consent !== "fixture-only") throw new Error("LIFE fixture consent required");
+    if (consent !== "fixture-only")
+      throw new Error("LIFE fixture consent required");
     const manifest = validateFixtureManifest(input);
     const size = manifest.artifacts.reduce((sum, item) => sum + item.bytes, 0);
-    if (size > this.budgetBytes) throw new Error("LIFE artifact budget exceeded");
+    if (size > this.budgetBytes)
+      throw new Error("LIFE artifact budget exceeded");
     if (this.bundle) return { ...this.status(), cached: true };
     if (this.active) throw new Error("LIFE artifact acquisition busy");
     const controller = new AbortController();
@@ -64,7 +80,8 @@ export class FixtureAcquisition {
         5000,
       );
       controller.signal.throwIfAborted();
-      if (generation !== this.generation) throw new Error("LIFE stale acquisition");
+      if (generation !== this.generation)
+        throw new Error("LIFE stale acquisition");
       this.bundle = bundle;
       this.active = undefined;
       return { ...this.status(), cached: false };
@@ -79,7 +96,8 @@ export class FixtureAcquisition {
       signal.throwIfAborted();
       const bytes = await this.reader(descriptor, signal);
       signal.throwIfAborted();
-      if (bytes.byteLength !== descriptor.bytes) throw new Error("LIFE artifact size mismatch");
+      if (bytes.byteLength !== descriptor.bytes)
+        throw new Error("LIFE artifact size mismatch");
       const copy = new Uint8Array(bytes);
       await verifyArtifact(descriptor, copy);
       bundle.set(descriptor.name, copy);

@@ -2,21 +2,29 @@ import { z } from "zod";
 import { syntheticModel } from "./model-registry";
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
-export const artifactDescriptorSchema = z.object({
-  kind: z.enum(["onnx", "tokenizer"]),
-  name: z.enum(["fixture-model.onnx", "fixture-tokenizer.json"]),
-  bytes: z.number().int().positive().max(64 * 1024),
-  sha256: digestSchema,
-}).strict();
+export const artifactDescriptorSchema = z
+  .object({
+    kind: z.enum(["onnx", "tokenizer"]),
+    name: z.enum(["fixture-model.onnx", "fixture-tokenizer.json"]),
+    bytes: z
+      .number()
+      .int()
+      .positive()
+      .max(64 * 1024),
+    sha256: digestSchema,
+  })
+  .strict();
 
-export const artifactManifestSchema = z.object({
-  schemaVersion: z.literal(1),
-  modelId: z.literal("life-synthetic-concepts"),
-  modelVersion: z.literal("1"),
-  content: z.literal("fixture-only-not-real-model"),
-  provenance: z.literal("jardim-test-fixture"),
-  artifacts: z.array(artifactDescriptorSchema).length(2),
-}).strict();
+export const artifactManifestSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    modelId: z.literal("life-synthetic-concepts"),
+    modelVersion: z.literal("1"),
+    content: z.literal("fixture-only-not-real-model"),
+    provenance: z.literal("jardim-test-fixture"),
+    artifacts: z.array(artifactDescriptorSchema).length(2),
+  })
+  .strict();
 
 export type ArtifactDescriptor = z.infer<typeof artifactDescriptorSchema>;
 export type ArtifactManifest = z.infer<typeof artifactManifestSchema>;
@@ -29,10 +37,20 @@ export const fixtureManifest = artifactManifestSchema.parse({
   content: "fixture-only-not-real-model",
   provenance: "jardim-test-fixture",
   artifacts: [
-    { kind: "onnx", name: "fixture-model.onnx", bytes: 5,
-      sha256: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" },
-    { kind: "tokenizer", name: "fixture-tokenizer.json", bytes: 5,
-      sha256: "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7" },
+    {
+      kind: "onnx",
+      name: "fixture-model.onnx",
+      bytes: 5,
+      sha256:
+        "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    },
+    {
+      kind: "tokenizer",
+      name: "fixture-tokenizer.json",
+      bytes: 5,
+      sha256:
+        "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7",
+    },
   ],
 });
 
@@ -52,7 +70,12 @@ export async function sha256Hex(bytes: Uint8Array) {
   ).join("");
 }
 
-export async function verifyArtifact(descriptor: ArtifactDescriptor, bytes: Uint8Array) {
-  if (bytes.byteLength !== descriptor.bytes) throw new Error("LIFE artifact size mismatch");
-  if (await sha256Hex(bytes) !== descriptor.sha256) throw new Error("LIFE artifact integrity mismatch");
+export async function verifyArtifact(
+  descriptor: ArtifactDescriptor,
+  bytes: Uint8Array,
+) {
+  if (bytes.byteLength !== descriptor.bytes)
+    throw new Error("LIFE artifact size mismatch");
+  if ((await sha256Hex(bytes)) !== descriptor.sha256)
+    throw new Error("LIFE artifact integrity mismatch");
 }

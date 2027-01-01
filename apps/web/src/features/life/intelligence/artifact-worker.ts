@@ -8,7 +8,12 @@ import { withDeadline } from "./runtime-provider";
 const artifactCommandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("catalog") }).strict(),
   z.object({ action: z.literal("status") }).strict(),
-  z.object({ action: z.literal("acquire"), consent: z.literal("fixture-only") }).strict(),
+  z
+    .object({
+      action: z.literal("acquire"),
+      consent: z.literal("fixture-only"),
+    })
+    .strict(),
   z.object({ action: z.literal("evaluate") }).strict(),
   z.object({ action: z.literal("revoke") }).strict(),
 ]);
@@ -29,7 +34,11 @@ export class ArtifactWorker {
     this.evaluation = controller;
     try {
       const report = await withDeadline(
-        () => evaluateSyntheticModel(new FixtureEmbeddingAdapter(this.acquisition), controller.signal),
+        () =>
+          evaluateSyntheticModel(
+            new FixtureEmbeddingAdapter(this.acquisition),
+            controller.signal,
+          ),
         controller,
         5000,
       );
@@ -48,7 +57,10 @@ export class ArtifactWorker {
       case "status":
         return { kind: "status" as const, ...this.acquisition.status() };
       case "acquire":
-        return { kind: "acquisition" as const, ...await this.acquisition.acquire(command.consent) };
+        return {
+          kind: "acquisition" as const,
+          ...(await this.acquisition.acquire(command.consent)),
+        };
       case "evaluate":
         return this.evaluate();
       case "revoke":
