@@ -70,7 +70,7 @@ async function readCached(
   progress: (loaded: number) => void,
 ) {
   const db = modelDB();
-  const output = new Uint8Array(bytes);
+  let output: Uint8Array<ArrayBuffer> | undefined;
   let offset = 0;
   for (const id of chunkKeys(name, bytes)) {
     const chunk = await db.chunks.get(id);
@@ -80,6 +80,7 @@ async function readCached(
       chunk.data.length !== Math.min(chunkBytes, bytes - offset)
     )
       return undefined;
+    output ??= new Uint8Array(bytes);
     output.set(chunk.data, offset);
     offset += chunk.data.length;
     progress(offset);

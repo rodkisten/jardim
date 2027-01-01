@@ -38,7 +38,7 @@ export async function loadRealModel(
     await downloadModelArtifact("onnx/model_int8.onnx", signal, progress),
     {
       executionProviders: ["wasm"],
-      graphOptimizationLevel: "all",
+      graphOptimizationLevel: "basic",
     },
   );
   signal.throwIfAborted();

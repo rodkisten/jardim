@@ -30,14 +30,18 @@ try {
     const a = session();
     let initial, report;
     try {
+      console.log('W8 first load');
       await a.remote.load();
+      console.log('W8 first index');
       initial = await a.remote.index(snapshot);
       report = await a.remote.search("flight to Portugal");
     } finally { a.worker.terminate(); }
     const b = session();
     let loaded, resumed, changed, after;
     try {
+      console.log('W8 second load');
       loaded = await b.remote.load();
+      console.log('W8 second index', loaded.cachedBytes);
       resumed = await b.remote.index(snapshot);
       changed = await b.remote.index({entries:[entry(first,"Viagem de avião para Porto")],contexts:[]});
       after = await b.remote.search("flight to Portugal");
@@ -60,6 +64,7 @@ try {
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   browser = await webkit.launch();
   const page = await browser.newPage();
+  page.on('console', (message) => console.log('WebKit:', message.text()));
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.waitForFunction(() => typeof window.runReal === "function");
   const result = await page.evaluate(() => window.runReal());
