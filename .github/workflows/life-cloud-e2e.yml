@@ -15,6 +15,7 @@ on:
     paths:
       - .github/workflows/life-cloud-e2e.yml
       - tests/life-cloud-e2e.mjs
+      - tests/life-cloud-probe.mjs
 permissions:
   contents: read
 concurrency:
@@ -56,3 +57,21 @@ jobs:
           LIFE_BROWSER: ${{ runner.temp }}/life-cloud-browser
           LIFE_DEMO_BATCH: ${{ inputs.batch }}
         run: node tests/life-cloud-e2e.mjs
+  recovery-probe:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      contains(github.event.head_commit.message, '[life-recovery-probe]')
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Read existing batch without mutation
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+          LIFE_DEMO_BATCH: DEMO-ad3a2335
+        run: node tests/life-cloud-probe.mjs
