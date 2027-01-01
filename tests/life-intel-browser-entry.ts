@@ -39,6 +39,29 @@ async function runtimeSmoke() {
   }
 }
 
+async function artifactSmoke() {
+  const remote = openSearchTransport(
+    new Worker("/search-worker.js", { type: "module" }),
+  );
+  try {
+    const initial = await remote.artifact({ action: "status" });
+    const acquired = await remote.artifact({ action: "acquire", consent: "fixture-only" });
+    const cached = await remote.artifact({ action: "acquire", consent: "fixture-only" });
+    const evaluation = await remote.artifact({ action: "evaluate" });
+    const revoked = await remote.artifact({ action: "revoke" });
+    return {
+      initial: initial.kind === "status" && initial.ready,
+      bytes: acquired.kind === "acquisition" && acquired.bytes,
+      cached: cached.kind === "acquisition" && cached.cached,
+      pass: evaluation.kind === "evaluation" && evaluation.report.pass,
+      activation: evaluation.kind === "evaluation" && evaluation.report.activation,
+      revoked: revoked.kind === "status" && revoked.bytes,
+    };
+  } finally {
+    remote.close();
+  }
+}
+
 export async function run() {
   const open = () =>
     new OfflineSearchClient(
@@ -94,6 +117,7 @@ export async function run() {
       hybridEvidence: hybrid?.[0]?.evidence[0]?.text,
       hybridRemoved: hybridRemoved?.length,
       runtime: await runtimeSmoke(),
+      artifacts: await artifactSmoke(),
     };
   } finally {
     first.close();

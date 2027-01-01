@@ -23,6 +23,7 @@ export function openSearchTransport(
   }),
 ): SearchTransport & {
   runtime(command: unknown): ReturnType<WorkerEngine["runtime"]>;
+  artifact(command: unknown): ReturnType<WorkerEngine["artifact"]>;
 } {
   const remote = wrap<WorkerEngine>(worker);
   const abort = new AbortController();
@@ -71,6 +72,12 @@ export function openSearchTransport(
   return {
     search(input) {
       return request(() => remote.search(input));
+    },
+    artifact(command) {
+      return request<Awaited<ReturnType<WorkerEngine["artifact"]>>>(
+        () => remote.artifact(command),
+        false,
+      );
     },
     runtime(command) {
       return request<Awaited<ReturnType<WorkerEngine["runtime"]>>>(

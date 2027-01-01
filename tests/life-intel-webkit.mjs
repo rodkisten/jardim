@@ -50,6 +50,14 @@ try {
     hybrid: "synthetic-hybrid",
     hybridEvidence: "Viagem",
     hybridRemoved: 0,
+    artifacts: {
+      initial: false,
+      bytes: 10,
+      cached: true,
+      pass: true,
+      activation: "blocked",
+      revoked: 0,
+    },
     runtime: {
       initial: "disabled",
       wasm: true,

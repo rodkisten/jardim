@@ -47,7 +47,7 @@ jobs:
       - name: Typecheck
         run: pnpm exec wrangler types && pnpm typecheck
       - name: LIFE INTEL directed tests and benchmark
-        run: pnpm exec vitest run tests/life-intel.test.ts tests/life-intel-worker.test.ts tests/life-intel-benchmark.test.ts tests/life-intel-vector.test.ts tests/life-intel-runtime.test.ts
+        run: pnpm exec vitest run tests/life-intel.test.ts tests/life-intel-worker.test.ts tests/life-intel-benchmark.test.ts tests/life-intel-vector.test.ts tests/life-intel-runtime.test.ts tests/life-intel-artifacts.test.ts
       - name: LIFE INTEL canonical format diagnostic
         continue-on-error: true
         run: |

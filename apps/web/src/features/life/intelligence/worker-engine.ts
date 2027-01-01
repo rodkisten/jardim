@@ -1,6 +1,7 @@
 import { OfflineLifeSearch, type OfflineHit } from "./offline-search";
 import type { SearchSnapshot } from "./search-snapshot";
 import { LocalModelRuntime } from "./runtime-controller";
+import { ArtifactWorker } from "./artifact-worker";
 
 export interface WorkerRequest {
   revision: number;
@@ -23,8 +24,12 @@ export interface WorkerResponse {
 export function createWorkerEngine() {
   const index = new OfflineLifeSearch();
   const runtime = new LocalModelRuntime();
+  const artifacts = new ArtifactWorker();
   let revision = 0;
   return {
+    artifact(command: unknown) {
+      return artifacts.dispatch(command);
+    },
     runtime(command: unknown) {
       return runtime.dispatch(command);
     },
@@ -32,6 +37,7 @@ export function createWorkerEngine() {
       if (request.snapshot && request.revision > revision) {
         // Snapshot replacement revokes the experimental runtime session.
         runtime.revoke();
+        artifacts.revoke();
         try {
           index.reconcile(request.snapshot.entries, request.snapshot.contexts);
           revision = request.revision;
