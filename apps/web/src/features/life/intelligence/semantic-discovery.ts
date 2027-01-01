@@ -59,7 +59,9 @@ function match(anchorParts: Part[], item: IndexedProjection, row: VectorRow) {
     if (fragment.source === "context" || fragment.source === "date") continue;
     compared = true;
     const start = index * vectorDimensions;
-    const values = Array.from(row.values.subarray(start, start + vectorDimensions));
+    const values = Array.from(
+      row.values.subarray(start, start + vectorDimensions),
+    );
     for (const source of anchorParts) {
       const score = normalizedDot(source.values, values);
       if (score < minimumSimilarity || (best && score <= best.score)) continue;

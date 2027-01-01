@@ -24,9 +24,12 @@ export function useSemanticDiscovery(
   const key = JSON.stringify([anchorIds, excludedIds]);
   const active = useRef<(() => void) | undefined>(undefined);
   const [state, setState] = useState<State>();
-  useEffect(() => () => {
-    active.current?.();
-  }, [entries, contexts, key]);
+  useEffect(
+    () => () => {
+      active.current?.();
+    },
+    [entries, contexts, key],
+  );
 
   function cancel() {
     active.current?.();
@@ -39,10 +42,9 @@ export function useSemanticDiscovery(
     setState({ ...scope, phase: "loading" });
     let worker: Worker;
     try {
-      worker = new Worker(
-        new URL("./real-search.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      worker = new Worker(new URL("./real-search.worker.ts", import.meta.url), {
+        type: "module",
+      });
     } catch {
       setState({ ...scope, phase: "error" });
       return;
@@ -72,7 +74,10 @@ export function useSemanticDiscovery(
   }
 
   const current =
-    state && state.entries === entries && state.contexts === contexts && state.key === key
+    state &&
+    state.entries === entries &&
+    state.contexts === contexts &&
+    state.key === key
       ? state
       : undefined;
   return { state: current, discover, cancel };

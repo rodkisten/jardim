@@ -203,6 +203,12 @@ function fuse(
   };
 }
 
-export const realSearchWorker = { load, index, search, status, discover: discoverConnections };
+export const realSearchWorker = {
+  load,
+  index,
+  search,
+  status,
+  discover: discoverConnections,
+};
 export type RealSearchWorker = typeof realSearchWorker;
 expose(realSearchWorker);
