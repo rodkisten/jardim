@@ -88,15 +88,13 @@ async function rank(runtime: Model, snapshot: SearchSnapshot, query: string) {
   return {
     indexed: candidates.length,
     total: snapshot.entries.length,
-    hits: fused
-      .slice(0, 10)
-      .map(([id]) => ({
-        id,
-        similarity: scores.get(id)?.score,
-        evidence:
-          lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ??
-          scores.get(id)?.evidence,
-      })),
+    hits: fused.slice(0, 10).map(([id]) => ({
+      id,
+      similarity: scores.get(id)?.score,
+      evidence:
+        lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ??
+        scores.get(id)?.evidence,
+    })),
   };
 }
 

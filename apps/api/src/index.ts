@@ -541,7 +541,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return path.startsWith("/v1/") ||
       path.startsWith("/v2/") ||
       path.startsWith("/faith/") ||
-      path.startsWith("/ocr/")
+      path.startsWith("/ocr/") ||
+      path.startsWith("/assets/ort-wasm-")
       ? jsonError(401, "SESSION_REQUIRED", "Autenticação necessária", { path })
       : new Response(loginPage(), {
           status: 200,
@@ -558,6 +559,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return (
       (env as Env & { OCR_ASSETS?: Fetcher }).OCR_ASSETS?.fetch(request) ??
       new Response("OCR indisponível", { status: 503 })
+    );
+
+  // ONNX runtime binary/factory: authenticated immutable static assets, never embedded.
+  if (
+    /^\/assets\/ort-wasm-[\w.-]+\.(?:wasm|mjs)$/.test(path) &&
+    ["GET", "HEAD"].includes(request.method)
+  )
+    return (
+      (env as Env & { OCR_ASSETS?: Fetcher }).OCR_ASSETS?.fetch(request) ??
+      new Response("Runtime local indisponível", { status: 503 })
     );
 
   const automatedTxt = path.match(
