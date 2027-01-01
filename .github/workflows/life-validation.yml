@@ -67,6 +67,9 @@ jobs:
           pnpm exec esbuild tests/life-intel-browser-entry.ts --bundle --platform=browser --format=iife --global-name=LifeIntel --outfile="$RUNNER_TEMP/life-intel-entry.js"
           pnpm exec esbuild apps/web/src/features/life/intelligence/search.worker.ts --bundle --platform=browser --format=esm --outfile="$RUNNER_TEMP/life-intel-worker.js"
           LIFE_BROWSER="$RUNNER_TEMP/life-intel-browser" LIFE_INTEL_ENTRY="$RUNNER_TEMP/life-intel-entry.js" LIFE_INTEL_WORKER="$RUNNER_TEMP/life-intel-worker.js" node tests/life-intel-webkit.mjs
+      - name: LIFE real embedding integration smoke
+        timeout-minutes: 8
+        run: LIFE_BROWSER="$RUNNER_TEMP/life-intel-browser" node tests/life-real-webkit.mjs
       - name: Generate canonical formatting patch
         if: github.event_name == 'workflow_dispatch' && inputs.extended_checks
         continue-on-error: true
