@@ -1,0 +1,35 @@
+name: LIFE real runtime dependency preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/life-runtime-bootstrap.yml']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
+      - name: Resolve runtime without installing or downloading weights
+        run: |
+          pnpm --filter @rodkisten/jardim-web add @huggingface/transformers@4.4.0 --save-exact --lockfile-only --ignore-scripts
+          git diff -- apps/web/package.json pnpm-lock.yaml
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify public model metadata only
+        run: |
+          for repo in intfloat/multilingual-e5-small Xenova/multilingual-e5-small; do
+            curl --fail --silent --show-error --max-time 20 "https://huggingface.co/api/models/$repo?blobs=true" | jq -c '{id,sha,license:.cardData.license,files:[.siblings[]|select(.rfilename|test("(^config.json$|^tokenizer.json$|^tokenizer_config.json$|^special_tokens_map.json$|^onnx/model_quantized.onnx$|^onnx/model_int8.onnx$)"))]}'
+          done
