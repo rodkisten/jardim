@@ -88,7 +88,9 @@ describe("LIFE INTEL real provider readiness", () => {
       poolE5HiddenStates([row(0, 0), row(0, 0), row(1, 1)], tokens),
     ).toThrow();
   });
+});
 
+describe("LIFE INTEL evaluation and admission", () => {
   it("uses conservative memory limits and rejects invalid estimates", () => {
     const low = realModelBudget(null);
     const high = realModelBudget(8);
