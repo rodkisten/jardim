@@ -30,6 +30,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify public model metadata only
         run: |
-          for repo in intfloat/multilingual-e5-small Xenova/multilingual-e5-small; do
-            curl --fail --silent --show-error --max-time 20 "https://huggingface.co/api/models/$repo?blobs=true" | jq -c '{id,sha,license:.cardData.license,files:[.siblings[]|select(.rfilename|test("(^config.json$|^tokenizer.json$|^tokenizer_config.json$|^special_tokens_map.json$|^onnx/model_quantized.onnx$|^onnx/model_int8.onnx$)"))]}'
+          for repo in intfloat/multilingual-e5-small Xenova/multilingual-e5-small onnx-community/multilingual-e5-small-ONNX; do
+            curl --silent --show-error --max-time 20 "https://huggingface.co/api/models/$repo?blobs=true" | jq -c '{id,sha,license:.cardData.license,files:[.siblings[]?|select(.rfilename|test("(^config.json$|^tokenizer.json$|^tokenizer_config.json$|^special_tokens_map.json$|^onnx/model_quantized.onnx$|^onnx/model_int8.onnx$)"))]}'
           done
+          curl --fail --silent --show-error --max-time 20 "https://huggingface.co/Xenova/multilingual-e5-small/raw/761b726dd34fb83930e26aab4e9ac3899aa1fa78/README.md" | head -80
