@@ -48,22 +48,55 @@ async function rank(runtime: Model, snapshot: SearchSnapshot, query: string) {
   // Start with up to 128 active memories; the UI discloses coverage.
   for (const entry of entries) {
     const item = projectEntry(entry, contexts);
-    const part = item.parts.find((fragment) => fragment.source === "title") ?? item.parts[0];
+    const part =
+      item.parts.find((fragment) => fragment.source === "title") ??
+      item.parts[0];
     if (!part) continue;
-    const combined = item.parts.filter((fragment) => fragment.source !== "date").map((fragment) => fragment.text).join(" ").slice(0, 800).trim() || part.text;
+    const combined =
+      item.parts
+        .filter((fragment) => fragment.source !== "date")
+        .map((fragment) => fragment.text)
+        .join(" ")
+        .slice(0, 800)
+        .trim() || part.text;
     const prior = cache.get(item.id);
-    const values = prior?.signature === item.signature ? prior.values : await runtime.embed({purpose: "passage", text: combined});
-    cache.set(item.id, {signature: item.signature, values});
+    const values =
+      prior?.signature === item.signature
+        ? prior.values
+        : await runtime.embed({ purpose: "passage", text: combined });
+    cache.set(item.id, { signature: item.signature, values });
     const score = normalizedDot(queryVector, values);
-    candidates.push({ id: item.id, score, evidence: evidenceSchema.parse({...part, entryId: item.id, fingerprint: item.fingerprint}) });
+    candidates.push({
+      id: item.id,
+      score,
+      evidence: evidenceSchema.parse({
+        ...part,
+        entryId: item.id,
+        fingerprint: item.fingerprint,
+      }),
+    });
   }
-  const vector = topK(candidates.filter((candidate) => candidate.score >= 0.75), 20);
+  const vector = topK(
+    candidates.filter((candidate) => candidate.score >= 0.75),
+    20,
+  );
   const scores = new Map(vector.map((hit) => [hit.id, hit]));
-  const fused = reciprocalRankFusion([{ids: lexicalHits.map((hit) => hit.entryId), weight: 1}, {ids: vector.map((hit) => hit.id), weight: 1}]);
+  const fused = reciprocalRankFusion([
+    { ids: lexicalHits.map((hit) => hit.entryId), weight: 1 },
+    { ids: vector.map((hit) => hit.id), weight: 1 },
+  ]);
   return {
     indexed: candidates.length,
     total: snapshot.entries.length,
-    hits: fused.slice(0, 10).map(([id]) => ({id, similarity: scores.get(id)?.score, evidence: lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ?? scores.get(id)?.evidence})),
+    hits: fused
+      .slice(0, 10)
+      .map(([id]) => ({
+        id,
+        similarity: scores.get(id)?.score,
+        evidence:
+          lexicalHits.find((hit) => hit.entryId === id)?.evidence[0] ??
+          scores.get(id)?.evidence,
+      })),
   };
 }
 

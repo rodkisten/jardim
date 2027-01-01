@@ -25,9 +25,14 @@ export function LocalSemanticSearch({ entries, contexts, onOpen }: Props) {
     setState("off");
   };
   useEffect(() => {
-    setResult(undefined);
-    if (!session.current) setState("off");
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setResult(undefined);
+      if (!session.current) setState("off");
+    });
     return () => {
+      cancelled = true;
       session.current?.worker.terminate();
       session.current = null;
     };
