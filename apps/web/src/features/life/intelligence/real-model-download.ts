@@ -176,8 +176,8 @@ export async function downloadModelArtifact(
     }
   } catch {
     signal.throwIfAborted();
-    await modelDB().chunks
-      .bulkDelete(chunkKeys(name, file.bytes))
+    await modelDB()
+      .chunks.bulkDelete(chunkKeys(name, file.bytes))
       .catch(() => {});
   }
   progress(name, 0, "network");
