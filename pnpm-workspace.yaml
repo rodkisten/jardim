@@ -6,6 +6,7 @@ allowBuilds:
   "@prisma/engines": true
   core-js: false
   core-js-pure: true
+  onnxruntime-node: false
   esbuild: true
   prisma: true
   tesseract.js: false

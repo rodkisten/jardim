@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import type { LifeTemporal } from "./temporal";
 import { EntryList } from "./EntryList";
+import { LocalSemanticSearch } from "./LocalSemanticSearch";
 import { EventEditor } from "./EventEditor";
 import { SeedComposer } from "./SeedComposer";
 import { ContextDetail } from "./ContextDetail";
@@ -201,7 +202,7 @@ export function LifeWorkspace() {
       {screen.kind === "context" && (selectedContext ? <ContextDetail key={selectedContext.id} context={selectedContext} contexts={contexts ?? []} entries={entries} onBack={back} backLabel={backLabel}
         onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
         <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Contexto indisponível.</p></div>)}
-      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok !== false && <EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}</section>}
+      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok !== false && <LocalSemanticSearch entries={entries} contexts={contexts ?? []} onOpen={(id) => openMemory(id)} />}{records?.ok !== false && <EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}</section>}
       {screen.kind === "investigate" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> {backLabel}</Button>{records?.ok === true ? <LifeInvestigation key={scope} entries={records.entries} contexts={records.contexts} initialAnchorId={screen.anchorId} initialCandidateId={screen.candidateId} onOpen={openMemory} onContext={openContext} /> : records === undefined ? <p role="status" className="text-sm text-muted-foreground">Consultando registros locais…</p> : null}</section>}
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>
