@@ -21,7 +21,9 @@ export function openSearchTransport(
   worker = new Worker(new URL("./search.worker.ts", import.meta.url), {
     type: "module",
   }),
-): SearchTransport {
+): SearchTransport & {
+  runtime(command: unknown): ReturnType<WorkerEngine["runtime"]>;
+} {
   const remote = wrap<WorkerEngine>(worker);
   const abort = new AbortController();
   let closed = false;
@@ -34,37 +36,44 @@ export function openSearchTransport(
   worker.addEventListener("error", close);
   worker.addEventListener("messageerror", close);
 
+  function request<T>(operation: () => Promise<T>, closeOnError = true) {
+    return new Promise<T>((resolve, reject) => {
+      if (closed) {
+        reject(new Error("LIFE worker closed"));
+        return;
+      }
+      const fail = () => {
+        cleanup();
+        reject(new Error("LIFE worker unavailable"));
+      };
+      const timer = setTimeout(close, 15000);
+      const cleanup = () => {
+        clearTimeout(timer);
+        abort.signal.removeEventListener("abort", fail);
+      };
+      abort.signal.addEventListener("abort", fail, { once: true });
+      Promise.resolve()
+        .then(operation)
+        .then(
+          (response) => {
+            cleanup();
+            resolve(response);
+          },
+          () => {
+            cleanup();
+            if (closeOnError) close();
+            reject(new Error("LIFE worker request failed"));
+          },
+        );
+    });
+  }
+
   return {
-    search(request) {
-      return new Promise((resolve, reject) => {
-        if (closed) {
-          reject(new Error("LIFE worker closed"));
-          return;
-        }
-        const fail = () => {
-          cleanup();
-          reject(new Error("LIFE worker unavailable"));
-        };
-        const timer = setTimeout(close, 15000);
-        const cleanup = () => {
-          clearTimeout(timer);
-          abort.signal.removeEventListener("abort", fail);
-        };
-        abort.signal.addEventListener("abort", fail, { once: true });
-        Promise.resolve()
-          .then(() => remote.search(request))
-          .then(
-            (response) => {
-              cleanup();
-              resolve(response);
-            },
-            () => {
-              cleanup();
-              close();
-              reject(new Error("LIFE worker request failed"));
-            },
-          );
-      });
+    search(input) {
+      return request(() => remote.search(input));
+    },
+    runtime(command) {
+      return request(() => remote.runtime(command), false);
     },
     close() {
       close();

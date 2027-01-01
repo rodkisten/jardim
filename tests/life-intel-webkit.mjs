@@ -50,6 +50,14 @@ try {
     hybrid: "synthetic-hybrid",
     hybridEvidence: "Viagem",
     hybridRemoved: 0,
+    runtime: {
+      initial: "disabled",
+      wasm: true,
+      first: 1,
+      cached: true,
+      revoked: "disabled",
+      entries: 0,
+    },
   });
   assert.equal(external.length, 0);
   console.log("LIFE_INTEL_WEBKIT PASS " + JSON.stringify(result));

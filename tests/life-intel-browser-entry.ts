@@ -4,6 +4,35 @@ import {
   openSearchTransport,
 } from "../apps/web/src/features/life/intelligence/worker-client";
 
+async function runtimeSmoke() {
+  const remote = openSearchTransport(new Worker("/search-worker.js", { type: "module" }));
+  try {
+    const initial = await remote.runtime({ action: "status" });
+    const evidence = {
+      entryId: "00000000-0000-4000-8000-000000000001",
+      fingerprint: "v1:0123456789abcdef",
+      source: "title",
+      path: "title",
+      offset: 0,
+      text: "Viagem",
+    };
+    await remote.runtime({ action: "enable", consent: "synthetic-only", modelId: "life-synthetic-concepts" });
+    const first = await remote.runtime({ action: "submit", evidence });
+    const second = await remote.runtime({ action: "submit", evidence });
+    const revoked = await remote.runtime({ action: "revoke" });
+    return {
+      initial: initial.kind === "status" && initial.state,
+      wasm: initial.kind === "status" && initial.capabilities.wasm,
+      first: first.kind === "embedding" && first.values[0],
+      cached: second.kind === "embedding" && second.cached,
+      revoked: revoked.kind === "status" && revoked.state,
+      entries: revoked.kind === "status" && revoked.cache.entries,
+    };
+  } finally {
+    remote.close();
+  }
+}
+
 export async function run() {
   const open = () =>
     new OfflineSearchClient(
@@ -58,6 +87,7 @@ export async function run() {
       hybrid: hybrid?.[0]?.mode,
       hybridEvidence: hybrid?.[0]?.evidence[0]?.text,
       hybridRemoved: hybridRemoved?.length,
+      runtime: await runtimeSmoke(),
     };
   } finally {
     first.close();
