@@ -165,3 +165,8 @@ export async function assertVectorEpoch(epoch: number) {
   if ((await semanticDB().meta.get("snapshot"))?.epoch !== epoch)
     throw new Error("Semantic snapshot changed");
 }
+
+export async function readExistingVectorFence() {
+  if (!(await Dexie.exists(databaseName))) return undefined;
+  return semanticDB().meta.get("snapshot");
+}

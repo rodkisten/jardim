@@ -26,7 +26,8 @@ try {
     const entry = (id, title) => ({ id, kind:"event", title, original:"", narrative:"", temporal:{precision:"unknown",value:"",end:"",approximate:false} });
     const first = "00000000-0000-4000-8000-000000000001";
     const second = "00000000-0000-4000-8000-000000000002";
-    const snapshot = {entries:[entry(first,"Viagem de avião para Lisboa"),entry(second,"Cultivo de tomates no jardim")],contexts:[]};
+    const third = "00000000-0000-4000-8000-000000000003";
+    const snapshot = {entries:[entry(first,"Viagem de avião para Lisboa"),entry(second,"Cultivo de tomates no jardim"),entry(third,"Viagem de avião para Lisboa em Portugal")],contexts:[]};
     const a = session();
     let initial, report;
     try {
@@ -37,17 +38,21 @@ try {
       report = await a.remote.search("flight to Portugal");
     } finally { a.worker.terminate(); }
     const b = session();
-    let loaded, resumed, changed, after;
+    let loaded, resumed, changed, after, related, excluded, idle, afterRelated;
     try {
+      related = await b.remote.discover(snapshot, [first]);
+      excluded = await b.remote.discover(snapshot, [first], [third]);
+      idle = await b.remote.status();
       console.log('W8 second load');
       loaded = await b.remote.load();
       console.log('W8 second index', loaded.cachedBytes);
       resumed = await b.remote.index(snapshot);
       changed = await b.remote.index({entries:[entry(first,"Viagem de avião para Porto")],contexts:[]});
       after = await b.remote.search("flight to Portugal");
+      afterRelated = await b.remote.discover({entries:[entry(first,"Viagem de avião para Porto")],contexts:[]}, [first]);
     } finally { b.worker.terminate(); }
     await clearSemanticCache();
-    return {initial, report, loaded, resumed, changed, after, remaining:await vectorCacheCount(), modelCached:(await modelCacheCount()) > 0};
+    return {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, remaining:await vectorCacheCount(), modelCached:(await modelCacheCount()) > 0};
   };`);
   await build({ configFile: false, root: source, logLevel: "warn", worker: {format:"es"}, build:{outDir:out} });
   server = createServer(async (request, response) => {
@@ -68,20 +73,27 @@ try {
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.waitForFunction(() => typeof window.runReal === "function");
   const result = await page.evaluate(() => window.runReal());
-  const {initial, report, loaded, resumed, changed, after, remaining, modelCached} = result;
-  assert.equal(report.indexed, 2);
-  assert.equal(report.hits[0]?.id, "00000000-0000-4000-8000-000000000001");
-  assert.ok(Number.isFinite(report.hits[0]?.similarity));
-  assert.equal(initial.generated, 2);
-  assert.equal(initial.stored, 2);
+  const {initial, report, loaded, resumed, changed, after, related, excluded, idle, afterRelated, remaining, modelCached} = result;
+  assert.equal(report.indexed, 3);
+  assert.ok(report.hits.some((hit) => hit.id === "00000000-0000-4000-8000-000000000001" && Number.isFinite(hit.similarity)));
+  assert.equal(initial.generated, 3);
+  assert.equal(initial.stored, 3);
+  assert.equal(related.state, "ready");
+  assert.equal(related.hits[0]?.id, "00000000-0000-4000-8000-000000000003");
+  assert.equal(related.hits[0]?.source.entryId, "00000000-0000-4000-8000-000000000001");
+  assert.ok(excluded.hits.every((hit) => hit.id !== "00000000-0000-4000-8000-000000000003"));
+  assert.equal(idle.phase, "idle");
+  assert.equal(idle.loadedBytes, 0);
+  assert.equal(afterRelated.hits.length, 0);
   assert.equal(loaded.cachedBytes, loaded.modelBytes);
-  assert.equal(resumed.reused, 2);
+  assert.equal(resumed.reused, 3);
   assert.equal(resumed.generated, 0);
   assert.equal(changed.generated, 1);
   assert.equal(changed.stored, 1);
   assert.ok(after.hits.every((hit) => hit.id !== "00000000-0000-4000-8000-000000000002"));
   assert.equal(remaining, 0);
   assert.equal(modelCached, false);
+  console.log("LIFE REAL SEMANTIC DISCOVERY PASS", JSON.stringify({score:related.hits[0].score, compared:related.compared, excluded:excluded.hits.length, modelLoaded:idle.loadedBytes, afterDeletion:afterRelated.hits.length}));
   console.log("LIFE REAL PERSISTENT EMBEDDING PASS", JSON.stringify({similarity:report.hits[0].similarity, initial:initial.generated, cachedBytes:loaded.cachedBytes, reused:resumed.reused, regenerated:changed.generated, remaining, modelCached}));
 } finally {
   await browser?.close();

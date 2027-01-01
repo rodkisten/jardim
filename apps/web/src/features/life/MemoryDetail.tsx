@@ -13,6 +13,7 @@ import { MemoryAlbum } from "./MemoryAlbum";
 import { MemoryCover } from "./MemoryCover";
 import { RelatedMemories } from "./RelatedMemories";
 import { MemoryIntelligence } from "./MemoryIntelligence";
+import { SemanticConnections } from "./SemanticConnections";
 import { mediaMarkerId, mediaMarkerPlacement } from "../../utils/markdown-media";
 
 function narrativeText(value: string) {
@@ -21,10 +22,11 @@ function narrativeText(value: string) {
   ).join("\n").trim();
 }
 
-export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Voltar", onEdit, onContext, onMemory, onInvestigate, autoOpenCapture = false }: {
+export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Voltar", onEdit, onContext, onMemory, onInvestigate, onSemanticSearch, autoOpenCapture = false }: {
   entry: LifeEntry; entries: LifeEntry[]; contexts: LifeContext[];
   onBack: () => void; backLabel?: string; onEdit: () => void; onMemory: (id: string) => void; autoOpenCapture?: boolean;
   onInvestigate: (candidateId?: string) => void;
+  onSemanticSearch: () => void;
   onContext: (context: LifeContext) => void;
 }) {
   const status = useLiveQuery(() => memorySyncStatus(entry).catch(() => "Estado de sincronização indisponível"), [entry]);
@@ -61,6 +63,17 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
       </section> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{entry.original}</p>}
       {!autoOpenCapture && album}
       <RelatedMemories key={entry.id} entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onEdit={onEdit} onInvestigate={onInvestigate} />
+      <SemanticConnections
+        title="Conexões por significado"
+        description="Compare esta lembrança com outras usando o índice local, sem carregar o modelo novamente."
+        entries={entries}
+        contexts={contexts}
+        anchorIds={[entry.id]}
+        onOpen={onMemory}
+        onContext={onContext}
+        onCompare={onInvestigate}
+        onSearch={onSemanticSearch}
+      />
       <MemoryIntelligence entry={entry} entries={entries} contexts={contexts} onOpen={onMemory} onCompare={onInvestigate} />
       <p role="status" className="text-xs text-muted-foreground">{status ?? "Consultando sincronização…"}</p>
     </motion.article>

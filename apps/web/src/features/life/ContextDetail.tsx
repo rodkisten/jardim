@@ -14,8 +14,9 @@ import { MemoryAlbum } from "./MemoryAlbum";
 import { MemoryCover } from "./MemoryCover";
 import { chapterCoverEntries } from "./life-covers";
 import { LifeLoading } from "./LifeReadState";
+import { SemanticConnections } from "./SemanticConnections";
 
-export function ContextDetail({ context, contexts, entries, onBack, backLabel = "Voltar", onContext, onMemory, onCapture }: {
+export function ContextDetail({ context, contexts, entries, onBack, backLabel = "Voltar", onContext, onMemory, onCapture, onSemanticSearch }: {
   context: LifeContext;
   contexts: LifeContext[];
   entries: LifeEntry[] | undefined;
@@ -23,6 +24,7 @@ export function ContextDetail({ context, contexts, entries, onBack, backLabel = 
   onContext: (context: LifeContext) => void;
   onMemory: (entry: LifeEntry) => void;
   onCapture: () => void;
+  onSemanticSearch: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [view, setView] = useLifeViewState<"events" | "seeds" | "album">("context:view", "events");
@@ -58,6 +60,22 @@ export function ContextDetail({ context, contexts, entries, onBack, backLabel = 
           <ContextIdentity context={item} /><span className="min-w-0 flex-1 break-words">{item.name}</span><ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         </button>)}
       </section>}
+      {entries && memories && memories.length > 0 && (
+        <SemanticConnections
+          title="Possíveis conexões fora deste contexto"
+          description="Até três lembranças vinculadas servem de referência. Os resultados não adicionam pessoas ou contextos automaticamente."
+          entries={entries}
+          contexts={contexts}
+          anchorIds={memoryIds.slice(0, 3)}
+          excludedIds={memoryIds}
+          onOpen={(id) => {
+            const entry = entries.find((item) => item.id === id);
+            if (entry) onMemory(entry);
+          }}
+          onContext={onContext}
+          onSearch={onSemanticSearch}
+        />
+      )}
       <Button className="min-h-12 w-full rounded-xl" onClick={onCapture}><Plus className="size-5" /> Nova lembrança neste contexto</Button>
       <div className="grid grid-cols-3 gap-1.5" aria-label="Lembranças do contexto">
         <Button className="min-h-11 min-w-0 px-1 text-xs" variant={view === "events" ? "default" : "outline"} aria-pressed={view === "events"} onClick={() => setView("events")}>Eventos{events ? " · " + events.length : ""}</Button>

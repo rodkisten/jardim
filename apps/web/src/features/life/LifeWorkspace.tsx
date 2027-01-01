@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { lifeDB, saveEntry, type LifeEntry } from "./store";
 import type { LifeTemporal } from "./temporal";
 import { EntryList } from "./EntryList";
-import { LocalSemanticSearch } from "./LocalSemanticSearch";
+import { LifeSearchExperience } from "./LifeSearchExperience";
 import { useSemanticMaintenance } from "./intelligence/use-semantic-maintenance";
 import { EventEditor } from "./EventEditor";
 import { SeedComposer } from "./SeedComposer";
@@ -131,6 +131,7 @@ export function LifeWorkspace() {
   const openMemory = (id: string) => push({ kind: "detail", id });
   const openInvestigation = (anchorId?: string, candidateId?: string) => push({ kind: "investigate", anchorId, candidateId });
   const openContext = (id: string) => push({ kind: "context", id });
+  const openSemanticSearch = () => push({ kind: "search" });
 
   async function addSeed(original: string, withMedia: boolean, temporal: LifeTemporal) {
     if (creating.current || records?.ok !== true) return;
@@ -188,7 +189,7 @@ export function LifeWorkspace() {
         </header>
         <motion.div key={view} initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 }} className="min-w-0">
-          {records?.ok !== false && view === "epochs" && <LifeRetrospective entries={entries} onOpen={openMemory} onCapture={capture} />}
+          {records?.ok !== false && view === "epochs" && <LifeRetrospective entries={entries} contexts={contexts ?? []} onOpen={openMemory} onContext={(item) => openContext(item.id)} onCapture={capture} onSemanticSearch={openSemanticSearch} />}
           {records?.ok !== false && view === "album" && <MemoryAlbum onMemory={openMemory} />}
           {records?.ok !== false && view === "context" && <ContextLibrary contexts={contexts} entries={entries} onSelect={(item) => openContext(item.id)} />}
           {records?.ok !== false && (view === "timeline" || view === "inbox") && <EntryList entries={view === "timeline" ? events : seeds} contexts={contexts ?? []}
@@ -197,14 +198,14 @@ export function LifeWorkspace() {
       </>}
       {screen.kind === "capture" && <SeedComposer busy={busy} onSave={addSeed} onClose={back} contextName={contexts?.find((item) => item.id === screen.contextId)?.name} />}
       {screen.kind === "detail" && (selected ? <MemoryDetail key={selected.id} entry={selected} entries={entries ?? []} contexts={contexts ?? []} autoOpenCapture={screen.autoOpenCapture} onMemory={openMemory} onBack={back} backLabel={backLabel}
-        onInvestigate={(id) => openInvestigation(selected.id, id)} onContext={(item) => openContext(item.id)} onEdit={() => push({ kind: "edit", entry: selected })} />
+        onSemanticSearch={openSemanticSearch} onInvestigate={(id) => openInvestigation(selected.id, id)} onContext={(item) => openContext(item.id)} onEdit={() => push({ kind: "edit", entry: selected })} />
         : <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Lembrança ainda não disponível. Aguarde a leitura local.</p></div>)}
       {screen.kind === "edit" && <EventEditor key={screen.entry.id} entry={screen.entry}
         onClose={() => back()} />}
       {screen.kind === "context" && (selectedContext ? <ContextDetail key={selectedContext.id} context={selectedContext} contexts={contexts ?? []} entries={entries} onBack={back} backLabel={backLabel}
-        onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
+        onSemanticSearch={openSemanticSearch} onContext={(item) => openContext(item.id)} onMemory={(entry) => openMemory(entry.id)} onCapture={() => push({ kind: "capture", contextId: selectedContext.id })} /> :
         <div className="space-y-3"><Button variant="ghost" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button><p role="status" className="text-sm text-muted-foreground">Contexto indisponível.</p></div>)}
-      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok !== false && entries && contexts && <LocalSemanticSearch entries={entries} contexts={contexts} onOpen={(id) => openMemory(id)} />}{records?.ok !== false && <EntryList title="Buscar na história" entries={entries} contexts={contexts ?? []} inbox={false} mixed onSelect={(entry) => openMemory(entry.id)} onCapture={capture} />}</section>}
+      {screen.kind === "search" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>{records?.ok === true && <LifeSearchExperience entries={records.entries} contexts={records.contexts} onOpen={openMemory} onCapture={capture} />}{records === undefined && <p role="status" className="text-sm text-muted-foreground">Consultando registros locais…</p>}</section>}
       {screen.kind === "investigate" && <section className="space-y-4"><Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> {backLabel}</Button>{records?.ok === true ? <LifeInvestigation key={scope} entries={records.entries} contexts={records.contexts} initialAnchorId={screen.anchorId} initialCandidateId={screen.candidateId} onOpen={openMemory} onContext={openContext} /> : records === undefined ? <p role="status" className="text-sm text-muted-foreground">Consultando registros locais…</p> : null}</section>}
       {screen.kind === "settings" && <section className="space-y-5">
         <Button variant="ghost" className="min-h-11 -ml-2" onClick={back}><ArrowLeft className="size-4" /> Voltar</Button>

@@ -1,4 +1,5 @@
 import { expose } from "comlink";
+import { discoverConnections } from "./semantic-discovery";
 import type { SearchSnapshot } from "./search-snapshot";
 import { normalizedDot, topK } from "./vector-engine";
 import { evidenceSchema } from "./foundation";
@@ -202,6 +203,6 @@ function fuse(
   };
 }
 
-export const realSearchWorker = { load, index, search, status };
+export const realSearchWorker = { load, index, search, status, discover: discoverConnections };
 export type RealSearchWorker = typeof realSearchWorker;
 expose(realSearchWorker);

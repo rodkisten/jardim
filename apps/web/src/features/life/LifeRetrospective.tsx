@@ -11,6 +11,8 @@ import { entryPeriod, monthLabel } from "./life-periods";
 import { memoryDate, memoryTitle } from "./life-timeline";
 import { temporalBounds } from "./life-intelligence";
 import type { LifeEntry } from "./store";
+import type { LifeContext } from "./context-domain";
+import { SemanticConnections } from "./SemanticConnections";
 
 const months = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const pageSize = 12;
@@ -26,8 +28,11 @@ function RememberedRow({ entry, onOpen }: { entry: LifeEntry; onOpen: (id: strin
   </button>;
 }
 
-export function LifeRetrospective({ entries, onOpen, onCapture }: {
+export function LifeRetrospective({ entries, contexts, onOpen, onContext, onCapture, onSemanticSearch }: {
   entries: LifeEntry[] | undefined;
+  contexts: LifeContext[];
+  onContext: (context: LifeContext) => void;
+  onSemanticSearch: () => void;
   onOpen: (id: string) => void;
   onCapture: () => void;
 }) {
@@ -49,6 +54,7 @@ export function LifeRetrospective({ entries, onOpen, onCapture }: {
     }
     return values;
   }, [yearEntries]);
+  const rediscovery = selected.length ? selected[(Number(today.slice(-2)) - 1) % selected.length] : undefined;
   const anniversaries = useMemo(() => anniversaryMemories(entries ?? [], today), [entries, today]);
   const undated = entries?.filter((entry) => entry.temporal.precision === "unknown").length ?? 0;
   const events = selected.filter((entry) => entry.kind === "event").length;
@@ -99,6 +105,18 @@ export function LifeRetrospective({ entries, onOpen, onCapture }: {
           <Button type="button" variant={month === "" ? "default" : "outline"} aria-pressed={month === ""} className="min-h-11 flex-1" onClick={() => chooseMonth("")}>Sem mês · {counts.get("") ?? 0}</Button>
         </div>
       </div>
+      {rediscovery && (
+        <SemanticConnections
+          title="Redescobrir por significado"
+          description={"A partir de “" + memoryTitle(rediscovery) + "”, encontre lembranças semelhantes inclusive de outras épocas."}
+          entries={entries}
+          contexts={contexts}
+          anchorIds={[rediscovery.id]}
+          onOpen={onOpen}
+          onContext={onContext}
+          onSearch={onSemanticSearch}
+        />
+      )}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-2xl border border-border bg-card p-3"><p className="text-2xl font-semibold tabular-nums">{events}</p><p className="text-xs text-muted-foreground">acontecimentos</p></div>
         <div className="rounded-2xl border border-border bg-card p-3"><p className="text-2xl font-semibold tabular-nums">{selected.length - events}</p><p className="text-xs text-muted-foreground">sementes</p></div>

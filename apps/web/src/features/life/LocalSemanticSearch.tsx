@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import type { LifeContext, LifeEntry } from "@rodkisten/jardim-contracts/life";
 import { useRealSearch } from "./intelligence/use-real-search";
+import { useLifeViewState } from "./life-view-state";
+import { memoryDate, memoryTitle } from "./life-timeline";
 
 type Props = {
   entries: readonly LifeEntry[];
@@ -72,28 +74,42 @@ function IndexProgress({ local }: { local: Local }) {
 
 function SearchResults({
   report,
+  entries,
   onOpen,
 }: {
   report: NonNullable<Local["report"]>;
+  entries: Props["entries"];
   onOpen: Props["onOpen"];
 }) {
+  const active = new Map(entries.map((entry) => [entry.id, entry]));
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
         {report.indexed} de {report.total} lembranças indexadas. Similaridade
         não é confirmação.
       </p>
-      {report.hits.map((hit) => (
-        <Button
-          key={hit.id}
-          type="button"
-          variant="outline"
-          className="h-auto w-full justify-start whitespace-normal py-2 text-left"
-          onClick={() => onOpen(hit.id)}
-        >
-          {hit.evidence?.text ?? "Abrir lembrança"}
-        </Button>
-      ))}
+      {report.hits.map((hit) => {
+        const entry = active.get(hit.id);
+        if (!entry) return null;
+        return (
+          <Button
+            key={hit.id}
+            type="button"
+            variant="outline"
+            className="h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal py-3 text-left"
+            onClick={() => onOpen(hit.id)}
+          >
+            <span className="min-w-0 space-y-1 break-words">
+              <span className="block text-xs text-muted-foreground">{memoryDate(entry.temporal)}</span>
+              <span className="block font-medium">{memoryTitle(entry)}</span>
+              <span className="block text-xs text-muted-foreground">
+                {hit.similarity === undefined ? "Correspondência lexical" : "Similaridade " + hit.similarity.toFixed(2)}
+              </span>
+              {hit.evidence && <span className="block line-clamp-3 text-xs font-normal">{hit.evidence.text}</span>}
+            </span>
+          </Button>
+        );
+      })}
       {!report.hits.length && (
         <p className="text-sm text-muted-foreground">Nenhum resultado.</p>
       )}
@@ -142,7 +158,7 @@ function CacheControl({ local }: { local: Local }) {
 }
 
 export function LocalSemanticSearch({ entries, contexts, onOpen }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useLifeViewState("semantic:query", "");
   const local = useRealSearch(entries, contexts);
   const ready = local.progress?.phase === "ready" && local.progress.indexed;
 
@@ -195,7 +211,7 @@ export function LocalSemanticSearch({ entries, contexts, onOpen }: Props) {
             </form>
           )}
           {local.report && (
-            <SearchResults report={local.report} onOpen={onOpen} />
+            <SearchResults report={local.report} entries={entries} onOpen={onOpen} />
           )}
         </>
       )}
