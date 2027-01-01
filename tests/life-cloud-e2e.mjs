@@ -3,13 +3,23 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 const require = createRequire(process.env.LIFE_BROWSER + "/package.json");
 const { webkit } = require("playwright");
 const origin = "https://jardim.migos.club";
 let stage = "login";
-let browser;
 let session;
+let fresh;
+const profiles = [];
+
+async function cleanProfile() {
+  const directory = await mkdtemp(join(tmpdir(), "jardim-life-e2e-"));
+  profiles.push(directory);
+  return webkit.launchPersistentContext(directory, { viewport: { width: 390, height: 844 } });
+}
 let batch = process.env.LIFE_DEMO_BATCH || "";
 const normalize = (value) =>
   value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase();
@@ -59,7 +69,7 @@ async function sync(page) {
 async function seed(page) {
   for (let attempt = 0; attempt < 12; attempt++) {
     await page.getByRole("button", { name: "Privacidade e recuperação" }).click();
-    if (!batch || await page.getByLabel("Retomar lote existente").count()) break;
+    if (await page.getByText("Textos são confirmados antes das imagens.", { exact: true }).count()) break;
     await new Promise((resolve) => setTimeout(resolve, 10000));
     await page.reload({ waitUntil: "domcontentloaded" });
   }
@@ -145,8 +155,7 @@ async function semantic(page) {
 
 try {
   assert.ok(process.env.JARDIM_PASSWORD);
-  browser = await webkit.launch();
-  session = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  session = await cleanProfile();
   const login = await session.request.post(origin + "/auth/login", {
     headers: { Origin: origin },
     form: { password: process.env.JARDIM_PASSWORD },
@@ -176,10 +185,8 @@ try {
   stage = "remote verification";
   const { asset, entry } = await verifyRemote(session);
   stage = "fresh context hydration";
-  const fresh = await browser.newContext({
-    storageState: { cookies: await session.cookies(), origins: [] },
-    viewport: { width: 390, height: 844 },
-  });
+  fresh = await cleanProfile();
+  await fresh.addCookies(await session.cookies());
   const page = await openLife(fresh);
   await sync(page);
   pass("fresh browser synchronized");
@@ -204,5 +211,7 @@ try {
   if (session) {
     await session.request.post(origin + "/auth/logout", { headers: { Origin: origin } }).catch(() => undefined);
   }
-  await browser?.close();
+  await fresh?.close();
+  await session?.close();
+  await Promise.all(profiles.map((directory) => rm(directory, { recursive: true, force: true })));
 }

@@ -38,6 +38,7 @@ export function LifeDemoSeedPanel() {
       <p>{progress.entries} lembranças · {progress.contexts} contextos · {progress.images} imagens</p>
       <p>{progress.confirmed}/{progress.total} registros confirmados pelo servidor</p>
     </div>}
+    <p className="text-xs text-muted-foreground">Textos são confirmados antes das imagens.</p>
     <p className="text-xs text-muted-foreground">Abra as imagens na galeria para reconhecer o texto e aprovar sua inclusão na busca. Atualize o índice semântico depois de sincronizar.</p>
   </section>;
 }

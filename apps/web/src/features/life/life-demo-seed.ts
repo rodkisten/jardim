@@ -140,18 +140,27 @@ async function fillDemo(
     }
     pairs.push(pair);
   }
+  const entries: LifeEntry[] = [];
   for (let index = 0; index < count; index++) {
     emit("Criando lembranças…");
     const entry = await ensureEntry(batch, index, pairs);
     keys.push(["life_entries", entry.id]);
     progress.entries++;
-    if (index % 3 === 0) {
-      emit("Criando imagem…");
-      const id = await ensureImage(batch, index, entry.id);
-      keys.push(["life_assets", id]);
-      progress.images++;
-    }
+    entries.push(entry);
   }
+  return entries;
+}
+
+async function syncDemo(keys: RecordKey[], progress: DemoProgress, emit: (message: string) => void) {
+  for (let round = 0; round < 4; round++) {
+    emit("Sincronizando com o banco remoto…");
+    const status = await syncLife();
+    progress.confirmed = await confirmedCount(keys);
+    if (progress.confirmed === keys.length) return true;
+    emit("Sincronização parcial: " + status.pending + " na fila; " + status.conflicts + " conflitos; " + status.incomplete + " incompletas.");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  return false;
 }
 
 export async function generateLifeDemo(
@@ -177,20 +186,26 @@ export async function generateLifeDemo(
         const status = await syncLife();
         if (status.incomplete || status.conflicts || status.pending) throw new Error("Hidratação incompleta.");
       }
-      await fillDemo(batch, count, progress, keys, emit);
-      for (let round = 0; round < 4; round++) {
-        emit("Sincronizando com o banco remoto…");
-        const status = await syncLife();
-        progress.confirmed = await confirmedCount(keys);
-        if (progress.confirmed === keys.length) break;
-        emit("Sincronização parcial: " + status.pending + " na fila; " + status.conflicts + " conflitos; " + status.incomplete + " incompletas.");
-        await new Promise((resolve) => setTimeout(resolve, 3000));
+      const entries = await fillDemo(batch, count, progress, keys, emit);
+      if (!(await syncDemo(keys, progress, emit))) {
+        emit("Sincronização incompleta. Retome o mesmo lote.");
+        return;
       }
-      emit(progress.confirmed === keys.length ? "Lote confirmado pelo banco remoto." : "Sincronização incompleta. Retome o mesmo lote.");
+      for (const [index, entry] of entries.entries()) {
+        if (index % 3 !== 0) continue;
+        emit("Criando imagem…");
+        const id = await ensureImage(batch, index, entry.id);
+        keys.push(["life_assets", id]);
+        progress.images++;
+      }
+      const complete = await syncDemo(keys, progress, emit);
+      emit(complete ? "Lote confirmado pelo banco remoto." : "Sincronização incompleta. Retome o mesmo lote.");
     } catch (error) {
       const category = error instanceof Error ? error.name : "Unknown";
       const safe = /^[A-Za-z]+Error$/.test(category) ? category : "Error";
-      emit("Operação interrompida em " + progress.message + " (" + safe + "). Retome o mesmo lote.");
+      const failures = error && typeof error === "object" && "failures" in error ? error.failures : undefined;
+      const names = Array.isArray(failures) ? [...new Set(failures.map((failure: unknown) => failure instanceof Error ? failure.name : "Unknown").filter((name) => /^[A-Za-z]+Error$/.test(name)))].join(", ") : "";
+      emit("Operação interrompida em " + progress.message + " (" + safe + (names ? ": " + names : "") + "). Retome o mesmo lote.");
     }
   });
 }
