@@ -72,7 +72,9 @@ describe("LIFE.INTEL synthetic vector foundation", () => {
       ),
     ).toEqual([{ id: "a", score: 1 }]);
   });
+});
 
+describe("LIFE.INTEL synthetic vector lifecycle", () => {
   it("keeps lexical default and returns labeled evidence in opt-in hybrid", () => {
     const index = new OfflineLifeSearch();
     const entry = memory(0, "Viagem");
