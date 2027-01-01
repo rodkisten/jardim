@@ -2,10 +2,12 @@ import { z } from "zod";
 import { normalizeL2 } from "./vector-engine";
 import { realProviderPlan } from "./real-provider-plan";
 
-export const realEmbeddingInputSchema = z.object({
-  purpose: z.enum(["query", "passage"]),
-  text: z.string().trim().min(1).max(800),
-}).strict();
+export const realEmbeddingInputSchema = z
+  .object({
+    purpose: z.enum(["query", "passage"]),
+    text: z.string().trim().min(1).max(800),
+  })
+  .strict();
 
 export type RealEmbeddingInput = z.infer<typeof realEmbeddingInputSchema>;
 
@@ -15,14 +17,24 @@ export function formatE5Input(input: unknown) {
   return parsed.purpose + ": " + parsed.text;
 }
 
-export const tokenizedInputSchema = z.object({
-  inputIds: z.array(z.number().int().nonnegative().max(2147483647)).min(1).max(realProviderPlan.maxTokens),
-  attentionMask: z.array(z.union([z.literal(0), z.literal(1)])).min(1).max(realProviderPlan.maxTokens),
-}).strict().refine(
-  (input) => input.inputIds.length === input.attentionMask.length &&
-    input.attentionMask.some((value) => value === 1),
-  "LIFE invalid token shape or empty attention",
-);
+export const tokenizedInputSchema = z
+  .object({
+    inputIds: z
+      .array(z.number().int().nonnegative().max(2147483647))
+      .min(1)
+      .max(realProviderPlan.maxTokens),
+    attentionMask: z
+      .array(z.union([z.literal(0), z.literal(1)]))
+      .min(1)
+      .max(realProviderPlan.maxTokens),
+  })
+  .strict()
+  .refine(
+    (input) =>
+      input.inputIds.length === input.attentionMask.length &&
+      input.attentionMask.some((value) => value === 1),
+    "LIFE invalid token shape or empty attention",
+  );
 
 export type TokenizedInput = z.infer<typeof tokenizedInputSchema>;
 
@@ -37,7 +49,8 @@ export function poolE5HiddenStates(
   tokens: TokenizedInput,
 ) {
   const { attentionMask } = tokenizedInputSchema.parse(tokens);
-  if (rows.length !== attentionMask.length) throw new Error("LIFE tensor sequence mismatch");
+  if (rows.length !== attentionMask.length)
+    throw new Error("LIFE tensor sequence mismatch");
   const dimensions = realProviderPlan.dimensions;
   const count = attentionMask.reduce<number>((sum, bit) => sum + bit, 0);
   const mean = Array<number>(dimensions).fill(0);

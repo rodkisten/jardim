@@ -21,7 +21,8 @@ export const runtimeOptions = [
     repository: "https://github.com/huggingface/transformers.js",
     revision: "b29f6cbda02d484c65d5bd4c9603f8c5bbc16867",
     repositoryLicense: "Apache-2.0",
-    tradeoff: "Higher-level preprocessing and pooling; defaults require offline audit",
+    tradeoff:
+      "Higher-level preprocessing and pooling; defaults require offline audit",
   },
 ] as const;
 
@@ -47,7 +48,8 @@ export const realProviderPlan = Object.freeze({
 
 // Admission ceiling, not a promise of device memory or actual artifact size.
 export function realModelBudget(memoryGiB: number | null) {
-  const high = memoryGiB !== null && Number.isFinite(memoryGiB) && memoryGiB >= 4;
+  const high =
+    memoryGiB !== null && Number.isFinite(memoryGiB) && memoryGiB >= 4;
   const mib = 1024 * 1024;
   return {
     downloadBytes: (high ? 160 : 64) * mib,
@@ -63,8 +65,10 @@ export function fitsRealModelBudget(
 ) {
   const valid = (value: number, limit: number) =>
     Number.isSafeInteger(value) && value > 0 && value <= limit;
-  return valid(estimates.downloadBytes, budget.downloadBytes) &&
-    valid(estimates.workingBytes, budget.workingBytes);
+  return (
+    valid(estimates.downloadBytes, budget.downloadBytes) &&
+    valid(estimates.workingBytes, budget.workingBytes)
+  );
 }
 
 export function realProviderReadiness() {

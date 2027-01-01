@@ -59,9 +59,14 @@ async function artifactSmoke() {
     const revoked = await remote.artifact({ action: "revoke" });
     return {
       initial: initial.kind === "status" && initial.ready,
-      realBlocked: readiness.kind === "readiness" && readiness.plan.activation === "blocked",
-      expandedQueries: expanded.kind === "expanded-evaluation" && expanded.queries,
-      expandedBlocked: expanded.kind === "expanded-evaluation" && expanded.activation === "blocked",
+      realBlocked:
+        readiness.kind === "readiness" &&
+        readiness.plan.activation === "blocked",
+      expandedQueries:
+        expanded.kind === "expanded-evaluation" && expanded.queries,
+      expandedBlocked:
+        expanded.kind === "expanded-evaluation" &&
+        expanded.activation === "blocked",
       bytes: acquired.kind === "acquisition" && acquired.bytes,
       cached: cached.kind === "acquisition" && cached.cached,
       pass: evaluation.kind === "evaluation" && evaluation.report.pass,
