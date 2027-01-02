@@ -18,6 +18,21 @@
 - [ ] UI 55–60 + persistência: caderno por lembrança de referência, fontes, filtros, pergunta, notas e hipótese com revisão humana, guardados pelo contrato opcional de `life_entries`, CAS, histórico e journal existentes. Sincronização LIFE manual visível e automática com consentimento; diagnóstico sintético rollback no GitHub. Sem LLM externo, nova coleção SQL ou alteração de roles/migrations Neon. Gates e round-trip remoto pendentes.
 - [ ] Confirmação da integridade do armazenamento e da recuperação remota com dados sintéticos em dispositivos reais. Mantenha a indicação experimental.
 
+
+#### LIFE.INTEL · decisão de escopo W13+ (01/01/2027)
+
+**Estado: adiado, não cancelado.** Não implementar todas as capacidades documentais/multimodais agora; retomar individualmente, somente mediante solicitação explícita. Não tratar itens de backlog como implementados.
+
+- [x] W11–12: OCR em massa local real, cancelamento, retomada, deduplicação, aprovação humana, busca lexical e semântica E5 INT8. Lote existente `DEMO-ad3a2335`: 30 lembranças, 12 contextos, 16 mídias privadas, 16/16 hashes SHA-256 verificados, seis textos OCR aprovados e persistidos. [Smoke WebKit de produção](https://github.com/rodkisten/jardim/actions/runs/53188854624/job/164709278060), [CI](https://github.com/rodkisten/jardim/actions/runs/53188854594), [deploy](https://github.com/rodkisten/jardim/actions/runs/53188854686). Sem novo lote. Não equivale a validação em iPhone físico.
+- [ ] Metadados EXIF e datas originais de fotografias (preservar procedência e distinguir data original, inferida e confirmada).
+- [ ] Evidências com referência ao documento e à página.
+- [ ] Indexação estrutural e semântica de documentos (reutilizar E5 INT8 e busca existentes).
+- [ ] Processamento incremental com limites adaptativos para Safari/iPhone.
+
+**Prioridade não negociável — persistência real PostgreSQL e R2 existentes:** cada futura funcionalidade deve preservar LIFE.PERSIST e utilizar a persistência remota real para os dados duráveis de domínio, metadados aprovados, evidências e referências, com binários privados no R2. IndexedDB não pode ser a única cópia dos dados duráveis; cache e índices derivados reconstruíveis podem permanecer locais (os embeddings atuais são locais, não persistidos no PostgreSQL). Exigir sincronização bidirecional, hidratação em sessão independente, CAS, outbox, tombstones, integridade, idempotência e isolamento conforme os contratos existentes. Não criar novas tabelas, buckets, serviços, secrets ou custos por antecipação; avaliar mudanças de schema somente quando necessárias e autorizadas. Nenhuma inferência externa. Validar cada entrega com build, typecheck, smoke real proporcional e deploy, sem duplicar lotes.
+
+O registro desta decisão não autoriza implementação de W13–14, extração de PDF ou OCR multipágina; nenhum desses trabalhos deve começar neste momento.
+
 ### Pesquisa global · Alexandria e Bíblia (19/12/2026)
 
 - [x] Pesquisa unificada de publicações, OCR, Alexandria e Bíblia na página `/search` e Jardim Command; texto, títulos, edições e referências bíblicas, com preservação do destino de leitura.
