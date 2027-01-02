@@ -138,6 +138,27 @@ async function stageLife(allowed: () => boolean) {
   return incomplete;
 }
 
+/** Durable queue view: include entries staged in either IndexedDB, without double counting. */
+export async function lifeQueueState() {
+  const [intents, outbox] = await Promise.all([
+    lifeDB().intents.toArray(),
+    syncDB.outbox.filter((item) => item.collection.startsWith("life_")).toArray(),
+  ]);
+  const identity = (item: { collection: string; id: string }) => JSON.stringify([item.collection, item.id]);
+  const staged = new Set(outbox.map(identity));
+  const keys = new Set([...intents, ...outbox].map(identity));
+  const conflicts = new Set(outbox.filter((item) => item.state !== "pending").map(identity));
+  const unstaged = intents.filter((item) => !staged.has(identity(item)));
+  const retryable = outbox.filter((item) => item.state === "pending" && !conflicts.has(identity(item)));
+  const nextAt = retryable.reduce<number | undefined>((earliest, item) =>
+    earliest === undefined ? item.nextAt : Math.min(earliest, item.nextAt), undefined);
+  const signature = JSON.stringify([
+    unstaged.map((item) => item.token).sort(),
+    retryable.map((item) => [item.key, item.nextAt]).sort(([a], [b]) => String(a).localeCompare(String(b))),
+  ]);
+  return { pending: keys.size, conflicts: conflicts.size, unstaged: unstaged.length, nextAt, signature };
+}
+
 export async function syncLife(allowed: () => boolean = () => true) {
   if (!navigator.locks) throw new Error("Sincronização indisponível.");
   return navigator.locks.request("jardim-life-sync", async () => {
@@ -162,14 +183,7 @@ export async function syncLife(allowed: () => boolean = () => true) {
         await settleIntent(intent);
       }
     });
-    const pending = await lifeDB().intents.count();
-    const conflicts = await syncDB.outbox
-      .filter(
-        (item) =>
-          item.collection.startsWith("life_") &&
-          (item.state === "conflict" || item.state === "paused"),
-      )
-      .count();
+    const { pending, conflicts } = await lifeQueueState();
     return { ...result, conflicts, pending, incomplete };
   });
 }
