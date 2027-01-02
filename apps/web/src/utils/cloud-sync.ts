@@ -199,17 +199,23 @@ export async function flushSync(
     return { sent, conflicts, unavailable: false };
   });
 }
-export async function pullSync(
-  collection: Collection,
-  afterId = "",
-  checkpoint = false,
-) {
+/** Authenticated, read-only page; does not touch the cache or delivery journal. */
+export async function readSyncPage(collection: Collection, afterId = "") {
   const response = await request(
     "pull?" + new URLSearchParams({ collection, afterId, limit: "50" }),
   );
   if (!response.ok) throw new Error("Sync unavailable");
   const page = pageSchema.parse(await response.json());
   if (page.nextAfterId === afterId) throw new Error("Invalid cursor");
+  return page;
+}
+
+export async function pullSync(
+  collection: Collection,
+  afterId = "",
+  checkpoint = false,
+) {
+  const page = await readSyncPage(collection, afterId);
   await syncDB.transaction("rw", syncDB.remote, syncDB.cursors, async () => {
     for (const record of page.records) {
       const previous = await syncDB.remote.get([collection, record.id]);

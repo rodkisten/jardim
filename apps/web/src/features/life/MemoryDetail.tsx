@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import type { LifeEntry } from "./store";
 import type { LifeContext } from "./context-domain";
 import { memorySyncStatus } from "./life-status";
+import { MemoryPersistencePanel } from "./MemoryPersistencePanel";
 import { memoryDate } from "./life-timeline";
 import { ContextLabels } from "./ContextLabels";
 import { MemoryAlbum } from "./MemoryAlbum";
@@ -47,6 +48,7 @@ export function MemoryDetail({ entry, entries, contexts, onBack, backLabel = "Vo
         <h1 className="break-words font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{entry.title || (entry.kind === "seed" ? "Semente" : "Lembrança")}</h1>
         <ContextLabels ids={entry.contextIds ?? []} onSelect={onContext} />
       </header>
+      <MemoryPersistencePanel key={entry.id} entryId={entry.id} />
       {autoOpenCapture ? album : <MemoryCover entryIds={coverIds} />}
       {distinct ? <section className="space-y-5">
         {/* Private reading is deliberately inert: no remote images, clickable links, HTML or enriched previews. */}
