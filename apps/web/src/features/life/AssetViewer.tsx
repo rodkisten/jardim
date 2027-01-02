@@ -10,6 +10,7 @@ import { kindLabels } from "./AssetCard";
 import { useAssetResource } from "./useAssetUrl";
 import { removeAsset } from "./asset-storage";
 import { gallerySwipe } from "./gallery-gesture";
+import { verifyLifeMediaCopy } from "./life-media-recovery";
 
 export function AssetViewer({ asset, position, total, hasPrevious, hasNext, onPrevious, onNext, onClose, onMemory }: {
   asset: LifeAsset; position: number; total: number;
@@ -22,12 +23,33 @@ export function AssetViewer({ asset, position, total, hasPrevious, hasNext, onPr
   const [busy, setBusy] = useState(false);
   const removing = useRef(false);
   const [error, setError] = useState("");
+  const [cloudMessage, setCloudMessage] = useState("");
   const reduced = useReducedMotion();
   function step(direction: number) {
     if (removing.current) return;
     setError("");
+    setCloudMessage("");
     if (direction < 0 && hasPrevious) onPrevious();
     if (direction > 0 && hasNext) onNext();
+  }
+  async function verifyCopy() {
+    if (removing.current) return;
+    removing.current = true;
+    setBusy(true);
+    setError("");
+    setCloudMessage("Verificando arquivo privado…");
+    try {
+      const result = await verifyLifeMediaCopy(asset.id);
+      setCloudMessage(result === "restored"
+        ? "Cópia local recuperada do R2 e SHA-256 confirmado."
+        : "Cópias local e R2 verificadas por SHA-256.");
+    } catch {
+      setCloudMessage("");
+      setError("Não foi possível verificar a cópia. Sincronize e revise pendências; o arquivo não foi substituído.");
+    } finally {
+      removing.current = false;
+      setBusy(false);
+    }
   }
   async function remove() {
     if (removing.current || !window.confirm("Remover este arquivo do acervo local?")) return;
@@ -95,6 +117,8 @@ export function AssetViewer({ asset, position, total, hasPrevious, hasNext, onPr
               {onMemory && <Button variant="outline" className="min-h-11" disabled={busy} onClick={onMemory}>Abrir lembrança</Button>}
               <Button variant="ghost" size="icon" className="ml-auto size-11 text-muted-foreground" aria-label={"Remover " + asset.name} disabled={busy} onClick={() => void remove()}><Trash2 className="size-4" /></Button>
             </div>
+            <Button variant="outline" className="min-h-11 w-full" disabled={busy} onClick={() => void verifyCopy()}>Verificar e recuperar cópia R2</Button>
+            {cloudMessage && <p role="status" className="text-xs">{cloudMessage}</p>}
             {asset.kind === "image" && <LifeAssetOcr key={asset.id} asset={asset} />}
             {error && <p role="alert" className="text-sm">{error}</p>}
           </footer>

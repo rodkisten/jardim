@@ -29,6 +29,8 @@
 - [ ] Indexação estrutural e semântica de documentos (reutilizar E5 INT8 e busca existentes).
 - [ ] Processamento incremental com limites adaptativos para Safari/iPhone.
 
+- [ ] LIFE.PERSIST R1: verificação explícita de mídia privada pelo SHA-256 registrado no PostgreSQL e recuperação de cópia local corrompida a partir do R2, somente sem pendências, divergências ou tombstones. Sem alteração de schema, upload ou exclusão remota; smoke em WebKit com perfil descartável pendente.
+
 **Prioridade não negociável — persistência real PostgreSQL e R2 existentes:** cada futura funcionalidade deve preservar LIFE.PERSIST e utilizar a persistência remota real para os dados duráveis de domínio, metadados aprovados, evidências e referências, com binários privados no R2. IndexedDB não pode ser a única cópia dos dados duráveis; cache e índices derivados reconstruíveis podem permanecer locais (os embeddings atuais são locais, não persistidos no PostgreSQL). Exigir sincronização bidirecional, hidratação em sessão independente, CAS, outbox, tombstones, integridade, idempotência e isolamento conforme os contratos existentes. Não criar novas tabelas, buckets, serviços, secrets ou custos por antecipação; avaliar mudanças de schema somente quando necessárias e autorizadas. Nenhuma inferência externa. Validar cada entrega com build, typecheck, smoke real proporcional e deploy, sem duplicar lotes.
 
 O registro desta decisão não autoriza implementação de W13–14, extração de PDF ou OCR multipágina; nenhum desses trabalhos deve começar neste momento.
