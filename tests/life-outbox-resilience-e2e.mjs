@@ -185,6 +185,8 @@ try {
   }
   await page.getByText(/A fila sobrevive ao fechamento do navegador/).waitFor();
   await page.getByRole("checkbox", {name: /Autorizo sincronizar automaticamente/}).check();
+  assert.equal(await page.evaluate(() => localStorage.getItem("jardim-life-cloud-consent-v1")), "yes");
+  await page.bringToFront();
   await page.getByRole("button", {name: "Voltar", exact: true}).click();
   await openMemory(page, asset, original.payload.title);
   stage = "offline editor";
@@ -236,13 +238,26 @@ try {
   const offline = await waitQueue(page, (state) => !!state.token && state.queue.length === 0);
   pass("real offline editor retained a durable intent");
   stage = "reconnection and dropped receipt";
+  const responses = [];
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith("/v2/cloud-sync/")) responses.push([path, response.status()]);
+  });
   allowFirst = true;
   await session.setOffline(false);
+  await page.bringToFront();
+  console.log("Reconnect browser " + JSON.stringify(await page.evaluate(() => ({online: navigator.onLine, visibility: document.visibilityState, consent: localStorage.getItem("jardim-life-cloud-consent-v1") === "yes"}))));
+  await page.waitForFunction(() => navigator.onLine && document.visibilityState === "visible", undefined, {timeout: 30000});
   let timeout;
   try {
     await Promise.race([lost, new Promise((_, reject) => {
       timeout = setTimeout(() => reject(Error("automatic reconnect timeout")), 180000);
     })]);
+  } catch (error) {
+    const browser = await page.evaluate(() => ({online: navigator.onLine, visible: document.visibilityState, consent: localStorage.getItem("jardim-life-cloud-consent-v1") === "yes", locks: !!navigator.locks}));
+    const state = await localQueue(page, original.id);
+    console.log("Reconnect diagnostic " + JSON.stringify({browser, intent: !!state.token, queue: state.queue.map(({state, attempts, nextAt}) => ({state, attempts, nextAt})), responses: responses.slice(-20), mutationObserved: !!mutation}));
+    throw error;
   } finally { clearTimeout(timeout); }
   assert.equal(mutation.mutationId, offline.token);
   const pending = await waitQueue(page, (state) => state.token === offline.token &&
@@ -271,6 +286,7 @@ try {
     await route.continue();
   });
   const reopened = await openLife(session);
+  await reopened.bringToFront();
   assert.equal(await reopened.evaluate(() => localStorage.getItem("jardim-life-cloud-consent-v1")), "yes");
   await waitQueue(reopened, (state) => state.token === null && state.queue.length === 0);
   assert.ok(replays.length >= 1);
