@@ -41,7 +41,7 @@ export const SyncPull = z.object({
   afterId: z.string().max(200).default(""),
   limit: z.number().int().min(1).max(100).default(50),
 });
-type SyncEnv = Env & { NEON_DATABASE_URL?: string };
+export type SyncEnv = Env & { NEON_DATABASE_URL?: string };
 const owner = "jardim-personal";
 const respond = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -49,7 +49,7 @@ const respond = (data: unknown, status = 200) =>
     headers: { "Cache-Control": "private, no-store" },
   });
 type Query = { query: string; params: unknown[] };
-async function transaction(env: SyncEnv, query: Query): Promise<unknown[]> {
+export async function transaction(env: SyncEnv, query: Query): Promise<unknown[]> {
   const connection = env.NEON_DATABASE_URL;
   if (!connection) throw new Error("not configured");
   const url = new URL(connection);

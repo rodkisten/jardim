@@ -6,6 +6,7 @@ import { readPreviewAsset } from "./preview-assets";
 import { enrichCapturedPages } from "./page-metadata-jobs";
 import { tmdbByImdb } from "./tmdb";
 import { cloudSyncStatus, cloudSyncPull, cloudSyncPush } from "./cloud-sync";
+import { lifeIngestRead, lifeIngestPush, lifeIngestDelete } from "./life-ingest";
 import {
   publishAutomatedDiary,
   downloadAutomatedDiary,
@@ -756,6 +757,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const ocrRetry = path.match(/^\/v2\/ocr\/([a-f0-9-]{36})\/retry$/i);
   if (ocrRetry && request.method === "POST")
     return enqueueImageOcr(env, ocrRetry[1], true);
+  if (path === "/v2/life/ingest" && request.method === "DELETE") return lifeIngestDelete(env, url);
+  if (path === "/v2/life/ingest" && request.method === "GET") return lifeIngestRead(env, url);
+  if (path === "/v2/life/ingest" && request.method === "POST") {
+    const body = await limitedBody(request, 262144);
+    return body === null ? jsonError(413, "PAYLOAD_TOO_LARGE", "Lote geográfico muito grande") : lifeIngestPush(env, body);
+  }
   if (path === "/v2/cloud-sync/status" && request.method === "GET")
     return cloudSyncStatus(env);
   if (path === "/v2/cloud-sync/pull" && request.method === "GET")

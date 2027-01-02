@@ -18,6 +18,7 @@ import { MemoryDetail } from "./MemoryDetail";
 import { LifeRecoveryPanel } from "./LifeRecoveryPanel";
 import { hasUpdateBlockers } from "../../utils/update-guard";
 import { StorageDiagnostic } from "./StorageDiagnostic";
+import { LifeGeoImport } from "./ingest/LifeGeoImport";
 import { useLifeAutoSync } from "./life-auto-sync";
 import { LifeSyncControl } from "./LifeSyncControl";
 import { LifeDemoSeedPanel } from "./LifeDemoSeedPanel";
@@ -214,6 +215,7 @@ export function LifeWorkspace() {
         <h1 className="font-serif text-3xl tracking-tight">Privacidade e recuperação</h1>
         <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Alpha local: use dados fictícios até a proteção ser validada. Ative a sincronização automática somente se autorizar o envio e a recuperação de todos os registros LIFE deste dispositivo.</p>
         <StorageDiagnostic />
+        <LifeGeoImport />
         <LifeSyncControl />
         <LifeDemoSeedPanel />
         <LifeBulkOcr />

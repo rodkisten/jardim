@@ -187,7 +187,7 @@ esac
 {
   printf '%s\n' 'BEGIN;' "SELECT pg_advisory_xact_lock(hashtext('jardim-neon-provision'));"
   printf '%s\n' '\echo NEON_PHASE_MIGRATIONS'
-  for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life; do
+  for migration in 001_sync_records 002_runtime_role 003_sync_gateway 004_sync_receipts 007_life 008_life_geo; do
     sed -E '/^[[:space:]]*(BEGIN|COMMIT);[[:space:]]*$/d' "infra/neon/$migration.sql"
     printf '\n'
   done
