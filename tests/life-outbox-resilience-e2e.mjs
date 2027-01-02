@@ -162,19 +162,27 @@ try {
   assert.ok(process.env.JARDIM_PASSWORD);
   session = await cleanProfile();
   await login(session);
-  stage = "baseline";
+  stage = "baseline remote entries";
   const entries = await readBatch(session, "life_entries", (row) => row?.title?.startsWith(batch + " · "));
+  stage = "baseline remote assets";
   const assets = await readBatch(session, "life_assets", (row) => row?.name?.startsWith(batch + "-"));
+  console.log("Demo baseline " + JSON.stringify({entries: entries.length, assets: assets.length, temporaryTitles: entries.filter((row) => / · R3-\d+$/.test(row.payload.title)).length}));
   assert.equal(entries.length, 30);
   assert.equal(assets.length, 16);
+  stage = "baseline demo identity";
   const asset = assets.find((row) => row.payload.name === batch + "-103.png");
   assert.ok(asset);
   original = entries.find((row) => row.id === asset.payload.entryId);
   assert.ok(original && original.payload.kind === "event" && !original.payload.title.includes(" · R3-"));
   const linked = assets.filter((row) => row.payload.entryId === original.id);
+  stage = "baseline media integrity";
   await verifyMedia(session, linked);
+  pass("baseline linked R2 integrity");
+  stage = "baseline open LIFE";
   const page = await openLife(session);
+  stage = "baseline hydrate LIFE";
   await sync(page);
+  pass("baseline hydrated without pending or incomplete operations");
   stage = "wait for deployed recovery";
   for (let attempt = 0; attempt < 30; attempt++) {
     await page.getByRole("button", {name: "Privacidade e recuperação"}).click();
