@@ -173,7 +173,23 @@ try {
   const asset = assets.find((row) => row.payload.name === batch + "-103.png");
   assert.ok(asset);
   original = entries.find((row) => row.id === asset.payload.entryId);
-  assert.ok(original && original.payload.kind === "event" && !original.payload.title.includes(" · R3-"));
+  assert.ok(original && original.payload.kind === "event");
+  const previousMarker = " · R3-53290101063";
+  if (original.payload.title.endsWith(previousMarker)) {
+    // Repair only the title suffix left by the first smoke; preserve every other current field.
+    const payload = { ...original.payload, title: original.payload.title.slice(0, -previousMarker.length) };
+    const response = await session.request.post(origin + "/v2/cloud-sync/push", {
+      headers: { Origin: origin }, data: { mutationId: randomUUID(), collection: "life_entries", id: original.id,
+        expectedRevision: Number(original.revision), deleted: false, payload },
+    });
+    assert.ok(response.ok());
+    const clean = await remoteEntry(session, original.id);
+    assert.equal(BigInt(clean.revision), BigInt(original.revision) + 1n);
+    assert.deepEqual(clean.payload, payload);
+    original = clean;
+    pass("previous smoke title marker removed through exact-revision CAS; all other fields preserved");
+  }
+  assert.ok(!original.payload.title.includes(" · R3-"));
   const linked = assets.filter((row) => row.payload.entryId === original.id);
   stage = "baseline media integrity";
   await verifyMedia(session, linked);
@@ -198,45 +214,37 @@ try {
   await page.getByRole("button", {name: "Voltar", exact: true}).click();
   await openMemory(page, asset, original.payload.title);
   stage = "offline editor";
-  let allowFirst = false;
-  let lostResolve;
-  let lostReject;
-  const lost = new Promise((resolve, reject) => { lostResolve = resolve; lostReject = reject; });
   const unexpected = [];
-  function watchMedia(context) {
-    context.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/v2/life/media/") && ["PUT", "DELETE"].includes(request.method())) unexpected.push("media write");
-    });
-  }
-  watchMedia(session);
-  await session.route("**/v2/cloud-sync/push", async (route) => {
-    const body = route.request().postDataJSON();
-    if (body.collection !== "life_entries" || body.id !== original.id) {
-      unexpected.push("other write");
-      await route.abort();
-      return;
-    }
-    if (!allowFirst || mutation) {
-      await route.abort();
-      return;
-    }
-    try {
-      mutation = body;
-      assert.equal(body.expectedRevision, Number(original.revision));
-      assert.ok(body.payload.title.endsWith(" · R3-" + process.env.GITHUB_RUN_ID));
-      const response = await route.fetch();
-      assert.ok(response.ok());
-      lostReceipt = (await response.json()).record;
-      assert.equal(BigInt(lostReceipt.revision), BigInt(original.revision) + 1n);
-      assert.deepEqual(lostReceipt.payload, body.payload);
-      // The real server committed. Drop only its response to the browser.
-      await route.abort();
-      lostResolve();
-    } catch (error) {
-      await route.abort().catch(() => {});
-      lostReject(error);
-    }
-  });
+  // Intercept the real page fetch boundary, not browser network routing (which can be bypassed).
+  // The first target request reaches PostgreSQL; the page receives a rejected promise instead.
+  await page.evaluate((id) => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__lifeR3 = { armed: false, mutation: null, receipt: null, failed: false, unexpected: [] };
+    window.fetch = async (input, init) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href).pathname;
+      if (path.startsWith("/v2/life/media/") && ["PUT", "DELETE"].includes(init?.method)) {
+        window.__lifeR3.unexpected.push("media write");
+        throw new TypeError("R3 blocked unrelated write");
+      }
+      if (path !== "/v2/cloud-sync/push") return nativeFetch(input, init);
+      const body = JSON.parse(init.body);
+      const state = window.__lifeR3;
+      if (body.collection !== "life_entries" || body.id !== id) {
+        state.unexpected.push("other write");
+        throw new TypeError("R3 blocked unrelated write");
+      }
+      if (!state.armed || state.mutation) throw new TypeError("R3 connection unavailable");
+      state.mutation = body;
+      try {
+        const response = await nativeFetch(input, init);
+        if (!response.ok) throw new Error("remote rejected");
+        state.receipt = (await response.clone().json()).record;
+      } catch {
+        state.failed = true;
+      }
+      throw new TypeError("R3 lost acknowledgment");
+    };
+  }, original.id);
   await session.setOffline(true);
   await page.getByRole("button", {name: "Editar", exact: true}).click();
   const editedTitle = original.payload.title + " · R3-" + process.env.GITHUB_RUN_ID;
@@ -246,27 +254,24 @@ try {
   const offline = await waitQueue(page, (state) => !!state.token && state.queue.length === 0);
   pass("real offline editor retained a durable intent");
   stage = "reconnection and dropped receipt";
-  const responses = [];
-  page.on("response", (response) => {
-    const path = new URL(response.url()).pathname;
-    if (path.startsWith("/v2/cloud-sync/")) responses.push([path, response.status()]);
-  });
-  allowFirst = true;
+  await page.evaluate(() => { window.__lifeR3.armed = true; });
   await session.setOffline(false);
   await page.bringToFront();
-  console.log("Reconnect browser " + JSON.stringify(await page.evaluate(() => ({online: navigator.onLine, visibility: document.visibilityState, consent: localStorage.getItem("jardim-life-cloud-consent-v1") === "yes"}))));
-  await page.waitForFunction(() => navigator.onLine && document.visibilityState === "visible", undefined, {timeout: 30000});
-  let timeout;
   try {
-    await Promise.race([lost, new Promise((_, reject) => {
-      timeout = setTimeout(() => reject(Error("automatic reconnect timeout")), 180000);
-    })]);
-  } catch (error) {
-    const browser = await page.evaluate(() => ({online: navigator.onLine, visible: document.visibilityState, consent: localStorage.getItem("jardim-life-cloud-consent-v1") === "yes", locks: !!navigator.locks}));
-    const state = await localQueue(page, original.id);
-    console.log("Reconnect diagnostic " + JSON.stringify({browser, intent: !!state.token, queue: state.queue.map(({state, attempts, nextAt}) => ({state, attempts, nextAt})), responses: responses.slice(-20), mutationObserved: !!mutation}));
-    throw error;
-  } finally { clearTimeout(timeout); }
+    await page.waitForFunction(() => window.__lifeR3.receipt || window.__lifeR3.failed, undefined, { timeout: 180000 });
+  } finally {
+    const observed = await page.evaluate(() => ({
+      mutation: window.__lifeR3.mutation, receipt: window.__lifeR3.receipt, unexpected: window.__lifeR3.unexpected,
+    }));
+    mutation = observed.mutation;
+    lostReceipt = observed.receipt;
+    unexpected.push(...observed.unexpected);
+  }
+  assert.ok(mutation && lostReceipt);
+  assert.equal(mutation.expectedRevision, Number(original.revision));
+  assert.ok(mutation.payload.title.endsWith(" · R3-" + process.env.GITHUB_RUN_ID));
+  assert.equal(BigInt(lostReceipt.revision), BigInt(original.revision) + 1n);
+  assert.deepEqual(lostReceipt.payload, mutation.payload);
   assert.equal(mutation.mutationId, offline.token);
   const pending = await waitQueue(page, (state) => state.token === offline.token &&
     state.queue.length === 1 && state.queue[0].key === offline.token &&
@@ -281,33 +286,41 @@ try {
   session = undefined;
   session = await webkit.launchPersistentContext(directory, {viewport: {width: 390, height: 844}});
   await login(session);
-  const replays = [];
-  watchMedia(session);
-  await session.route("**/v2/cloud-sync/push", async (route) => {
-    const body = route.request().postDataJSON();
-    if (body.collection !== "life_entries" || body.id !== original.id || body.mutationId !== mutation.mutationId) {
-      unexpected.push("unexpected replay");
-      await route.abort();
-      return;
-    }
-    replays.push(body.mutationId);
-    await route.continue();
-  });
+  await session.addInitScript(({id, key}) => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__lifeR3Replay = { count: 0, unexpected: [] };
+    window.fetch = async (input, init) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href).pathname;
+      if (path.startsWith("/v2/life/media/") && ["PUT", "DELETE"].includes(init?.method)) {
+        window.__lifeR3Replay.unexpected.push("media write");
+        throw new TypeError("R3 blocked unrelated write");
+      }
+      if (path === "/v2/cloud-sync/push") {
+        const body = JSON.parse(init.body);
+        if (body.collection !== "life_entries" || body.id !== id || body.mutationId !== key) {
+          window.__lifeR3Replay.unexpected.push("unexpected replay");
+          throw new TypeError("R3 blocked unrelated write");
+        }
+        window.__lifeR3Replay.count++;
+      }
+      return nativeFetch(input, init);
+    };
+  }, {id: original.id, key: mutation.mutationId});
   const reopened = await openLife(session);
   await reopened.bringToFront();
   assert.equal(await reopened.evaluate(() => localStorage.getItem("jardim-life-cloud-consent-v1")), "yes");
   await waitQueue(reopened, (state) => state.token === null && state.queue.length === 0);
-  assert.ok(replays.length >= 1);
-  assert.ok(replays.every((id) => id === mutation.mutationId));
+  const replayCount = await reopened.evaluate(() => window.__lifeR3Replay.count);
+  assert.ok(replayCount >= 1);
   const replayed = await remoteEntry(session, original.id);
   assert.equal(replayed.revision, lostReceipt.revision);
   assert.deepEqual(replayed.payload, mutation.payload);
   pass("automatic reopen replay kept the same mutation ID and PostgreSQL revision; journal drained");
   stage = "idempotent subsequent sync";
-  const replayCount = replays.length;
   await sync(reopened);
-  assert.equal(replays.length, replayCount);
-  assert.deepEqual(unexpected, []);
+  const replayState = await reopened.evaluate(() => window.__lifeR3Replay);
+  assert.equal(replayState.count, replayCount);
+  assert.deepEqual([...unexpected, ...replayState.unexpected], []);
   const finalAssets = await readBatch(session, "life_assets", (row) => row?.name?.startsWith(batch + "-"));
   assert.deepEqual(finalAssets, assets);
   await verifyMedia(session, linked);
@@ -322,7 +335,7 @@ try {
   console.error("::error::LIFE_OUTBOX_RESILIENCE_E2E failed at " + stage);
   process.exitCode = 1;
 } finally {
-  if (mutation && original && process.exitCode) {
+  if (original && process.exitCode) {
     try {
       if (session) {
         await session.setOffline(false);
@@ -331,7 +344,21 @@ try {
         session = await cleanProfile();
         await login(session);
       }
-      await restoreOriginal(session);
+      if (mutation) await restoreOriginal(session);
+      else {
+        const current = await remoteEntry(session, original.id);
+        const marker = " · R3-" + process.env.GITHUB_RUN_ID;
+        if (current.payload.title === original.payload.title + marker && BigInt(current.revision) === BigInt(original.revision) + 1n) {
+          const payload = { ...current.payload, title: original.payload.title };
+          const response = await session.request.post(origin + "/v2/cloud-sync/push", {
+            headers: { Origin: origin }, data: { mutationId: randomUUID(), collection: "life_entries", id: original.id,
+              expectedRevision: Number(current.revision), deleted: false, payload },
+          });
+          assert.ok(response.ok());
+          assert.deepEqual((await remoteEntry(session, original.id)).payload, payload);
+          pass("unobserved smoke title marker removed with CAS, preserving other fields");
+        } else if (current.payload.title.endsWith(marker)) throw new Error("concurrent revision");
+      }
     } catch {
       console.error("::error::Demo restore stopped safely; verify exact revision before manual recovery.");
     }
