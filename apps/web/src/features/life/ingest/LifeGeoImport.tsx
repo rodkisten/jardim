@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@rodkisten/girassol/react";
 import { fingerprintFile, timeline, type Geo } from "./google-timeline";
 
-type Checkpoint = {fingerprint: string; cursor: number; valid: number; duplicates: number; invalid: number; complete: boolean};
+type Checkpoint = {fingerprint: string; cursor: number; valid: number; duplicates: number; invalid: number; complete: boolean; visits?: number; movements?: number; first_at?: string | null; last_at?: string | null};
 type Remote = {sources: Checkpoint[]; records: {id: string; payload: Geo}[]; next: string | null};
 const endpoint = "/v2/life/ingest";
 async function request<T>(path: string, signal: AbortSignal, body?: unknown): Promise<T> {
@@ -31,6 +31,7 @@ export function LifeGeoImport() {
     if (key) params.set("fingerprint",key);
     if (after) params.set("after",after);
     const result = await request<Remote>("?"+params,signal);
+    if (key && result.sources[0]) setCheckpoint(result.sources[0]);
     setRemote(previous => after && previous ? {...result,records:[...previous.records,...result.records].slice(-250)} : result);
   };
   useEffect(() => {
@@ -115,7 +116,7 @@ export function LifeGeoImport() {
     {file && <progress aria-label="Leitura do arquivo" className="w-full" max={Math.max(file.size,1)} value={bytes}/>}
     <p role="status" className="text-sm">{state} · {online ? "Online" : "Offline"}</p>
     <p className="text-xs text-muted-foreground">Lidos {size(bytes)} · ocorrências encontradas {found}</p>
-    {checkpoint && <div className="space-y-1 text-xs"><p>Checkpoint remoto: {checkpoint.cursor}</p><p>Válidos {checkpoint.valid} · novos {checkpoint.valid-checkpoint.duplicates} · duplicados {checkpoint.duplicates} · inválidos {checkpoint.invalid}</p></div>}
+    {checkpoint && <div className="space-y-1 text-xs"><p>Checkpoint remoto: {checkpoint.cursor}</p><p>Válidos {checkpoint.valid} · novos {checkpoint.valid-checkpoint.duplicates} · duplicados {checkpoint.duplicates} · inválidos {checkpoint.invalid}</p>{checkpoint.visits !== undefined && <p>Visitas {checkpoint.visits} · deslocamentos {checkpoint.movements}</p>}{checkpoint.first_at && checkpoint.last_at && <p>Período: {new Date(checkpoint.first_at).toLocaleDateString()} – {new Date(checkpoint.last_at).toLocaleDateString()}</p>}</div>}
     <div className="flex flex-wrap gap-2">
       <Button type="button" disabled={!format || busy || !online} onClick={()=>void run()}>Importar / retomar</Button>
       {busy && <Button type="button" variant="outline" onClick={()=>controller.current?.abort()}>Pausar</Button>}
@@ -124,6 +125,7 @@ export function LifeGeoImport() {
     </div>
     {remote && <div className="space-y-2">
       <p className="text-sm font-medium">Fontes confirmadas remotamente</p>
+      {source && <Button variant="outline" onClick={()=>{setSource(undefined);setCheckpoint(undefined);void load().catch(()=>setState("Consulta remota indisponível"));}}>Todas as fontes</Button>}
       {remote.sources.map(s => <Button key={s.fingerprint} variant="outline" className="h-auto w-full justify-start text-left" onClick={()=>{setSource(s.fingerprint);setCheckpoint(s);void load(s.fingerprint).catch(()=>setState("Consulta remota indisponível"));}}>
         {s.fingerprint.slice(0,12)} · {s.cursor} ocorrências · {s.complete ? "Concluído" : "Parcial"}
       </Button>)}

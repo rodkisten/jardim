@@ -236,6 +236,12 @@ jobs:
             echo "PASS: $path"
           done
 
+      - name: Authenticated LIFE geo production persistence smoke
+        if: steps.freshness.outputs.skip != 'true' && (contains(github.event.head_commit.message, '[life-ingest]') || github.event_name == 'workflow_dispatch')
+        env:
+          JARDIM_PASSWORD: ${{ secrets.JARDIM_PASSWORD }}
+        run: node tooling/life-ingest-production-smoke.mjs
+
       - name: Deployment summary
         if: success() && steps.freshness.outputs.skip != 'true'
         shell: bash

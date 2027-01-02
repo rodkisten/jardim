@@ -39,7 +39,7 @@ export async function lifeIngestRead(env: SyncEnv, url: URL) {
   if ((key !== null && !fingerprint.safeParse(key).success) || (after && !fingerprint.safeParse(after).success)) return respond({ error: "Consulta inválida" }, 400);
   try {
     const rows = await transaction(env, {
-      query: "select fingerprint,cursor::float8 as cursor,valid::float8 as valid,duplicates::float8 as duplicates,invalid::float8 as invalid,complete from jardim.life_ingest_sources where ($1::text is null or fingerprint=$1) order by updated_at desc limit 100",
+      query: "select s.fingerprint,s.cursor::float8 as cursor,s.valid::float8 as valid,s.duplicates::float8 as duplicates,s.invalid::float8 as invalid,s.complete,counts.visits,counts.movements,counts.first_at,counts.last_at from jardim.life_ingest_sources s cross join lateral (select count(*) filter(where o.payload->>'kind'='visit')::int as visits,count(*) filter(where o.payload->>'kind'='movement')::int as movements,min(o.occurred_at)::text as first_at,max(coalesce(o.ended_at,o.occurred_at))::text as last_at from jardim.life_geo_evidence e join jardim.life_geo_observations o on o.owner_id=e.owner_id and o.id=e.observation_id where e.owner_id=s.owner_id and e.fingerprint=s.fingerprint) counts where ($1::text is null or s.fingerprint=$1) order by s.updated_at desc limit 100",
       params: [key],
     });
     const records = await transaction(env, {
